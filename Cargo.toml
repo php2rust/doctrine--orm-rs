@@ -9,13 +9,13 @@ resolver = "3"
 # The DBAL and symfony-console-rs revs below use the same URL and rev, so
 # the build has one php2rust-value and php_value types match.
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "4585a15ed0263257317cdf818ebcad7ed7542db8" }
-php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "4585a15ed0263257317cdf818ebcad7ed7542db8" }
-php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools", rev = "4585a15ed0263257317cdf818ebcad7ed7542db8" }
-php2rust-doctrine-dbal = { package = "php2rust-doctrine-dbal", git = "https://github.com/php2rust/doctrine-dbal-rs", rev = "3df6f57683968592a6d5ebde34e9ceaedc660801" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "ebdd1072a1422d4de2bc10c90e17e18ea44d9171" }
+php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "ebdd1072a1422d4de2bc10c90e17e18ea44d9171" }
+php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools", rev = "ebdd1072a1422d4de2bc10c90e17e18ea44d9171" }
+php2rust-doctrine-dbal = { package = "php2rust-doctrine-dbal", git = "https://github.com/php2rust/doctrine-dbal-rs", rev = "0acf0d9580d22ea67f3e34675f11c3c48542e099" }
 # symfony/console, for the ORM console commands (Tools/Console), from
 # php2rust/symfony-console-rs (not from symfony-rs).
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony-console-rs", rev = "8a0e6960e5fcc28f822ae9fd8131c5b8e5703085" }
+symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony-console-rs", rev = "2414944654fe2cccf44a5701ddca361968c06654" }
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools.
 [workspace.lints.clippy]
