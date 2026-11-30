@@ -177,7 +177,7 @@ class RunnerTests(unittest.TestCase):
                           "targets": [{"src_path": p, "edition": "2024"} for p in paths]}],
         }
         with patch.object(dev_check.sys, "platform", "win32"), \
-                patch.dict(dev_check.os.environ, {"RUSTFMT": "custom-rustfmt"}):
+                patch.object(dev_check.os, "environ", {**dev_check.os.environ, "RUSTFMT": "custom-rustfmt"}):
             self.assertEqual(dev_check.fmt_commands(metadata), [
                 ("custom-rustfmt", "--check", "--edition", "2024", path) for path in paths
             ])

@@ -655,15 +655,15 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 [[package]]
 name = "php2rust-doctrine-collections"
 version = "0.1.0"
+source = "git+https://github.com/php2rust/doctrine--collections-rs?rev=88b2f20d9517a8ca53ce6fef5e540f1932afc5d3#88b2f20d9517a8ca53ce6fef5e540f1932afc5d3"
 dependencies = [
  "php2rust-value",
- "serde_json",
 ]
 
 [[package]]
 name = "php2rust-doctrine-dbal"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/doctrine-dbal-rs?rev=0e72a41449ff3f9f89a1b776669d27b4789249ff#0e72a41449ff3f9f89a1b776669d27b4789249ff"
+source = "git+https://github.com/php2rust/doctrine--dbal-rs?rev=1fb26329a96c82d05cb7e506e926e5717ccac42b#1fb26329a96c82d05cb7e506e926e5717ccac42b"
 dependencies = [
  "php2rust-regex",
  "php2rust-value",
@@ -676,35 +676,27 @@ dependencies = [
 [[package]]
 name = "php2rust-doctrine-event-manager"
 version = "0.1.0"
+source = "git+https://github.com/php2rust/doctrine--event-manager-rs?rev=8876ee9935e9ae9a59ef30273fb7f15270ca77fd#8876ee9935e9ae9a59ef30273fb7f15270ca77fd"
 dependencies = [
  "php2rust-value",
- "serde_json",
 ]
 
 [[package]]
 name = "php2rust-doctrine-inflector"
 version = "0.1.0"
+source = "git+https://github.com/php2rust/doctrine--inflector-rs?rev=57e993f7e7c496501b62e0caddf0db4e842a039e#57e993f7e7c496501b62e0caddf0db4e842a039e"
 dependencies = [
  "php2rust-regex",
- "php2rust-value",
- "serde_json",
-]
-
-[[package]]
-name = "php2rust-doctrine-instantiator"
-version = "0.1.0"
-dependencies = [
- "php2rust-doctrine-persistence",
  "php2rust-value",
 ]
 
 [[package]]
 name = "php2rust-doctrine-lexer"
 version = "0.1.0"
+source = "git+https://github.com/php2rust/doctrine--lexer-rs?rev=45d6a532554d5ccc49baf06d1172d85c5422901c#45d6a532554d5ccc49baf06d1172d85c5422901c"
 dependencies = [
  "php2rust-regex",
  "php2rust-value",
- "serde_json",
 ]
 
 [[package]]
@@ -730,11 +722,11 @@ dependencies = [
 [[package]]
 name = "php2rust-doctrine-persistence"
 version = "0.1.0"
+source = "git+https://github.com/php2rust/doctrine--persistence-rs?rev=ad1ffe6bd63209bd2b3784b477891108ca38b556#ad1ffe6bd63209bd2b3784b477891108ca38b556"
 dependencies = [
  "php2rust-doctrine-collections",
  "php2rust-doctrine-event-manager",
  "php2rust-value",
- "serde_json",
 ]
 
 [[package]]
@@ -753,30 +745,18 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-console"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-console-rs?rev=10199ab1946e70059fc9548f7d8f50a0bade9c12#10199ab1946e70059fc9548f7d8f50a0bade9c12"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=a22590bd56307b3c1e5842bce519989ac8c10af5#a22590bd56307b3c1e5842bce519989ac8c10af5"
 dependencies = [
  "fancy-regex",
  "php2rust-symfony-deprecation-contracts",
- "php2rust-symfony-string",
  "php2rust-value",
+ "symfony-string",
 ]
 
 [[package]]
 name = "php2rust-symfony-deprecation-contracts"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-deprecation-contracts-rs?rev=2089fa1b805329c4e5f0794d51521b5df0a4528c#2089fa1b805329c4e5f0794d51521b5df0a4528c"
-
-[[package]]
-name = "php2rust-symfony-string"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-console-rs?rev=10199ab1946e70059fc9548f7d8f50a0bade9c12#10199ab1946e70059fc9548f7d8f50a0bade9c12"
-dependencies = [
- "getrandom",
- "php2rust-regex",
- "php2rust-value",
- "unicode-normalization",
- "unicode-segmentation",
-]
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=a22590bd56307b3c1e5842bce519989ac8c10af5#a22590bd56307b3c1e5842bce519989ac8c10af5"
 
 [[package]]
 name = "php2rust-value"
@@ -1085,6 +1065,18 @@ name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+
+[[package]]
+name = "symfony-string"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=a22590bd56307b3c1e5842bce519989ac8c10af5#a22590bd56307b3c1e5842bce519989ac8c10af5"
+dependencies = [
+ "getrandom",
+ "php2rust-regex",
+ "php2rust-value",
+ "unicode-normalization",
+ "unicode-segmentation",
+]
 
 [[package]]
 name = "syn"

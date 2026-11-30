@@ -1,10 +1,8 @@
 # Instructions for agents
 
-This repository ports Doctrine ORM 3.7.5 and the Doctrine packages it needs
-(collections, lexer, persistence, event-manager, inflector, instantiator)
-to Rust, behaviour for behaviour. One crate per package:
-`crates/php2rust-doctrine-<name>`. DBAL is a git dependency on
-php2rust-doctrine-dbal.
+This repository ports Doctrine ORM 3.7.5 to Rust, behaviour for behaviour.
+Its Doctrine dependencies are maintained in their own repositories and
+referenced as pinned Git dependencies.
 
 ## Per-file loop
 

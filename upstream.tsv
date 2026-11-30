@@ -5,3 +5,11 @@
 # doctrine/dbal: php2rust-doctrine-dbal's pin, fetched only for the model recorder
 # (the custom DBAL types of the ORM test files).
 doctrine/dbal	https://github.com/doctrine/dbal.git	c435cd7ea33e17d2a89288caf994cf3d4549b879
+
+# Supporting Doctrine sources used by the ORM oracle.
+doctrine/collections	https://github.com/doctrine/collections.git	7c2f25ed928553a3de389ccb99aa46c0eedb2d4d
+doctrine/event-manager	https://github.com/doctrine/event-manager.git	dda33921b198841ca8dbad2eaa5d4d34769d18cf
+doctrine/inflector	https://github.com/doctrine/inflector.git	6d6c96277ea252fc1304627204c3d5e6e15faa3b
+doctrine/instantiator	https://github.com/doctrine/instantiator.git	23da848e1a2308728fe5fdddabf4be17ff9720c7
+doctrine/lexer	https://github.com/doctrine/lexer.git	71d305eaa6480d3d3460c7d053d1da7749fa9cca
+doctrine/persistence	https://github.com/doctrine/persistence.git	d8293831c5b99449b2f63eb1e1bbdc202118daa6
