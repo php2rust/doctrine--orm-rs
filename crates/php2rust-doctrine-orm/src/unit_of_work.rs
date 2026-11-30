@@ -227,6 +227,8 @@ struct State {
     entity_identifiers: HashMap<usize, PhpArray>,
     /// Map of the original entity data of managed entities.
     original_entity_data: HashMap<usize, PhpArray>,
+    /// Native lazy proxies registered without a complete snapshot.
+    partial_object_loaded_fields: HashSet<usize>,
     /// Map of entity changes.
     entity_change_sets: HashMap<usize, PhpArray>,
     /// The (cached) states of any known entities.
@@ -826,10 +828,29 @@ impl UnitOfWork {
                 st.original_entity_data.insert(oid, actual_data.clone());
                 st.entity_change_sets.insert(oid, change_set);
             }
-            Some(original_data) => {
+            Some(mut original_data) => {
                 // Entity is "fully" MANAGED: it was already fully
                 // persisted before and we have a copy of the original data
                 let mut change_set = PhpArray::new();
+                if self.st().partial_object_loaded_fields.contains(&oid)
+                    && !self.is_uninitialized_object(&Value::Object(entity.clone()))
+                {
+                    let info = class.read();
+                    for (key, value) in actual_data.iter() {
+                        let name = crate::utility::key_text(key);
+                        if info
+                            .association_mappings
+                            .get(&name)
+                            .is_none_or(AssociationMapping::is_to_one_owning_side)
+                        {
+                            change_set.insert(key.clone(), pair(Value::Null, value.clone()));
+                        }
+                        original_data.insert(key.clone(), value.clone());
+                    }
+                    self.st()
+                        .original_entity_data
+                        .insert(oid, original_data.clone());
+                }
                 for (prop_key, actual_value) in actual_data.iter() {
                     let prop_name = crate::utility::key_text(prop_key);
                     // skip field, its a partially omitted one!
@@ -1519,6 +1540,7 @@ impl UnitOfWork {
                 st.entity_deletions.remove(&oid);
                 st.entity_identifiers.remove(&oid);
                 st.original_entity_data.remove(&oid);
+                st.partial_object_loaded_fields.remove(&oid);
                 st.entity_states.remove(&oid);
             }
 
@@ -2248,6 +2270,7 @@ impl UnitOfWork {
                 st.entity_identifiers.remove(&oid);
                 st.entity_states.remove(&oid);
                 st.original_entity_data.remove(&oid);
+                st.partial_object_loaded_fields.remove(&oid);
             }
             STATE_NEW | STATE_DETACHED => return Ok(()),
             _ => {}
@@ -2577,7 +2600,11 @@ impl UnitOfWork {
                 return Ok(entity);
             }
 
-            self.st().original_entity_data.insert(oid, data.clone());
+            {
+                let mut st = self.st();
+                st.original_entity_data.insert(oid, data.clone());
+                st.partial_object_loaded_fields.remove(&oid);
+            }
         } else {
             entity = class.read().new_instance()?;
             oid = object_id(&entity);
@@ -3458,7 +3485,17 @@ impl UnitOfWork {
 
     /// INTERNAL: Registers a proxy as managed (with no original data).
     pub fn register_managed_proxy(&self, entity: &Object, id: PhpArray) -> Result<(), Thrown> {
-        self.register_managed(entity, id, PhpArray::new())
+        self.register_managed(entity, id, PhpArray::new())?;
+        if self
+            .em()?
+            .get_configuration()
+            .is_native_lazy_objects_enabled()
+        {
+            self.st()
+                .partial_object_loaded_fields
+                .insert(object_id(entity));
+        }
+        Ok(())
     }
 
     /// Gets the currently scheduled entity insertions in this `UnitOfWork`.
