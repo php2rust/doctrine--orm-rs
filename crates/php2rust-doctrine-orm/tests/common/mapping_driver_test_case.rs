@@ -1239,13 +1239,13 @@ pub fn testCustomNamingStrategyIsRespected() {
 
 /// DDC-869. `getTestEntityManager()` is an entity manager on an in-memory
 /// `SQLite` database with the attribute driver; the factory loads with
-/// the test's driver. `isTrue()` is `DDC869PaymentRepository`'s own PHP
-/// method (`return true`), which the port's repositories do not have:
-/// the test checks that the repository is of that class.
-pub fn testMappedSuperclassWithRepository() {
+/// the test's driver. `isTrue()` is the translated method on
+/// `DDC869PaymentRepository`.
+pub async fn testMappedSuperclassWithRepository() {
     use php2rust_doctrine_dbal::DriverManager;
     use php2rust_doctrine_orm::configuration::Configuration;
     use php2rust_doctrine_orm::entity_manager::EntityManager;
+    use php2rust_doctrine_orm::entity_repository::register_repository_method;
     use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 
     const CREDIT_CARD_PAYMENT: &str = "Doctrine\\Tests\\Models\\DDC869\\DDC869CreditCardPayment";
@@ -1253,6 +1253,9 @@ pub fn testMappedSuperclassWithRepository() {
     const PAYMENT_REPOSITORY: &str = "Doctrine\\Tests\\Models\\DDC869\\DDC869PaymentRepository";
 
     crate::models::register();
+    register_repository_method(PAYMENT_REPOSITORY, "isTrue", |_, _| {
+        Box::pin(async { Ok(Value::Bool(true)) })
+    });
     let mut params = PhpArray::new();
     params.insert("driver", Value::string("pdo_sqlite"));
     params.insert("memory", Value::Bool(true));
@@ -1289,6 +1292,14 @@ pub fn testMappedSuperclassWithRepository() {
             .get_repository_class(),
         PAYMENT_REPOSITORY
     );
+    assert_eq!(
+        em.get_repository(CHEQUE_PAYMENT)
+            .unwrap()
+            .call("isTrue", vec![])
+            .await
+            .unwrap(),
+        Value::Bool(true)
+    );
 
     let class = factory.get_metadata_for(CHEQUE_PAYMENT).unwrap();
 
@@ -1307,5 +1318,13 @@ pub fn testMappedSuperclassWithRepository() {
             .unwrap()
             .get_repository_class(),
         PAYMENT_REPOSITORY
+    );
+    assert_eq!(
+        em.get_repository(CHEQUE_PAYMENT)
+            .unwrap()
+            .call("isTrue", vec![])
+            .await
+            .unwrap(),
+        Value::Bool(true)
     );
 }

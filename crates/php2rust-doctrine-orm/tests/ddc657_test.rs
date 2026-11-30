@@ -2,8 +2,6 @@
 //! on `SQLite` (the generic models).
 //! `new DateTimeZone('America/Sao_Paulo')` is its fixed offset on the
 //! fixture dates (`-02:00`, summer time in January and February 2010).
-//! `testTicketResult` is pending: it formats with `G`, which the runtime's
-//! `DateTime::format()` prints as a literal `G`.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC657Test.php
 
@@ -166,4 +164,30 @@ async fn testTicketSingleResult() {
     assert_date_time(&at(&datetime, "datetime"));
     assert_date_time(&at(&datetime, "time"));
     assert_date_time(&at(&datetime, "date"));
+}
+
+#[tokio::test]
+async fn testTicketResult() {
+    use php2rust_doctrine_orm::collection_object::downcast;
+    let em = set_up().await;
+    let query = em.create_query(&format!(
+        "SELECT d.id, d.time, d.date, d.datetime FROM {DATE_TIME_MODEL} d ORDER BY d.date ASC"
+    ));
+    let result = list(&query.get_object_result().await.unwrap());
+    assert_eq!(2, result.len());
+    for row in &result {
+        assert_date_time(&at(row, "time"));
+        assert_date_time(&at(row, "date"));
+        assert_date_time(&at(row, "datetime"));
+    }
+    for (row, expected) in result
+        .iter()
+        .zip(["2010-01-01 11:11:11", "2010-02-02 12:12:12"])
+    {
+        let date = obj(&at(row, "datetime"));
+        assert_eq!(
+            downcast::<DateTime>(&date).unwrap().format("Y-m-d G:i:s"),
+            expected
+        );
+    }
 }

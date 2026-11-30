@@ -219,14 +219,18 @@ impl EntityManager {
             Ok(value)
         }
         .await;
-        if outcome.is_err() {
-            self.close();
-            if self.conn.is_transaction_active() {
-                // A failing rollback replaces the error (PHP's `finally`).
-                self.rollback().await?;
+        match outcome {
+            Ok(value) => Ok(value),
+            Err(original) => {
+                self.close();
+                if self.conn.is_transaction_active()
+                    && let Err(rollback) = self.rollback().await
+                {
+                    return Err(rollback.append_previous(original));
+                }
+                Err(original)
             }
         }
-        outcome
     }
 
     /// Commits a transaction on the underlying database connection.

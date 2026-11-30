@@ -266,6 +266,14 @@ async fn testCommitThrowOptimisticLockExceptionWhenConnectionCommitFails() {
 
     let e = em.get_unit_of_work().commit().await.unwrap_err();
     assert_eq!(e.class, OPTIMISTIC_LOCK_EXCEPTION);
+    assert!(
+        e.previous
+            .as_ref()
+            .unwrap()
+            .message
+            .to_string_lossy()
+            .contains("commit failed")
+    );
 }
 
 #[tokio::test]
@@ -373,6 +381,8 @@ struct MockState {
     mock_id_generator_type: Option<i64>,
     post_insert_ids: Vec<(i64, Object)>,
     exists_called: bool,
+    fail_inserts: bool,
+    mark_rollback_only: bool,
 }
 
 /// `EntityPersisterMock`: an entity persister used for mocking during
@@ -458,12 +468,18 @@ impl CommitPersister for EntityPersisterMock {
 
     fn execute_inserts(&self) -> Fut<'_, ()> {
         Box::pin(async move {
+            if self.st().fail_inserts {
+                return Err(php_value::Thrown::new("Exception", "Insert failed", 0));
+            }
             let post_insert_ids = {
                 let mut st = self.st();
                 st.count_of_execute_insert_calls += 1;
                 st.post_insert_ids.clone()
             };
             let em = self.em.upgrade().expect("the entity manager");
+            if self.st().mark_rollback_only {
+                em.get_connection().set_rollback_only().unwrap();
+            }
             for (generated_id, entity) in post_insert_ids {
                 em.get_unit_of_work()
                     .assign_post_insert_id(&entity, &Value::Int(generated_id))?;
@@ -775,4 +791,57 @@ async fn testPreviousDetectedIllegalNewNonCascadedEntitiesAreCleanedUpOnSubseque
     // Persistence operations should just recover normally:
     assert_eq!(1, persister1.get_inserts().len());
     assert_eq!(0, persister2.get_inserts().len());
+}
+
+#[tokio::test]
+async fn rollback_failure_keeps_insert_failure_as_previous() {
+    let em = entity_manager(
+        stub_connection(Failures {
+            commit: None,
+            roll_back: Some("Rollback exception"),
+        }),
+        None,
+    );
+    let persister = EntityPersisterMock::set(&em, FORUM_USER);
+    persister.st().fail_inserts = true;
+    let user = forum_user(Some("Jasper"));
+    em.persist(&user).unwrap();
+    let error = em.get_unit_of_work().commit().await.unwrap_err();
+    assert!(
+        error
+            .message
+            .to_string_lossy()
+            .contains("Rollback exception")
+    );
+    assert_eq!(
+        error.previous.as_ref().unwrap().message.to_string_lossy(),
+        "Insert failed"
+    );
+}
+
+#[tokio::test]
+async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
+    let em = entity_manager(
+        stub_connection(Failures {
+            commit: None,
+            roll_back: Some("Rollback exception"),
+        }),
+        None,
+    );
+    let persister = EntityPersisterMock::set(&em, FORUM_USER);
+    persister.st().mark_rollback_only = true;
+    persister.set_mock_id_generator_type(GENERATOR_TYPE_IDENTITY);
+    let user = forum_user(Some("Jasper"));
+    em.persist(&user).unwrap();
+    let error = em.get_unit_of_work().commit().await.unwrap_err();
+    assert!(
+        error
+            .message
+            .to_string_lossy()
+            .contains("Rollback exception")
+    );
+    assert_eq!(
+        error.previous.as_ref().unwrap().message.to_string_lossy(),
+        "Commit failed"
+    );
 }

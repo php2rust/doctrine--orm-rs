@@ -624,7 +624,7 @@ fn testXmlCustomForeignKeyNames() {
     );
 }
 
-#[test]
-fn testMappedSuperclassWithRepository() {
-    mapping_driver_test_case::testMappedSuperclassWithRepository();
+#[tokio::test]
+async fn testMappedSuperclassWithRepository() {
+    mapping_driver_test_case::testMappedSuperclassWithRepository().await;
 }

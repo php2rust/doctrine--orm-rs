@@ -3,8 +3,8 @@
 //!
 //! A repository class other than `Doctrine\ORM\EntityRepository` must be a
 //! registered class extending it; its repository is an
-//! [`EntityRepository`] that reports that class name (PHP instantiates the
-//! subclass, whose own methods are not ported).
+//! [`EntityRepository`] that reports that class name. Translated custom
+//! methods can be registered for dispatch on that repository.
 //!
 //! Upstream: doctrine/orm src/Repository/RepositoryFactory.php src/Repository/DefaultRepositoryFactory.php
 

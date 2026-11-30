@@ -52,6 +52,11 @@ use mapping_driver_test_case::{create_class_metadata, model, ns};
 /// Uses the XML driver (`$this->loadDriver() instanceof XmlDriver`).
 pub const USES_XML_DRIVER: bool = false;
 
+#[tokio::test]
+async fn testMappedSuperclassWithRepository() {
+    mapping_driver_test_case::testMappedSuperclassWithRepository().await;
+}
+
 /// `loadDriver()`: `new StaticPHPDriver(__DIR__ . DIRECTORY_SEPARATOR . 'php')`.
 pub fn load_driver() -> Arc<dyn MappingDriver> {
     models::register();
