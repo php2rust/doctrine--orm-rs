@@ -7,13 +7,13 @@ publish = false
 description = "Port of doctrine/orm"
 
 [dependencies]
-php2rust-doctrine-lexer = { path = "../php2rust-doctrine-lexer" }
+php2rust-doctrine-lexer = { git = "https://github.com/php2rust/doctrine--lexer-rs", rev = "45d6a532554d5ccc49baf06d1172d85c5422901c" }
 php-value = { workspace = true }
-php2rust-doctrine-collections = { path = "../php2rust-doctrine-collections" }
+php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", rev = "88b2f20d9517a8ca53ce6fef5e540f1932afc5d3" }
 php2rust-doctrine-dbal = { workspace = true }
-php2rust-doctrine-event-manager = { path = "../php2rust-doctrine-event-manager" }
-php2rust-doctrine-inflector = { path = "../php2rust-doctrine-inflector" }
-php2rust-doctrine-persistence = { path = "../php2rust-doctrine-persistence" }
+php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "8876ee9935e9ae9a59ef30273fb7f15270ca77fd" }
+php2rust-doctrine-inflector = { git = "https://github.com/php2rust/doctrine--inflector-rs", rev = "57e993f7e7c496501b62e0caddf0db4e842a039e" }
+php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "ad1ffe6bd63209bd2b3784b477891108ca38b556" }
 php2rust-dom = { workspace = true }
 php-regex = { workspace = true }
 # The console commands (Tools/Console) need symfony/console; they are

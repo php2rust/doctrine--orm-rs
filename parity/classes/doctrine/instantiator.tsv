@@ -1,6 +1,0 @@
-# doctrine/instantiator at 23da848e1a2308728fe5fdddabf4be17ff9720c7: upstream file	classes	code lines	status	rust files
-src/Doctrine/Instantiator/Exception/ExceptionInterface.php	ExceptionInterface	6	ported	crates/php2rust-doctrine-instantiator/src/exception/exception_interface.rs
-src/Doctrine/Instantiator/Exception/InvalidArgumentException.php	InvalidArgumentException	34	ported	crates/php2rust-doctrine-instantiator/src/exception/invalid_argument_exception.rs
-src/Doctrine/Instantiator/Exception/UnexpectedValueException.php	UnexpectedValueException	41	ported	crates/php2rust-doctrine-instantiator/src/exception/unexpected_value_exception.rs
-src/Doctrine/Instantiator/Instantiator.php	Instantiator	124	ported	crates/php2rust-doctrine-instantiator/src/instantiator.rs
-src/Doctrine/Instantiator/InstantiatorInterface.php	InstantiatorInterface	7	ported	crates/php2rust-doctrine-instantiator/src/instantiator_interface.rs

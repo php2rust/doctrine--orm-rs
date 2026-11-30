@@ -30,19 +30,10 @@ record() {
 }
 
 case "${1:-}" in
-    lexer) record lexer.php crates/php2rust-doctrine-lexer/tests/data/lexer.json ;;
-    event-manager) record event_manager.php crates/php2rust-doctrine-event-manager/tests/data/event_manager.json ;;
-    collections)
-        record doctrine_collections.php \
-            crates/php2rust-doctrine-collections/tests/data/doctrine_collections.json ;;
     orm-query-lexer) record orm_query_lexer.php crates/php2rust-doctrine-orm/tests/data/query_lexer.json ;;
-    inflector) record inflector.php crates/php2rust-doctrine-inflector/tests/data/inflector.json ;;
     orm-query-expr) record orm_query_expr.php crates/php2rust-doctrine-orm/tests/data/query_expr.json ;;
     orm-models) record orm_models.php crates/php2rust-doctrine-orm/tests/data/models.json ;;
     orm-query-models)
         record orm_query_models.php crates/php2rust-doctrine-orm/tests/data/query_models.json ;;
-    persistence)
-        record persistence.php \
-            crates/php2rust-doctrine-persistence/tests/data/persistence.json ;;
-    *) echo "usage: scripts/record.sh lexer|event-manager|collections|orm-query-lexer|orm-query-expr|orm-models|orm-query-models|inflector|persistence" >&2; exit 2 ;;
+    *) echo "usage: scripts/record.sh orm-query-lexer|orm-query-expr|orm-models|orm-query-models" >&2; exit 2 ;;
 esac
