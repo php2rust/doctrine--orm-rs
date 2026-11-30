@@ -519,6 +519,9 @@ impl EntityManager {
         info.set_identifier_values(&proxy, identifier)?;
         if let Some(ghost) = downcast::<EntityObject>(&proxy) {
             ghost.set_lazy(true);
+            for field in &info.identifier {
+                ghost.skip_lazy_property(field);
+            }
         }
         Ok(proxy)
     }

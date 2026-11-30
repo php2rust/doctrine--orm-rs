@@ -12,9 +12,9 @@
 //!
 //! Upstream: none
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
 
+use php_value::lazy_properties::LazyProperties;
 use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::reflection::RawProperties;
 use php2rust_doctrine_persistence::php_reflection::{
@@ -41,7 +41,7 @@ pub struct EntityObject {
     proxy: Option<RwLock<ProxyState>>,
     /// PHP 8.4's lazy ghost state (`ReflectionClass::newLazyGhost()`):
     /// `true` while the object is an uninitialized lazy object.
-    lazy: AtomicBool,
+    lazy: RwLock<LazyProperties>,
 }
 
 /// `Doctrine\ORM\Proxy\InternalProxy`.
@@ -86,7 +86,7 @@ impl EntityObject {
             class: info.name().to_owned(),
             properties: RwLock::new(properties),
             proxy,
-            lazy: AtomicBool::new(false),
+            lazy: RwLock::new(LazyProperties::default()),
         }))
     }
 
@@ -127,13 +127,33 @@ impl EntityObject {
 
     /// `ReflectionClass::isUninitializedLazyObject()`.
     pub fn is_uninitialized_lazy_object(&self) -> bool {
-        self.lazy.load(Ordering::SeqCst)
+        self.lazy
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_uninitialized()
     }
 
     /// Makes the object an uninitialized lazy ghost (`newLazyGhost()`), or
     /// marks it initialized (`markLazyObjectAsInitialized()`).
     pub fn set_lazy(&self, lazy: bool) {
-        self.lazy.store(lazy, Ordering::SeqCst);
+        let mut state = self.lazy.write().unwrap_or_else(PoisonError::into_inner);
+        if lazy {
+            let properties = self
+                .properties
+                .read()
+                .unwrap_or_else(PoisonError::into_inner);
+            *state = LazyProperties::new(properties.iter().map(|(name, _)| name.clone()));
+        } else {
+            state.mark_initialized();
+        }
+    }
+
+    /// Mark an identifier property as excluded from lazy initialization.
+    pub fn skip_lazy_property(&self, name: &str) {
+        self.lazy
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .complete_property(name);
     }
 
     fn write(&self, name: &str, value: Option<Value>) -> Option<Result<(), Thrown>> {
@@ -249,7 +269,14 @@ impl RawProperties for EntityObject {
 
 impl ReflectionObject for EntityObject {
     fn set_raw_property(&self, name: &str, value: Value) -> Option<Result<(), Thrown>> {
-        self.write(name, Some(value))
+        let result = self.write(name, Some(value));
+        if matches!(result, Some(Ok(()))) {
+            self.lazy
+                .write()
+                .unwrap_or_else(PoisonError::into_inner)
+                .complete_property(name);
+        }
+        result
     }
 
     fn unset_raw_property(&self, name: &str) -> Option<Result<(), Thrown>> {

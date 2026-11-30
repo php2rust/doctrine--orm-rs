@@ -2,9 +2,7 @@
 //! it inherits (in `common/mapping_driver_test_case.rs`), over a copy of
 //! the mapping files in `tests/data/Mapping`. The data providers' cases
 //! run in one test each. XSD validation is on, as upstream's
-//! `loadDriver()` has it, but php2rust-dom cannot read
-//! `doctrine-mapping.xsd`, so the documents are not validated (the tests
-//! that expect a validation error are pending).
+//! `loadDriver()` has it, including checks for invalid mappings.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Mapping/XmlMappingDriverTest.php
 
@@ -587,6 +585,84 @@ fn testClassNameInFieldOrId() {
 #[test]
 fn testDisablingXmlValidationIsPossible() {
     xml_driver("xml", false);
+}
+
+#[test]
+fn testXmlValidationEnabled() {
+    let driver = xml_driver("invalid_xml", true);
+    let class = model("InvalidXml");
+    let mut info = ClassMetadataInfo::new(&class, None, None);
+    info.initialize_reflection(&RuntimeReflectionService::new())
+        .unwrap();
+    let error = mapping_driver_test_case::expect_mapping_exception(
+        driver.load_metadata_for_class(&class, &ClassMetadata::from_info(info)),
+    );
+    assert!(
+        text(&error).contains("attribute 'invalid': The attribute 'invalid' is not allowed."),
+        "{}",
+        text(&error)
+    );
+}
+
+#[test]
+fn testInvalidEntityOrMappedSuperClassShouldMentionParentClasses() {
+    let error = mapping_driver_test_case::expect_mapping_exception(create_class_metadata_with(
+        &model("DDC889\\DDC889Class"),
+        None,
+        None,
+    ));
+    assert!(
+        text(&error).contains("class': This element is not expected."),
+        "{}",
+        text(&error)
+    );
+}
+
+#[test]
+fn testOrderByWithInvalidDirection() {
+    mapping_driver_test_case::testOrderByWithInvalidDirection();
+}
+
+#[test]
+fn testValidateIncorrectXmlSchema() {
+    let cases = [
+        (
+            model("DDC889\\DDC889Class"),
+            vec![("This element is not expected", 1)],
+        ),
+        (
+            ns("UserIncorrectAttributes"),
+            vec![
+                ("attribute 'field': The attribute 'field' is not allowed", 2),
+                ("The attribute 'name' is required but missing", 2),
+                (
+                    "attribute 'fieldName': The attribute 'fieldName' is not allowed",
+                    1,
+                ),
+            ],
+        ),
+        (
+            ns("UserMissingAttributes"),
+            vec![("The attribute 'name' is required but missing", 1)],
+        ),
+        (
+            model("Project\\ProjectInvalidMapping"),
+            vec![("attribute 'type': [facet 'pattern'] The value", 2)],
+        ),
+    ];
+    for (class, expected) in cases {
+        let error = mapping_driver_test_case::expect_mapping_exception(create_class_metadata_with(
+            &class, None, None,
+        ));
+        let message = text(&error);
+        for (fragment, count) in expected {
+            assert_eq!(
+                message.matches(fragment).count(),
+                count,
+                "{class}: {message}"
+            );
+        }
+    }
 }
 
 #[test]

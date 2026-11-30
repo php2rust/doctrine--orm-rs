@@ -54,3 +54,37 @@ async fn fully_hydrated_proxy_is_not_scheduled_without_changes() {
             .is_empty()
     );
 }
+
+#[tokio::test]
+async fn testAssociationTargetCanSilentlyCompleteNativeLazyInitialization() {
+    const OWNER: &str = "Doctrine\\Tests\\Models\\OneToOneInverseSideLoad\\OwningSide";
+    const INVERSE: &str = "Doctrine\\Tests\\Models\\OneToOneInverseSideLoad\\InverseSide";
+    let em = set_up(&[ENTITY, OWNER, INVERSE]).await;
+    let owner = new_object(OWNER);
+    let inverse = new_object(INVERSE);
+    set(&owner, "id", s("gh12403-owner"));
+    set(&inverse, "id", s("gh12403-inverse"));
+    set(&owner, "inverse", Value::Object(inverse.clone()));
+    set(&inverse, "owning", Value::Object(owner.clone()));
+    em.persist(&owner).unwrap();
+    em.persist(&inverse).unwrap();
+    em.flush().await.unwrap();
+    em.clear().unwrap();
+    let reloaded = em.find(OWNER, s("gh12403-owner")).await.unwrap().unwrap();
+    let target = obj(&get(&reloaded, "inverse"));
+    assert!(
+        !downcast::<EntityObject>(&target)
+            .unwrap()
+            .is_uninitialized_lazy_object()
+    );
+    em.flush().await.unwrap();
+    em.clear().unwrap();
+    let checked = em
+        .find(INVERSE, s("gh12403-inverse"))
+        .await
+        .unwrap()
+        .unwrap();
+    let owning = obj(&get(&checked, "owning"));
+    assert_eq!(owning.class(), OWNER);
+    assert_eq!(get(&owning, "id"), s("gh12403-owner"));
+}
