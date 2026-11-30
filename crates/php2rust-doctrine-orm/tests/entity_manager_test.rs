@@ -12,9 +12,7 @@
 //! `Assert::fail()` message, which would replace the commit's.
 //!
 //! Pending: `testLazyGhostEntityManager` (a lazy ghost of the entity
-//! manager through reflection) and
-//! `testItPreservesTheOriginalExceptionOnRollbackFailure` (`Thrown` has
-//! no previous exception).
+//! manager through reflection).
 
 #![allow(non_snake_case)]
 #![allow(
@@ -231,5 +229,32 @@ async fn testItDoesNotAttemptToRollbackIfNoTransactionIsActive() {
     assert!(
         String::from_utf8_lossy(e.message.as_bytes()).contains("Commit exception"),
         "{e:?}"
+    );
+}
+
+#[tokio::test]
+async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
+    let em = orm::entity_manager(
+        stub_connection::stub_connection(stub_connection::Failures {
+            commit: None,
+            roll_back: Some("Rollback exception"),
+        }),
+        None,
+    );
+    let error = em
+        .wrap_in_transaction(|_| async {
+            Err::<(), _>(Thrown::new("Exception", "Original exception", 0))
+        })
+        .await
+        .unwrap_err();
+    assert!(
+        error
+            .message
+            .to_string_lossy()
+            .contains("Rollback exception")
+    );
+    assert_eq!(
+        error.previous.as_ref().unwrap().message.to_string_lossy(),
+        "Original exception"
     );
 }

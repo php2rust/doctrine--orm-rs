@@ -478,12 +478,10 @@ impl UnitOfWork {
         let outcome = self.commit_in_transaction(&em).await;
         if let Err(e) = outcome {
             em.close();
-            if connection.is_transaction_active() {
-                // A failing rollback replaces the error (PHP's `finally`).
-                connection
-                    .roll_back()
-                    .await
-                    .map_err(|e| exception::from_dbal(&e))?;
+            if connection.is_transaction_active()
+                && let Err(rollback) = connection.roll_back().await
+            {
+                return Err(exception::from_dbal(&rollback).append_previous(e));
             }
             self.after_transaction_rolled_back()?;
             return Err(e);
@@ -579,8 +577,9 @@ impl UnitOfWork {
         }
 
         // Commit failed silently
-        if em.get_connection().commit().await.is_err() {
-            return Err(exception::optimistic_lock_commit_failed());
+        if let Err(error) = em.get_connection().commit().await {
+            return Err(exception::optimistic_lock_commit_failed()
+                .append_previous(exception::from_dbal(&error)));
         }
         Ok(())
     }

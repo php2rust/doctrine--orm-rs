@@ -253,7 +253,7 @@ tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testGetProxyFactory	por
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testGetUnitOfWork	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testGetUnitOfWork
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testIsOpen	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testIsOpen
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testItDoesNotAttemptToRollbackIfNoTransactionIsActive	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testItDoesNotAttemptToRollbackIfNoTransactionIsActive
-tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testItPreservesTheOriginalExceptionOnRollbackFailure	pending	asserts the previous exception of the rollback failure (getPrevious()), which Thrown does not keep
+tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testItPreservesTheOriginalExceptionOnRollbackFailure	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testItPreservesTheOriginalExceptionOnRollbackFailure
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testLazyGhostEntityManager	pending	a lazy ghost of the entity manager through reflection (ReflectionClass::newLazyGhost) is not ported
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionAcceptsReturn	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testWrapInTransactionAcceptsReturn
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionReThrowsThrowables	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testWrapInTransactionReThrowsThrowables
@@ -1381,7 +1381,7 @@ tests/Tests/ORM/Functional/Ticket/DDC6573Test.php	DDC6573Test::testShouldSupport
 tests/Tests/ORM/Functional/Ticket/DDC6573Test.php	DDC6573Test::testShouldSupportsMultipleNewOperator	ported	crates/php2rust-doctrine-orm/tests/ddc6573_test.rs::testShouldSupportsMultipleNewOperator
 tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testEntitySingleResult	ported	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testEntitySingleResult
 tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testScalarResult	ported	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testScalarResult
-tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testTicketResult	pending	formats with 'G', which the runtime's DateTime::format() does not support (prints a literal G)
+tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testTicketResult	ported	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testTicketResult
 tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testTicketSingleResult	ported	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testTicketSingleResult
 tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testaTicketEntityArrayResult	ported	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testaTicketEntityArrayResult
 tests/Tests/ORM/Functional/Ticket/DDC698Test.php	DDC698Test::testTicket	ported	crates/php2rust-doctrine-orm/tests/ddc698_test.rs::testTicket
@@ -3183,7 +3183,7 @@ tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testCascadedIdentityColumnIns
 tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testCommitThrowOptimisticLockExceptionWhenConnectionCommitFails	ported	crates/php2rust-doctrine-orm/tests/unit_of_work_test.rs::testCommitThrowOptimisticLockExceptionWhenConnectionCommitFails
 tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testGetEntityStateOnVersionedEntityWithAssignedIdentifier	ported	crates/php2rust-doctrine-orm/tests/unit_of_work_test.rs::testGetEntityStateOnVersionedEntityWithAssignedIdentifier
 tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testGetEntityStateWithAssignedIdentity	ported	crates/php2rust-doctrine-orm/tests/unit_of_work_test.rs::testGetEntityStateWithAssignedIdentity
-tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testItPreservesTheOriginalExceptionOnRollbackFailure	pending	Thrown has no previous exception; a failing rollback's error replaces the commit's
+tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testItPreservesTheOriginalExceptionOnRollbackFailure	ported	crates/php2rust-doctrine-orm/tests/unit_of_work_test.rs::testItPreservesTheOriginalExceptionOnRollbackFailure
 tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testItThrowsWhenApplicationProvidedIdsCollide	ported	crates/php2rust-doctrine-orm/tests/unit_of_work_test.rs::testItThrowsWhenApplicationProvidedIdsCollide
 tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testItThrowsWhenLookingUpIdentifierForUnknownEntity	ported	crates/php2rust-doctrine-orm/tests/unit_of_work_test.rs::testItThrowsWhenLookingUpIdentifierForUnknownEntity
 tests/Tests/ORM/UnitOfWorkTest.php	UnitOfWorkTest::testMultipleInsertsAreBatchedInThePersister	ported	crates/php2rust-doctrine-orm/tests/unit_of_work_test.rs::testMultipleInsertsAreBatchedInThePersister
