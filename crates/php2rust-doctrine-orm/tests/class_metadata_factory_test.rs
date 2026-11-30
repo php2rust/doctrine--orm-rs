@@ -21,6 +21,7 @@ mod orm;
 mod platform;
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use php_value::{Thrown, Value, php_array};
@@ -96,6 +97,7 @@ struct ClassMetadataFactoryTestSubject {
     inner: ClassMetadataFactory,
     state: ClassMetadataFactoryState<ClassMetadata>,
     mock_metadata: Mutex<HashMap<String, Arc<ClassMetadata>>>,
+    wakeup_count: AtomicUsize,
 }
 
 impl ClassMetadataFactoryTestSubject {
@@ -104,6 +106,7 @@ impl ClassMetadataFactoryTestSubject {
             inner: ClassMetadataFactory::new(),
             state: ClassMetadataFactoryState::new(),
             mock_metadata: Mutex::new(HashMap::new()),
+            wakeup_count: AtomicUsize::new(0),
         }
     }
 
@@ -137,6 +140,7 @@ impl AbstractClassMetadataFactory for ClassMetadataFactoryTestSubject {
         class: &Arc<ClassMetadata>,
         refl_service: &dyn ReflectionService,
     ) -> Result<(), Thrown> {
+        self.wakeup_count.fetch_add(1, Ordering::SeqCst);
         self.inner.wakeup_reflection(class, refl_service)
     }
 
@@ -607,4 +611,21 @@ fn testAcceptsEntityManagerInterfaceInstances() {
         &entity_manager,
         &class_metadata_factory.get_entity_manager().unwrap()
     ));
+}
+
+/// DDC-2359: loading metadata from a driver wakes reflection once.
+#[test]
+fn testIssue() {
+    const FOO: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC2359Foo";
+    models::register();
+    let factory = ClassMetadataFactoryTestSubject::new();
+    factory
+        .inner
+        .set_entity_manager(FactoryConfiguration::new(attribute_driver()));
+    let metadata = Arc::new(ClassMetadata::new(FOO, None, None));
+    factory.set_metadata_for_class(FOO, Arc::clone(&metadata));
+
+    let loaded = factory.get_metadata_for(FOO).unwrap();
+    assert!(Arc::ptr_eq(&metadata, &loaded));
+    assert_eq!(factory.wakeup_count.load(Ordering::SeqCst), 1);
 }

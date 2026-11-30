@@ -563,7 +563,7 @@ Persistence, not reproduced and so not claimed:
 Other tickets pending: `DDC657Test::testTicketResult` (it formats a
 `DateTime` with `G`, which the runtime's `DateTime::format()` does not
 support); DDC1209Test (an identifier that is a `DateTime` subclass with
-`__toString()`); DDC2359Test (PHPUnit mocks of the metadata factory);
+`__toString()`);
 DDC2387Test (`DatabaseDriver` is not ported); DDC3300Test, GH10473Test
 and GH12174Test (`ResolveTargetEntityListener` is not ported);
 DDC381Test (`serialize()` of a proxy); DDC2602Test and GH10869Test
