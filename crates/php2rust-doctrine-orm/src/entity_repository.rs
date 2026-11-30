@@ -3,15 +3,18 @@
 //!
 //! This class is designed for inheritance and users can subclass this
 //! class to write their own repositories with business-specific methods
-//! to locate entities; here a subclass's methods are not ported, and the
-//! repository only reports its class name.
+//! to locate entities. Translated subclass methods can be registered as
+//! Rust callbacks and are dispatched before the magic finders.
 //!
 //! PHP's `__call()` magic finders are [`EntityRepository::call`].
 //!
 //! Upstream: doctrine/orm src/EntityRepository.php
 
+use std::collections::HashMap;
 use std::fmt;
-use std::sync::{Arc, Weak};
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, OnceLock, PoisonError, RwLock, Weak};
 
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -22,6 +25,31 @@ use crate::exception;
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::mapping::ClassMetadata;
 use crate::unit_of_work::Hints;
+
+/// A translated public method on a custom repository class.
+pub type RepositoryMethod =
+    for<'a> fn(
+        &'a EntityRepository,
+        Vec<Value>,
+    ) -> Pin<Box<dyn Future<Output = Result<Value, Thrown>> + Send + 'a>>;
+
+type RepositoryMethods = HashMap<(String, String), RepositoryMethod>;
+
+fn repository_methods() -> &'static RwLock<RepositoryMethods> {
+    static METHODS: OnceLock<RwLock<RepositoryMethods>> = OnceLock::new();
+    METHODS.get_or_init(RwLock::default)
+}
+
+/// Registers a translated method by its PHP class and method names.
+pub fn register_repository_method(class: &str, method: &str, implementation: RepositoryMethod) {
+    repository_methods()
+        .write()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(
+            (class.to_ascii_lowercase(), method.to_ascii_lowercase()),
+            implementation,
+        );
+}
 
 /// `Doctrine\ORM\EntityRepository`.
 pub struct EntityRepository {
@@ -154,6 +182,26 @@ impl EntityRepository {
     /// `findOneByX`, `countByX`). `findBy` gives a list, `findOneBy` the
     /// entity or `null`, `countBy` an int.
     pub async fn call(&self, method: &str, arguments: Vec<Value>) -> Result<Value, Thrown> {
+        let implementation = {
+            let methods = repository_methods()
+                .read()
+                .unwrap_or_else(PoisonError::into_inner);
+            let mut classes = std::iter::once(self.repository_class.clone()).chain(
+                php2rust_doctrine_persistence::php_reflection::class_parents(
+                    &self.repository_class,
+                )
+                .unwrap_or_default(),
+            );
+            let method = method.to_ascii_lowercase();
+            classes.find_map(|class| {
+                methods
+                    .get(&(class.to_ascii_lowercase(), method.clone()))
+                    .copied()
+            })
+        };
+        if let Some(implementation) = implementation {
+            return implementation(self, arguments).await;
+        }
         if let Some(by) = method.strip_prefix("findBy") {
             return self.resolve_magic_call("findBy", by, arguments).await;
         }
