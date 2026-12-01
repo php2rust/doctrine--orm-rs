@@ -716,3 +716,39 @@ The tests retain scalar and entity-valued identifier lookups, types, collection 
 ## Ported-test audit: one-to-one composite foreign-key identifiers
 
 The tests retain scalar and entity-valued lookups, entity types, converted identifiers and database values. The owning-to-inverse proxy is explicitly initialized before reading the nonidentifier field. Tracker: 1,197 reviewed, 1,902 unreviewed.
+
+## Ported-test audit: abstract hydrator cleanup and enums
+
+Hydrator tests retain enum cases, listener cleanup on normal and exceptional hydration, and iterator cleanup after an early exit. The tracker now uses Pending audit in previously blank notes to avoid trailing tab whitespace. Tracker: 1,203 reviewed, 1,896 unreviewed.
+
+## Ported-test audit: simple object hydration
+
+The six tests retain object equality for extra and inherited fields, discriminator exception classes and text, and unknown-enum exception checks. Tracker: 1,209 reviewed, 1,890 unreviewed.
+
+## Ported-test audit: naming strategies
+
+The six naming methods retain their default, underscore and custom provider inputs and exact expected outputs, including namespace, case, digit and custom join-column cases. Tracker: 1,215 reviewed, 1,884 unreviewed.
+
+## Ported-test audit: parser token matching
+
+Parser cases retain schema names, all five valid and six invalid token provider inputs, and exception checks for invalid tokens and null lookahead. Tracker: 1,221 reviewed, 1,878 unreviewed.
+
+## Ported-test audit: query expression visitor
+
+The visitor tests retain composite expression type and parts, parameter clearing, values, and all 18 comparison-provider cases with their expected parameters and expression shapes. Tracker: 1,227 reviewed, 1,872 unreviewed.
+
+## Ported-test audit: mapping describe command
+
+The six command cases retain output substrings, JSON validity and keys, error messages, and both completion-provider cases. Error checks inspect the formatted error class prefix in Rust. Tracker: 1,233 reviewed, 1,866 unreviewed.
+
+## Ported-test audit: bidirectional one-to-one associations
+
+The tests retain foreign-key, object identity, initialization-state and field checks. The get_one helper explicitly initializes associated objects before reading fields in eager, lazy, and update tests, so those uses do not independently verify automatic property-read initialization. Tracker: 1,240 reviewed, 1,859 unreviewed.
+
+## Ported-test audit: read-only entities
+
+The seven tests retain read-only flags after clear and query hints, known-object and proxy behavior, and unchanged database values after modifying a read-only entity. Tracker: 1,247 reviewed, 1,852 unreviewed.
+
+## Ported-test audit: joined inheritance cache
+
+The seven cases retain root and subclass cache membership, region names, collection and entity types, values, identity changes, query counts and timestamp invalidation. Tracker: 1,254 reviewed, 1,845 unreviewed.
