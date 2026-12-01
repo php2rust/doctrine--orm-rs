@@ -32,3 +32,21 @@ referenced as pinned Git dependencies.
 - Small commits named after the PHP file (`feat(Connection.php): ...`).
 - Keep the MIT licence and the Doctrine Project's copyright line. No
   wording that suggests Doctrine endorses this work.
+
+## Audit and remaining work
+
+Before continuing the port, consult `PLAN.md` for the phased work and
+`AUDIT.md` for source-review findings and test assertion gaps. Use
+`parity/doctrine/orm.tsv` for the current upstream test ledger,
+`parity/ported-test-audit.tsv` for the assertion-level review, and
+`parity/na-test-audit.tsv` for the reasons and source locations of excluded
+tests. `parity/sources.tsv` and `parity/classes/doctrine/orm.tsv` inventory
+source mappings; the crate README describes the supported contract.
+
+The 2026-12-01 audit baseline compared 3,099 mapped test rows, identified
+39 pending tests, and categorized 70 n/a rows. These are baseline counts:
+check the current ledger before reporting progress. A reviewed row or source
+mapping does not establish behavioral parity, and an n/a platform condition
+is not proof that the behavior is unnecessary. Address relevant findings
+when porting a feature, preserve upstream assertions, and record remaining
+limits and validation evidence in the appropriate plan and parity files.
