@@ -203,9 +203,7 @@ Mapping, not reproduced and so not claimed:
   entity manager's event manager: `addEventSubscriber()` is
   `ResolveTargetEntityListener::subscribe(&em)`, which adds both hooks to
   the entity manager's factory (`ClassMetadataFactory::add_*_hook()`).
-  `ResolveTargetEntityListenerTest::testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces`
-  is pending: it passes upstream only through the metadata cache that
-  `OrmTestCase` shares between tests.
+  The interface DQL test warms the metadata cache shared by upstream tests.
 - `ORMSetup` without a cache gives an `ArrayAdapter`: the port has no
   `APCu`, Memcached or Redis adapter, so the cache namespace seed is not
   used (the two `APCu` tests are `n/a`). Persistence's `MappingDriver`
@@ -336,8 +334,7 @@ Persistence, not reproduced and so not claimed:
   `&self`; the clones share them, as PHP shares the object). The platform is `SQLitePlatform`. A pessimistic
   lock runs no `SELECT 1 ... FOR UPDATE` query (SQLite has no lock
   clause), and `find()` with a pessimistic lock loads as `NONE` does.
-- The metadata cache is not ported; partial objects are not lazy ghosts
-  of their selected fields.
+- Partial objects are not lazy ghosts of their selected fields.
 - `PersistentCollection::key()`, `current()` and `next()` are async and
   initialize the collection, as `AbstractLazyCollection`'s do.
   `unserialize(serialize($collection))` is `serialized_copy()`: the
@@ -592,8 +589,8 @@ Queries and hydration, not reproduced and so not claimed:
   hydrated result in its profile's pool, and a hit gives the values that
   were saved (the same entity objects) where PHP's serializing
   `ArrayAdapter` gives copies. The PSR-6 pool (`cache::pool`) is
-  php2rust-doctrine-dbal's, re-exported. The metadata cache pool is kept
-  (set/get only) and the metadata factory does not cache.
+  php2rust-doctrine-dbal's, re-exported. The metadata factory uses the
+  configured pool and stores copies of metadata for subsequent managers.
 - A result is read whole (the DBAL port fetches all rows), but
   `toIterable()` returns a lazy `Iterable`, upstream's generator: its
   first `next()` registers the `onClear` listener and prepares the
