@@ -752,3 +752,207 @@ The seven tests retain read-only flags after clear and query hints, known-object
 ## Ported-test audit: joined inheritance cache
 
 The seven cases retain root and subclass cache membership, region names, collection and entity types, values, identity changes, query counts and timestamp invalidation. Tracker: 1,254 reviewed, 1,845 unreviewed.
+
+## Ported-test audit: many-to-many composite foreign-key conversion
+
+The seven tests retain entity-valued lookup, collection sizes, entity types and converted identifiers, stored values, and association removal. Tracker: 1,261 reviewed, 1,838 unreviewed.
+
+## Ported-test audit: lazy criteria collections
+
+The seven tests retain count caching including zero, initialized collection values, empty checks and filtered results. The mock checks the expected criteria and count/load call counts. Tracker: 1,268 reviewed, 1,831 unreviewed.
+
+## Ported-test audit: ORM setup
+
+Setup tests retain metadata driver, proxy settings, cache instance identity, and XML validation-disable scenarios. Configuration object type is enforced by Rust's return type; the deprecation tests exercise the PHP 8.4-or-later branch. Tracker: 1,275 reviewed, 1,824 unreviewed.
+
+## Ported-test audit: composite primary keys
+
+The eight cases retain composite lookup values, association and collection counts, IDENTITY results and iterable comparison, plus missing, extra and unsupported identifier exception checks. Tracker: 1,283 reviewed, 1,816 unreviewed.
+
+## Ported-test audit: single-table inheritance cache
+
+The eight cases retain root and subclass membership, region names, entity and collection types, query counts, cache invalidation and identity/value comparisons. Tracker: 1,291 reviewed, 1,808 unreviewed.
+
+## Ported-test audit: cache lifecycle and failures
+
+Cache lifecycle cases retain membership, values, statistics, and query counts. The post-flush failure test verifies error text and cache state but does not assert the RuntimeException type required by the upstream catch; post-remove and post-update likewise check the message without the upstream catch's Exception type constraint. Tracker: 1,299 reviewed, 1,800 unreviewed.
+
+## Ported-test audit: many-to-many extra-lazy conversion
+
+The eight cases retain counts, slices, entity membership and indexed-key checks for both association directions. Tracker: 1,307 reviewed, 1,792 unreviewed.
+
+## Ported-test audit: ANSI quote strategy
+
+The eight cases retain expected table, column, alias, identifier, join and sequence names. Tracker: 1,315 reviewed, 1,784 unreviewed.
+
+## Ported-test audit: second-level cache performance
+
+The eight performance cases retain cached/uncached workload sizes and repetitions, but assert different query totals: Rust subtracts two per flush (for example 6000 versus upstream 6002, and 466 versus 472). The Rust test attributes this to statement-only logging; that explanation is a stated test assumption, not independently established by this comparison. Tracker: 1,323 reviewed, 1,776 unreviewed.
+
+## Ported-test audit: pagination count walker
+
+The eight cases retain DQL, DISTINCT settings, exact SQL, and HAVING exception type and message. Tracker: 1,331 reviewed, 1,768 unreviewed.
+
+## Ported-test audit: eager one-to-one loading
+
+The nine cases retain eager-state, null, ID, refresh, exact SQL and query-count checks. In testEagerLoadOneToOneInverseSide the upstream test ignores the find result and inspects the original detached owner, whereas Rust checks the newly found owner; this changes the tested object and strengthens the intended loading check. Tracker: 1,340 reviewed, 1,759 unreviewed.
+
+## Ported-test audit: post-load events
+
+The nine cases retain event counts for query, find, joined and partial results, plus association population checks. The two proxy property-read cases call initialize_object explicitly before reading, so event dispatch is tested on explicit initialization rather than automatic getter initialization. Tracker: 1,349 reviewed, 1,750 unreviewed.
+
+## Ported-test audit: one-to-many cache collections
+
+The nine cases retain collection initialization, membership, counts and values, per-region cache statistics, object identity, removal, missing-entity recovery and query counts. Tracker: 1,358 reviewed, 1,741 unreviewed.
+
+## Ported-test audit: mapped scalar and temporal types
+
+The nine tests retain boolean and decimal values, date/time formatting and DateTime type checks through the helper, string lookups, and typed DQL and builder parameters. Tracker: 1,367 reviewed, 1,732 unreviewed.
+
+## Ported-test audit: quote strategy
+
+The nine cases retain quoted and unquoted identifier, alias, table and column outputs. Configuration checks strategy Debug text rather than the upstream interface and concrete-class instance assertions; the trait supplies the interface constraint but the Debug string is a weaker concrete-type check. Tracker: 1,376 reviewed, 1,723 unreviewed.
+
+## Ported-test audit: query filter collection
+
+The nine cases retain enabled/suspended state transitions, hash dirtiness, identity, type and invalid-operation checks. Tracker: 1,385 reviewed, 1,714 unreviewed.
+
+## Ported-test audit: debug export
+
+Array, collection, date and inherited-property export cases retain their expected outputs and both attribute-provider cases. testExportObjectWithReference constructs a separate changed Rust object and omits the upstream assertion that the original array reference changes, so reference aliasing and export isolation under mutation are not covered. The Rome datetime case uses a fixed offset instead of a named time zone. Tracker: 1,394 reviewed, 1,705 unreviewed.
+
+## Ported-test audit: entity listener lifecycle
+
+The ten tests retain listener counts, entity identity and type, assigned IDs before post-persist and cleared identity-map entries before post-remove. The shared Rust assertion checks a recorded event-argument class-name string rather than asserting the actual argument is an instance of the upstream event-argument class. Tracker: 1,404 reviewed, 1,695 unreviewed.
+
+## Ported-test audit: pagination limit subquery walker
+
+The ten cases retain DQL inputs, walker and DISTINCT hints, and complete SQL expectations for sorting, aggregates and joins. Upstream clones each query before setting the walker while Rust creates the query directly; these tests do not separately assert clone behavior. Tracker: 1,414 reviewed, 1,685 unreviewed.
+
+## Ported-test audit: pagination windows
+
+The ten window cases retain offsets, page numbers, size, immutability, clamping and invalid-argument checks. Tracker: 1,424 reviewed, 1,675 unreviewed.
+
+## Ported-test audit: model-set schema validation
+
+The validator test iterates all 37 upstream model-set names; a comparison of class short names in each set found the same members in the same order. Each Rust class is validated and required to have no errors. The name comparison does not independently verify every fully qualified namespace. Tracker: 1,425 reviewed, 1,674 unreviewed.
+
+## Ported-test audit: optimistic locking
+
+Version initialization, incremental updates, proxy lock and timestamp exception type checks are retained. All five failure cases omit upstream's exception getEntity identity assertion. The three standard/joined failure tests accept successful flushes in both ports; the Rust helper checks the exception class only when an error occurs, so those tests do not require a failure. Tracker: 1,436 reviewed, 1,663 unreviewed.
+
+## Ported-test audit: embeddable value objects
+
+The eleven tests retain CRUD and DQL results, embedded fields and prefixes, and both infinite-nesting exception cases. Some upstream loose object equality checks are strengthened to identity checks in Rust. Tracker: 1,447 reviewed, 1,652 unreviewed.
+
+## Ported-test audit: persister SQL and custom types
+
+The eleven cases retain count, insert, select, null-list and update SQL expectations and many-to-many delete parameters/types. The update test computes a change set instead of invoking upstream propertyChanged notifications; the delete test checks executed SQL/log entries rather than mock delete arguments. Tracker: 1,458 reviewed, 1,641 unreviewed.
+
+## Ported-test audit: arithmetic ordering
+
+The twelve GH8011 cases retain the DQL expressions, result counts and ordered employee names. Upstream explicitly skips several expressions on PostgreSQL; the Rust fixture exercises its configured database rather than that platform-dependent matrix. Tracker: 1,470 reviewed, 1,629 unreviewed.
+
+## Ported-test audit: lifecycle callbacks
+
+The twelve cases retain callback state, persisted changes and inherited mapping checks. Event argument assertions compare recorded class-name strings instead of actual argument instances. Two iteration cases check after consuming the first item, while upstream materializes the whole iterator first; the delayed proxy case explicitly initializes instead of triggering a getter. Tracker: 1,482 reviewed, 1,617 unreviewed.
+
+## Ported-test audit: bidirectional one-to-many associations
+
+The twelve cases retain foreign keys, lazy collection state, object identity, feature values and matching results. The inverse-side proxy test explicitly initializes through get_initialized before reading the name, so it does not exercise automatic initialization by the upstream getter. Tracker: 1,494 reviewed, 1,605 unreviewed.
+
+## Ported-test audit: result cache
+
+Result-cache tests retain cache keys, values, parameter and hint sensitivity, hydration-mode and query-count checks. testEnableResultCacheWithIterable creates and drops the Rust iterable without consuming it, while upstream converts it to an array, so the full iteration and cleanup path is not exercised. Tracker: 1,506 reviewed, 1,593 unreviewed.
+
+## Ported-test audit: pagination cursors
+
+The twelve cases retain encoding, directional flags, parameters, invalid input and chained JSON exception checks. Tracker: 1,518 reviewed, 1,581 unreviewed.
+
+## Ported-test audit: lock modes
+
+The thirteen cases retain lock-mode transaction and version exceptions, no-lock query counts and identity, and null-mode deprecation checks. Tracker: 1,531 reviewed, 1,568 unreviewed.
+
+## Ported-test audit: metadata factory
+
+The thirteen cases retain metadata, quoted field, generator, transient and inherited identifier checks. The bad-connection case does not construct a failing connection, so it cannot demonstrate resilience to platform access failure. The fallback listener receives only a class name in Rust and does not assert the upstream null found-metadata value or object-manager identity. Custom generator verification checks a generator variant and class name rather than a PHP object instance. Tracker: 1,544 reviewed, 1,555 unreviewed.
+
+## Ported-test audit: persistent collections
+
+Collection state, keys, values and dirty-initialization outcomes are retained. The serialization test uses serialized_copy instead of a serialize/unserialize round trip. Clear and dirty-load tests check actual unit-of-work outcomes using real fixtures rather than upstream mock expectations for exactly one scheduling/loading call; exact call counts are not checked. Tracker: 1,557 reviewed, 1,542 unreviewed.
+
+## Ported-test audit: inheritance mappings
+
+The fourteen cases retain mapped and transient fields, indexes, repository classes, serialization/reflection, exceptions and all five invalid-hierarchy provider cases. The sequence generator check uses the Rust sequence variant instead of an upstream generator object instance. Tracker: 1,571 reviewed, 1,528 unreviewed.
+
+## Ported-test audit: cursor walker
+
+The fourteen cases retain ordering and cursor conditions, exact SQL, collision-safe parameter values, join scenarios and missing-order exception. Tracker: 1,585 reviewed, 1,514 unreviewed.
+
+## Ported-test audit: DQL lexer
+
+The fifteen cases retain numeric, parameter, string and reserved-word tokens, seven provider inputs, and the full simple-query token values, types and positions. Tracker: 1,600 reviewed, 1,499 unreviewed.
+
+## Ported-test audit: joined class-table inheritance
+
+The sixteen cases retain inheritance CRUD, identity, types, associations, lazy-state and iterable checks. testBulkUpdateIssueDDC368 checks only that its count-query result is an array; upstream compares the array itself with zero rather than asserting the numeric count, so neither test establishes that any rows were updated. Tracker: 1,616 reviewed, 1,483 unreviewed.
+
+## Ported-test audit: topological sorting
+
+Compared all 16 mapped cases and their graph helpers. Ordering and optional-edge cases preserve their expected sequences. The multiple-edge cycle case checks only that some error is returned in Rust, whereas upstream requires CycleDetectedException. Both versions of the larger-cycle test assert its cycle only inside a catch/error branch and can pass if sorting unexpectedly succeeds; this is an inherited upstream coverage gap. Tracker: 1,632 reviewed, 1,467 unreviewed.
+
+## Ported-test audit: window pages
+
+Compared 16 mapped cases. Navigation, offsets, page counts and exception classes retain the upstream expectations. Item and iterator comparisons use zip without separately asserting each returned sequence length, so a truncated sequence can pass; the page count assertion does not independently establish the length returned by each accessor. The window accessor compares copied values rather than upstream object identity. Tracker: 1,648 reviewed, 1,451 unreviewed.
+
+## Ported-test audit: schema validation
+
+Compared 17 mapped cases, including all six model-set provider entries and the fixture helpers. Diagnostic strings, empty results, and the association validation checks retain the upstream assertions. Model-set discovery uses registered reflection namespaces instead of scanning the upstream model directories; the empty-error assertion alone does not establish that every expected model was discovered. Tracker: 1,665 reviewed, 1,434 unreviewed.
+
+## Ported-test audit: update SQL generation
+
+Compared 18 mapped cases and their SQL assertion helpers. Each retains the same DQL and expected SQL, including associations, predicates, and subqueries. The Rust helper drops the query rather than explicitly calling upstream free(); the tests do not assert cleanup behavior. Tracker: 1,683 reviewed, 1,416 unreviewed.
+
+## Ported-test audit: delete SQL generation
+
+Compared 28 mapped cases and their SQL assertion helpers. The DQL inputs and expected SQL are preserved, including escape syntax and nested predicates. As with update SQL generation, Rust drops the query instead of explicitly calling free(); neither suite asserts cleanup behavior. Tracker: 1,711 reviewed, 1,388 unreviewed.
+
+## Ported-test audit: DQL function execution
+
+Compared 28 mapped cases, shared helpers, and all seven date-provider entries. Column helper checks row counts and expected values. The bitwise helper loops over whatever rows arrive, while upstream accesses all four expected rows, so an empty or truncated result can pass Rust. The date helper covers SQLite behavior but omits upstream's non-SQLite month-end adjustment, leaving that platform-dependent branch uncovered. Tracker: 1,739 reviewed, 1,360 unreviewed.
+
+## Ported-test audit: native queries
+
+Compared 21 mapped cases and their common assertion helpers. Query SQL, mappings, DTO values, fluent identity, and exception assertions are retained. The two joined-address cases explicitly initialize the address before checking its fields, and the builder cases explicitly initialize the related user before checking its name; upstream accesses those values through getters without that intervention, leaving transparent initialization unverified. The casing helper is fixed to SQLite casing instead of deriving casing from the active platform. Tracker: 1,760 reviewed, 1,339 unreviewed.
+
+## Ported-test audit: unit of work
+
+Compared 22 mapped cases, identifier and invalid-association providers, cascade fixtures, and rollback setup. Identity map, state, scheduling, and persister count assertions are retained. Rollback-failure coverage checks that the outer message contains the upstream exact message and preserves the prior commit message, but does not assert the upstream exception class or exact outer message. The collision message uses independent substring checks instead of upstream's ordered regular expression. The commit-failure case uses a different persister setup. Tracker: 1,782 reviewed, 1,317 unreviewed.
+
+## Ported-test audit: many-to-many associations
+
+Compared 22 mapped cases and shared collection, criteria, and count helpers. Lazy collection state, persisted links, and query counts are checked. The limit-and-offset case retrieves all matching values and pops the last value instead of exercising the collection's last() method; the ordered-name helper maps after converting to an array instead of exercising collection map(). The mapping check unwraps a typed mapping rather than checking PHP runtime class identity. Tracker: 1,804 reviewed, 1,295 unreviewed.
+
+## Ported-test audit: single-table inheritance
+
+Compared 22 mapped cases and inheritance fixture and assertion helpers. The mapped tests retain subtype, discriminator, query, update, removal, proxy-state, and association matching expectations. Rust accesses object fields directly where upstream invokes entity getters and setters, so those tests do not independently cover translated accessor behavior. Tracker: 1,826 reviewed, 1,273 unreviewed.
+
+## Ported-test audit: enums
+
+Compared 24 mapped cases, card-class and genre providers, and DTO and canonicalization helpers. The non-null DTO test selects an empty CardWithNullable table in both suites; Rust explicitly turns a missing row into null, allowing success without hydrating any DTO. Canonical enum-array comparisons reduce cases to class and name instead of comparing enum objects. Invalid typed native enum input is skipped as upstream does, including on SQLite; the MySQL-specific reason does not establish behavior on other platforms. Tracker: 1,850 reviewed, 1,249 unreviewed.
+
+## Ported-test audit: limit subquery output walker
+
+Compared 27 mapped cases, SQL assertion helpers, and platform selection. SQL inputs and expected outputs cover the same MySQL, PostgreSQL, Oracle and default cases; cache-entry count and changing limit/offset expectations are retained. Clone coverage checks query identity and copied parameter value but does not independently assert that the parameter collection has distinct identity or that the parameter is a runtime Parameter instance, as upstream does. Tracker: 1,877 reviewed, 1,222 unreviewed.
+
+## Ported-test audit: second-level query cache
+
+Compared 26 mapped cases and shared cache, nested-association, and exception helpers. Cache counts, modes, invalidation, region hits, and SQL counts retain their upstream expectations. The association-resolution case explicitly initializes the country after the query-count assertion, so it does not verify transparent getter initialization or count any SQL caused by that initialization. Both suites recheck the first result's count after the second many-to-one fetch; both also check result3 again after fetching result4 in the region test, leaving those result lengths unchecked. Upstream's update/delete test names are reversed relative to their actual statements; Rust preserves the exercised statements. Tracker: 1,903 reviewed, 1,196 unreviewed.
+
+## Ported-test audit: schema tool
+
+Compared 33 mapped cases, index and foreign-key helpers, listeners, and all four joined-hierarchy provider rows. The ignore-class test creates a second entity manager instead of changing configuration on the original manager and reusing its schema tool and metadata. The joined-hierarchy regression omits upstream's explicit no-deprecation expectation. Both suites test absence of cms_address after listener replacement although the CMS mapping names the original table cms_addresses; that absence assertion can pass even if the original table remains. Rust exercises the current DBAL constraint APIs rather than upstream's older-version branches. Tracker: 1,936 reviewed, 1,163 unreviewed.
+
+## Ported-test audit: metadata builder
+
+Compared 38 mapped cases and association, embedded, fluent and exception helpers. Association mappings, cascade options, metadata contents, fluent parent-builder identity, exceptions, and deprecation identifiers are checked. Rust's embedded prefix setter consumes and returns a builder value, so the test does not check the original embedded builder against its setter result as upstream does. Concrete builder return types are enforced by Rust types rather than upstream's runtime instance assertions. Tracker: 1,974 reviewed, 1,125 unreviewed.
