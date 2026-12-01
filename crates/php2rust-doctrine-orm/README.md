@@ -240,10 +240,9 @@ Mapping, not reproduced and so not claimed:
   system temp directory (upstream's tests share one, as they run one at
   a time).
 
-Mapping pending: `ClassMetadataTest::testClassNameMappingDiscriminatorValue`
-(the static PHP driver); `RawValuePropertyAccessorTest` (PHP 8.4 property hooks);
-`QuoteStrategyTest::testConfiguration` (the entity manager and its
-`Configuration`).
+Mapping pending: `RawValuePropertyAccessorTest` (PHP 8.4 property hooks).
+`QuoteStrategyTest::testConfiguration` uses a separate configuration because
+the entity manager does not observe later configuration changes.
 
 DQL, not reproduced and so not claimed:
 
@@ -309,8 +308,7 @@ Filters, not reproduced and so not claimed:
   are checked through `isClean()`. The assertion messages with the last
   logged query (`generateMessage()`) are plain: there is no SQL logger.
 
-Filters and DQL pending: `SwitchContextTest::testSwitchContext` (single
-table inheritance); `QueryDqlFunctionTest::testFunctionSqrt` (the SQLite
+Filters and DQL pending: `QueryDqlFunctionTest::testFunctionSqrt` (the SQLite
 library of the DBAL port has no math functions: `no such function:
 SQRT`).
 
@@ -554,11 +552,9 @@ Persistence, not reproduced and so not claimed:
 
 Other tickets pending: DDC1209Test (an identifier that is a `DateTime` subclass with
 `__toString()`);
-DDC2387Test (`DatabaseDriver` is not ported); DDC3300Test, GH10473Test
-and GH12174Test (`ResolveTargetEntityListener` is not ported);
 DDC381Test (`serialize()` of a proxy); DDC2602Test and GH10869Test
 (their `postLoad`/`postPersist` listener runs a query or `flush()`: a
-listener's call is synchronous, the query is async); GH7684Test (`DatabaseDriver` is not ported); GH7869Test
+listener's call is synchronous, the query is async); GH7869Test
 (`EntityManagerDecorator` and a mock that counts `getClassMetadata()`
 calls);
 GH7941Test (the DBAL port does not register SQLite's user-defined `SQRT()`). Upstream skips GH10462Test and GH6823Test (MySQL only),
@@ -658,7 +654,7 @@ with a PHP initializer); `ParserResultSerializationTest` (PHP
 `RawValuePropertyAccessorTest` (property hooks);
 `LifecycleCallbackTest::testCascadedEntitiesLoadedInPostLoad` (its
 `postLoad()` counts an uninitialized collection, which a synchronous
-callback body cannot load); and the remaining ManyToManyEventTest test.
+callback body cannot load).
 
 Differences in the small functional and unit tests:
 
