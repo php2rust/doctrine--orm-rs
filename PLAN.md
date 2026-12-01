@@ -59,3 +59,12 @@ Baseline: 2026-12-01, branch `feat/remaining-orm-tests`, commit `0fe25b5`; Doctr
 - Every upstream ORM source/class has a documented and verified implementation or a justified disposition. All 70 existing n/a cases are individually accounted for, with platform gaps reported separately.
 - Relevant PHP behavior has oracle coverage, supporting repositories are independently validated and pinned, and source maps, parity ledger and contract README agree with code.
 - Full checks pass on Windows and Linux for supported features, plus the applicable database matrix. Report remaining non-equivalences honestly; do not call the port complete solely because the ledger has no pending rows.
+
+## Audit findings to address before calling the port complete
+
+The baseline audit is recorded in AUDIT.md, parity/ported-test-audit.tsv and parity/na-test-audit.tsv. All 3,099 mapped test rows were compared; 39 pending tests and 70 conditional or inapplicable rows remain visible in the original ledger. Audit status does not mean parity has passed.
+
+1. Repair the assertion and scenario gaps recorded in AUDIT.md, prioritizing transparent lazy access, real proxy cloning, manager/configuration identity and mutation, callback reentrancy, object parameter handling, cache key/entry equality, metadata serialization, paginator joined-column ordering, and mock call expectations. Preserve the upstream vectors and add focused regressions for the actual missing operation.
+2. Work through the 28 unmapped source files and the manager, proxy, console and exception contracts identified in the source review. Distinguish missing public APIs, equivalent representations and compatibility boundaries; update source maps only after verification.
+3. Reproduce applicable n/a cases with the relevant database, dependency and PHP versions; keep platform-only and dependency-only gaps explicit. Recheck the cache bridge with hit/miss, failure, identity, alias, inheritance, invalidation and nested mutation experiments.
+4. Complete the pending features in phases 1-5, then run the documented full gates and PHP/platform comparisons. No implementation or full test execution is implied by the audit.

@@ -956,3 +956,647 @@ Compared 33 mapped cases, index and foreign-key helpers, listeners, and all four
 ## Ported-test audit: metadata builder
 
 Compared 38 mapped cases and association, embedded, fluent and exception helpers. Association mappings, cascade options, metadata contents, fluent parent-builder identity, exceptions, and deprecation identifiers are checked. Rust's embedded prefix setter consumes and returns a builder value, so the test does not check the original embedded builder against its setter result as upstream does. Concrete builder return types are enforced by Rust types rather than upstream's runtime instance assertions. Tracker: 1,974 reviewed, 1,125 unreviewed.
+
+## Ported-test audit: basic functional cases, first batch
+
+Compared 12 mapped cases and shared iterable and fixture helpers. Collection initialization, refresh, identity map, and SQL count expectations are retained. The proxy hydration test obtains a reference and then checks collection contents on the query result, but neither suite asserts the returned object is the reference; a distinct replacement could go undetected. The basic unit-of-work case requires an integer ID in Rust, while upstream accepts any numeric value. Tracker: 1,986 reviewed, 1,113 unreviewed.
+
+## Ported-test audit: basic functional cases, second batch
+
+Compared seven more mapped cases. Refresh, flush, eager loading and collection-state expectations are retained. The identity-collision case expects persist to succeed and checks the error at flush, whereas upstream allows the collision to arise at either persist or flush; Rust also uses two independent message substrings rather than the upstream ordered regular expression. Tracker: 1,993 reviewed, 1,106 unreviewed.
+
+## Ported-test audit: basic functional cases, third batch
+
+Compared seven more mapped cases. Association exceptions, cascade removal, orphan removal and SQL result checks remain. Rust asserts integer database count values where upstream uses loose equality, narrowing the accepted driver return types. Tracker: 2,000 reviewed, 1,099 unreviewed.
+
+## Ported-test audit: basic functional cases, final batch
+
+Compared the remaining eight mapped cases. Reference identity, unit-of-work state transitions, and persisted values are checked. The to-one reference test explicitly initializes the address before invoking set_address, bypassing upstream's implicit initialization on the setter's property write. Its article author setter is replaced by a direct field assignment. Tracker: 2,008 reviewed, 1,091 unreviewed.
+
+## Ported-test audit: array hydration, initial cases
+
+Compared four mapped cases and the four user-key provider values. Chained scalar, joined ordering and index-by checks retain the upstream expected values. The iteration case in both suites checks row contents only inside its loop, with no final count assertion, so it can pass for an empty iterator or ignore extra rows. Tracker: 2,012 reviewed, 1,087 unreviewed.
+
+## Ported-test audit: array hydration, aliases and unknown columns
+
+Compared three mapped cases. Both aliased multiple-root tests retain all four expected rows, aliases and field values; unknown-column coverage retains both positive and negative key assertions. Tracker: 2,015 reviewed, 1,084 unreviewed.
+
+## Ported-test audit: array hydration, additional roots
+
+Compared three mapped cases and the four scalar-query provider values. Multiple-root counts and values and scalar-query key-presence checks are retained. Neither version of the scalar-query case asserts the values of the scalar or entity fields, only their keys. Tracker: 2,018 reviewed, 1,081 unreviewed.
+
+## Ported-test audit: array hydration, simple entities
+
+Compared three mapped cases. Simple entity and aliased entity result counts and values are preserved. The aliased iteration case inherits the same missing final row-count assertion as the unaliased iteration case; extra rows receive only an alias-key check. Tracker: 2,021 reviewed, 1,078 unreviewed.
+
+## Ported-test audit: array hydration, mixed roots
+
+Compared the missing-identifier and normal-join cases across all four user-key provider values. Root nulls, scalar values, entity key presence and row counts retain the upstream assertions. Tracker: 2,023 reviewed, 1,076 unreviewed.
+
+## Ported-test audit: array hydration, fetch joins
+
+Compared the mixed fetch-join and custom-index cases across all four user-key values. Phone counts, scalar values, phone values and custom-index presence retain the upstream assertions. Tracker: 2,025 reviewed, 1,074 unreviewed.
+
+## Ported-test audit: array hydration, nested fetch joins
+
+Compared the final two mapped cases. Both joined fixture sets, collection counts, phone and article values, and nested empty-comment assertions are preserved. All 19 mapped ArrayHydratorTest cases have now been compared. Tracker: 2,027 reviewed, 1,072 unreviewed.
+
+## Ported-test audit: object hydration, empty joins
+
+Compared two mapped chained-join cases, with and without a user alias. Both retain result counts, runtime user checks and empty article collection counts. Tracker: 2,029 reviewed, 1,070 unreviewed.
+
+## Ported-test audit: object hydration, lazy proxy creation
+
+Compared both product result variants and the upstream proxy-factory spy. Rust checks the resulting shipping object's class, uninitialized state, and identifier, but does not install the spy or verify the proxy factory call's class and identifier arguments as upstream does. Tracker: 2,031 reviewed, 1,068 unreviewed.
+
+## Ported-test audit: object hydration, collection joins
+
+Compared custom result ordering and default-array collection fetch joins. Distinct entity identity, IDs, collection counts, and runtime collection/member types retain the upstream checks. Tracker: 2,033 reviewed, 1,066 unreviewed.
+
+## Ported-test audit: object hydration, indexed results
+
+Compared the indexed entity/scalar cases and both user-key provider values. Entity result keys and IDs and the complete scalar-indexed result match the upstream checks. Tracker: 2,035 reviewed, 1,064 unreviewed.
+
+## Ported-test audit: object hydration, discriminator and many-to-many
+
+Compared two mapped cases. The invalid discriminator exception class and message, and many-to-many collection counts and entity types, retain the upstream checks. The many-to-many case in both suites checks collection counts without checking member values. Tracker: 2,037 reviewed, 1,062 unreviewed.
+
+## Ported-test audit: object hydration, aliased collections
+
+Compared the aliased many-to-many and missing-discriminator cases. Rust preserves the source rows, collection counts, entity types and discriminator exception class and message. As in the unaliased case, neither suite checks the individual collection members. Tracker: 2,039 reviewed, 1,060 unreviewed.
+
+## Ported-test audit: object hydration, missing identifiers
+
+Compared the two missing-identifier cases across both user-key provider values. Root nulls, scalar values, user types, and child collection counts match the upstream checks. Tracker: 2,041 reviewed, 1,058 unreviewed.
+
+## Ported-test audit: object hydration, missing metadata
+
+Compared the missing single-valued child identifier and discriminator metadata cases. Both user-key provider values, null child, entity type, and exception class and message retain upstream checks. Tracker: 2,043 reviewed, 1,056 unreviewed.
+
+## Ported-test audit: object hydration, mixed fetch joins
+
+Compared ordinary and custom-index mixed fetch joins across both user-key provider values. Row counts, scalar values, collection types, phone values and index presence are retained. Both suites repeat the first user's phone type checks and do not explicitly check the second user's phone type. Tracker: 2,045 reviewed, 1,054 unreviewed.
+
+## Ported-test audit: object hydration, deep mixed joins
+
+Compared the deep mixed fetch-join test and both user-key provider values. Joined rows, object and collection types, and empty-comment counts retain upstream checks. Tracker: 2,046 reviewed, 1,053 unreviewed.
+
+## Ported-test audit: object hydration, multiple fetch joins
+
+Compared the multiple fetch-join case and both user-key values. Object and collection type checks match upstream. Neither suite asserts the scalar values or collection lengths beyond the indexed members accessed. Tracker: 2,047 reviewed, 1,052 unreviewed.
+
+## Ported-test audit: object hydration, iteration
+
+Compared the mixed normal join and two-pass result iteration cases. Rust retains both provider values, scalar and entity checks, and both iteration row-count assertions. Tracker: 2,049 reviewed, 1,050 unreviewed.
+
+## Ported-test audit: object hydration, aliased iteration
+
+Compared aliased iteration and scalar-only result cases. The iteration checks both passes and row counts, but both Rust passes use the same array-backed helper; upstream's first pass uses an ArrayResultFactory wrapper and its second uses a result mock, leaving the wrapper path untested by this port. Scalar-only row values and both provider values are retained. Tracker: 2,051 reviewed, 1,048 unreviewed.
+
+## Ported-test audit: object hydration, simple entities
+
+Compared both simple entity query cases. Result counts, aliases, entity types, IDs and names match upstream assertions. Tracker: 2,053 reviewed, 1,046 unreviewed.
+
+## Ported-test audit: object hydration, multiple roots
+
+Compared simple multiple-root results with and without an article alias. Result counts, entity types, IDs, field values, and alias-key presence and absence retain upstream checks. Tracker: 2,055 reviewed, 1,044 unreviewed.
+
+## Ported-test audit: object hydration, multiple aliased roots
+
+Compared user-only and dual-aliased multiple-root cases. Rust retains four results, alias-key presence and absence, object types, IDs and field values. Tracker: 2,057 reviewed, 1,042 unreviewed.
+
+## Ported-test audit: object hydration, unknown columns
+
+Compared the last mapped ObjectHydratorTest case. Both suites verify hydration succeeds and returns one user, but neither explicitly checks that the unknown column was excluded from the object. Tracker: 2,058 reviewed, 1,041 unreviewed.
+
+## Ported-test audit: query configuration and fluency
+
+Compared five query cases. The default-hints test mutates the query's hint in Rust instead of mutating the entity-manager configuration as upstream does; consequently it does not verify that an existing query retains old defaults after configuration changes or that its clone receives new defaults. The fluent-interface chain omits expireQueryCache, setQueryCacheLifetime and setQueryCache. Collection parameter and clone expectations remain. Tracker: 2,063 reviewed, 1,036 unreviewed.
+
+## Ported-test audit: query parameters
+
+Compared five parameter cases and the shared parameter comparison helper. Freeing, colon normalization, numeric name normalization and parameter contents retain upstream checks. Rust compares vectors of parameter fields instead of PHP ArrayCollection equality, leaving collection runtime behavior outside these cases. Tracker: 2,068 reviewed, 1,031 unreviewed.
+
+## Ported-test audit: query cache and iteration
+
+Compared five cases and the cache spy. Both cache tests count at least one get-item call and hints retain their assertions. The distinct-iteration test only constructs and drops the Rust iterable; upstream checks that the returned value is a Generator, so it does not verify iteration or generator identity. The empty-iteration case consumes the Rust stream and asserts successful items. Tracker: 2,073 reviewed, 1,026 unreviewed.
+
+## Ported-test audit: query parameter conversion
+
+Compared five cases, enum conversion helper, and iterable provider. Rust covers sparse arrays, collections and arrays of enums but omits the upstream generator input; its code explicitly notes that generators are not represented as values. Enum, metadata and syntax exception checks are retained. Tracker: 2,078 reviewed, 1,021 unreviewed.
+
+## Ported-test audit: query objects and result cache
+
+Compared five cases. Null, entity ID and value-object identity assertions are retained. The result-cache test substitutes a real SQLite row deletion for upstream's sequential driver-result stubs, preserving the observed one-row then zero-row expectation but changing the test boundary. Tracker: 2,083 reviewed, 1,016 unreviewed.
+
+## Ported-test audit: query cache eviction and subqueries
+
+Compared five cases. Cache eviction uses live row insertion and deletion in Rust instead of sequential mocked driver results, retaining all four result-count checks. Cache profile removal, unsupported subquery exceptions and hydration-cache null assertions are retained. Tracker: 2,088 reviewed, 1,011 unreviewed.
+
+## Ported-test audit: lock modes and parameter names
+
+Compared five cases and both lock-mode provider values. Transactional and no-lock hints and both parameter-name insertion orders and numeric-string normalization retain upstream expectations. Tracker: 2,093 reviewed, 1,006 unreviewed.
+
+## Ported-test audit: query iterable errors and typed parameters
+
+Compared the final four mapped QueryTest cases. Iterable exceptions and parameter contents retain the upstream assertions. The specified-type test asserts an empty result but omits upstream's unit-of-work mock expectation that getSingleIdentifierValue is never called, so it cannot establish that the value bypassed identifier resolution. Tracker: 2,097 reviewed, 1,002 unreviewed.
+
+## Ported-test audit: DTO constructor expressions
+
+Compared four mapped NEW-operator cases and their query and fixture helpers. Constructor and missing-alias exception classes and messages, and DTO entity and scalar field checks for all three fixtures, retain upstream expectations. Tracker: 2,101 reviewed, 998 unreviewed.
+
+## Ported-test audit: named DTO arguments and errors
+
+Compared five NEW-operator cases and the named-arguments helper. Duplicate aliases and invalid constructor errors retain exception classes and messages; named DTO properties and accompanying scalar columns are checked for all three fixture rows. Tracker: 2,106 reviewed, 993 unreviewed.
+
+## Ported-test audit: nested DTO objects
+
+Compared four object-only DTO cases and the shared named-DTO helper. The three fixture rows, nested DTO types, address fields and aliases retain upstream assertions. Tracker: 2,110 reviewed, 989 unreviewed.
+
+## Ported-test audit: DTO namespaces and aggregates
+
+Compared four NEW-operator cases, hydration-mode provider and common assertion helpers. Nested object types and values, namespace resolution, both hydration modes, and aggregate result values retain upstream assertions. Tracker: 2,114 reviewed, 985 unreviewed.
+
+## Ported-test audit: DTO expressions and multiple constructors
+
+Compared four cases and the multiple-constructor helper. Arithmetic, CASE and literal results, DTO types and field values are checked for all three fixtures; multiple-constructor results retain both DTO types and values. Tracker: 2,118 reviewed, 981 unreviewed.
+
+## Ported-test audit: multiple DTOs and scalars
+
+Compared three multiple-NEW cases with unaliased, aliased and mixed scalar selections against the shared helper. Result keys, DTO types and scalar and DTO values are retained for each fixture. Tracker: 2,121 reviewed, 978 unreviewed.
+
+## Ported-test audit: multiple DTOs and one scalar
+
+Compared three single-scalar variants against the common multiple-constructor helper. Aliased and unaliased DTO keys, scalar keys and values, DTO types and fixture fields match the upstream assertions. Tracker: 2,124 reviewed, 975 unreviewed.
+
+## Ported-test audit: aliased and nested DTO constructors
+
+Compared three cases against the common multiple-constructor and fixture helpers. Both alias combinations and nested named arguments retain the upstream type, null and field-value assertions. Tracker: 2,127 reviewed, 972 unreviewed.
+
+## Ported-test audit: nested NEW expressions
+
+Compared two nested NEW cases and fixture helpers. Nested DTO types, null fields, selected scalar values and per-fixture field comparisons match upstream checks. Tracker: 2,129 reviewed, 970 unreviewed.
+
+## Ported-test audit: nested DTO positions and null literals
+
+Compared three cases. Nested constructor argument order, types, scalar fields and null literal assertions are retained across all three fixture rows. Tracker: 2,132 reviewed, 967 unreviewed.
+
+## Ported-test audit: final NEW-operator cases
+
+Compared the remaining three mapped cases and their previously inspected helpers. Arithmetic values, both hydration modes, and variadic named DTO arguments retain the upstream checks. Tracker: 2,135 reviewed, 964 unreviewed.
+
+## Ported-test audit: expression builders, initial cases
+
+Compared eight expression cases, invalid-type provider and subquery helper. String rendering, empty/null additions, nesting and all three invalid input types retain upstream assertions. Tracker: 2,143 reviewed, 956 unreviewed.
+
+## Ported-test audit: expression rendering
+
+Compared ten expression cases. Literal, arithmetic, comparison, aggregate, concat and subquery strings match upstream expectations. Both suites' testCountExpr actually tests MAX rather than COUNT, leaving a misleading inherited test name. Tracker: 2,153 reviewed, 946 unreviewed.
+
+## Ported-test audit: expression getters and iterables
+
+Compared ten cases and both array/generator providers. Getter fields, expression strings and array and generator rows retain upstream assertions. Tracker: 2,163 reviewed, 936 unreviewed.
+
+## Ported-test audit: expression ordering and comparisons
+
+Compared ten expression cases. Null, comparison, string and aggregate rendering and both legacy ordering deprecation checks retain upstream assertions. Tracker: 2,173 reviewed, 926 unreviewed.
+
+## Ported-test audit: expression operators and ordering
+
+Compared ten expression cases, including iterable NOT IN providers, numeric literals, subquery negation, and ordering count. Their checked rendering and values match upstream. Tracker: 2,183 reviewed, 916 unreviewed.
+
+## Ported-test audit: remaining expression cases
+
+Compared all 13 remaining expression cases, including arithmetic precedence, incremental OR expressions, subqueries and optional substring arguments. The upstream rendering assertions are retained. ExprTest is fully reviewed. Tracker: 2,196 reviewed, 903 unreviewed.
+
+## Ported-test audit: extra-lazy keyed associations
+
+Compared five contains-key cases across owning, inverse, joined-inheritance and primary-key indexing; the Rust tests retain success, non-initialization and one-query checks. The shared logger counts actual recorded queries. Tracker: 2,201 reviewed, 898 unreviewed.
+
+## Ported-test audit: extra-lazy membership
+
+Compared six keyed and entity membership cases, including new, persisted and managed entities and query counts. Rust retains the assertions. The inverse membership test inherits upstream's postcondition on the user's groups, rather than checking the group users collection itself. Tracker: 2,207 reviewed, 892 unreviewed.
+
+## Ported-test audit: extra-lazy membership and counts
+
+Compared six one-to-many membership and collection count cases. Persisted and transient membership, query counts, initialization states, and counts around flush retain the upstream checks. Tracker: 2,213 reviewed, 886 unreviewed.
+
+## Ported-test audit: extra-lazy count behavior
+
+Compared six count tests covering initialization, iteration, pending additions and joined inheritance. Assertions and query counts are retained; testCountOneToMany inherits upstream's precondition on groups rather than articles. Tracker: 2,219 reviewed, 880 unreviewed.
+
+## Ported-test audit: first, slice and identifier lookup
+
+Compared six extra-lazy collection cases for empty and populated first(), full slice, and identifier lookup. Initialization state, result checks, identity and query counts match the upstream tests. Tracker: 2,225 reviewed, 874 unreviewed.
+
+## Ported-test audit: indexed lookup and slice
+
+Compared six keyed lookup, lazy initialization and slice cases; identity, null, result type/count, initialization and query-count assertions are retained. Tracker: 2,231 reviewed, 868 unreviewed.
+
+## Ported-test audit: remaining extra-lazy slices
+
+Compared four initialized, inverse, dirty and one-to-many slice cases. Rust retains upstream's assertions; the one-to-many test inherits upstream's lack of result-value checks. ExtraLazyCollectionTest is fully reviewed. Tracker: 2,235 reviewed, 864 unreviewed.
+
+## Ported-test audit: functional query parameters and results
+
+Compared five functional query tests for inferred and entity parameters, eager fetch and empty single results. Rust retains their assertions. The eager-fetch case inherits upstream's check of the root articles rather than their user association. Tracker: 2,240 reviewed, 859 unreviewed.
+
+## Ported-test audit: scalar failures and iteration
+
+Compared five functional tests for non-unique scalar results, invalid parameters and iteration. Rust retains exception classes/messages and result assertions. The array-iteration test sets parameters on the query before calling to_iterable instead of passing them to to_iterable, leaving that argument path uncovered. Tracker: 2,245 reviewed, 854 unreviewed.
+
+## Ported-test audit: iteration, joins and limits
+
+Compared five functional cases for incremental identity maps, joins and result pagination. Rust retains upstream checks, including nested partial arrays. The scalar result at the end of testModifiedLimitQuery is executed but unasserted in both suites. Tracker: 2,250 reviewed, 849 unreviewed.
+
+## Ported-test audit: functional query expressions
+
+Compared five cases covering left joins, parameter order, conditional expressions, entity arrays and hidden selects. Rust retains the upstream result counts, types and null checks. Tracker: 2,255 reviewed, 844 unreviewed.
+
+## Ported-test audit: binding and hydration
+
+Compared five parameter binding and simple-query cases. Mixed entity and identifier collections, logged parameter values, and object, array and scalar hydration retain upstream checks. Tracker: 2,260 reviewed, 839 unreviewed.
+
+## Ported-test audit: iterable mixed results
+
+Compared five iterable query cases; mixed scalar/entity rows and multiple select assertions are retained. The fetch-joined collection exception test preserves upstream's malformed literal DQL, so it does not establish rejection of a valid fetch join. Tracker: 2,265 reviewed, 834 unreviewed.
+
+## Ported-test audit: parameter and result errors
+
+Compared five functional tests covering parameter counts, result exception inheritance, and integer/string backed enum parameters. Their exception, message and selected-username checks are retained, including through the enum helper. Tracker: 2,270 reviewed, 829 unreviewed.
+
+## Ported-test audit: remaining functional query cases
+
+Compared five remaining unknown/zero-based parameter and one-or-null cases; result values and expected errors are retained. Functional QueryTest is fully reviewed. Tracker: 2,275 reviewed, 824 unreviewed.
+
+## Ported-test audit: filter configuration and lifecycle
+
+Compared five filter configuration, enable, disable and lookup cases. Rust retains filter identity/count and invalid-argument assertions. Tracker: 2,280 reviewed, 819 unreviewed.
+
+## Ported-test audit: inheritance and collection filters
+
+Compared five enabled-state, joined-inheritance and extra-lazy membership cases. The Rust tests retain before/after filter result and initialization assertions. Tracker: 2,285 reviewed, 814 unreviewed.
+
+## Ported-test audit: filtered extra-lazy collections
+
+Compared five filtered many-to-many membership, count and slice cases across inheritance mappings; counts, membership and initialization checks are retained. Tracker: 2,290 reviewed, 809 unreviewed.
+
+## Ported-test audit: filtered joins and slices
+
+Compared five filtered association cases spanning joined and single-table inheritance, collection slices and one-to-many membership. The before/after result and initialization assertions are retained. Tracker: 2,295 reviewed, 804 unreviewed.
+
+## Ported-test audit: filtered one-to-many collections
+
+Compared five membership, count and slice cases with active filters, including inheritance. Rust retains upstream's preconditions and before/after result assertions. Tracker: 2,300 reviewed, 799 unreviewed.
+
+## Ported-test audit: filter cache and generation
+
+Compared five filtered slices, inverse one-to-one, query cache and SQL generation cases. Rust preserves result counts, address emptiness, cache-entry counts and changed-SQL checks. Tracker: 2,305 reviewed, 794 unreviewed.
+
+## Ported-test audit: filtered repository lookups
+
+Compared five repository find variants before and after enabling the group filter and clearing the entity manager. Rust retains the expected counts and presence checks. Tracker: 2,310 reviewed, 789 unreviewed.
+
+## Ported-test audit: filter parameter errors and connection
+
+Compared five repository, filter conversion and constraint cases. The connection test checks the returned connection identity but uses a real manager and does not retain upstream's exactly-once getConnection mock expectation. Tracker: 2,315 reviewed, 784 unreviewed.
+
+## Ported-test audit: filter parameters and serialization
+
+Compared five filter parameter, serialization and inheritance cases. The parameter tests use real manager/connection state and assert dirty state plus quoted output, but omit upstream's exactly-once mock expectations for dirty marking and, for scalar parameters, connection access and quoting. Tracker: 2,320 reviewed, 779 unreviewed.
+
+## Ported-test audit: remaining filter cases
+
+Compared four remaining inheritance, to-one join and WHERE filter cases; before/after result counts are retained. SQLFilterTest is fully reviewed. Tracker: 2,324 reviewed, 775 unreviewed.
+
+## Ported-test audit: static PHP driver inherited mappings
+
+Compared six inherited MappingDriverTestCase tests via their shared Rust helpers. Association overrides, options, columns and typed fields retain their checks. Attribute overrides use assert_ne!(Some(true)) for two upstream assertFalse properties, accepting absent values as well as false. Tracker: 2,330 reviewed, 769 unreviewed.
+
+## Ported-test audit: static driver metadata details
+
+Compared six inherited naming, default type, discriminator, generator and index cases through the shared test helpers. Their metadata assertions are retained. Tracker: 2,336 reviewed, 763 unreviewed.
+
+## Ported-test audit: static driver listeners and table metadata
+
+Compared six inherited index, listener, table-option and sequence tests. The shared Rust helpers retain the specified metadata values and listener ordering. Tracker: 2,342 reviewed, 757 unreviewed.
+
+## Ported-test audit: static driver field metadata
+
+Compared six table, constraint, enum, fetch override and field mapping cases; the shared Rust helpers preserve upstream assertions. Tracker: 2,348 reviewed, 751 unreviewed.
+
+## Ported-test audit: field types and identifiers
+
+Compared six inherited field option, reflection type and identifier cases, including mapping exception messages. Shared Rust assertions preserve the upstream checks. Tracker: 2,354 reviewed, 745 unreviewed.
+
+## Ported-test audit: association and lifecycle metadata
+
+Compared six inherited insertability, association, join-column and lifecycle cases. The shared Rust tests retain upstream's values and checks. Tracker: 2,360 reviewed, 739 unreviewed.
+
+## Ported-test audit: naming, ordering and repositories
+
+Compared six inherited static driver tests. testNamingStrategy omits upstream's checks of default and changed configuration strategy types, assigning the test factory configuration directly. The mapped-superclass repository test registers an isTrue callback and checks repository class strings rather than PHP instance types. Tracker: 2,366 reviewed, 733 unreviewed.
+
+## Ported-test audit: cache and field metadata
+
+Compared six inherited association, cache, string, update and version metadata tests. The shared Rust helpers retain upstream's asserted values. Tracker: 2,372 reviewed, 727 unreviewed.
+
+## Ported-test audit: static driver inherited entity metadata
+
+The final static PHP driver test verifies successful metadata construction and class name; Rust's concrete return type supplies the upstream ClassMetadata type check. StaticPHPMappingDriverTest is fully reviewed. Tracker: 2,373 reviewed, 726 unreviewed.
+
+## Ported-test audit: shared inherited attribute and XML tests
+
+Verified 48 inherited test wrappers in each of AttributeDriverTest and XmlMappingDriverTest invoke the same previously compared MappingDriverTestCase helpers, and confirmed their distinct driver selection. The earlier shared-helper findings on optional false values, naming strategy checks and repository emulation apply to these drivers too; the order-by helper branches for XML deprecations. This is assertion-level reuse, not independent verification of every driver fixture. Tracker: 2,469 reviewed, 630 unreviewed.
+
+## Ported-test audit: discriminator defaults and attribute driver
+
+Compared four inherited discriminator-default helpers and verified their attribute and XML wrappers; the static PHP suite skips these upstream. Also compared attribute composite identifier ordering and class locator behavior. Assertions are retained. Tracker: 2,479 reviewed, 620 unreviewed.
+
+## Ported-test audit: invalid metadata and attribute transience
+
+Compared attribute transience and invalid-constructor cases, plus shared invalid index, unique constraint and parent-class errors. Verified the first two shared wrappers also in the XML suite; its parent-class error is overridden and remains separately queued. Tracker: 2,486 reviewed, 613 unreviewed.
+
+## Ported-test audit: nested attributes and schemas
+
+Compared the remaining four attribute-driver cases for nested join columns, independent attributes and explicit/implicit schemas. Verified the two schema helpers also run under XML. AttributeDriverTest is fully reviewed. Tracker: 2,492 reviewed, 607 unreviewed.
+
+## Ported-test audit: XML metadata and validation setup
+
+Compared five XML-specific mapping cases for field class names, discriminators, composite identifiers, disabled-validation construction and embeddables. Rust retains the upstream checks. Tracker: 2,497 reviewed, 602 unreviewed.
+
+## Ported-test audit: XML embeddables and cache error
+
+Compared five XML-specific embedded metadata, prefix and second-level cache error tests. Rust retains field, prefix and exception assertions. Tracker: 2,502 reviewed, 597 unreviewed.
+
+## Ported-test audit: XML mapping failures and ordering
+
+Compared five XML-specific identifier, error and default ordering tests. The overridden invalid-entity test checks only the tail of upstream's libxml error message, omitting its prefix and namespace; the ordering tests use PHPUnit-style equality for values where upstream uses assertSame. Tracker: 2,507 reviewed, 592 unreviewed.
+
+## Ported-test audit: remaining XML validation cases
+
+Compared all five remaining XML-specific cases, including every valid and invalid schema provider vector. Enabled-validation error checks retain the decisive invalid-attribute fragment but omit upstream's libxml prefix and element namespace. XmlMappingDriverTest is fully reviewed. Tracker: 2,512 reviewed, 587 unreviewed.
+
+## Ported-test audit: paginator cloning and counting
+
+Compared four functional pagination tests for query cloning, HAVING counts and select-parameter removal. Their parameter, count and exception assertions are retained. Tracker: 2,516 reviewed, 583 unreviewed.
+
+## Ported-test audit: paginator count variants
+
+Compared five paginator cases covering joins, scalar ordering, subquery counts and a custom identifier. Both walker modes are exercised where parameterized. The custom identifier test inspects its inner id instead of invoking the upstream string conversion. Tracker: 2,521 reviewed, 578 unreviewed.
+
+## Ported-test audit: paginator walkers and ordering
+
+Compared five output-walker, cache-reuse and ordered iteration cases. Verified the shared ordering helper checks page count and first field for ascending/descending and limit variants, with both fetch-join settings. Tracker: 2,526 reviewed, 573 unreviewed.
+
+## Ported-test audit: paginator iteration and windows
+
+Compared seven iteration cases across both walker modes and fetch-join combinations, including ordered limit/offset and count-subquery results. Shared helper checks retain upstream's page counts and first-item expectations. Tracker: 2,533 reviewed, 566 unreviewed.
+
+## Ported-test audit: fetch-join ordering
+
+Compared seven paginator fetch-join ordering cases. The two order-by-both success cases pass complete DQL to a Rust helper without appending ASC/DESC to the joined d.name expression, whereas upstream's order helper appends the direction; the descending joined-column ordering is consequently different. Error cases stop on the first expected exception in both suites. Tracker: 2,540 reviewed, 559 unreviewed.
+
+## Ported-test audit: ordered fetch-join windows
+
+Compared seven fetch-join ordered iteration cases; the shared helper executes both walker settings, both directions and the specified windows, retaining page count and first-item assertions. Tracker: 2,547 reviewed, 552 unreviewed.
+
+## Ported-test audit: complex joined ordering
+
+Compared seven regular/fetch join ordering variants and shared helper arguments. Rust retains the upstream checks; the inheritance case named as including an offset inherits upstream's actual limit-only window. Tracker: 2,554 reviewed, 545 unreviewed.
+
+## Ported-test audit: joined pagination and inheritance
+
+Compared five regular-join ordering and class-table inheritance cases. Walker/fetch combinations, window settings and upstream assertions are retained. Tracker: 2,559 reviewed, 540 unreviewed.
+
+## Ported-test audit: offset paginator pages
+
+Compared five reuse, invalid position, first/last page and fetch-join cases. Page counts, navigation, state isolation and expected exception assertions are retained. Tracker: 2,564 reviewed, 535 unreviewed.
+
+## Ported-test audit: remaining functional pagination cases
+
+Compared five remaining window, index-by, subselect and custom-walker cases. The index-by case asserts only length at runtime; the Rust page exposes a list-shaped collection, making sequential indexing a type-level property. PaginationTest is fully reviewed. Tracker: 2,569 reviewed, 530 unreviewed.
+
+## Ported-test audit: repository basics
+
+Compared five repository find, identity, count and result-set mapping cases. Rust retains the value assertions; builder return type is statically represented. Tracker: 2,574 reviewed, 525 unreviewed.
+
+## Ported-test audit: repository classes and magic methods
+
+Compared five repository class, error and lookup cases. testDefaultRepositoryClassName checks class names but omits upstream's isDefaultRepository/isCustomRepository calls and restoring the default on the same configuration; it constructs a second manager for the configured case. Tracker: 2,579 reviewed, 520 unreviewed.
+
+## Ported-test audit: repository association criteria
+
+Compared five association lookup cases using IDs, objects and inverse-side criteria; result and exception checks are retained. Tracker: 2,584 reviewed, 515 unreviewed.
+
+## Ported-test audit: repository field and null criteria
+
+Compared five field, invalid-field, offset and null-IN cases. Result identity, counts and invalid-field error assertions match upstream. Tracker: 2,589 reviewed, 510 unreviewed.
+
+## Ported-test audit: repository ordering and magic calls
+
+Compared five direct and magic find/order cases, including association ordering and limit/offset. Rust retains counts, field values and identity checks. Tracker: 2,594 reviewed, 505 unreviewed.
+
+## Ported-test audit: repository identifiers and single results
+
+Compared five identifier injection, nullable criteria and association single-result cases. Rust retains expected exception fragments, counts, identity and field checks. Tracker: 2,599 reviewed, 500 unreviewed.
+
+## Ported-test audit: repository errors and locking
+
+Compared five invalid field/magic call, ordering and optimistic-lock cases. Rust preserves expected exceptions and result identity; the injection test checks a specific error class rather than upstream's broader ORMException. Tracker: 2,604 reviewed, 495 unreviewed.
+
+## Ported-test audit: null and in-memory criteria
+
+Compared five invalid orientation, null parameter and association criteria cases. Rust preserves query parameter logging and both repository and in-memory matching counts. Tracker: 2,609 reviewed, 490 unreviewed.
+
+## Ported-test audit: repository comparison criteria
+
+Compared five contains, ends-with, equality and greater-than criteria tests. Rust retains each upstream query and expected count. Tracker: 2,614 reviewed, 485 unreviewed.
+
+## Ported-test audit: remaining comparison operators
+
+Compared five repository IN, less-than, inequality and NOT IN tests. Their operands and expected counts are retained. Tracker: 2,619 reviewed, 480 unreviewed.
+
+## Ported-test audit: repository matching and locking
+
+Compared five null-association, prefix, empty, injection and optimistic-lock cases. Rust retains their count, result and exception assertions. Tracker: 2,624 reviewed, 475 unreviewed.
+
+## Ported-test audit: remaining repository locking cases
+
+Compared pessimistic read/write locks without a transaction; both expected exception classes are retained. EntityRepositoryTest is fully reviewed. Tracker: 2,626 reviewed, 473 unreviewed.
+
+## Ported-test audit: metadata overrides and instantiation
+
+Compared five association/attribute override and internal-class instantiation cases, including the serialization helper. Expected cascade, declaring class and instance checks are retained. Tracker: 2,631 reviewed, 468 unreviewed.
+
+## Ported-test audit: metadata serialization and identifiers
+
+Compared five case sensitivity, serialization, discriminator XML and identifier ordering tests. Rust retains the state and metadata checks; reflection class is represented by an optional reflected class. Tracker: 2,636 reviewed, 463 unreviewed.
+
+## Ported-test audit: metadata identifiers and defaults
+
+Compared six identifier ordering/serialization, default names, discriminator deprecation and duplicate association cases. The asserted values and expected mapping exception are retained. Tracker: 2,642 reviewed, 457 unreviewed.
+
+## Ported-test audit: metadata collision errors
+
+Compared six duplicate column, discriminator, association and missing-field cases. Rust retains the expected mapping exception and message checks. Tracker: 2,648 reviewed, 451 unreviewed.
+
+## Ported-test audit: metadata type inference and naming
+
+Compared six nullable, reflection type mapper and naming-strategy tests. Their field, association and table-name checks are retained, including the upstream conditional number type case. Tracker: 2,654 reviewed, 445 unreviewed.
+
+## Ported-test audit: metadata generated names
+
+Compared six naming, sequence-provider, identifier error and temporary-table tests. All four quoted/unquoted schema vectors and expected assertions are retained. Tracker: 2,660 reviewed, 439 unreviewed.
+
+## Ported-test audit: metadata invalid associations and listeners
+
+Compared six null-class deprecation, identifier association, embeddable and listener/cascade error cases. Their assertions and exception messages are retained. Tracker: 2,666 reviewed, 433 unreviewed.
+
+## Ported-test audit: invalid metadata overrides
+
+Compared six override, inverse identifier and embedded lifecycle error cases. Rust retains the upstream values and expected exception messages. Tracker: 2,672 reviewed, 427 unreviewed.
+
+## Ported-test audit: self-referencing joins and callbacks
+
+Compared six join, lifecycle and namespace cases. The self-referencing join test compares name and join column arrays rather than upstream's full JoinTableMapping object, leaving other table properties unchecked. Tracker: 2,678 reviewed, 421 unreviewed.
+
+## Ported-test audit: metadata join defaults and errors
+
+Compared six identifier, default join table, missing mapping, discriminator, orphan removal and sequence cases. The join-table test concatenates owning and inverse columns before comparing them and omits some JoinTableMapping properties, weakening upstream's whole-object comparison. Tracker: 2,684 reviewed, 415 unreviewed.
+
+## Ported-test audit: metadata serialization and identifier setters
+
+Compared six embeddable error, listener/cascade serialization, discriminator and identifier setter cases. Rust retains the upstream assertions. Tracker: 2,690 reviewed, 409 unreviewed.
+
+## Ported-test audit: remaining class metadata cases
+
+Compared six version, composite identifier, sequence, association validation and underscore naming cases; their upstream checks are retained. ClassMetadataTest is fully reviewed. Tracker: 2,696 reviewed, 403 unreviewed.
+
+## Ported-test audit: query builder criteria
+
+Compared six criteria limit, order, predicate and duplicate-parameter cases. DQL parts, parameter values and limit checks are retained. Tracker: 2,702 reviewed, 397 unreviewed.
+
+## Ported-test audit: query builder criteria aliases
+
+Compared six criteria alias and repeated-field parameter cases. Rust retains generated DQL and parameter-value assertions. Two tests labeled subpaths inherit upstream's use of simple fields. Tracker: 2,708 reviewed, 391 unreviewed.
+
+## Ported-test audit: query builder DQL composition
+
+Compared six distinct, FROM, criteria, order and HAVING tests. The shared Rust validation helper, like upstream, obtains both DQL and query and asserts the expected DQL. Tracker: 2,714 reviewed, 385 unreviewed.
+
+## Ported-test audit: query builder predicates and joins
+
+Compared seven AND, IN, nested predicate, join and legacy deprecation cases. The DQL and expected deprecation assertions are retained. Tracker: 2,721 reviewed, 378 unreviewed.
+
+## Ported-test audit: joins and named parameters
+
+Compared seven composite/function join, WHERE and named-parameter cases. DQL, values and explicit types match upstream assertions. Tracker: 2,728 reviewed, 371 unreviewed.
+
+## Ported-test audit: query builder state and delete
+
+Compared seven clone, delete, distinct-state and literal cases. Expected DQL, exceptions and expression counts are retained. Tracker: 2,735 reviewed, 364 unreviewed.
+
+## Ported-test audit: query builder getters
+
+Compared seven alias, entity manager, hint and parameter getter tests. Rust retains upstream's expected values and identity checks. Tracker: 2,742 reviewed, 357 unreviewed.
+
+## Ported-test audit: builder roots and grouping
+
+Compared seven parameter collection, query type, root alias/entity and grouping cases. Values and DQL are retained; query type is statically represented. Tracker: 2,749 reviewed, 350 unreviewed.
+
+## Ported-test audit: builder joins and hints
+
+Compared seven hint, HAVING, inner/left join and legacy order cases; expected DQL and deprecation checks are retained. Tracker: 2,756 reviewed, 343 unreviewed.
+
+## Ported-test audit: legacy ordering and multiple roots
+
+Compared seven legacy order, predicate and multiple-FROM builder cases. Rust preserves deprecation and DQL assertions. Tracker: 2,763 reviewed, 336 unreviewed.
+
+## Ported-test audit: query isolation and composition
+
+Compared seven multi-root, hint, isolation and predicate cases. The isolated-query test checks independent parameter counts but its pointer comparison is between separate Rust stack values, so it does not establish distinct underlying identity like PHP's assertNotSame. Tracker: 2,770 reviewed, 329 unreviewed.
+
+## Ported-test audit: query builder OR, ordering and cloning
+
+Compared seven OR predicate, order, parameter clone and DQL-part rebuilding cases. Rust retains upstream's DQL and parameter checks. Tracker: 2,777 reviewed, 322 unreviewed.
+
+## Ported-test audit: builder resets, cache and selection
+
+Compared seven DQL reset, second-level cache, selection and inferred-parameter cases. Their state, options and DQL assertions are retained. Tracker: 2,784 reviewed, 315 unreviewed.
+
+## Ported-test audit: builder parameter names and selection
+
+Compared seven parameter name coercion, parameter collection, select and delete cases. Rust retains expected values, counts and DQL. Tracker: 2,791 reviewed, 308 unreviewed.
+
+## Ported-test audit: query types and hint provider
+
+Compared seven indexed selects, update, query type, subquery and hint cases, including all five hint provider values and the anonymous upstream type-test body. Assertions are retained. Tracker: 2,798 reviewed, 301 unreviewed.
+
+## Ported-test audit: remaining query builder cases
+
+Compared six remaining update errors, WHERE append and quoted IN literal cases. DQL and exception expectations are retained. QueryBuilderTest is fully reviewed. Tracker: 2,804 reviewed, 295 unreviewed.
+
+## Ported-test audit: simple DQL recognition vectors
+
+Compared 31 complete simple test bodies mechanically: each contains only direct valid/invalid assertions with identical DQL and expected polarity. Inspected both shared helpers: valid DQL is parsed with a null output walker, while invalid DQL must throw a QueryException. This comparison does not independently prove all fixture metadata equivalent. Tracker: 2,835 reviewed, 264 unreviewed.
+
+## Ported-test audit: additional direct DQL vectors
+
+Mechanically compared 65 further complete direct valid/invalid assertion bodies, decoding PHP and Rust string literals and matching both DQL and assertion polarity. The shared parser-helper comparison and fixture limitation above also apply. Tracker: 2,900 reviewed, 199 unreviewed.
+
+## Ported-test audit: remaining DQL recognition cases
+
+Compared the final 16 cases, including namespace-expanded literals, custom function, deprecation and all invalid-DQL provider vectors. The invalid-provider Rust test omits upstream's entity namespace configuration. The sequential invalid-syntax Rust test exercises all four vectors, whereas upstream's first expected exception ends the test. LanguageRecognitionTest is fully reviewed. Tracker: 2,916 reviewed, 183 unreviewed.
+
+## Ported-test audit: direct select SQL vectors
+
+Mechanically compared 110 complete two-argument SQL assertion bodies after decoding literals, matching every DQL and expected SQL string in order. The shared Rust helper generates SQL through a lightweight SQLite-platform test context and compares the full string; upstream disables the query cache and frees the query, operations not exercised by this helper. Fixture metadata has not been independently proven equivalent. Tracker: 3,026 reviewed, 73 unreviewed.
+
+## Ported-test audit: platform-specific SQL and custom types
+
+Compared seven alias, SQLite/PostgreSQL, quoted-column and custom-type SQL tests. Their DQL and expected SQL vectors are retained; platform-specific cases select the corresponding Rust platform. Tracker: 3,033 reviewed, 66 unreviewed.
+
+## Ported-test audit: SQL custom types and subqueries
+
+Compared seven custom type, correlated subquery, four-operator HAVING provider and invalid-query cases. Rust retains expected DQL/SQL and error checks, subject to the shared SQL helper's cache/free limitation. Tracker: 3,040 reviewed, 59 unreviewed.
+
+## Ported-test audit: identity and inheritance SQL
+
+Compared seven identity, custom function and partial-load inheritance cases. Expected SQL, custom function setup, hint values and invalid-query checks are retained. Tracker: 3,047 reviewed, 52 unreviewed.
+
+## Ported-test audit: partial-load inheritance SQL
+
+Compared eight joined and single-table inheritance SQL cases with enabled/disabled partial-load hints. DQL, expected SQL and hint values are retained. Tracker: 3,055 reviewed, 44 unreviewed.
+
+## Ported-test audit: SQL limits, locks and joins
+
+Compared eight inheritance, invalid association, join, limit and lock-hint cases. SQL, allowed limit variants and expected errors are retained. Tracker: 3,063 reviewed, 36 unreviewed.
+
+## Ported-test audit: SQL partial identifiers, locks and quoting
+
+Compared seven inverse-side error, partial identifier, MySQL/Oracle/PostgreSQL lock and quoted-table/join cases. All six quoted join vectors and platform-specific SQL expectations are retained. Tracker: 3,070 reviewed, 29 unreviewed.
+
+## Ported-test audit: inheritance join predicates
+
+Compared seven arithmetic and single-table inheritance join cases, including parameterized ON/WHERE behavior. Rust retains expected DQL, parameter and SQL strings. Tracker: 3,077 reviewed, 22 unreviewed.
+
+## Ported-test audit: SQL string and date functions
+
+Compared seven LIKE, quoted alias, custom function, platform CONCAT and current date/time cases. The custom function test uses an isolated test manager rather than explicitly clearing its registration afterward. Tracker: 3,084 reviewed, 15 unreviewed.
+
+## Ported-test audit: SQL INSTANCE OF and MEMBER OF
+
+Compared eight timestamp, function, INSTANCE OF and MEMBER OF cases. The parameterized INSTANCE OF and three membership tests substitute null values (or null arrays) for upstream metadata/entity objects, preserving expected SQL but not object parameter processing. Tracker: 3,092 reviewed, 7 unreviewed.
+
+## Ported-test audit: remaining SQL generation cases
+
+Compared seven remaining membership, MySQL CONCAT/MOD/TRIM and related SQL cases. The self-referencing membership test substitutes null for the upstream entity parameter, as in the other membership SQL cases. SelectSqlGenerationTest is fully reviewed. Tracker: 3,099 reviewed, 0 unreviewed.
+
+## Audit conclusion: pinned baseline
+
+All 3,099 rows marked ported in the baseline test ledger now have a recorded assertion-level comparison in parity/ported-test-audit.tsv. The status reviewed_with_findings marks a reviewed batch, not a defect on every row. Direct SQL and DQL literal cases were compared mechanically where their entire bodies contained only matching assertions; helpers and substitutions were examined as described above. These are source comparisons, not test executions or proof that every fixture, public API, platform, or behavior is equivalent.
+
+The 70 n/a rows are individually inventoried and categorized in parity/na-test-audit.tsv, with test-declaration locations and the original ledger reasons. Source checks confirmed the named upstream skip, requirement, incomplete, override, or representation condition at the test, its fixture setup, or inherited driver case. Counts: 25 platform conditional, 14 version conditional, 11 optional dependency, 6 driver-specific skip, 4 unconditional upstream skip, 3 native-lazy conditional, 3 Rust representation, 2 discovery/override and 2 upstream incomplete. These categories describe why this checkout omits the tests; platform and extension conditions are not permanent upstream skips and must be revisited in the matching environments. The declaration location is an entry point, not necessarily the guard's location. No excluded platform test was run during this source audit.
+
+The 28 unmapped upstream source files and metadata-cache bridge were reviewed and their remaining work recorded above; 39 pending tests remain listed in parity/doctrine/orm.tsv and assigned in PLAN.md. The source review identifies concrete gaps and follow-up questions rather than establishing equivalence of all mapped code. Implementations, experiments, platform-matrix runs and parity repairs remain future work.
