@@ -247,6 +247,9 @@ async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
         })
         .await
         .unwrap_err();
+    // Upstream overrides Connection::rollBack() to throw directly; the stub
+    // fails in the driver, so DBAL prefixes the message. See
+    // parity/findings.tsv.
     assert!(
         error
             .message
