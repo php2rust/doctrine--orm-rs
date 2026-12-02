@@ -21,9 +21,6 @@ use crate::{orm, ticket};
 #[tokio::test]
 async fn testPostLoadOneToManyInheritance() {
     let em = ticket::set_up(&["DDC2895"]).await;
-            Ok(())
-        }),
-    );
 
     let cm = em.get_class_metadata(&class("DDC2895")).unwrap();
     let callbacks: Vec<(String, Vec<String>)> = cm
@@ -53,5 +50,5 @@ async fn testPostLoadOneToManyInheritance() {
 
     let ddc2895 = find(&em, "DDC2895", get(&ddc2895, "id")).await.unwrap();
 
-    assert_ne!(Value::Null, get(&ddc2895, "lastModified"));
+    assert_ne!(Value::Null, call(&ddc2895, "getLastModified", &[]));
 }

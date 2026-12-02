@@ -285,10 +285,11 @@ impl PhpObject for EntityObject {
     }
 }
 
-/// The arguments of a call to an entity method (D2): the PHP arguments,
-/// and the event arguments when the ORM calls a lifecycle callback
-/// (`$entity->$callback($eventArgs)`; event arguments are not PHP values in
-/// the port).
+/// The arguments of a call to an entity method (D2).
+///
+/// They are the PHP arguments, and the event arguments when the ORM calls
+/// a lifecycle callback (`$entity->$callback($eventArgs)`; event arguments
+/// are not PHP values in the port).
 #[derive(Clone, Copy, Default)]
 pub struct Call<'a> {
     /// The arguments, in order.
@@ -384,10 +385,10 @@ pub fn invoke(object: &Object, method: &str, call: Call<'_>) -> Result<Value, Th
     if let Some(body) = find_method(object.class(), method) {
         return body(object, call);
     }
-    if call.event.is_none() {
-        if let Some(result) = object.call_method(method, call.arguments) {
-            return result;
-        }
+    if call.event.is_none()
+        && let Some(result) = object.call_method(method, call.arguments)
+    {
+        return result;
     }
     Err(undefined_method(object.class(), method))
 }

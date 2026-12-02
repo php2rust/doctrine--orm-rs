@@ -19,10 +19,10 @@
 use std::sync::{Arc, Once};
 
 use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::object::register_listener_method;
 
-use super::orm::{append, get, get_object, new_object, s, same, set, set_obj};
+use super::orm::{append, call, construct, get, new_object, s, set, set_obj};
 
 pub const COMPANY_PERSON: &str = "Doctrine\\Tests\\Models\\Company\\CompanyPerson";
 pub const COMPANY_EMPLOYEE: &str = "Doctrine\\Tests\\Models\\Company\\CompanyEmployee";
@@ -109,17 +109,12 @@ pub fn register_listeners() {
     });
 }
 
-fn new_collection() -> Value {
-    ArrayCollectionObject::value(PhpArray::new())
-}
-
 // Persons
 
 /// `new CompanyPerson()` (or a subclass) with a name.
 pub fn company_person_of(class: &str, name: &str) -> Object {
-    let person = new_object(class);
-    set(&person, "friends", new_collection());
-    set(&person, "name", s(name));
+    let person = construct(class, &[]);
+    call(&person, "setName", &[s(name)]);
     person
 }
 
@@ -131,26 +126,23 @@ pub fn company_person(name: &str) -> Object {
 /// `new CompanyEmployee()` with a name, salary and department.
 pub fn company_employee(name: &str, salary: i64, department: &str) -> Object {
     let employee = company_person_of(COMPANY_EMPLOYEE, name);
-    set(&employee, "salary", Value::Int(salary));
-    set(&employee, "department", s(department));
+    call(&employee, "setSalary", &[Value::Int(salary)]);
+    call(&employee, "setDepartment", &[s(department)]);
     employee
 }
 
 /// `new CompanyManager()` with a name, salary, department and title.
 pub fn company_manager(name: &str, salary: i64, department: &str, title: &str) -> Object {
     let manager = company_person_of(COMPANY_MANAGER, name);
-    set(&manager, "salary", Value::Int(salary));
-    set(&manager, "department", s(department));
-    set(&manager, "title", s(title));
+    call(&manager, "setSalary", &[Value::Int(salary)]);
+    call(&manager, "setDepartment", &[s(department)]);
+    call(&manager, "setTitle", &[s(title)]);
     manager
 }
 
 /// `$person->setSpouse($spouse)`.
 pub fn set_spouse(person: &Object, spouse: &Object) {
-    if !get_object(person, "spouse").is_some_and(|current| same(&current, spouse)) {
-        set_obj(person, "spouse", spouse);
-        set_spouse(spouse, person);
-    }
+    call(person, "setSpouse", &[Value::Object(spouse.clone())]);
 }
 
 /// `$person->addFriend($friend)`.
@@ -189,17 +181,15 @@ pub fn company_event(class: &str, data: &str) -> Object {
 
 /// `new CompanyFixContract()` (or another contract).
 pub fn company_contract(class: &str) -> Object {
-    let contract = new_object(class);
-    set(&contract, "engineers", new_collection());
-    contract
+    construct(class, &[])
 }
 
 /// `$contract->addEngineer($engineer)`.
 pub fn add_engineer(contract: &Object, engineer: &Object) {
-    append(contract, "engineers", Value::Object(engineer.clone()));
+    call(contract, "addEngineer", &[Value::Object(engineer.clone())]);
 }
 
 /// `$contract->markCompleted()`.
 pub fn mark_completed(contract: &Object) {
-    set(contract, "completed", Value::Bool(true));
+    call(contract, "markCompleted", &[]);
 }

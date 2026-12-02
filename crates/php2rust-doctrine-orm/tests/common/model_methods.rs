@@ -3,7 +3,7 @@
 //! `PhpObject::call_method()` and its lifecycle callbacks; tests call
 //! them as `$entity->method()`.
 //!
-//! Upstream: doctrine/orm tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
+//! Upstream: doctrine/orm tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
 
 #![allow(dead_code, reason = "each test binary uses a part of the models")]
 
@@ -14,8 +14,15 @@ use std::task::{Context, Poll, Waker};
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
-use php2rust_doctrine_orm::object::{Call, register_method, void_method};
+use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
+use php2rust_doctrine_orm::object::{Call, EntityObject, invoke, register_method, void_method};
+use php_value::PhpArray;
+use php_value::ops::to_int;
 
+use super::company::{
+    COMPANY_CONTRACT, COMPANY_EMPLOYEE, COMPANY_FIX_CONTRACT, COMPANY_FLEX_CONTRACT,
+    COMPANY_FLEX_ULTRA_CONTRACT, COMPANY_MANAGER, COMPANY_PERSON,
+};
 use super::orm::{get, obj, set};
 
 const TICKET: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\";
@@ -45,10 +52,58 @@ fn event<'a, T: Any>(call: Call<'a>, class: &str) -> Result<&'a T, Thrown> {
         .ok_or_else(|| Thrown::new("TypeError", format!("Argument #1 must be of type {class}"), 0))
 }
 
+/// `$this->$name` inside a method: loads a lazy ghost first; PHP's
+/// `Error` for an uninitialized typed property.
+pub fn prop(this: &Object, name: &str) -> Result<Value, Thrown> {
+    let entity = downcast::<EntityObject>(this)
+        .ok_or_else(|| Thrown::new("Error", format!("{} is not an entity", this.class()), 0))?;
+    entity.read(name)?.ok_or_else(|| {
+        Thrown::new(
+            "Error",
+            format!(
+                "Typed property {}::${name} must not be accessed before initialization",
+                this.class()
+            ),
+            0,
+        )
+    })
+}
+
+/// `$this->$name = $value` inside a method.
+pub fn assign(this: &Object, name: &str, value: Value) -> Result<(), Thrown> {
+    let entity = downcast::<EntityObject>(this)
+        .ok_or_else(|| Thrown::new("Error", format!("{} is not an entity", this.class()), 0))?;
+    entity.assign(name, value).map(drop)
+}
+
+/// `public function $method() { return $this->$property; }`.
+pub fn getter(class: &str, method: &str, property: &'static str) {
+    register_method(
+        class,
+        method,
+        std::sync::Arc::new(move |this, _| prop(this, property)),
+    );
+}
+
+/// `public function $method($value): void { $this->$property = $value; }`.
+pub fn setter(class: &str, method: &str, property: &'static str) {
+    register_method(
+        class,
+        method,
+        void_method(move |this, call| assign(this, property, call.argument(0))),
+    );
+}
+
+/// `new ArrayCollection()`.
+fn new_collection() -> Value {
+    ArrayCollectionObject::value(PhpArray::new())
+}
+
 /// Declares the bodies, once per process.
 pub fn register() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        company();
         constructor_test();
         ddc1655();
         ddc1707();
@@ -58,6 +113,113 @@ pub fn register() {
         ddc345();
         ddc3597();
     });
+}
+
+/// The `Models/Company` classes.
+fn company() {
+    // CompanyPerson
+    register_method(
+        COMPANY_PERSON,
+        "__construct",
+        void_method(|this, _| assign(this, "friends", new_collection())),
+    );
+    getter(COMPANY_PERSON, "getId", "id");
+    getter(COMPANY_PERSON, "getName", "name");
+    setter(COMPANY_PERSON, "setName", "name");
+    getter(COMPANY_PERSON, "getSpouse", "spouse");
+    getter(COMPANY_PERSON, "getFriends", "friends");
+    // if ($spouse !== $this->spouse) { $this->spouse = $spouse;
+    // $this->spouse->setSpouse($this); }
+    register_method(
+        COMPANY_PERSON,
+        "setSpouse",
+        void_method(|this, call| {
+            let spouse = call.argument(0);
+            let same = match (&spouse, &prop(this, "spouse")?) {
+                (Value::Object(a), Value::Object(b)) => std::sync::Arc::ptr_eq(a, b),
+                (a, b) => a.is_null() && b.is_null(),
+            };
+            if !same {
+                assign(this, "spouse", spouse.clone())?;
+                invoke(&obj(&spouse), "setSpouse", Call::with(&[Value::Object(this.clone())]))?;
+            }
+            Ok(())
+        }),
+    );
+    // CompanyEmployee
+    getter(COMPANY_EMPLOYEE, "getSalary", "salary");
+    setter(COMPANY_EMPLOYEE, "setSalary", "salary");
+    getter(COMPANY_EMPLOYEE, "getDepartment", "department");
+    setter(COMPANY_EMPLOYEE, "setDepartment", "department");
+    getter(COMPANY_EMPLOYEE, "getStartDate", "startDate");
+    setter(COMPANY_EMPLOYEE, "setStartDate", "startDate");
+    // CompanyManager
+    getter(COMPANY_MANAGER, "getTitle", "title");
+    setter(COMPANY_MANAGER, "setTitle", "title");
+    getter(COMPANY_MANAGER, "getCar", "car");
+    setter(COMPANY_MANAGER, "setCar", "car");
+    // CompanyContract
+    register_method(
+        COMPANY_CONTRACT,
+        "__construct",
+        void_method(|this, _| assign(this, "engineers", new_collection())),
+    );
+    getter(COMPANY_CONTRACT, "getId", "id");
+    register_method(
+        COMPANY_CONTRACT,
+        "markCompleted",
+        void_method(|this, _| assign(this, "completed", Value::Bool(true))),
+    );
+    getter(COMPANY_CONTRACT, "isCompleted", "completed");
+    getter(COMPANY_CONTRACT, "getSalesPerson", "salesPerson");
+    setter(COMPANY_CONTRACT, "setSalesPerson", "salesPerson");
+    getter(COMPANY_CONTRACT, "getEngineers", "engineers");
+    // $this->engineers[] = $engineer;
+    register_method(
+        COMPANY_CONTRACT,
+        "addEngineer",
+        void_method(|this, call| coll::add(&prop(this, "engineers")?, call.argument(0))),
+    );
+    // CompanyFixContract
+    getter(COMPANY_FIX_CONTRACT, "calculatePrice", "fixPrice");
+    getter(COMPANY_FIX_CONTRACT, "getFixPrice", "fixPrice");
+    setter(COMPANY_FIX_CONTRACT, "setFixPrice", "fixPrice");
+    // CompanyFlexContract
+    // return $this->hoursWorked * $this->pricePerHour;
+    register_method(
+        COMPANY_FLEX_CONTRACT,
+        "calculatePrice",
+        std::sync::Arc::new(|this, _| {
+            let hours = to_int(&prop(this, "hoursWorked")?);
+            let price = to_int(&prop(this, "pricePerHour")?);
+            Ok(Value::Int(hours.wrapping_mul(price)))
+        }),
+    );
+    getter(COMPANY_FLEX_CONTRACT, "getHoursWorked", "hoursWorked");
+    setter(COMPANY_FLEX_CONTRACT, "setHoursWorked", "hoursWorked");
+    getter(COMPANY_FLEX_CONTRACT, "getPricePerHour", "pricePerHour");
+    setter(COMPANY_FLEX_CONTRACT, "setPricePerHour", "pricePerHour");
+    getter(COMPANY_FLEX_CONTRACT, "getManagers", "managers");
+    // $this->managers[] = $manager;
+    register_method(
+        COMPANY_FLEX_CONTRACT,
+        "addManager",
+        void_method(|this, call| coll::add(&prop(this, "managers")?, call.argument(0))),
+    );
+    // CompanyFlexUltraContract
+    // return max($this->maxPrice, parent::calculatePrice());
+    register_method(
+        COMPANY_FLEX_ULTRA_CONTRACT,
+        "calculatePrice",
+        std::sync::Arc::new(|this, _| {
+            let max_price = to_int(&prop(this, "maxPrice")?);
+            let hours = to_int(&prop(this, "hoursWorked")?);
+            let price = to_int(&prop(this, "pricePerHour")?);
+            Ok(Value::Int(max_price.max(hours.wrapping_mul(price))))
+        }),
+    );
+    getter(COMPANY_FLEX_ULTRA_CONTRACT, "getMaxPrice", "maxPrice");
+    setter(COMPANY_FLEX_ULTRA_CONTRACT, "setMaxPrice", "maxPrice");
 }
 
 fn constructor_test() {
