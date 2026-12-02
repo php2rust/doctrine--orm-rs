@@ -141,16 +141,6 @@ fn not_a_collection(value: &Value) -> Thrown {
     )
 }
 
-/// A synchronous change of a lazy criteria collection: it would have to
-/// load its elements first, which is `async`.
-fn lazy_sync(method: &str) -> Thrown {
-    Thrown::new(
-        "LogicException",
-        format!("LazyCriteriaCollection::{method}() loads the collection; initialize() it first"),
-        0,
-    )
-}
-
 fn of(value: &Value) -> Result<CollectionRef, Thrown> {
     CollectionRef::of(value).ok_or_else(|| not_a_collection(value))
 }

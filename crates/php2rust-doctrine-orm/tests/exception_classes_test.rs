@@ -19,20 +19,52 @@ use php2rust_doctrine_persistence::php_reflection::{class_info, is_a, thrown_is_
 fn exception_classes_have_upstreams_parents_and_interfaces() {
     register_orm_classes();
     for (class, ancestors) in [
-        (ENTITY_MANAGER_CLOSED, &["RuntimeException", MANAGER_EXCEPTION, "Throwable"][..]),
-        (INVALID_HYDRATION_MODE, &["LogicException", MANAGER_EXCEPTION][..]),
-        (INVALID_FIND_BY_CALL, &["LogicException", REPOSITORY_EXCEPTION, ORM_EXCEPTION][..]),
+        (
+            ENTITY_MANAGER_CLOSED,
+            &["RuntimeException", MANAGER_EXCEPTION, "Throwable"][..],
+        ),
+        (
+            INVALID_HYDRATION_MODE,
+            &["LogicException", MANAGER_EXCEPTION][..],
+        ),
+        (
+            INVALID_FIND_BY_CALL,
+            &["LogicException", REPOSITORY_EXCEPTION, ORM_EXCEPTION][..],
+        ),
         (
             "Doctrine\\ORM\\Exception\\InvalidEntityRepository",
             &[CONFIGURATION_EXCEPTION, ORM_EXCEPTION][..],
         ),
-        (UNRECOGNIZED_FIELD, &[PERSISTER_EXCEPTION, PERSISTERS_PERSISTER_EXCEPTION, ORM_EXCEPTION, "Exception"][..]),
-        (MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT, &[PERSISTERS_PERSISTER_EXCEPTION, ORM_EXCEPTION][..]),
-        (PESSIMISTIC_LOCK_EXCEPTION, &["RuntimeException", ORM_EXCEPTION][..]),
-        (TOOLS_NOT_SUPPORTED, &["LogicException", SCHEMA_TOOL_EXCEPTION][..]),
+        (
+            UNRECOGNIZED_FIELD,
+            &[
+                PERSISTER_EXCEPTION,
+                PERSISTERS_PERSISTER_EXCEPTION,
+                ORM_EXCEPTION,
+                "Exception",
+            ][..],
+        ),
+        (
+            MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT,
+            &[PERSISTERS_PERSISTER_EXCEPTION, ORM_EXCEPTION][..],
+        ),
+        (
+            PESSIMISTIC_LOCK_EXCEPTION,
+            &["RuntimeException", ORM_EXCEPTION][..],
+        ),
+        (
+            TOOLS_NOT_SUPPORTED,
+            &["LogicException", SCHEMA_TOOL_EXCEPTION][..],
+        ),
         (NOT_SUPPORTED, &["LogicException", ORM_EXCEPTION][..]),
-        (UNEXPECTED_ASSOCIATION_VALUE, &["Doctrine\\ORM\\Cache\\CacheException", ORM_EXCEPTION][..]),
-        (ORM_INVALID_ARGUMENT_EXCEPTION, &["InvalidArgumentException", "LogicException"][..]),
+        (
+            UNEXPECTED_ASSOCIATION_VALUE,
+            &["Doctrine\\ORM\\Cache\\CacheException", ORM_EXCEPTION][..],
+        ),
+        (
+            ORM_INVALID_ARGUMENT_EXCEPTION,
+            &["InvalidArgumentException", "LogicException"][..],
+        ),
     ] {
         for ancestor in ancestors {
             assert!(is_a(class, ancestor), "{class} instanceof {ancestor}");
@@ -44,7 +76,10 @@ fn exception_classes_have_upstreams_parents_and_interfaces() {
         (ENTITY_MANAGER_CLOSED, ORM_EXCEPTION),
         (TOOLS_NOT_SUPPORTED, ORM_EXCEPTION),
         (ORM_INVALID_ARGUMENT_EXCEPTION, ORM_EXCEPTION),
-        (MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT, PERSISTER_EXCEPTION),
+        (
+            MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT,
+            PERSISTER_EXCEPTION,
+        ),
     ] {
         assert!(!is_a(class, not), "{class} is not {not}");
     }
@@ -70,7 +105,8 @@ fn factory_texts() {
     let e = exception::persister_matching_assocation_field_requires_object("A", "b");
     assert_eq!(e.class, PERSISTERS_PERSISTER_EXCEPTION);
     assert!(
-        String::from_utf8_lossy(e.message.as_bytes()).starts_with("Cannot match on A::b with a non-object value.")
+        String::from_utf8_lossy(e.message.as_bytes())
+            .starts_with("Cannot match on A::b with a non-object value.")
     );
 
     let e = exception::not_supported_for_dbal3("ctx");

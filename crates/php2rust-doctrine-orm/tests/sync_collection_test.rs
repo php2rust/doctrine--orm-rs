@@ -28,12 +28,20 @@ async fn a_lazy_collection_loads_when_a_synchronous_method_needs_it() {
     let r#type = new_object(&class("PhraseType"));
     set(&r#type, "type", s("nonsense"));
     set(&r#type, "abbreviation", s("non"));
-    set(&r#type, "phrases", ArrayCollectionObject::value(PhpArray::new()));
+    set(
+        &r#type,
+        "phrases",
+        ArrayCollectionObject::value(PhpArray::new()),
+    );
     em.persist(&r#type).unwrap();
     for text in ["one", "two"] {
         let phrase = new_object(&class("Phrase"));
         set(&phrase, "phrase", s(text));
-        set(&phrase, "definitions", ArrayCollectionObject::value(PhpArray::new()));
+        set(
+            &phrase,
+            "definitions",
+            ArrayCollectionObject::value(PhpArray::new()),
+        );
         set(&phrase, "type", Value::Object(r#type.clone()));
         em.persist(&phrase).unwrap();
     }
