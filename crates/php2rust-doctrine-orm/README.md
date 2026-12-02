@@ -477,8 +477,9 @@ Persistence, not reproduced and so not claimed:
   and dispatched by `EntityRepository::call()` before magic finders.
   DefaultRepositoryFactoryTest's entity manager stubs are entity
   managers whose metadata factory holds the stubbed metadata
-  (`setMetadataFor()`); `assertInstanceOf()` of a repository compares its
-  repository class.
+  (`setMetadataFor()`); `assertInstanceOf()` of a repository is
+  `EntityRepository::instance_of()`: its class, the parents of a registered
+  custom repository class, or an interface `EntityRepository` implements.
 - `wrapInTransaction()` takes an async closure; `getReference()` is
   async: for a class with subclasses it calls `find()`, as PHP does.
 - The inheritance persisters are one `BasicEntityPersister` whose
