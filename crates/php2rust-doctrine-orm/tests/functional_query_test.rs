@@ -421,9 +421,12 @@ async fn testIterateResultAsArrayAndParams() {
         1,
     );
 
-    query.set_parameters(vec![Parameter::new(1, s("Doctrine 2"), None)]);
+    // toIterable($parameters, ...): the parameters go through the call, in
+    // the array form (the Rust signature has no ArrayCollection overload).
+    let mut parameters = PhpArray::new();
+    parameters.insert(1, s("Doctrine 2"));
     let articles = query
-        .to_iterable(None, HYDRATE_ARRAY)
+        .to_iterable(Some(&parameters), HYDRATE_ARRAY)
         .await
         .unwrap()
         .to_vec()

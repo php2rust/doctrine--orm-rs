@@ -195,8 +195,9 @@ async fn testEnableResultCacheWithIterable() {
     query.enable_result_cache(None, None);
     set_result_cache!(query, pool(&cache));
     query.set_result_cache_id(Some("testing_iterable_result_cache_id"));
+    // iterator_to_array($query->toIterable())
     query
-        .to_iterable(None, php2rust_doctrine_orm::query::context::HYDRATE_OBJECT)
+        .to_iterable_array(None, php2rust_doctrine_orm::query::context::HYDRATE_OBJECT)
         .await
         .unwrap();
 
@@ -209,8 +210,9 @@ async fn testEnableResultCacheWithIterable() {
     query.enable_result_cache(None, None);
     set_result_cache!(query, pool(&cache));
     query.set_result_cache_id(Some("testing_iterable_result_cache_id"));
+    // iterator_to_array($query->toIterable())
     query
-        .to_iterable(None, php2rust_doctrine_orm::query::context::HYDRATE_OBJECT)
+        .to_iterable_array(None, php2rust_doctrine_orm::query::context::HYDRATE_OBJECT)
         .await
         .unwrap();
 

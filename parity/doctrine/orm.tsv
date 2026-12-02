@@ -14,10 +14,10 @@ tests/Tests/ORM/Cache/CacheKeyTest.php	CacheKeyTest::testConstructor	ported	crat
 tests/Tests/ORM/Cache/CacheKeyTest.php	CacheKeyTest::testEntityCacheKeyIdentifierCollision	ported	crates/php2rust-doctrine-orm/tests/cache_key_test.rs::testEntityCacheKeyIdentifierCollision
 tests/Tests/ORM/Cache/CacheKeyTest.php	CacheKeyTest::testEntityCacheKeyIdentifierOrder	ported	crates/php2rust-doctrine-orm/tests/cache_key_test.rs::testEntityCacheKeyIdentifierOrder
 tests/Tests/ORM/Cache/CacheKeyTest.php	CacheKeyTest::testEntityCacheKeyIdentifierType	ported	crates/php2rust-doctrine-orm/tests/cache_key_test.rs::testEntityCacheKeyIdentifierType
-tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testCollectionCacheChain	partial	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testCollectionCacheChain
-tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testEntityCacheChain	partial	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testEntityCacheChain
-tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testGetAndSetLogger	partial	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testGetAndSetLogger
-tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testQueryCacheChain	partial	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testQueryCacheChain
+tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testCollectionCacheChain	ported	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testCollectionCacheChain
+tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testEntityCacheChain	ported	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testEntityCacheChain
+tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testGetAndSetLogger	ported	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testGetAndSetLogger
+tests/Tests/ORM/Cache/CacheLoggerChainTest.php	CacheLoggerChainTest::testQueryCacheChain	ported	crates/php2rust-doctrine-orm/tests/cache_logger_chain_test.rs::testQueryCacheChain
 tests/Tests/ORM/Cache/DefaultCacheFactoryTest.php	DefaultCacheFactoryTest::testBuildCachedCollectionPersisterException	partial	crates/php2rust-doctrine-orm/tests/default_cache_factory_test.rs::testBuildCachedCollectionPersisterException
 tests/Tests/ORM/Cache/DefaultCacheFactoryTest.php	DefaultCacheFactoryTest::testBuildCachedCollectionPersisterNonStrictReadWrite	partial	crates/php2rust-doctrine-orm/tests/default_cache_factory_test.rs::testBuildCachedCollectionPersisterNonStrictReadWrite
 tests/Tests/ORM/Cache/DefaultCacheFactoryTest.php	DefaultCacheFactoryTest::testBuildCachedCollectionPersisterReadOnly	partial	crates/php2rust-doctrine-orm/tests/default_cache_factory_test.rs::testBuildCachedCollectionPersisterReadOnly
@@ -900,7 +900,7 @@ tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testGetSingleScalarResultThr
 tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testGetSingleScalarResultThrowsExceptionOnNonUniqueResult	ported	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testGetSingleScalarResultThrowsExceptionOnNonUniqueResult
 tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testGetSingleScalarResultThrowsExceptionOnSingleRowWithMultipleColumns	ported	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testGetSingleScalarResultThrowsExceptionOnSingleRowWithMultipleColumns
 tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testInvalidInputParameterThrowsException	ported	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testInvalidInputParameterThrowsException
-tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testIterateResultAsArrayAndParams	partial	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testIterateResultAsArrayAndParams
+tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testIterateResultAsArrayAndParams	ported	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testIterateResultAsArrayAndParams
 tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testIterateResultClearEveryCycle	ported	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testIterateResultClearEveryCycle
 tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testIterateResultIterativelyBuildUpUnitOfWork	ported	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testIterateResultIterativelyBuildUpUnitOfWork
 tests/Tests/ORM/Functional/QueryTest.php	QueryTest::testJoinPartialArrayHydration	ported	crates/php2rust-doctrine-orm/tests/functional_query_test.rs::testJoinPartialArrayHydration
@@ -960,7 +960,7 @@ tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testWakeup
 tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testDisableResultCache	ported	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testDisableResultCache
 tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testEnableResultCache	ported	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testEnableResultCache
 tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testEnableResultCacheParams	ported	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testEnableResultCacheParams
-tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testEnableResultCacheWithIterable	partial	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testEnableResultCacheWithIterable
+tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testEnableResultCacheWithIterable	ported	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testEnableResultCacheWithIterable
 tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testNativeQueryResultCaching	ported	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testNativeQueryResultCaching
 tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testResultCache	ported	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testResultCache
 tests/Tests/ORM/Functional/ResultCacheTest.php	ResultCacheTest::testResultCacheDependsOnParameters	ported	crates/php2rust-doctrine-orm/tests/result_cache_test.rs::testResultCacheDependsOnParameters
@@ -2584,7 +2584,7 @@ tests/Tests/ORM/Query/QueryTest.php	QueryTest::testGetQueryCacheDriverWithCacheE
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testGetQueryCacheDriverWithDefaults	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testGetQueryCacheDriverWithDefaults
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testHints	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testHints
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testIterateEmptyResult	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testIterateEmptyResult
-tests/Tests/ORM/Query/QueryTest.php	QueryTest::testIterateWithDistinct	partial	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testIterateWithDistinct
+tests/Tests/ORM/Query/QueryTest.php	QueryTest::testIterateWithDistinct	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testIterateWithDistinct
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testNonExistentExecutor	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testNonExistentExecutor
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueBackedEnum	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueBackedEnum
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueBackedEnumArray	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueBackedEnumArray
