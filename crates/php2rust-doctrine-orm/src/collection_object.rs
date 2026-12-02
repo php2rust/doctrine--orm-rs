@@ -160,7 +160,9 @@ pub fn add(collection: &Value, element: Value) -> Result<(), Thrown> {
     match of(collection)? {
         CollectionRef::Array(c) => c.lock().add(element),
         CollectionRef::Persistent(c) => c.add(element),
-        CollectionRef::Lazy(_) => Err(lazy_sync("add")),
+        CollectionRef::Lazy(c) => {
+            crate::run_now::run_now(c.with_collection(|inner| inner.add(element)))?
+        }
     }
 }
 

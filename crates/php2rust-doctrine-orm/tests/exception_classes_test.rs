@@ -5,12 +5,6 @@
 //!
 //! Upstream: none (the declarations in doctrine/orm src/, see exception.rs)
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-
 use php2rust_doctrine_orm::exception::{
     self, CONFIGURATION_EXCEPTION, ENTITY_MANAGER_CLOSED, INVALID_FIND_BY_CALL,
     INVALID_HYDRATION_MODE, MANAGER_EXCEPTION, MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT,

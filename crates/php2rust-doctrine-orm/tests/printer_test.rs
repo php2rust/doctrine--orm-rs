@@ -3,12 +3,6 @@
 //!
 //! Upstream: none (doctrine/orm src/Query/Printer.php)
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 

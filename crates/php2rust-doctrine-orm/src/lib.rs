@@ -16,6 +16,7 @@ pub use query_type::QueryType;
 pub mod abstract_query;
 pub mod cache;
 pub mod collection_object;
+mod sync_collection;
 pub mod configuration;
 pub mod deprecations;
 pub mod entity_manager;
