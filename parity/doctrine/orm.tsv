@@ -858,8 +858,8 @@ tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testAg
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testAggregateMax	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testAggregateMax
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testAggregateMin	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testAggregateMin
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testAggregateSum	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testAggregateSum
-tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testBitAndComparison	partial	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testBitAndComparison
-tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testBitOrComparison	partial	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testBitOrComparison
+tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testBitAndComparison	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testBitAndComparison
+tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testBitOrComparison	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testBitOrComparison
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testConcatFunction	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testConcatFunction
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testDateAdd	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testDateAdd
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testDateAddWithColumnInterval	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testDateAddWithColumnInterval
@@ -1853,7 +1853,7 @@ tests/Tests/ORM/Mapping/AssociationMappingTest.php	AssociationMappingTest::testI
 tests/Tests/ORM/Mapping/AssociationMappingTest.php	AssociationMappingTest::testItThrowsWhenUnsettingUnknownProperty	ported	crates/php2rust-doctrine-orm/tests/association_mapping_test.rs::testItThrowsWhenUnsettingUnknownProperty
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testAssociationOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testAssociationOverridesMapping
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testAssociations	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testAssociations
-tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testAttributeOverridesMapping	partial	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testAttributeOverridesMapping
+tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testAttributeOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testAttributeOverridesMapping
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testBooleanValuesForOptionIsSetCorrectly	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testBooleanValuesForOptionIsSetCorrectly
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testColumnDefinition	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testColumnDefinition
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testCompositeIdPositionOrdering	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testCompositeIdPositionOrdering
@@ -2115,7 +2115,7 @@ tests/Tests/ORM/Mapping/ReflectionReadonlyPropertyTest.php	ReflectionReadonlyPro
 tests/Tests/ORM/Mapping/ReflectionReadonlyPropertyTest.php	ReflectionReadonlyPropertyTest::testSecondWriteWithSameValue	ported	crates/php2rust-doctrine-orm/tests/reflection_readonly_property_test.rs::testSecondWriteWithSameValue
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testAssociationOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testAssociationOverridesMapping
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testAssociations	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testAssociations
-tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testAttributeOverridesMapping	partial	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testAttributeOverridesMapping
+tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testAttributeOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testAttributeOverridesMapping
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testBooleanValuesForOptionIsSetCorrectly	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testBooleanValuesForOptionIsSetCorrectly
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testColumnDefinition	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testColumnDefinition
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testCustomFieldTypeFromReflection	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testCustomFieldTypeFromReflection
@@ -2182,7 +2182,7 @@ tests/Tests/ORM/Mapping/TypedEnumFieldMapperTest.php	TypedEnumFieldMapperTest::t
 tests/Tests/ORM/Mapping/TypedFieldMapperTest.php	TypedFieldMapperTest::testValidateAndComplete	partial	crates/php2rust-doctrine-orm/tests/typed_field_mapper_test.rs::testValidateAndComplete
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testAssociationOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testAssociationOverridesMapping
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testAssociations	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testAssociations
-tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testAttributeOverridesMapping	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testAttributeOverridesMapping
+tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testAttributeOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testAttributeOverridesMapping
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testBooleanValuesForOptionIsSetCorrectly	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testBooleanValuesForOptionIsSetCorrectly
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testClassNameInFieldOrId	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testClassNameInFieldOrId
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testClassTableInheritanceDiscriminatorMap	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testClassTableInheritanceDiscriminatorMap
@@ -2237,10 +2237,10 @@ tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testJoinC
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testLifecycleCallbacks	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testLifecycleCallbacks
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testLifecycleCallbacksSupportMultipleMethodNames	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testLifecycleCallbacksSupportMultipleMethodNames
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testManyToManyAssociationWithCascadeAll	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testManyToManyAssociationWithCascadeAll
-tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testManyToManyDefaultOrderByAsc	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testManyToManyDefaultOrderByAsc
+tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testManyToManyDefaultOrderByAsc	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testManyToManyDefaultOrderByAsc
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testMappedSuperclassWithRepository	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testMappedSuperclassWithRepository
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testNamingStrategy	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testNamingStrategy
-tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOneToManyDefaultOrderByAsc	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOneToManyDefaultOrderByAsc
+tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOneToManyDefaultOrderByAsc	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOneToManyDefaultOrderByAsc
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOrderByWithInvalidDirection	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOrderByWithInvalidDirection
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOrderByWithStringValues	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOrderByWithStringValues
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOwningOneToOneAssociation	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOwningOneToOneAssociation

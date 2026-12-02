@@ -509,12 +509,15 @@ async fn bit_comparison(function: &str, alias: &str, op: fn(i64, i64) -> i64) {
         "SELECT m, {function}(4, 2) AS {alias},{function}( (m.salary/100000) , 2 ) AS salary_{alias} FROM Doctrine\\Tests\\Models\\Company\\CompanyManager m ORDER BY m.id "
     );
     let result = array_result(&em, &dql).await;
+    // Upstream reads $result[0] to $result[3]; a missing row is an error.
+    assert!(result.len() >= 4, "{result:?}");
+    let result = &result[..4];
 
-    for row in &result {
+    for row in result {
         assert_loose_eq(&Value::Int(op(4, 2)), &at(row, alias));
     }
 
-    for row in &result {
+    for row in result {
         // `$result[$i][0]['salary'] / 100000 | 2`
         let salary = float(&at(&at(row, 0_i64), "salary"));
         #[allow(

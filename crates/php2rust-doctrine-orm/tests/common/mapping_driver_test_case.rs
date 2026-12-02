@@ -911,7 +911,7 @@ pub fn testAttributeOverridesMapping() {
     assert_eq!("user_name", name.column_name);
     assert_eq!(Some(250), name.length);
     assert_eq!(Some(true), name.nullable);
-    assert_ne!(Some(true), name.unique);
+    assert_eq!(Some(false), name.unique);
 
     let id = guest_metadata.field_mappings.get("id").unwrap();
     assert_eq!(Some(true), id.id);
@@ -931,7 +931,7 @@ pub fn testAttributeOverridesMapping() {
     assert_eq!("name", name.field_name);
     assert_eq!("guest_name", name.column_name);
     assert_eq!(Some(240), name.length);
-    assert_ne!(Some(true), name.nullable);
+    assert_eq!(Some(false), name.nullable);
     assert_eq!(Some(true), name.unique);
 }
 

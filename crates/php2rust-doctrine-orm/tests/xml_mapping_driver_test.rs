@@ -543,32 +543,36 @@ fn testValidateXmlSchema() {
 fn testOneToManyDefaultOrderByAsc() {
     let class = load_metadata(load_driver().as_ref(), &model("GH7141\\GH7141Article"));
 
-    assert!(phpunit_equals(
-        &sort_direction(SortDirection::Ascending),
-        class
-            .association_mappings
-            .get("tags")
-            .unwrap()
-            .order_by
-            .get(&"position".into())
-            .unwrap()
-    ));
+    // assertSame: the same enum case.
+    assert!(
+        sort_direction(SortDirection::Ascending).identical(
+            class
+                .association_mappings
+                .get("tags")
+                .unwrap()
+                .order_by
+                .get(&"position".into())
+                .unwrap()
+        )
+    );
 }
 
 #[test]
 fn testManyToManyDefaultOrderByAsc() {
     let class = load_metadata(load_driver().as_ref(), &model("GH7316\\GH7316Article"));
 
-    assert!(phpunit_equals(
-        &sort_direction(SortDirection::Ascending),
-        class
-            .association_mappings
-            .get("tags")
-            .unwrap()
-            .order_by
-            .get(&"position".into())
-            .unwrap()
-    ));
+    // assertSame: the same enum case.
+    assert!(
+        sort_direction(SortDirection::Ascending).identical(
+            class
+                .association_mappings
+                .get("tags")
+                .unwrap()
+                .order_by
+                .get(&"position".into())
+                .unwrap()
+        )
+    );
 }
 
 #[test]
