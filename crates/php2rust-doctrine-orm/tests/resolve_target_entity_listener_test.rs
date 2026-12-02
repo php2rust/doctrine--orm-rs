@@ -123,7 +123,10 @@ fn testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces() {
     use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 
     // OrmTestCase shares a metadata cache between tests. Its earlier
-    // listener test populates both interface mappings before this one.
+    // listener test populates both interface mappings before this one;
+    // upstream depends on that order: alone, the SQL walker loads the
+    // metadata of the unresolved `Target` interface for the one-to-one
+    // meta column and fails, in PHP as here.
     let cache = Arc::new(ArrayAdapter::new());
     let warm = orm::entity_manager_with(orm::connection(), |config| {
         config.set_metadata_cache(cache.clone());
@@ -147,8 +150,9 @@ fn testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces() {
         .create_query("SELECT f FROM Doctrine\\Tests\\ORM\\Tools\\ResolveTarget f")
         .get_single_sql()
         .unwrap();
-    assert!(sql.starts_with("SELECT"), "{sql}");
-    assert!(sql.contains("FROM ResolveTargetEntity"), "{sql}");
+    // assertStringMatchesFormat('SELECT%AFROM ResolveTargetEntity%A')
+    let format = php_regex::Pcre::new(br"/^SELECT.+FROM ResolveTargetEntity.+$/s").unwrap();
+    assert!(format.is_match(sql.as_bytes()).unwrap(), "{sql}");
 }
 
 #[test]
