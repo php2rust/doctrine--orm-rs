@@ -202,6 +202,11 @@ impl LegacyReflectionFields {
     pub fn get_iterator(&self) -> Result<Vec<(String, LegacyReflectionProperty)>, Thrown> {
         trigger_deprecation();
 
+        // The keys first: the read lock is released before offsetGet().
+        #[expect(
+            clippy::needless_collect,
+            reason = "offset_get() takes the metadata's write lock"
+        )]
         let keys: Vec<String> = self
             .class_metadata
             .read()

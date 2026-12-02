@@ -37,7 +37,11 @@ fn set_up(property: &str) -> (std::sync::Arc<EntityObject>, Object, ReflectionEn
     let object = EntityObject::instantiate(ENUM_CLASS).unwrap();
     let handle: Object = object.clone();
     let original = ReflectionProperty::new(ENUM_CLASS, property).unwrap();
-    (object, handle, ReflectionEnumProperty::new(original, ENUM_TYPE))
+    (
+        object,
+        handle,
+        ReflectionEnumProperty::new(original, ENUM_TYPE),
+    )
 }
 
 #[test]
@@ -47,22 +51,33 @@ fn reads_and_writes_backing_values() {
     assert_eq!(reflection.get_name(), "enum");
     assert!(matches!(reflection.get_value(None).unwrap(), Value::Null));
 
-    reflection.set_value(handle.as_ref(), Value::from("b")).unwrap();
+    reflection
+        .set_value(handle.as_ref(), Value::from("b"))
+        .unwrap();
     assert_equals(&object.get("enum").unwrap(), &case("B"));
-    assert_equals(&Value::from("b"), &reflection.get_value(Some(handle.as_ref())).unwrap());
+    assert_equals(
+        &Value::from("b"),
+        &reflection.get_value(Some(handle.as_ref())).unwrap(),
+    );
 
     reflection.set_value(handle.as_ref(), case("C")).unwrap();
     assert_equals(&object.get("enum").unwrap(), &case("C"));
 
     reflection.set_value(handle.as_ref(), Value::Null).unwrap();
-    assert!(matches!(reflection.get_value(Some(handle.as_ref())).unwrap(), Value::Null));
+    assert!(matches!(
+        reflection.get_value(Some(handle.as_ref())).unwrap(),
+        Value::Null
+    ));
 }
 
 #[test]
 fn reads_and_writes_lists_of_backing_values() {
     let (object, handle, reflection) = set_up("enumList");
     reflection
-        .set_value(handle.as_ref(), Value::Array(php_array!["a", case("B"), "c"]))
+        .set_value(
+            handle.as_ref(),
+            Value::Array(php_array!["a", case("B"), "c"]),
+        )
         .unwrap();
     assert_equals(
         &object.get("enumList").unwrap(),
@@ -77,7 +92,9 @@ fn reads_and_writes_lists_of_backing_values() {
 #[test]
 fn an_unknown_case_is_a_mapping_exception() {
     let (_, handle, reflection) = set_up("enum");
-    let e = reflection.set_value(handle.as_ref(), Value::from("x")).unwrap_err();
+    let e = reflection
+        .set_value(handle.as_ref(), Value::from("x"))
+        .unwrap_err();
     assert_eq!(e.class, "Doctrine\\ORM\\Mapping\\MappingException");
     assert_eq!(
         e.message.to_string_lossy(),
@@ -91,17 +108,28 @@ fn an_unknown_case_is_a_mapping_exception() {
 #[test]
 fn a_value_of_another_type_is_a_type_error() {
     let (_, handle, reflection) = set_up("enum");
-    let e = reflection.set_value(handle.as_ref(), Value::Float(1.5)).unwrap_err();
+    let e = reflection
+        .set_value(handle.as_ref(), Value::Float(1.5))
+        .unwrap_err();
     assert_eq!(e.class, "TypeError");
     assert_eq!(
         e.message.to_string_lossy(),
         "Doctrine\\ORM\\Mapping\\ReflectionEnumProperty::initializeEnumValue(): Argument #2 ($value) must be of type BackedEnum|string|int, float given"
     );
+    // array_map() calls the closure in coercive mode: true is 1, which
+    // from() of a string-backed enum refuses under strict_types.
     let e = reflection
         .set_value(handle.as_ref(), Value::Array(php_array![true]))
         .unwrap_err();
     assert_eq!(
         e.message.to_string_lossy(),
-        "Doctrine\\ORM\\Mapping\\{closure:Doctrine\\ORM\\Mapping\\ReflectionEnumProperty::setValue():58}(): Argument #1 ($item) must be of type BackedEnum|string|int, bool given"
+        format!("{ENUM_TYPE}::from(): Argument #1 ($value) must be of type string, int given")
+    );
+    let e = reflection
+        .set_value(handle.as_ref(), Value::Array(php_array![php_array![]]))
+        .unwrap_err();
+    assert_eq!(
+        e.message.to_string_lossy(),
+        "Doctrine\\ORM\\Mapping\\ReflectionEnumProperty::{closure:Doctrine\\ORM\\Mapping\\ReflectionEnumProperty::setValue():58}(): Argument #1 ($item) must be of type BackedEnum|string|int, array given"
     );
 }

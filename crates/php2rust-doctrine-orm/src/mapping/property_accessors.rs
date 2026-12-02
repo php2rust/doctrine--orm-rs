@@ -280,13 +280,7 @@ fn enum_value(case: &Value) -> Value {
 pub(crate) fn enum_from(enum_type: &str, value: &Value, strict: bool) -> Result<Value, Thrown> {
     let class = php_reflection::class_info(enum_type)
         .filter(|c| c.kind() == php_reflection::ClassKind::Enum)
-        .ok_or_else(|| {
-            Thrown::new(
-                "Error",
-                format!("Class \"{enum_type}\" not found"),
-                0,
-            )
-        })?;
+        .ok_or_else(|| Thrown::new("Error", format!("Class \"{enum_type}\" not found"), 0))?;
     let cases = class.cases();
     if strict {
         let int_backed = cases

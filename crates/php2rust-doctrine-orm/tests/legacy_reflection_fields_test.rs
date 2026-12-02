@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use php_value::object::EnumCase;
-use php_value::{Object, Value, php_array};
+use php_value::{Key, Object, Value, php_array};
 use php2rust_doctrine_orm::deprecations;
 use php2rust_doctrine_orm::mapping::class_metadata::{ClassMetadata, ClassMetadataInfo};
 use php2rust_doctrine_orm::mapping::legacy_reflection_fields::DEPRECATION_LINK;
@@ -71,8 +71,10 @@ fn gives_a_readonly_property_for_a_readonly_field() {
 
     assert_eq!(name.reflection().get_name(), "name");
     let object: Object = EntityObject::object(AUTHOR).unwrap();
-    name.set_value(object.as_ref(), Value::from("John")).unwrap();
-    name.set_value(object.as_ref(), Value::from("John")).unwrap();
+    name.set_value(object.as_ref(), Value::from("John"))
+        .unwrap();
+    name.set_value(object.as_ref(), Value::from("John"))
+        .unwrap();
     let e = name
         .set_value(object.as_ref(), Value::from("Jane"))
         .unwrap_err();
@@ -99,7 +101,9 @@ fn set_unset_iterate_and_single_id() {
     let metadata = author();
     let fields = metadata.get_reflection_properties(service());
 
-    let id = metadata.get_single_id_reflection_property(service()).unwrap();
+    let id = metadata
+        .get_single_id_reflection_property(service())
+        .unwrap();
     assert_eq!(id.reflection().get_name(), "id");
 
     let keys: Vec<String> = fields
@@ -126,15 +130,13 @@ fn gives_an_enum_property_for_an_enum_field() {
         ENUM_CLASS,
         vec![php_array!["fieldName" => "enum", "type" => "string", "enumType" => ENUM_TYPE]],
     );
-    let enum_property = metadata
-        .get_reflection_property(service(), "enum")
-        .unwrap();
+    let enum_property = metadata.get_reflection_property(service(), "enum").unwrap();
     let object: Object = EntityObject::object(ENUM_CLASS).unwrap();
     enum_property
         .set_value(object.as_ref(), Value::from("a"))
         .unwrap();
     let raw = object.properties();
-    let case = raw.get("enum").cloned().unwrap_or_default();
+    let case = raw.get(&Key::from("enum")).cloned().unwrap_or_default();
     let Value::Object(case) = case else {
         panic!("not a case: {case:?}");
     };

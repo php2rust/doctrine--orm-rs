@@ -190,7 +190,10 @@ impl ReflectionEnumProperty {
     pub const CLASS: &str = "Doctrine\\ORM\\Mapping\\ReflectionEnumProperty";
 
     /// `$enumType` is the class of a backed enum.
-    pub fn new(original_reflection_property: ReflectionProperty, enum_type: impl Into<String>) -> Self {
+    pub fn new(
+        original_reflection_property: ReflectionProperty,
+        enum_type: impl Into<String>,
+    ) -> Self {
         Self {
             original_reflection_property,
             enum_type: enum_type.into(),
@@ -215,7 +218,6 @@ impl ReflectionEnumProperty {
         };
 
         match self.original_reflection_property.get_value(object)? {
-            Value::Null => Ok(Value::Null),
             Value::Array(list) => {
                 let mut values = PhpArray::new();
                 for (key, item) in list.iter() {
@@ -228,7 +230,8 @@ impl ReflectionEnumProperty {
                             return Err(Thrown::new(
                                 "TypeError",
                                 format!(
-                                    "Doctrine\\ORM\\Mapping\\{{closure:{}::getValue():42}}(): Argument #1 ($item) must be of type BackedEnum, {} given",
+                                    "{}::{{closure:{}::getValue():42}}(): Argument #1 ($item) must be of type BackedEnum, {} given",
+                                    Self::CLASS,
                                     Self::CLASS,
                                     value_name(other)
                                 ),
@@ -253,19 +256,21 @@ impl ReflectionEnumProperty {
             Value::Array(list) => {
                 let mut cases = PhpArray::new();
                 for (key, item) in list.iter() {
-                    // fn (int|string|BackedEnum $item): BackedEnum => ...
-                    if !Self::is_enum_input(item) {
-                        return Err(Thrown::new(
+                    // fn (int|string|BackedEnum $item): BackedEnum => ...,
+                    // which array_map() calls in coercive mode.
+                    let item = Self::coerce_item(item).ok_or_else(|| {
+                        Thrown::new(
                             "TypeError",
                             format!(
-                                "Doctrine\\ORM\\Mapping\\{{closure:{}::setValue():58}}(): Argument #1 ($item) must be of type BackedEnum|string|int, {} given",
+                                "{}::{{closure:{}::setValue():58}}(): Argument #1 ($item) must be of type BackedEnum|string|int, {} given",
+                                Self::CLASS,
                                 Self::CLASS,
                                 value_name(item)
                             ),
                             0,
-                        ));
-                    }
-                    cases.insert(key.clone(), self.initialize_enum_value(object, item.clone())?);
+                        )
+                    })?;
+                    cases.insert(key.clone(), self.initialize_enum_value(object, item)?);
                 }
                 Value::Array(cases)
             }
@@ -286,6 +291,29 @@ impl ReflectionEnumProperty {
         };
 
         self.original_reflection_property.set_value(object, value)
+    }
+
+    /// `int|string|BackedEnum` in coercive mode: a bool or an integral
+    /// float is an int, another float or a `Stringable` object a string.
+    fn coerce_item(value: &Value) -> Option<Value> {
+        match value {
+            Value::Int(_) | Value::String(_) => Some(value.clone()),
+            Value::Object(object) if object.instance_of("BackedEnum") => Some(value.clone()),
+            Value::Bool(b) => Some(Value::Int(i64::from(*b))),
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "an integral float in the int range is that int"
+            )]
+            Value::Float(f)
+                if f.fract().classify() == std::num::FpCategory::Zero && f.abs() < 9.2e18 =>
+            {
+                Some(Value::Int(*f as i64))
+            }
+            Value::Float(_) | Value::Object(_) => {
+                value.to_php_string_or_stringable().map(Value::String)
+            }
+            _ => None,
+        }
     }
 
     /// `int|string|BackedEnum` under `strict_types`.

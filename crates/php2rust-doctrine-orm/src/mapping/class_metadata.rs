@@ -27,7 +27,6 @@ use php2rust_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionC
 
 use crate::deprecations;
 use crate::id::IdGenerator;
-use crate::mapping::legacy_reflection_fields::{LegacyReflectionFields, LegacyReflectionProperty};
 use crate::mapping::association_mapping::{
     AssociationClass, AssociationKind, AssociationMapping, MANY_TO_MANY, MANY_TO_ONE, ONE_TO_MANY,
     ONE_TO_ONE,
@@ -36,6 +35,7 @@ use crate::mapping::embedded_class_mapping::{
     ColumnPrefix, DiscriminatorColumnMapping, EmbeddedClassMapping,
 };
 use crate::mapping::field_mapping::FieldMapping;
+use crate::mapping::legacy_reflection_fields::{LegacyReflectionFields, LegacyReflectionProperty};
 use crate::mapping::naming_strategy::{DefaultNamingStrategy, NamingStrategy};
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::property_accessors::{
@@ -2629,7 +2629,8 @@ impl ClassMetadata {
         refl_service: Arc<dyn ReflectionService>,
         name: &str,
     ) -> Result<LegacyReflectionProperty, Thrown> {
-        self.get_reflection_properties(refl_service).offset_get(name)
+        self.get_reflection_properties(refl_service)
+            .offset_get(name)
     }
 
     /// `getSingleIdReflectionProperty()` (deprecated: use
