@@ -17,7 +17,6 @@ use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::internal::hydration::{
     AbstractHydrator, HydrationContext, register_hydrator_class,
 };
-
 use php2rust_doctrine_persistence::php_reflection;
 
 use crate::orm;

@@ -397,7 +397,7 @@ tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCa
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCount	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testCount
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCountBy	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testCountBy
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCreateResultSetMappingBuilder	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testCreateResultSetMappingBuilder
-tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testDefaultRepositoryClassName	partial	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testDefaultRepositoryClassName
+tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testDefaultRepositoryClassName	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testDefaultRepositoryClassName
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testExceptionIsThrownWhenCallingFindByWithoutParameter	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testExceptionIsThrownWhenCallingFindByWithoutParameter
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testExceptionIsThrownWhenUsingInvalidFieldName	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testExceptionIsThrownWhenUsingInvalidFieldName
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testFindAll	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testFindAll

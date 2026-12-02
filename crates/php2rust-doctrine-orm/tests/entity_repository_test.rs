@@ -21,6 +21,7 @@ use php2rust_doctrine_orm::exception::{
     OPTIMISTIC_LOCK_EXCEPTION, TRANSACTION_REQUIRED_EXCEPTION, UNRECOGNIZED_FIELD,
     UNRECOGNIZED_IDENTIFIER_FIELDS,
 };
+use php2rust_doctrine_persistence::php_reflection;
 
 use crate::{orm, query_log};
 
@@ -1275,47 +1276,82 @@ async fn testFindMultipleByNullValueInMultipleInCriteriaValues() {
     }
 }
 
-/// The configuration is the entity manager's own here, which cannot change
-/// after it is created: the default repository class is set on the one an
-/// entity manager is created with. `isDefaultRepository()` and
-/// `isCustomRepository()` (which return `true`) are PHP methods of the
-/// repository classes: the repository's class is what is compared.
+/// `isDefaultRepository()` and `isCustomRepository()` of the DDC753
+/// repository classes.
+fn register_ddc753_repository_methods() {
+    php2rust_doctrine_orm::entity_repository::register_repository_method(
+        "Doctrine\\Tests\\Models\\DDC753\\DDC753DefaultRepository",
+        "isDefaultRepository",
+        |_, _| Box::pin(async { Ok(Value::Bool(true)) }),
+    );
+    php2rust_doctrine_orm::entity_repository::register_repository_method(
+        "Doctrine\\Tests\\Models\\DDC753\\DDC753CustomRepository",
+        "isCustomRepository",
+        |_, _| Box::pin(async { Ok(Value::Bool(true)) }),
+    );
+}
+
 #[tokio::test]
 async fn testDefaultRepositoryClassName() {
     const ENTITY_REPOSITORY: &str = "Doctrine\\ORM\\EntityRepository";
     const DDC753: &str = "Doctrine\\Tests\\Models\\DDC753\\";
     let default_repository = format!("{DDC753}DDC753DefaultRepository");
+    let custom_repository = format!("{DDC753}DDC753CustomRepository");
+    register_ddc753_repository_methods();
 
     let em = orm::entity_manager(orm::connection(), None);
+    let config = em.get_configuration();
     assert_eq!(
-        em.get_configuration().get_default_repository_class_name(),
+        config.get_default_repository_class_name(),
         ENTITY_REPOSITORY
     );
-    let em = entity_manager_with(orm::connection(), |config| {
-        config
-            .set_default_repository_class_name(&default_repository)
-            .unwrap();
-    });
+    config
+        .set_default_repository_class_name(&default_repository)
+        .unwrap();
     assert_eq!(
-        em.get_configuration().get_default_repository_class_name(),
+        config.get_default_repository_class_name(),
         default_repository
     );
 
     let repos = em
         .get_repository(&format!("{DDC753}DDC753EntityWithDefaultCustomRepository"))
         .unwrap();
-    assert_eq!(repos.get_repository_class(), default_repository);
+    assert!(php_reflection::is_a(
+        repos.get_repository_class(),
+        &default_repository
+    ));
+    assert!(
+        repos
+            .call("isDefaultRepository", vec![])
+            .await
+            .unwrap()
+            .identical(&Value::Bool(true))
+    );
 
     let repos = em
         .get_repository(&format!("{DDC753}DDC753EntityWithCustomRepository"))
         .unwrap();
-    assert_eq!(
+    assert!(php_reflection::is_a(
         repos.get_repository_class(),
-        format!("{DDC753}DDC753CustomRepository")
+        &custom_repository
+    ));
+    assert!(
+        repos
+            .call("isCustomRepository", vec![])
+            .await
+            .unwrap()
+            .identical(&Value::Bool(true))
     );
 
     assert_eq!(
-        em.get_configuration().get_default_repository_class_name(),
+        config.get_default_repository_class_name(),
         default_repository
+    );
+    config
+        .set_default_repository_class_name(ENTITY_REPOSITORY)
+        .unwrap();
+    assert_eq!(
+        config.get_default_repository_class_name(),
+        ENTITY_REPOSITORY
     );
 }
