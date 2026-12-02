@@ -99,7 +99,7 @@ impl CollectionCacheKey {
 
 /// `Doctrine\ORM\Cache\QueryCacheKey`: a key that identifies a
 /// particular query.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryCacheKey {
     pub hash: String,
     pub lifetime: i64,
@@ -132,7 +132,7 @@ impl QueryCacheKey {
 
 /// `Doctrine\ORM\Cache\TimestampCacheKey`: a key that identifies a
 /// timestamped space.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimestampCacheKey {
     pub hash: String,
 }

@@ -82,6 +82,8 @@ iter_on_single_items = "warn"
 iter_with_drain = "warn"
 # No `collect()` just to count or check the items.
 needless_collect = "warn"
+# Derive `Eq` with `PartialEq` where it holds.
+derive_partial_eq_without_eq = "warn"
 
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from

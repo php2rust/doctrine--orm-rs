@@ -6,7 +6,7 @@
 //! Upstream: none
 
 /// An insertion-ordered map with string keys.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OrderedMap<V> {
     entries: Vec<(String, V)>,
 }
