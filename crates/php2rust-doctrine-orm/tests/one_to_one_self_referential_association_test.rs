@@ -18,7 +18,7 @@ use orm::{
     obj, s, set, set_obj,
 };
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
@@ -27,7 +27,7 @@ use crate::orm;
 const MULTI_SELF_REFERENCE: &str = "Doctrine\\Tests\\ORM\\Functional\\MultiSelfReference";
 
 struct Test {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     customer: Object,
     mentor: Object,
 }
@@ -57,7 +57,7 @@ impl Test {
 
     async fn assert_foreign_key_is(&self, value: &Value) {
         let foreign_key = fetch_one_with(
-            &self.em,
+            &*self.em,
             "SELECT mentor_id FROM ecommerce_customers WHERE id=?",
             vec![get(&self.customer, "id")],
         )

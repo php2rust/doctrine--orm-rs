@@ -17,7 +17,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, rot13};
 
@@ -25,7 +25,7 @@ const INVERSED: &str =
     "Doctrine\\Tests\\Models\\ValueConversionType\\InversedOneToManyExtraLazyEntity";
 const OWNING: &str = "Doctrine\\Tests\\Models\\ValueConversionType\\OwningManyToOneExtraLazyEntity";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     rot13::register_rot13_type();
     let em = orm::set_up(&[INVERSED, OWNING]).await;
 
@@ -59,14 +59,14 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
-async fn find(em: &EntityManager, class: &str, id: &str) -> Object {
+async fn find(em: &dyn EntityManagerInterface, class: &str, id: &str) -> Object {
     em.find(class, s(id)).await.unwrap().unwrap()
 }
 
 #[tokio::test]
 async fn testThatExtraLazyCollectionIsCounted() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
     assert_eq!(
         coll::count(&get(&inversed, "associatedEntities"))
@@ -79,9 +79,9 @@ async fn testThatExtraLazyCollectionIsCounted() {
 #[tokio::test]
 async fn testThatExtraLazyCollectionContainsAnEntity() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
-    let owning = find(&em, OWNING, "def").await;
+    let owning = find(&*em, OWNING, "def").await;
 
     assert!(
         coll::contains(
@@ -96,7 +96,7 @@ async fn testThatExtraLazyCollectionContainsAnEntity() {
 #[tokio::test]
 async fn testThatExtraLazyCollectionContainsAnIndexbyKey() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
     assert!(
         coll::contains_key(&get(&inversed, "associatedEntities"), "def")
@@ -108,7 +108,7 @@ async fn testThatExtraLazyCollectionContainsAnIndexbyKey() {
 #[tokio::test]
 async fn testThatASliceOfTheExtraLazyCollectionIsLoaded() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
     assert_eq!(
         coll::slice(&get(&inversed, "associatedEntities"), 0, Some(2))

@@ -19,7 +19,8 @@ use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::set_up(&["GH10532A", "GH10532B", "GH10532C", "GH10532X"]).await
 }
 
@@ -56,46 +57,46 @@ async fn testDeletes() {
 
     // The "c" entity
     insert(
-        &em,
+        &*em,
         "gh10532_x",
         &[("id", Value::Int(1)), ("discr", s("C"))],
     )
     .await;
-    insert(&em, "gh10532_c", &[("id", Value::Int(1))]).await;
-    let c = find(&em, "GH10532C", Value::Int(1)).await.unwrap();
+    insert(&*em, "gh10532_c", &[("id", Value::Int(1))]).await;
+    let c = find(&*em, "GH10532C", Value::Int(1)).await.unwrap();
 
     // The "a2" entity
     insert(
-        &em,
+        &*em,
         "gh10532_a",
         &[("id", Value::Int(2)), ("gh10532x_id", Value::Int(1))],
     )
     .await;
-    let a2 = find(&em, "GH10532A", Value::Int(2)).await.unwrap();
+    let a2 = find(&*em, "GH10532A", Value::Int(2)).await.unwrap();
 
     // The "b" entity
     insert(
-        &em,
+        &*em,
         "gh10532_x",
         &[("id", Value::Int(3)), ("discr", s("B"))],
     )
     .await;
     insert(
-        &em,
+        &*em,
         "gh10532_b",
         &[("id", Value::Int(3)), ("gh10532a_id", Value::Int(2))],
     )
     .await;
-    let b = find(&em, "GH10532B", Value::Int(3)).await.unwrap();
+    let b = find(&*em, "GH10532B", Value::Int(3)).await.unwrap();
 
     // The "a1" entity
     insert(
-        &em,
+        &*em,
         "gh10532_a",
         &[("id", Value::Int(4)), ("gh10532x_id", Value::Int(3))],
     )
     .await;
-    let a1 = find(&em, "GH10532A", Value::Int(4)).await.unwrap();
+    let a1 = find(&*em, "GH10532A", Value::Int(4)).await.unwrap();
 
     em.remove(&a1).await.unwrap();
     em.remove(&a2).await.unwrap();

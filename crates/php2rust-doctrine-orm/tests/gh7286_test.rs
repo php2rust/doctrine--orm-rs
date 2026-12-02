@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ast::Node;
 use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::register_function_class;
@@ -67,7 +67,7 @@ impl FunctionNode for GH7286CustomConcat {
 }
 
 /// `setUp()`.
-async fn set_up(configure: impl FnOnce(&mut Configuration)) -> Arc<EntityManager> {
+async fn set_up(configure: impl FnOnce(&mut Configuration)) -> Arc<dyn EntityManagerInterface> {
     let em = orm::entity_manager_with(orm::connection(), configure);
     orm::create_schema(&em, &[&class("GH7286Entity")]).await;
 

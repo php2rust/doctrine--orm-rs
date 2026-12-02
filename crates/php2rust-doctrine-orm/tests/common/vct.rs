@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_persistence::php_reflection;
 
 use super::orm::{self, get, new_object, s, set};
@@ -52,14 +52,14 @@ pub fn add(a: &Object, b: &Object) {
 }
 
 /// Registers the rot13 type and creates the schema of `classes`.
-pub async fn set_up(classes: &[String]) -> Arc<EntityManager> {
+pub async fn set_up(classes: &[String]) -> Arc<dyn EntityManagerInterface> {
     super::rot13::register_rot13_type();
     let classes: Vec<&str> = classes.iter().map(String::as_str).collect();
     orm::set_up(&classes).await
 }
 
 /// Persists the objects in order, flushes and clears.
-pub async fn persist_flush_clear(em: &EntityManager, objects: &[&Object]) {
+pub async fn persist_flush_clear(em: &dyn EntityManagerInterface, objects: &[&Object]) {
     for object in objects {
         em.persist(object).unwrap();
     }
@@ -68,7 +68,7 @@ pub async fn persist_flush_clear(em: &EntityManager, objects: &[&Object]) {
 }
 
 /// `$this->_em->find($class, $id)`, asserting a result.
-pub async fn find(em: &EntityManager, class: &str, id: Value) -> Object {
+pub async fn find(em: &dyn EntityManagerInterface, class: &str, id: Value) -> Object {
     em.find(class, id)
         .await
         .unwrap()
@@ -85,7 +85,7 @@ pub fn ids(pairs: &[(&str, Value)]) -> Value {
 }
 
 /// `self::assertEquals($expected, $conn->fetchOne($sql))`.
-pub async fn assert_fetch_one(em: &EntityManager, expected: Value, sql: &str) {
+pub async fn assert_fetch_one(em: &dyn EntityManagerInterface, expected: Value, sql: &str) {
     orm::assert_loose_eq(&expected, &orm::fetch_one(em, sql).await);
 }
 

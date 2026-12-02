@@ -627,7 +627,7 @@ impl Configuration {
     }
 
     pub fn set_second_level_cache_configuration(
-        &mut self,
+        &self,
         cache_config: Arc<crate::cache::CacheConfiguration>,
     ) {
         self.write().second_level_cache_configuration = Some(cache_config);

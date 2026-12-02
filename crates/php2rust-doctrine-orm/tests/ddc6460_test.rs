@@ -14,13 +14,13 @@ use std::sync::Arc;
 
 use orm::{assert_loose_eq, get, get_object, s, set};
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
 /// `setUp()`: the schema (upstream ignores a `SchemaException`).
-async fn set_up_schema() -> Arc<EntityManager> {
+async fn set_up_schema() -> Arc<dyn EntityManagerInterface> {
     set_up(&["DDC6460Entity", "DDC6460ParentEntity"]).await
 }
 
@@ -65,10 +65,10 @@ async fn testInlineEmbeddableProxyInitialization() {
 
     let lazy_loaded = get(&second_entity_with_lazy_parameter, "lazyLoaded");
     assert_instance_of("DDC6460Entity", &lazy_loaded);
-    assert!(is_uninitialized(&em, &lazy_loaded));
+    assert!(is_uninitialized(&*em, &lazy_loaded));
 
     // Reading `->embedded` initializes the proxy.
     let proxy = get_object(&second_entity_with_lazy_parameter, "lazyLoaded").unwrap();
     assert_loose_eq(&get(&proxy, "embedded"), &get(&entity, "embedded"));
-    assert!(!is_uninitialized(&em, &lazy_loaded));
+    assert!(!is_uninitialized(&*em, &lazy_loaded));
 }

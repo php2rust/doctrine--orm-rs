@@ -15,12 +15,12 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use quote::*;
 
 use crate::{orm, quote};
 
-async fn set_up() -> (Arc<EntityManager>, Object) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Object) {
     let em = orm::set_up(&QUOTE_MODELS).await;
 
     let user = quote_user("FabioBatSilva");

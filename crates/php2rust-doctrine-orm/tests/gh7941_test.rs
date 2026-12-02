@@ -20,7 +20,7 @@ use std::sync::Arc;
 use orm::{assert_loose_eq, at, list, s, set};
 use php_value::datetime::{DateTimeImmutable, TimeZone};
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::{class, new};
 
 use crate::{orm, ticket};
@@ -48,7 +48,7 @@ fn product(name: &str, price: &str) -> Object {
     product
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["GH7941Product"]).await;
     for (name, price, _) in PRODUCTS {
         em.persist(&product(name, price)).unwrap();

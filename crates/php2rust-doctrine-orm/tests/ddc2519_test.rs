@@ -20,7 +20,7 @@ use crate::{legacy, orm};
 #[tokio::test]
 async fn testIssue() {
     let em = orm::set_up(&LEGACY_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let dql = "SELECT PARTIAL l.{_source, _target} FROM Doctrine\\Tests\\Models\\Legacy\\LegacyUserReference l";
     let result = list(
@@ -46,7 +46,9 @@ async fn testIssue() {
     }
 }
 
-async fn load_fixture(em: &php2rust_doctrine_orm::entity_manager::EntityManager) {
+async fn load_fixture(
+    em: &dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+) {
     let user1 = legacy_user("FabioBatSilva", "Fabio B. Silva");
     let user2 = legacy_user("doctrinebot", "Doctrine Bot");
     let user3 = legacy_user("test", "Tester");

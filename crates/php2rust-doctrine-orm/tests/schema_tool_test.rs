@@ -30,7 +30,7 @@ use php2rust_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::{
     ClassMetadataInfo, INHERITANCE_TYPE_SINGLE_TABLE,
 };
@@ -74,12 +74,12 @@ macro_rules! tools {
 const FIRST_ENTITY: &str = tools!("FirstEntity");
 const SECOND_ENTITY: &str = tools!("SecondEntity");
 
-fn get_test_entity_manager() -> Arc<EntityManager> {
+fn get_test_entity_manager() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
 /// `$schemaTool->getSchemaFromMetadata()` of the classes' metadata.
-fn schema_of(em: &Arc<EntityManager>, classes: &[&str]) -> Schema {
+fn schema_of(em: &Arc<dyn EntityManagerInterface>, classes: &[&str]) -> Schema {
     let classes: Vec<_> = classes
         .iter()
         .map(|class| em.get_class_metadata(class).unwrap())
@@ -330,7 +330,11 @@ impl EventListener for GenerateSchemaEventListener {
 
 /// `$em->getEventManager()->addEventListener([postGenerateSchemaTable,
 /// postGenerateSchema], $listener)`.
-fn add_listener(em: &Arc<EntityManager>, events: &[&str], listener: Arc<dyn EventListener>) {
+fn add_listener(
+    em: &Arc<dyn EntityManagerInterface>,
+    events: &[&str],
+    listener: Arc<dyn EventListener>,
+) {
     em.with_event_manager(|evm| {
         evm.add_event_listener(events, listener);
     });
@@ -434,7 +438,7 @@ fn testRemoveUniqueIndexOverruledByPrimaryKey() {
 }
 
 /// `setInheritanceType(SINGLE_TABLE)` and `setDiscriminatorColumn()`.
-fn set_discriminator_column(em: &Arc<EntityManager>, column: PhpArray) {
+fn set_discriminator_column(em: &Arc<dyn EntityManagerInterface>, column: PhpArray) {
     let metadata = em.get_class_metadata(FIRST_ENTITY).unwrap();
     let mut metadata = metadata.write();
     metadata

@@ -21,7 +21,7 @@ use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, StringType, Type};
 use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 use ticket::*;
@@ -127,7 +127,7 @@ impl Type for GH7820LineTextType {
     }
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     if !php2rust_doctrine_dbal::types::has_type(GH7820_LINE_TEXT_TYPE) {
         ticket::add_type(GH7820_LINE_TEXT_TYPE, Arc::new(GH7820LineTextType));
     }
@@ -156,7 +156,7 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
-async fn fetch_song_lines_with_paginator(em: &Arc<EntityManager>) -> Vec<Value> {
+async fn fetch_song_lines_with_paginator(em: &Arc<dyn EntityManagerInterface>) -> Vec<Value> {
     let mut query = em
         .get_repository(&class("GH7820Line"))
         .unwrap()

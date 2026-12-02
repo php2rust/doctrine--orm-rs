@@ -30,7 +30,7 @@ use std::time::Instant;
 use php_value::Value;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::cache::{CacheConfiguration, DefaultCacheFactory};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
@@ -41,7 +41,7 @@ use crate::{orm, query_log, slc, slc_functional};
 
 /// `setUp()` with `useModelSet('cache')`; `enableSecondLevelCache(false)`
 /// when `second_level_cache`.
-async fn set_up(second_level_cache: bool) -> (Arc<EntityManager>, Arc<QueryLog>) {
+async fn set_up(second_level_cache: bool) -> (Arc<dyn EntityManagerInterface>, Arc<QueryLog>) {
     let (conn, log) = logging_connection();
     let em = orm::entity_manager_with(conn, move |c| {
         let locator: Arc<dyn ClassLocator> = Arc::new(FunctionalModelsLocator);
@@ -77,7 +77,7 @@ fn rule() {
     print!("\n{}\n", "-".repeat(50));
 }
 
-async fn query_entity(em: &Arc<EntityManager>, label: &str) {
+async fn query_entity(em: &Arc<dyn EntityManagerInterface>, label: &str) {
     let times = 100;
     let size = 500;
     let start_persist = Instant::now();
@@ -111,7 +111,7 @@ async fn query_entity(em: &Arc<EntityManager>, label: &str) {
     rule();
 }
 
-async fn find_entity_one_to_many(em: &Arc<EntityManager>, label: &str) {
+async fn find_entity_one_to_many(em: &Arc<dyn EntityManagerInterface>, label: &str) {
     let times = 50;
     let size = 30;
     let mut states = Vec::new();
@@ -181,7 +181,7 @@ async fn find_entity_one_to_many(em: &Arc<EntityManager>, label: &str) {
     rule();
 }
 
-async fn find_entity(em: &Arc<EntityManager>, label: &str) {
+async fn find_entity(em: &Arc<dyn EntityManagerInterface>, label: &str) {
     let times = 10;
     let size = 500;
     let mut countries = Vec::new();
@@ -218,7 +218,7 @@ async fn find_entity(em: &Arc<EntityManager>, label: &str) {
     rule();
 }
 
-async fn find_all_entity(em: &Arc<EntityManager>, label: &str) {
+async fn find_all_entity(em: &Arc<dyn EntityManagerInterface>, label: &str) {
     let times = 100;
     let size = 50;
     let start_persist = Instant::now();

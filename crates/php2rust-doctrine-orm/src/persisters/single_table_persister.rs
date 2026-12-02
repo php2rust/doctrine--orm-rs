@@ -15,7 +15,7 @@ use std::sync::Arc;
 use php_value::Thrown;
 
 use super::basic_entity_persister::BasicEntityPersister;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::quote_strategy::get_sql_result_casing;
 use crate::query::context::QueryContext;
 use crate::utility::{get_type_of_column, to_text};
@@ -24,9 +24,9 @@ impl BasicEntityPersister {
     /// `SingleTablePersister::getSelectColumnsSQL()`.
     pub(super) fn single_table_get_select_columns_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
     ) -> Result<String, Thrown> {
-        if let Some(sql) = self.cached_select_column_list_sql(em) {
+        if let Some(sql) = self.cached_select_column_list_sql(em.as_ref()) {
             return Ok(sql);
         }
         let mut column_list = vec![self.basic_get_select_columns_sql(em)?];
@@ -98,10 +98,10 @@ impl BasicEntityPersister {
                     let ty = get_type_of_column(
                         &join_column.referenced_column_name,
                         &target_class.read(),
-                        em,
+                        em.as_ref(),
                     )?;
                     column_list.push(self.get_select_join_column_sql(
-                        em,
+                        em.as_ref(),
                         &table_alias,
                         &join_column.name,
                         &quoted,
@@ -113,7 +113,7 @@ impl BasicEntityPersister {
 
         let sql = column_list.join(", ");
         self.st().ctx().select_column_list_sql = Some(sql.clone());
-        self.update_filter_hash(em);
+        self.update_filter_hash(em.as_ref());
         Ok(sql)
     }
 
@@ -121,7 +121,7 @@ impl BasicEntityPersister {
     /// overrides: the parent's condition, then the discriminator values.
     pub(super) fn single_table_append_discriminator_condition(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         mut condition_sql: String,
     ) -> Result<String, Thrown> {
         if !condition_sql.is_empty() {
@@ -134,7 +134,7 @@ impl BasicEntityPersister {
     /// `getSelectConditionDiscriminatorValueSQL()`.
     fn get_select_condition_discriminator_value_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
     ) -> Result<String, Thrown> {
         let (discriminator_values, discriminator_value, discr_column_name, class_name) = {
             let info = self.class.read();
@@ -155,10 +155,13 @@ impl BasicEntityPersister {
         let mut values = Vec::new();
         if !discriminator_value.is_null() {
             // discriminators can be 0
-            values.push(QueryContext::quote(&**em, &to_text(&discriminator_value))?);
+            values.push(QueryContext::quote(
+                em.query_context(),
+                &to_text(&discriminator_value),
+            )?);
         }
         for value in discriminator_values {
-            values.push(QueryContext::quote(&**em, &value)?);
+            values.push(QueryContext::quote(em.query_context(), &value)?);
         }
 
         let table_alias = self.get_sql_table_alias(&class_name, "");

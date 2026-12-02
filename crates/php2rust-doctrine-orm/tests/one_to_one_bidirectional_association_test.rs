@@ -18,13 +18,13 @@ use orm::{
     same_value, set,
 };
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::{FETCH_EAGER, FETCH_LAZY};
 
 use crate::orm;
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     customer: Object,
     cart: Object,
 }
@@ -112,7 +112,7 @@ impl Fixture {
     /// `assertCartForeignKeyIs($value)`.
     async fn assert_cart_foreign_key_is(&self, value: Value) {
         let foreign_key = orm::fetch_one_with(
-            &self.em,
+            &*self.em,
             "SELECT customer_id FROM ecommerce_carts WHERE id=?",
             vec![get(&self.cart, "id")],
         )

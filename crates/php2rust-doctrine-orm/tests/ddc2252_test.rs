@@ -83,7 +83,7 @@ async fn testIssue() {
         ("userAccount", get(&user, "uid")),
     ]);
 
-    let membership = find(&em, "DDC2252Membership", identifier.clone())
+    let membership = find(&*em, "DDC2252Membership", identifier.clone())
         .await
         .unwrap();
 
@@ -97,7 +97,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let membership = find(&em, "DDC2252Membership", identifier.clone())
+    let membership = find(&*em, "DDC2252Membership", identifier.clone())
         .await
         .unwrap();
 
@@ -109,7 +109,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let membership = find(&em, "DDC2252Membership", identifier.clone())
+    let membership = find(&*em, "DDC2252Membership", identifier.clone())
         .await
         .unwrap();
 
@@ -123,7 +123,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let membership = find(&em, "DDC2252Membership", identifier).await.unwrap();
+    let membership = find(&*em, "DDC2252Membership", identifier).await.unwrap();
 
     assert_instance_of("DDC2252Membership", &Value::Object(membership.clone()));
     assert_eq!(1, count_of(&membership, "privileges").await);

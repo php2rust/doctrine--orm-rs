@@ -107,7 +107,7 @@ async fn testIssue() {
 
     assert_eq!(Some(3), calls("convertToDatabaseValue"));
 
-    let item = find(&em, "DDC2494Campaign", get(&campaign, "id"))
+    let item = find(&*em, "DDC2494Campaign", get(&campaign, "id"))
         .await
         .expect("the campaign");
 
@@ -117,16 +117,16 @@ async fn testIssue() {
 
     log.reset_and_enable();
 
-    assert!(is_uninitialized(&em, &item_currency));
+    assert!(is_uninitialized(&*em, &item_currency));
     assert_eq!(Some(1), calls("convertToPHPValue"));
 
     assert!(matches!(get(&obj(&item_currency), "id"), Value::Int(_)));
     assert_eq!(Some(1), calls("convertToPHPValue"));
-    assert!(is_uninitialized(&em, &item_currency));
+    assert!(is_uninitialized(&*em, &item_currency));
     assert_eq!(0, log.queries().len());
 
     assert!(matches!(get(&obj(&item_currency), "temp"), Value::Int(_)));
     assert_eq!(Some(3), calls("convertToPHPValue"));
-    assert!(!is_uninitialized(&em, &item_currency));
+    assert!(!is_uninitialized(&*em, &item_currency));
     assert_eq!(1, log.queries().len());
 }

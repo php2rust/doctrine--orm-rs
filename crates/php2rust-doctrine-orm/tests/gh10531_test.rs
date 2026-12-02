@@ -19,7 +19,8 @@ use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::set_up(&["GH10531A", "GH10531B"]).await
 }
 
@@ -55,57 +56,57 @@ async fn testDeletes() {
 
     // The "a" entity
     insert(
-        &em,
+        &*em,
         "gh10531_a",
         &[("id", Value::Int(1)), ("discr", s("A"))],
     )
     .await;
-    let _a = find(&em, "GH10531A", Value::Int(1)).await.unwrap();
+    let _a = find(&*em, "GH10531A", Value::Int(1)).await.unwrap();
 
     // The "b2" entity
     insert(
-        &em,
+        &*em,
         "gh10531_a",
         &[("id", Value::Int(2)), ("discr", s("B"))],
     )
     .await;
     insert(
-        &em,
+        &*em,
         "gh10531_b",
         &[("id", Value::Int(2)), ("parent_id", Value::Int(1))],
     )
     .await;
-    let b2 = find(&em, "GH10531B", Value::Int(2)).await.unwrap();
+    let b2 = find(&*em, "GH10531B", Value::Int(2)).await.unwrap();
 
     // The "b1" entity
     insert(
-        &em,
+        &*em,
         "gh10531_a",
         &[("id", Value::Int(3)), ("discr", s("B"))],
     )
     .await;
     insert(
-        &em,
+        &*em,
         "gh10531_b",
         &[("id", Value::Int(3)), ("parent_id", Value::Int(2))],
     )
     .await;
-    let b1 = find(&em, "GH10531B", Value::Int(3)).await.unwrap();
+    let b1 = find(&*em, "GH10531B", Value::Int(3)).await.unwrap();
 
     // The "b3" entity
     insert(
-        &em,
+        &*em,
         "gh10531_a",
         &[("id", Value::Int(4)), ("discr", s("B"))],
     )
     .await;
     insert(
-        &em,
+        &*em,
         "gh10531_b",
         &[("id", Value::Int(4)), ("parent_id", Value::Int(2))],
     )
     .await;
-    let b3 = find(&em, "GH10531B", Value::Int(4)).await.unwrap();
+    let b3 = find(&*em, "GH10531B", Value::Int(4)).await.unwrap();
 
     // As before, put $b2 in between $b1 and $b3 so that the order of the
     // remove() calls alone (in either direction) does not solve the problem.

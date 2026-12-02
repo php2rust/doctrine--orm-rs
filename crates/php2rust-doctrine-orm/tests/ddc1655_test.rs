@@ -16,7 +16,7 @@ use std::sync::{Arc, Once};
 use orm::{assert_loose_eq, get, new_object, set};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::object::register_method;
 
 use crate::orm;
@@ -56,13 +56,13 @@ fn register_callbacks() {
     });
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_callbacks();
     orm::set_up(&[DDC1655_FOO, DDC1655_BAR, DDC1655_BAZ]).await
 }
 
 /// `['postLoad' => [...]]`.
-fn lifecycle_callbacks(em: &EntityManager, class: &str) -> Vec<(String, Vec<String>)> {
+fn lifecycle_callbacks(em: &dyn EntityManagerInterface, class: &str) -> Vec<(String, Vec<String>)> {
     em.get_class_metadata(class)
         .unwrap()
         .read()
@@ -77,7 +77,7 @@ async fn testPostLoadOneToManyInheritance() {
     let em = set_up().await;
     assert_eq!(
         vec![("postLoad".to_owned(), vec!["postLoad".to_owned()])],
-        lifecycle_callbacks(&em, DDC1655_FOO)
+        lifecycle_callbacks(&*em, DDC1655_FOO)
     );
 
     assert_eq!(
@@ -85,7 +85,7 @@ async fn testPostLoadOneToManyInheritance() {
             "postLoad".to_owned(),
             vec!["postLoad".to_owned(), "postSubLoaded".to_owned()]
         )],
-        lifecycle_callbacks(&em, DDC1655_BAR)
+        lifecycle_callbacks(&*em, DDC1655_BAR)
     );
 
     let baz = new_object(DDC1655_BAZ);

@@ -15,16 +15,18 @@ use std::sync::Arc;
 use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&CMS_MODELS).await
 }
 
 /// The user, and an article whose author is the user, persisted and flushed.
-async fn user_and_article(em: &EntityManager) -> (php_value::Object, php_value::Object) {
+async fn user_and_article(
+    em: &dyn EntityManagerInterface,
+) -> (php_value::Object, php_value::Object) {
     let user = cms_user_with("John Galt", "jgalt", "inactive");
 
     let article = cms_article("This is John Galt speaking!", "Yadda Yadda!");
@@ -40,7 +42,7 @@ async fn user_and_article(em: &EntityManager) -> (php_value::Object, php_value::
 #[tokio::test]
 async fn testReuseNamedEntityParameter() {
     let em = set_up().await;
-    let (user, article) = user_and_article(&em).await;
+    let (user, article) = user_and_article(&*em).await;
 
     let dql = "SELECT a FROM Doctrine\\Tests\\Models\\CMS\\CmsArticle a WHERE a.user = :author";
     let query = em.create_query(dql);
@@ -64,7 +66,7 @@ async fn testReuseNamedEntityParameter() {
 #[tokio::test]
 async fn testUseMultiplePositionalParameters() {
     let em = set_up().await;
-    let (user, article) = user_and_article(&em).await;
+    let (user, article) = user_and_article(&*em).await;
 
     let dql = "SELECT a FROM Doctrine\\Tests\\Models\\CMS\\CmsArticle a WHERE a.topic = ?1 AND a.user = ?2 AND a.user = ?3";
     let query = em.create_query(dql);

@@ -16,7 +16,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::{Criteria, SortDirection};
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -37,7 +37,7 @@ fn add_child(parent: &Object, position: i64) {
     set(parent, "children", Value::Array(children));
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["GH7767ParentEntity", "GH7767ChildEntity"]).await;
 
     let parent = new("GH7767ParentEntity");
@@ -51,7 +51,7 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
-async fn positions(em: &EntityManager, criteria: &Criteria) -> Vec<Value> {
+async fn positions(em: &dyn EntityManagerInterface, criteria: &Criteria) -> Vec<Value> {
     let parent = find(em, "GH7767ParentEntity", Value::Int(1)).await.unwrap();
     let children = coll::matching(&get(&parent, "children"), criteria)
         .await
@@ -69,7 +69,7 @@ async fn testMatchingRespectsCollectionOrdering() {
     let em = set_up().await;
 
     // `Criteria::ASC` is not defined in collections 3: `Criteria::create()`.
-    let children = positions(&em, &Criteria::create()).await;
+    let children = positions(&*em, &Criteria::create()).await;
 
     assert_loose_eq(&Value::Int(100), &children[0]);
     assert_loose_eq(&Value::Int(200), &children[1]);
@@ -83,7 +83,7 @@ async fn testMatchingOverrulesCollectionOrdering() {
     // collections 3 (3.1 and later): `SortDirection::Descending`.
     let mut criteria = Criteria::create();
     criteria.order_by([("position", SortDirection::Descending)]);
-    let children = positions(&em, &criteria).await;
+    let children = positions(&*em, &criteria).await;
 
     assert_loose_eq(&Value::Int(300), &children[0]);
     assert_loose_eq(&Value::Int(200), &children[1]);

@@ -11,7 +11,7 @@ use php_value::{Key, PhpArray, Thrown, Value};
 
 use super::abstract_hydrator::{Columns, value_key};
 use super::object_hydrator::{push, set_in_row};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::query::ResultSetMapping;
 
 /// A result pointer: `None` is the initial `[]` of `prepare()`.
@@ -64,7 +64,7 @@ fn array_at<'r>(root: &'r mut PhpArray, path: &[Key]) -> Option<&'r mut PhpArray
 
 impl<'a> ArrayHydrator<'a> {
     pub fn new(
-        em: &'a Arc<EntityManager>,
+        em: &'a Arc<dyn EntityManagerInterface>,
         rsm: &'a ResultSetMapping,
         force_dbal_type_conversion: bool,
     ) -> Self {

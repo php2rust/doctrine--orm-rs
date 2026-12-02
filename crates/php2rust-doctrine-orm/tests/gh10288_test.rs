@@ -82,7 +82,8 @@ impl Type for GH10288PeopleType {
     }
 }
 
-async fn set_up() -> Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up() -> Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>
+{
     ticket::add_type(GH10288PeopleType::NAME, Arc::new(GH10288PeopleType));
     ticket::set_up(&[
         "GH10288PersonWithEnumType",
@@ -96,7 +97,7 @@ async fn set_up() -> Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
 }
 
 async fn perform_enum_discriminator_test(
-    em: &Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     boss: &Object,
     employee: &Object,
     person_type: &str,

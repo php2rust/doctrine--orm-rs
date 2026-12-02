@@ -20,7 +20,7 @@ use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::TypeObject;
 
 use super::SqlValueVisitor;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
 use crate::internal::hydration::{self, HydrationHints};
 use crate::mapping::ordered_map::OrderedMap;
@@ -54,7 +54,7 @@ fn owner_of(collection: &PersistentCollection) -> Result<Object, Thrown> {
 /// `CollectionPersister::delete()`: deletes the persistent state
 /// represented by the given collection.
 pub async fn delete(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
 ) -> Result<(), Thrown> {
     let mapping = collection.get_mapping()?;
@@ -69,7 +69,7 @@ pub async fn delete(
 /// synchronizing its state with the database by inserting, updating and
 /// deleting individual elements.
 pub async fn update(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
 ) -> Result<(), Thrown> {
     let mapping = collection.get_mapping()?;
@@ -83,7 +83,7 @@ pub async fn update(
 }
 
 async fn one_to_many_delete(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     mapping: &AssociationMapping,
 ) -> Result<(), Thrown> {
@@ -133,7 +133,7 @@ async fn one_to_many_delete(
             get_type_of_column(
                 &join_column.referenced_column_name,
                 &source_class.read(),
-                em,
+                em.as_ref(),
             )?
             .as_str()
             .into(),
@@ -175,7 +175,7 @@ async fn one_to_many_delete(
 /// entities. A temporary table is needed to keep IDs to be deleted in both
 /// parent and child class' tables.
 async fn delete_joined_entity_collection(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     mapping: &AssociationMapping,
 ) -> Result<i64, Thrown> {
@@ -198,7 +198,7 @@ async fn delete_joined_entity_collection(
     let id_column_list = id_column_names.join(", ");
     let mut column_definitions = Vec::new();
     for id_column_name in &id_column_names {
-        let type_name = get_type_of_column(id_column_name, &root_class.read(), em)?;
+        let type_name = get_type_of_column(id_column_name, &root_class.read(), em.as_ref())?;
         let type_ = php2rust_doctrine_dbal::types::get_type(&type_name)
             .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
         let mut column = PhpArray::new();
@@ -277,7 +277,7 @@ async fn delete_joined_entity_collection(
 }
 
 async fn many_to_many_delete(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     mapping: &AssociationMapping,
 ) -> Result<(), Thrown> {
@@ -292,9 +292,13 @@ async fn many_to_many_delete(
     let mut types: Vec<ParamType> = Vec::new();
     for join_column in &join_table.join_columns {
         types.push(
-            get_type_of_column(&join_column.referenced_column_name, &class.read(), em)?
-                .as_str()
-                .into(),
+            get_type_of_column(
+                &join_column.referenced_column_name,
+                &class.read(),
+                em.as_ref(),
+            )?
+            .as_str()
+            .into(),
         );
     }
 
@@ -349,7 +353,7 @@ async fn many_to_many_delete(
 
 #[allow(clippy::too_many_lines, reason = "upstream's method, in its order")]
 async fn many_to_many_update(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     mapping: &AssociationMapping,
 ) -> Result<(), Thrown> {
@@ -379,7 +383,7 @@ async fn many_to_many_update(
                 platform,
             ));
             delete_types.push(
-                get_type_of_column(&join_column.referenced_column_name, &source, em)?
+                get_type_of_column(&join_column.referenced_column_name, &source, em.as_ref())?
                     .as_str()
                     .into(),
             );
@@ -391,7 +395,7 @@ async fn many_to_many_update(
                 platform,
             ));
             delete_types.push(
-                get_type_of_column(&join_column.referenced_column_name, &target, em)?
+                get_type_of_column(&join_column.referenced_column_name, &target, em.as_ref())?
                     .as_str()
                     .into(),
             );
@@ -411,7 +415,7 @@ async fn many_to_many_update(
                 platform,
             ));
             insert_types.push(
-                get_type_of_column(&join_column.referenced_column_name, &source, em)?
+                get_type_of_column(&join_column.referenced_column_name, &source, em.as_ref())?
                     .as_str()
                     .into(),
             );
@@ -423,7 +427,7 @@ async fn many_to_many_update(
                 platform,
             ));
             insert_types.push(
-                get_type_of_column(&join_column.referenced_column_name, &target, em)?
+                get_type_of_column(&join_column.referenced_column_name, &target, em.as_ref())?
                     .as_str()
                     .into(),
             );
@@ -470,7 +474,7 @@ async fn many_to_many_update(
 /// the order of the join table columns as specified in
 /// ManyToManyMapping#joinTableColumns.
 fn collect_join_table_column_parameters(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     mapping: &AssociationMapping,
     element: &Object,
@@ -564,7 +568,7 @@ fn to_int(value: Option<Value>) -> i64 {
 
 /// `AbstractCollectionPersister::isValidEntityState()`: check if entity
 /// is in a valid state for operations.
-fn is_valid_entity_state(em: &EntityManager, entity: &Object) -> bool {
+fn is_valid_entity_state(em: &dyn EntityManagerInterface, entity: &Object) -> bool {
     let uow = em.get_unit_of_work();
     let entity_state = uow.get_entity_state_or(entity, STATE_NEW);
     if entity_state == STATE_NEW {
@@ -578,7 +582,7 @@ fn is_valid_entity_state(em: &EntityManager, entity: &Object) -> bool {
 
 /// `CollectionPersister::get()`: gets an element by key.
 pub async fn get(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     index: &Value,
 ) -> Result<Option<Object>, Thrown> {
@@ -617,7 +621,7 @@ pub async fn get(
 /// `CollectionPersister::count()`: counts the size of this persistent
 /// collection.
 pub async fn count(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
 ) -> Result<i64, Thrown> {
     let mapping = collection.get_mapping()?;
@@ -667,7 +671,7 @@ pub async fn count(
                 &source.get_field_for_column(referenced_name)?,
             ));
             types.push(
-                get_type_of_column(referenced_name, &source, em)?
+                get_type_of_column(referenced_name, &source, em.as_ref())?
                     .as_str()
                     .into(),
             );
@@ -693,7 +697,7 @@ pub async fn count(
 
 /// `CollectionPersister::slice()`: slices elements.
 pub async fn slice(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     offset: i64,
     length: Option<i64>,
@@ -717,7 +721,7 @@ pub async fn slice(
 /// `CollectionPersister::containsKey()`: checks for existence of an
 /// element by key.
 pub async fn contains_key(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     key: &Key,
 ) -> Result<bool, Thrown> {
@@ -757,11 +761,11 @@ pub async fn contains_key(
 
 /// `CollectionPersister::contains()`: checks for existence of an element.
 pub async fn contains(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     element: &Object,
 ) -> Result<bool, Thrown> {
-    if !is_valid_entity_state(em, element) {
+    if !is_valid_entity_state(em.as_ref(), element) {
         return Ok(false);
     }
     let mapping = collection.get_mapping()?;
@@ -799,8 +803,12 @@ pub async fn contains(
 type Restrictions = (String, Vec<String>, Vec<Value>, Vec<ParamType>);
 
 /// `ManyToManyPersister::getJoinTableRestrictionsWithKey()`.
+#[allow(
+    clippy::too_many_lines,
+    reason = "getJoinTableRestrictionsWithKey(), in its order"
+)]
 fn get_join_table_restrictions_with_key(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     key: &str,
 ) -> Result<Restrictions, Thrown> {
@@ -876,7 +884,7 @@ fn get_join_table_restrictions_with_key(
         where_clauses.push(format!("tr.{column_name} = ?"));
         params.push(Value::string(key));
         types.push(
-            get_type_of_column(&column_name, &target, em)?
+            get_type_of_column(&column_name, &target, em.as_ref())?
                 .as_str()
                 .into(),
         );
@@ -893,12 +901,20 @@ fn get_join_table_restrictions_with_key(
                 source.field_names.get(&column).cloned().unwrap_or_default()
             };
             params.push(id_value(&id, &field));
-            types.push(get_type_of_column(&column, &source, em)?.as_str().into());
+            types.push(
+                get_type_of_column(&column, &source, em.as_ref())?
+                    .as_str()
+                    .into(),
+            );
         } else if !join_needed {
             let column = to_text(target_relation.get(&column_key).unwrap_or(&Value::Null));
             where_clauses.push(format!("t.{join_table_column} = ?"));
             params.push(Value::string(key));
-            types.push(get_type_of_column(&column, &target, em)?.as_str().into());
+            types.push(
+                get_type_of_column(&column, &target, em.as_ref())?
+                    .as_str()
+                    .into(),
+            );
         }
     }
     drop((source, target));
@@ -915,7 +931,7 @@ fn get_join_table_restrictions_with_key(
 
 /// `ManyToManyPersister::getJoinTableRestrictions()`.
 fn get_join_table_restrictions(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     element: &Object,
     add_filters: bool,
@@ -963,7 +979,7 @@ fn get_join_table_restrictions(
                 &target.get_field_for_column(&target_column)?,
             ));
             types.push(
-                get_type_of_column(&target_column, &target, em)?
+                get_type_of_column(&target_column, &target, em.as_ref())?
                     .as_str()
                     .into(),
             );
@@ -981,7 +997,7 @@ fn get_join_table_restrictions(
             &source.get_field_for_column(&target_column)?,
         ));
         types.push(
-            get_type_of_column(&target_column, &source, em)?
+            get_type_of_column(&target_column, &source, em.as_ref())?
                 .as_str()
                 .into(),
         );
@@ -1014,7 +1030,7 @@ fn get_join_table_restrictions(
 /// Returns the join SQL and the filter SQL (both empty without filter
 /// conditions).
 pub fn get_filter_sql(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     mapping: &AssociationMapping,
 ) -> Result<(String, String), Thrown> {
     let target_class = em.get_class_metadata(&mapping.target_entity)?;
@@ -1043,7 +1059,7 @@ pub fn get_filter_sql(
 /// `ManyToManyPersister::generateFilterConditionSQL()`: generates the
 /// filter SQL for a given entity and table alias.
 fn generate_filter_condition_sql(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     target_entity: &ClassMetadataInfo,
     target_table_alias: &str,
 ) -> Result<String, Thrown> {
@@ -1066,7 +1082,7 @@ fn generate_filter_condition_sql(
 /// `CollectionPersister::loadCriteria()`: loads association entities
 /// matching the given Criteria object.
 pub async fn load_criteria(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     criteria: &Criteria,
 ) -> Result<Vec<Value>, Thrown> {
@@ -1081,7 +1097,7 @@ pub async fn load_criteria(
 
 #[allow(clippy::too_many_lines, reason = "upstream's method, in its order")]
 async fn many_to_many_load_criteria(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     collection: &Arc<PersistentCollection>,
     mapping: &AssociationMapping,
     criteria: &Criteria,
@@ -1125,7 +1141,11 @@ async fn many_to_many_load_criteria(
                     .unwrap_or_default()
             };
             params.push(id_value(&id, &field));
-            param_types.push(get_type_of_column(&value, &owner_info, em)?.as_str().into());
+            param_types.push(
+                get_type_of_column(&value, &owner_info, em.as_ref())?
+                    .as_str()
+                    .into(),
+            );
         }
     }
 
@@ -1171,13 +1191,13 @@ async fn many_to_many_load_criteria(
                     vec!["?"; values.len()].join(", ")
                 ));
                 for item in &values {
-                    params.extend(convert_to_parameter_value(item, em)?);
-                    param_types.extend(infer_parameter_types(&name, item, &target, em)?);
+                    params.extend(convert_to_parameter_value(item, em.as_ref())?);
+                    param_types.extend(infer_parameter_types(&name, item, &target, em.as_ref())?);
                 }
             } else {
                 where_clauses.push(format!("te.{field} {operator} ?"));
-                params.extend(convert_to_parameter_value(&value, em)?);
-                param_types.extend(infer_parameter_types(&name, &value, &target, em)?);
+                params.extend(convert_to_parameter_value(&value, em.as_ref())?);
+                param_types.extend(infer_parameter_types(&name, &value, &target, em.as_ref())?);
             }
         }
     }
@@ -1198,8 +1218,12 @@ async fn many_to_many_load_criteria(
         where_clauses.join(" AND ")
     );
 
-    sql.push_str(&get_ordering_sql(em, criteria, &target_class.read()));
-    sql.push_str(&get_limit_sql(em, criteria)?);
+    sql.push_str(&get_ordering_sql(
+        em.as_ref(),
+        criteria,
+        &target_class.read(),
+    ));
+    sql.push_str(&get_limit_sql(em.as_ref(), criteria)?);
 
     let mut stmt = em
         .get_connection()
@@ -1239,7 +1263,7 @@ fn php_type_name(value: &Value) -> &'static str {
 
 /// `ManyToManyPersister::getOnConditionSQL()`: generate ON condition.
 fn get_on_condition_sql(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     mapping: &AssociationMapping,
 ) -> Result<Vec<String>, Thrown> {
     let platform = em.get_platform();
@@ -1283,7 +1307,7 @@ fn expand_criteria_parameters(criteria: &Criteria) -> Result<Vec<super::ValueTyp
 
 /// `ManyToManyPersister::getOrderingSql()`.
 fn get_ordering_sql(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     criteria: &Criteria,
     target_class: &ClassMetadataInfo,
 ) -> String {
@@ -1309,7 +1333,7 @@ fn get_ordering_sql(
 }
 
 /// `ManyToManyPersister::getLimitSql()`.
-fn get_limit_sql(em: &EntityManager, criteria: &Criteria) -> Result<String, Thrown> {
+fn get_limit_sql(em: &dyn EntityManagerInterface, criteria: &Criteria) -> Result<String, Thrown> {
     let limit = criteria.get_max_results();
     let offset = criteria.get_first_result();
     em.get_platform()
@@ -1377,14 +1401,14 @@ pub trait CollectionPersister: std::fmt::Debug + Send + Sync {
 /// mapping chooses (the functions of this module).
 #[derive(Debug)]
 pub struct DefaultCollectionPersister {
-    em: std::sync::Weak<EntityManager>,
+    em: std::sync::Weak<dyn EntityManagerInterface>,
     one_to_many: bool,
 }
 
 impl DefaultCollectionPersister {
     /// `new OneToManyPersister($em)` (`one_to_many`) or
     /// `new ManyToManyPersister($em)`.
-    pub fn new(em: &Arc<EntityManager>, one_to_many: bool) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>, one_to_many: bool) -> Self {
         Self {
             em: Arc::downgrade(em),
             one_to_many,
@@ -1400,7 +1424,7 @@ impl DefaultCollectionPersister {
         }
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em
             .upgrade()
             .ok_or_else(|| Thrown::new("Error", "The EntityManager is gone.", 0))

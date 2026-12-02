@@ -20,7 +20,7 @@ use std::sync::{Arc, OnceLock, RwLock};
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::types::{self, Type};
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
 use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
@@ -300,7 +300,7 @@ fn get_type(name: &str) -> Result<Arc<dyn Type>, Thrown> {
     reason = "independent flags that mirror PHP's properties"
 )]
 pub(crate) struct Columns<'a> {
-    pub em: &'a Arc<EntityManager>,
+    pub em: &'a Arc<dyn EntityManagerInterface>,
     pub rsm: &'a ResultSetMapping,
     force_dbal_type_conversion: bool,
     cache: HashMap<String, Option<ColumnInfo>>,
@@ -313,7 +313,7 @@ pub(crate) struct Columns<'a> {
 
 impl<'a> Columns<'a> {
     pub fn new(
-        em: &'a Arc<EntityManager>,
+        em: &'a Arc<dyn EntityManagerInterface>,
         rsm: &'a ResultSetMapping,
         force_dbal_type_conversion: bool,
     ) -> Self {

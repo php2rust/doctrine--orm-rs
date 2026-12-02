@@ -37,8 +37,8 @@ async fn testUninitializedProxyIsInitializedOnFetchJoin() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let x2 = find(&em, "DDC237EntityX", get(&x, "id")).await.unwrap(); // proxy injected for Y
-    assert!(is_uninitialized(&em, &get(&x2, "y")));
+    let x2 = find(&*em, "DDC237EntityX", get(&x, "id")).await.unwrap(); // proxy injected for Y
+    assert!(is_uninitialized(&*em, &get(&x2, "y")));
 
     let query = em.create_query(&format!(
         "select z,y from {} z join z.y y where z.id = ?1",
@@ -48,7 +48,7 @@ async fn testUninitializedProxyIsInitializedOnFetchJoin() {
     let z2 = obj(&query.get_single_result(None).await.unwrap());
 
     let z2_y = get(&z2, "y");
-    assert!(!is_uninitialized(&em, &z2_y));
+    assert!(!is_uninitialized(&*em, &z2_y));
     assert_loose_eq(&s("Y"), &get(&obj(&z2_y), "data"));
     assert_loose_eq(&get(&y, "id"), &get(&obj(&z2_y), "id"));
 

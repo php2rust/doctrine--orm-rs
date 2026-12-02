@@ -16,12 +16,12 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     set_up_with_foreign_keys(&["GH5742Person", "GH5742Toothbrush", "GH5742ToothpasteBrand"]).await
 }
 
@@ -65,13 +65,15 @@ async fn testUpdateOneToOneToNewEntityBeforePreviousEntityCanBeRemoved() {
     em.flush().await.unwrap();
 
     em.clear().unwrap();
-    let found = find(&em, "GH5742Person", get(&person, "id")).await.unwrap();
+    let found = find(&*em, "GH5742Person", get(&person, "id"))
+        .await
+        .unwrap();
     assert_eq!(
         get(&new_toothbrush, "id"),
         get(&obj(&get(&found, "toothbrush")), "id")
     );
     assert!(
-        find(&em, "GH5742Toothbrush", old_toothbrush_id)
+        find(&*em, "GH5742Toothbrush", old_toothbrush_id)
             .await
             .is_none()
     );
@@ -121,10 +123,12 @@ async fn testManyToManyCollectionUpdateBeforeRemoval() {
     em.flush().await.unwrap();
 
     em.clear().unwrap();
-    let found = find(&em, "GH5742Person", get(&person, "id")).await.unwrap();
+    let found = find(&*em, "GH5742Person", get(&person, "id"))
+        .await
+        .unwrap();
     assert_eq!(1, count_of(&found, "preferredBrands").await);
     assert!(
-        find(&em, "GH5742ToothpasteBrand", old_brand_id)
+        find(&*em, "GH5742ToothpasteBrand", old_brand_id)
             .await
             .is_none()
     );

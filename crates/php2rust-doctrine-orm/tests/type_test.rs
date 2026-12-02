@@ -22,7 +22,7 @@ use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::WrapperParameterType;
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -33,7 +33,7 @@ const DECIMAL_MODEL: &str = "Doctrine\\Tests\\Models\\Generic\\DecimalModel";
 /// `Europe/Berlin` in summer (CEST).
 const BERLIN_SUMMER: TimeZone = TimeZone::Offset(7200);
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     // useModelSet('generic')
     orm::set_up(&[BOOLEAN_MODEL, DATE_TIME_MODEL, DECIMAL_MODEL]).await
 }
@@ -69,11 +69,14 @@ fn assert_same(expected: &Value, actual: &Value) {
     assert!(expected.identical(actual), "{expected:?} !== {actual:?}");
 }
 
-async fn single_result(em: &Arc<EntityManager>, dql: &str) -> php_value::Object {
+async fn single_result(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> php_value::Object {
     obj(&em.create_query(dql).get_single_result(None).await.unwrap())
 }
 
-async fn find_by(em: &Arc<EntityManager>, criteria: &PhpArray) -> Vec<php_value::Object> {
+async fn find_by(
+    em: &Arc<dyn EntityManagerInterface>,
+    criteria: &PhpArray,
+) -> Vec<php_value::Object> {
     em.get_repository(DATE_TIME_MODEL)
         .unwrap()
         .find_by(criteria, None, None, None)

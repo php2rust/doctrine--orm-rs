@@ -330,7 +330,7 @@ fn testSetGetEntityListenerResolver() {
 
 #[test]
 fn testSetGetSecondLevelCacheConfig() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     let mock_class = Arc::new(CacheConfiguration::new());
 
     assert!(

@@ -29,13 +29,13 @@ use php_value::Value;
 use php_value::date_create::date_create;
 use php_value::dateparse::strtotime;
 use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::register_function_class;
 
 use crate::{company, no_op, orm};
 
 /// `generateFixture()`.
-async fn generate_fixture(em: &Arc<EntityManager>) {
+async fn generate_fixture(em: &Arc<dyn EntityManagerInterface>) {
     let manager1 = company::company_manager("Roman B.", 100_000, "IT", "Foo");
 
     let manager2 = company::company_manager("Benjamin E.", 200_000, "HR", "Foo");
@@ -52,18 +52,18 @@ async fn generate_fixture(em: &Arc<EntityManager>) {
     em.clear().unwrap();
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     company::register_listeners();
     let em = orm::set_up(&COMPANY_MODELS).await;
     generate_fixture(&em).await;
     em
 }
 
-async fn single(em: &Arc<EntityManager>, dql: &str) -> Value {
+async fn single(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> Value {
     em.create_query(dql).get_single_result(None).await.unwrap()
 }
 
-async fn result(em: &Arc<EntityManager>, dql: &str) -> Vec<Value> {
+async fn result(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> Vec<Value> {
     list(
         &em.create_query(dql)
             .get_result(HYDRATE_OBJECT)
@@ -72,7 +72,7 @@ async fn result(em: &Arc<EntityManager>, dql: &str) -> Vec<Value> {
     )
 }
 
-async fn array_result(em: &Arc<EntityManager>, dql: &str) -> Vec<Value> {
+async fn array_result(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> Vec<Value> {
     list(&em.create_query(dql).get_array_result().await.unwrap())
 }
 

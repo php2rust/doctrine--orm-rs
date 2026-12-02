@@ -28,7 +28,7 @@ use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::internal::hydration::register_new_object_class;
 use php2rust_doctrine_orm::mapping::attributes::property_attributes;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
@@ -87,12 +87,12 @@ fn genre(name: &str) -> Value {
     case(BOOK_GENRE, name)
 }
 
-fn set_up() -> Arc<EntityManager> {
+fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
 /// `setUpEntitySchema($classes)`.
-async fn set_up_entity_schema(em: &Arc<EntityManager>, classes: &[&str]) {
+async fn set_up_entity_schema(em: &Arc<dyn EntityManagerInterface>, classes: &[&str]) {
     orm::create_schema(em, classes).await;
 }
 
@@ -162,7 +162,7 @@ fn scale(units: Vec<Value>) -> Object {
     scale
 }
 
-async fn persist_flush_clear(em: &Arc<EntityManager>, entities: &[&Object]) {
+async fn persist_flush_clear(em: &Arc<dyn EntityManagerInterface>, entities: &[&Object]) {
     for entity in entities {
         em.persist(entity).unwrap();
     }
@@ -172,7 +172,7 @@ async fn persist_flush_clear(em: &Arc<EntityManager>, entities: &[&Object]) {
 
 /// `$qb->from($class, $alias)->select($select)->getQuery()->getResult($mode)`.
 async fn select(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     class: &str,
     alias: &str,
     select: Value,
@@ -441,7 +441,7 @@ async fn testEnumArrayInDtoHydration() {
 }
 
 /// `recomputeSingleEntityChangeSet(getClassMetadata($class), $entity)`.
-fn recompute(em: &Arc<EntityManager>, class: &str, entity: &Object) {
+fn recompute(em: &Arc<dyn EntityManagerInterface>, class: &str, entity: &Object) {
     em.get_unit_of_work()
         .recompute_single_entity_change_set(&em.get_class_metadata(class).unwrap(), entity)
         .unwrap();

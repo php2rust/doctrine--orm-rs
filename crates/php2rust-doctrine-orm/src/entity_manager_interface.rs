@@ -1,0 +1,425 @@
+//! `EntityManagerInterface`: the entity manager as the ORM's subsystems
+//! and ported applications program against it.
+//!
+//! The trait is object safe: the unit of work, the queries, the
+//! repositories, the paginators, the listeners' event arguments and the
+//! cache hold an `Arc<dyn EntityManagerInterface>` (a `Weak` for a
+//! back-reference), so a decorator (see
+//! [`crate::decorator::EntityManagerDecorator`]) keeps its identity and
+//! its overrides run. Methods that reach the database return a
+//! [`BoxFuture`].
+//!
+//! Upstream's interface extends persistence's `ObjectManager`. Here the
+//! entity manager and every decorator implement `ObjectManager` too (its
+//! synchronous methods run through [`crate::run_now::run_now`], PLAN.md
+//! D1), and [`EntityManagerInterface::as_object_manager`] gives a
+//! `dyn EntityManagerInterface` as a `dyn ObjectManager`. It is not a
+//! supertrait: on a trait object, the methods of the trait and of all its
+//! supertraits are candidates of the same rank, so `find`, `flush`,
+//! `get_class_metadata` and the others both traits have would be
+//! ambiguous (E0034) on every `em.find(...)`, and an inherent method of
+//! `dyn EntityManagerInterface` with the same name would be ambiguous too.
+//! For the same reason the parser's `QueryContext` is reached through
+//! [`EntityManagerInterface::as_query_context`].
+//!
+//! PHP's optional parameters are separate methods: `find()` and
+//! `refresh()` call `find_with_lock()` and `refresh_with_lock()`, so a
+//! decorator that overrides the latter sees every call.
+//!
+//! Upstream: doctrine/orm src/EntityManagerInterface.php
+
+use std::any::Any;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+
+use php_value::{Object, PhpArray, Thrown, Value};
+use php2rust_doctrine_dbal::platforms::AbstractPlatform;
+use php2rust_doctrine_dbal::{Connection, LockMode};
+use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_persistence::ObjectManager;
+
+use crate::configuration::Configuration;
+use crate::entity_repository::EntityRepository;
+use crate::mapping::class_metadata_factory::SharedPlatform;
+use crate::mapping::{ClassMetadata, ClassMetadataFactory};
+use crate::query::context::QueryContext;
+use crate::unit_of_work::UnitOfWork;
+
+/// A boxed future of the entity manager's asynchronous methods.
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// The value `wrapInTransaction()`'s callable returns (`mixed`).
+pub type TransactionValue = Box<dyn Any + Send>;
+
+/// `wrapInTransaction()`'s callable: it gets the entity manager.
+pub type TransactionFunc<'a> = Box<
+    dyn FnOnce(Arc<dyn EntityManagerInterface>) -> BoxFuture<'a, Result<TransactionValue, Thrown>>
+        + Send
+        + 'a,
+>;
+
+/// `Doctrine\ORM\EntityManagerInterface`.
+pub trait EntityManagerInterface: Send + Sync {
+    /// The manager as persistence's `ObjectManager` (upstream's
+    /// interface extends it).
+    fn as_object_manager(&self) -> &dyn ObjectManager;
+
+    /// The manager as the parser and the walkers see it.
+    #[doc(hidden)]
+    fn as_query_context(self: Arc<Self>) -> Arc<dyn QueryContext>;
+
+    /// The manager as the parser and the walkers see it, borrowed.
+    #[doc(hidden)]
+    fn query_context(&self) -> &dyn QueryContext;
+
+    /// Gets the repository for an entity class.
+    fn get_repository(&self, class_name: &str) -> Result<Arc<EntityRepository>, Thrown>;
+
+    /// Returns the cache API for managing the second level cache regions
+    /// or `None` if the cache is not enabled.
+    fn get_cache(&self) -> Option<Arc<dyn crate::cache::Cache>>;
+
+    /// Gets the database connection object used by the `EntityManager`.
+    fn get_connection(&self) -> &Arc<Connection>;
+
+    /// Gets the metadata factory used to gather the metadata of classes.
+    fn get_metadata_factory(&self) -> &Arc<ClassMetadataFactory>;
+
+    /// Gets an `ExpressionBuilder` used for object-oriented construction
+    /// of query expressions.
+    fn get_expression_builder(&self) -> crate::query::Expr;
+
+    /// Starts a transaction on the underlying database connection.
+    fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Thrown>>;
+
+    /// Executes a function in a transaction (the generic
+    /// `wrap_in_transaction` of `dyn EntityManagerInterface` and of
+    /// `EntityManager` calls it).
+    fn wrap_in_transaction_boxed<'a>(
+        &'a self,
+        func: TransactionFunc<'a>,
+    ) -> BoxFuture<'a, Result<TransactionValue, Thrown>>;
+
+    /// Commits a transaction on the underlying database connection.
+    fn commit(&self) -> BoxFuture<'_, Result<(), Thrown>>;
+
+    /// Performs a rollback on the underlying database connection.
+    fn rollback(&self) -> BoxFuture<'_, Result<(), Thrown>>;
+
+    /// Creates a new `Query` object.
+    fn create_query(&self, dql: &str) -> crate::query::Query;
+
+    /// Creates a native SQL query.
+    fn create_native_query(
+        &self,
+        sql: &str,
+        rsm: crate::query::ResultSetMapping,
+    ) -> Result<crate::native_query::NativeQuery, Thrown>;
+
+    /// Create a `QueryBuilder` instance.
+    fn create_query_builder(&self) -> crate::query_builder::QueryBuilder;
+
+    /// Finds an Entity by its identifier (`LockMode::NONE`).
+    fn find<'a>(
+        &'a self,
+        class_name: &'a str,
+        id: Value,
+    ) -> BoxFuture<'a, Result<Option<Object>, Thrown>> {
+        self.find_with_lock(class_name, id, Some(LockMode::None), None)
+    }
+
+    /// Finds an Entity by its identifier with a lock mode and the version
+    /// for an optimistic lock; `lock_mode` `None` is PHP's deprecated
+    /// `null`.
+    fn find_with_lock<'a>(
+        &'a self,
+        class_name: &'a str,
+        id: Value,
+        lock_mode: Option<LockMode>,
+        lock_version: Option<Value>,
+    ) -> BoxFuture<'a, Result<Option<Object>, Thrown>>;
+
+    /// Refreshes the persistent state of an object from the database
+    /// (`LockMode::NONE`).
+    fn refresh<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
+        self.refresh_with_lock(object, Some(LockMode::None))
+    }
+
+    /// `refresh($object, $lockMode)`; `None` is PHP's deprecated `null`.
+    fn refresh_with_lock<'a>(
+        &'a self,
+        object: &'a Object,
+        lock_mode: Option<LockMode>,
+    ) -> BoxFuture<'a, Result<(), Thrown>>;
+
+    /// Gets a reference to the entity identified by the given type and
+    /// identifier without actually loading it.
+    fn get_reference<'a>(
+        &'a self,
+        entity_name: &'a str,
+        id: Value,
+    ) -> BoxFuture<'a, Result<Option<Object>, Thrown>>;
+
+    /// Closes the `EntityManager`.
+    fn close(&self);
+
+    /// Acquire a lock on the given entity.
+    fn lock<'a>(
+        &'a self,
+        entity: &'a Object,
+        lock_mode: LockMode,
+        lock_version: Option<&'a Value>,
+    ) -> BoxFuture<'a, Result<(), Thrown>>;
+
+    /// Gets the `EventManager` used by the `EntityManager` (a copy; the
+    /// inherent `with_event_manager` changes it).
+    fn get_event_manager(&self) -> EventManager;
+
+    /// Gets the `Configuration` used by the `EntityManager`.
+    fn get_configuration(&self) -> &Configuration;
+
+    /// Check if the Entity manager is open or closed.
+    fn is_open(&self) -> bool;
+
+    /// Gets the `UnitOfWork` used by the `EntityManager` to coordinate
+    /// operations.
+    fn get_unit_of_work(&self) -> &UnitOfWork;
+
+    /// Create a new instance for the given hydration mode.
+    fn new_hydrator(
+        &self,
+        hydration_mode: &str,
+    ) -> Result<Box<dyn crate::internal::hydration::AbstractHydrator>, Thrown>;
+
+    /// Gets the proxy factory used by the `EntityManager` to create
+    /// entity proxies.
+    fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory;
+
+    /// Gets the enabled filters.
+    fn get_filters(&self) -> &crate::query::FilterCollection;
+
+    /// Checks whether the state of the filter collection is clean.
+    fn is_filters_state_clean(&self) -> bool;
+
+    /// Checks whether the Entity Manager has filters.
+    fn has_filters(&self) -> bool;
+
+    /// Returns the ORM metadata descriptor for a class.
+    fn get_class_metadata(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown>;
+
+    /// `ObjectManager::persist()`.
+    fn persist(&self, object: &Object) -> Result<(), Thrown>;
+
+    /// `ObjectManager::remove()`.
+    fn remove<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>>;
+
+    /// `ObjectManager::clear()`.
+    fn clear(&self) -> Result<(), Thrown>;
+
+    /// `ObjectManager::detach()`.
+    fn detach(&self, object: &Object) -> Result<(), Thrown>;
+
+    /// `ObjectManager::flush()`.
+    fn flush(&self) -> BoxFuture<'_, Result<(), Thrown>>;
+
+    /// `ObjectManager::initializeObject()`.
+    fn initialize_object<'a>(&'a self, obj: &'a Object) -> BoxFuture<'a, Result<(), Thrown>>;
+
+    /// `ObjectManager::isUninitializedObject()`.
+    fn is_uninitialized_object(&self, value: &Value) -> bool;
+
+    /// `ObjectManager::contains()`.
+    fn contains(&self, object: &Object) -> Result<bool, Thrown>;
+
+    /// The connection's database platform
+    /// (`getConnection()->getDatabasePlatform()`).
+    #[doc(hidden)]
+    fn get_platform(&self) -> &(dyn AbstractPlatform + Send + Sync);
+
+    /// The platform as the metadata factory keeps it.
+    #[doc(hidden)]
+    fn shared_platform(&self) -> SharedPlatform;
+
+    /// `getMetadataFactory()->isTransient($className)`.
+    #[doc(hidden)]
+    fn is_transient(&self, class_name: &str) -> Result<bool, Thrown>;
+
+    /// `ProxyFactory::getProxy()`: an uninitialized lazy ghost of the
+    /// class with its identifier set.
+    #[doc(hidden)]
+    fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown>;
+
+    /// Changes the event manager (`getEventManager()->addEventListener()`);
+    /// the generic `with_event_manager` calls it.
+    #[doc(hidden)]
+    fn with_event_manager_dyn(&self, f: &mut dyn FnMut(&mut EventManager));
+}
+
+impl std::fmt::Debug for dyn EntityManagerInterface + '_ {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EntityManagerInterface")
+            .field("open", &self.is_open())
+            .finish_non_exhaustive()
+    }
+}
+
+/// The generic methods of the entity manager on the trait object.
+impl dyn EntityManagerInterface + '_ {
+    /// Changes the event manager (`$em->getEventManager()->addEventListener(...)`).
+    pub fn with_event_manager<T>(&self, f: impl FnOnce(&mut EventManager) -> T) -> T {
+        with_event_manager(self, f)
+    }
+
+    /// Executes a function in a transaction: the function gets the entity
+    /// manager; the entity manager is flushed before the commit, and
+    /// closed (and the transaction rolled back) when anything fails.
+    pub async fn wrap_in_transaction<T, F, Fut>(&self, func: F) -> Result<T, Thrown>
+    where
+        T: Send + 'static,
+        F: FnOnce(Arc<dyn EntityManagerInterface>) -> Fut + Send,
+        Fut: Future<Output = Result<T, Thrown>> + Send,
+    {
+        wrap_in_transaction(self, func).await
+    }
+}
+
+/// `with_event_manager` with a `FnOnce` over the trait's `FnMut`.
+pub(crate) fn with_event_manager<E, T>(em: &E, f: impl FnOnce(&mut EventManager) -> T) -> T
+where
+    E: EntityManagerInterface + ?Sized,
+{
+    let mut f = Some(f);
+    let mut out = None;
+    em.with_event_manager_dyn(&mut |event_manager| {
+        if let Some(f) = f.take() {
+            out = Some(f(event_manager));
+        }
+    });
+    match out {
+        Some(out) => out,
+        None => unreachable!("with_event_manager() calls its function once"),
+    }
+}
+
+/// `wrap_in_transaction` with a typed function over the trait's boxed one.
+pub(crate) async fn wrap_in_transaction<E, T, F, Fut>(em: &E, func: F) -> Result<T, Thrown>
+where
+    E: EntityManagerInterface + ?Sized,
+    T: Send + 'static,
+    F: FnOnce(Arc<dyn EntityManagerInterface>) -> Fut + Send,
+    Fut: Future<Output = Result<T, Thrown>> + Send,
+{
+    let func: TransactionFunc<'_> = Box::new(move |em| {
+        Box::pin(async move {
+            func(em)
+                .await
+                .map(|value| Box::new(value) as TransactionValue)
+        })
+    });
+    let value = em.wrap_in_transaction_boxed(func).await?;
+    match value.downcast::<T>() {
+        Ok(value) => Ok(*value),
+        Err(_) => unreachable!("wrap_in_transaction() returns the function's value"),
+    }
+}
+
+/// Persistence's synchronous `ObjectManager` over the
+/// `EntityManagerInterface` methods of a type: the asynchronous ones run
+/// through [`crate::run_now::run_now`] (PLAN.md, D1).
+#[macro_export]
+#[doc(hidden)]
+macro_rules! object_manager_through_interface {
+    ([$($generics:tt)*] $ty:ty) => {
+        impl<$($generics)*> ::php2rust_doctrine_persistence::ObjectManager for $ty {
+            fn find(
+                &self,
+                class_name: &str,
+                id: &::php_value::Value,
+            ) -> Result<Option<::php_value::Object>, ::php_value::Thrown> {
+                $crate::run_now::run_now($crate::entity_manager_interface::EntityManagerInterface::find_with_lock(
+                    self,
+                    class_name,
+                    id.clone(),
+                    Some(::php2rust_doctrine_dbal::LockMode::None),
+                    None,
+                ))
+            }
+
+            fn persist(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+                $crate::entity_manager_interface::EntityManagerInterface::persist(self, object)
+            }
+
+            fn remove(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+                $crate::run_now::run_now(
+                    $crate::entity_manager_interface::EntityManagerInterface::remove(self, object),
+                )
+            }
+
+            fn clear(&self) -> Result<(), ::php_value::Thrown> {
+                $crate::entity_manager_interface::EntityManagerInterface::clear(self)
+            }
+
+            fn detach(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+                $crate::entity_manager_interface::EntityManagerInterface::detach(self, object)
+            }
+
+            fn refresh(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+                $crate::run_now::run_now($crate::entity_manager_interface::EntityManagerInterface::refresh_with_lock(
+                    self,
+                    object,
+                    Some(::php2rust_doctrine_dbal::LockMode::None),
+                ))
+            }
+
+            fn flush(&self) -> Result<(), ::php_value::Thrown> {
+                $crate::run_now::run_now($crate::entity_manager_interface::EntityManagerInterface::flush(self))
+            }
+
+            fn get_repository(
+                &self,
+                class_name: &str,
+            ) -> Result<
+                ::std::sync::Arc<dyn ::php2rust_doctrine_persistence::ObjectRepository>,
+                ::php_value::Thrown,
+            > {
+                $crate::entity_manager_interface::EntityManagerInterface::get_repository(self, class_name)
+                    .map(|repository| repository as _)
+            }
+
+            fn get_class_metadata(
+                &self,
+                class_name: &str,
+            ) -> Result<
+                ::std::sync::Arc<dyn ::php2rust_doctrine_persistence::mapping::ClassMetadata>,
+                ::php_value::Thrown,
+            > {
+                $crate::entity_manager_interface::EntityManagerInterface::get_class_metadata(self, class_name)
+                    .map(|class| class as _)
+            }
+
+            fn get_metadata_factory(
+                &self,
+            ) -> ::std::sync::Arc<dyn ::php2rust_doctrine_persistence::mapping::ClassMetadataFactory> {
+                ::std::sync::Arc::clone(
+                    $crate::entity_manager_interface::EntityManagerInterface::get_metadata_factory(self),
+                ) as _
+            }
+
+            fn initialize_object(&self, obj: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+                $crate::run_now::run_now(
+                    $crate::entity_manager_interface::EntityManagerInterface::initialize_object(self, obj),
+                )
+            }
+
+            fn is_uninitialized_object(&self, value: &::php_value::Value) -> bool {
+                $crate::entity_manager_interface::EntityManagerInterface::is_uninitialized_object(self, value)
+            }
+
+            fn contains(&self, object: &::php_value::Object) -> bool {
+                $crate::entity_manager_interface::EntityManagerInterface::contains(self, object)
+                    .unwrap_or(false)
+            }
+        }
+    };
+}

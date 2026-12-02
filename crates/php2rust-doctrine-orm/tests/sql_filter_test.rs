@@ -28,7 +28,7 @@ use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
@@ -248,7 +248,7 @@ fn register_filters() {
 // The test case
 
 /// `setUp()`: the cms and company model sets.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_filters();
     company::register_listeners();
     let mut models = CMS_MODELS.to_vec();
@@ -257,14 +257,14 @@ async fn set_up() -> Arc<EntityManager> {
 }
 
 /// `getEntityManager()`: a new entity manager on an open connection.
-async fn get_entity_manager() -> Arc<EntityManager> {
+async fn get_entity_manager() -> Arc<dyn EntityManagerInterface> {
     register_filters();
     let em = orm::entity_manager(orm::connection(), None);
     em.get_connection().connect().await.unwrap();
     em
 }
 
-fn configure_filters(em: &EntityManager) {
+fn configure_filters(em: &dyn EntityManagerInterface) {
     // Add filters to the configuration of the EM
     let config = em.get_configuration();
     config.add_filter("locale", &format!("\\{NS}MyLocaleFilter"));
@@ -280,7 +280,7 @@ struct Fixture {
     group_id2: Value,
 }
 
-async fn load_fixture_data(em: &Arc<EntityManager>) -> Fixture {
+async fn load_fixture_data(em: &Arc<dyn EntityManagerInterface>) -> Fixture {
     let user = cms_user_with("Roman", "romanb", "developer");
 
     let address = cms_address("Germany", "12345", "Berlin");
@@ -327,7 +327,7 @@ async fn load_fixture_data(em: &Arc<EntityManager>) -> Fixture {
 }
 
 /// `loadLazyFixtureData()`.
-async fn load_lazy_fixture_data(em: &Arc<EntityManager>) -> Fixture {
+async fn load_lazy_fixture_data(em: &Arc<dyn EntityManagerInterface>) -> Fixture {
     {
         let class = em.get_class_metadata(CMS_USER).unwrap();
         let mut class = class.write();
@@ -338,7 +338,7 @@ async fn load_lazy_fixture_data(em: &Arc<EntityManager>) -> Fixture {
     load_fixture_data(em).await
 }
 
-fn use_cms_article_topic_filter(em: &EntityManager) {
+fn use_cms_article_topic_filter(em: &dyn EntityManagerInterface) {
     let conf = em.get_configuration();
     conf.add_filter("article_topic", &format!("\\{NS}CMSArticleTopicFilter"));
     em.get_filters()
@@ -371,11 +371,11 @@ async fn slice_count(object: &php_value::Object, name: &str) -> usize {
         .len()
 }
 
-async fn find(em: &Arc<EntityManager>, class: &str, id: &Value) -> php_value::Object {
+async fn find(em: &Arc<dyn EntityManagerInterface>, class: &str, id: &Value) -> php_value::Object {
     em.find(class, id.clone()).await.unwrap().unwrap()
 }
 
-fn use_cms_group_prefix_filter(em: &EntityManager) {
+fn use_cms_group_prefix_filter(em: &dyn EntityManagerInterface) {
     let conf = em.get_configuration();
     conf.add_filter("group_prefix", &format!("\\{NS}CMSGroupPrefixFilter"));
     em.get_filters()
@@ -411,7 +411,7 @@ fn testConfigureFilter() {
 #[tokio::test]
 async fn testEntityManagerEnableFilter() {
     let em = get_entity_manager().await;
-    configure_filters(&em);
+    configure_filters(&*em);
 
     // Enable an existing filter
     let filter = em.get_filters().enable("locale").unwrap();
@@ -433,7 +433,7 @@ async fn testEntityManagerEnabledFilters() {
     // No enabled filters
     assert!(em.get_filters().get_enabled_filters().is_empty());
 
-    configure_filters(&em);
+    configure_filters(&*em);
     em.get_filters().enable("locale").unwrap();
     em.get_filters().enable("soft_delete").unwrap();
 
@@ -444,7 +444,7 @@ async fn testEntityManagerEnabledFilters() {
 #[tokio::test]
 async fn testEntityManagerDisableFilter() {
     let em = get_entity_manager().await;
-    configure_filters(&em);
+    configure_filters(&*em);
 
     // Enable the filter
     let filter = em.get_filters().enable("locale").unwrap();
@@ -468,7 +468,7 @@ async fn testEntityManagerDisableFilter() {
 #[tokio::test]
 async fn testEntityManagerGetFilter() {
     let em = get_entity_manager().await;
-    configure_filters(&em);
+    configure_filters(&*em);
 
     // Enable the filter
     let filter = em.get_filters().enable("locale").unwrap();
@@ -487,7 +487,7 @@ async fn testEntityManagerGetFilter() {
 #[tokio::test]
 async fn testEntityManagerIsFilterEnabled() {
     let em = get_entity_manager().await;
-    configure_filters(&em);
+    configure_filters(&*em);
 
     // Check for an enabled filter
     em.get_filters().enable("locale").unwrap();
@@ -669,7 +669,7 @@ async fn testRepositoryFind() {
             .is_some()
     );
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
     em.clear().unwrap();
 
     assert!(repository.find(f.group_id).await.unwrap().is_some());
@@ -684,7 +684,7 @@ async fn testRepositoryFindAll() {
     let repository = em.get_repository(CMS_GROUP).unwrap();
     assert_eq!(repository.find_all().await.unwrap().len(), 2);
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
     em.clear().unwrap();
 
     assert_eq!(repository.find_all().await.unwrap().len(), 1);
@@ -706,7 +706,7 @@ async fn testRepositoryFindBy() {
         1
     );
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
     em.clear().unwrap();
 
     assert_eq!(
@@ -731,7 +731,7 @@ async fn testRepositoryFindByX() {
         .unwrap();
     assert_eq!(found.as_array().unwrap().len(), 1);
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
     em.clear().unwrap();
 
     let found = repository
@@ -756,7 +756,7 @@ async fn testRepositoryFindOneBy() {
             .is_some()
     );
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
     em.clear().unwrap();
 
     assert!(
@@ -780,7 +780,7 @@ async fn testRepositoryFindOneByX() {
         .unwrap();
     assert!(!found.is_null());
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
     em.clear().unwrap();
 
     let found = repository
@@ -861,7 +861,7 @@ async fn testOneToManyExtraLazyCountWithFilter() {
     assert!(!is_initialized(&user, "articles"));
     assert_eq!(count_of(&user, "articles").await, 2);
 
-    use_cms_article_topic_filter(&em);
+    use_cms_article_topic_filter(&*em);
 
     assert_eq!(count_of(&user, "articles").await, 1);
 }
@@ -876,7 +876,7 @@ async fn testOneToManyExtraLazyContainsWithFilter() {
     assert!(!is_initialized(&user, "articles"));
     assert!(contains(&user, "articles", &filtered_article).await);
 
-    use_cms_article_topic_filter(&em);
+    use_cms_article_topic_filter(&*em);
 
     assert!(!contains(&user, "articles", &filtered_article).await);
 }
@@ -890,7 +890,7 @@ async fn testOneToManyExtraLazySliceWithFilter() {
     assert!(!is_initialized(&user, "articles"));
     assert_eq!(slice_count(&user, "articles").await, 2);
 
-    use_cms_article_topic_filter(&em);
+    use_cms_article_topic_filter(&*em);
 
     assert_eq!(slice_count(&user, "articles").await, 1);
 }
@@ -905,7 +905,7 @@ async fn testManyToManyExtraLazyCountWithFilter() {
     assert!(!is_initialized(&user, "groups"));
     assert_eq!(count_of(&user, "groups").await, 2);
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
 
     assert_eq!(count_of(&user, "groups").await, 1);
 }
@@ -920,7 +920,7 @@ async fn testManyToManyExtraLazyContainsWithFilter() {
     assert!(!is_initialized(&user, "groups"));
     assert!(contains(&user, "groups", &filtered_article).await);
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
 
     assert!(!contains(&user, "groups", &filtered_article).await);
 }
@@ -934,7 +934,7 @@ async fn testManyToManyExtraLazySliceWithFilter() {
     assert!(!is_initialized(&user, "groups"));
     assert_eq!(slice_count(&user, "groups").await, 2);
 
-    use_cms_group_prefix_filter(&em);
+    use_cms_group_prefix_filter(&*em);
 
     assert_eq!(slice_count(&user, "groups").await, 1);
 }
@@ -1018,7 +1018,7 @@ async fn testWhereOrFilter() {
 // The company model set
 
 /// `getRepository($class)->findAll()`'s count.
-async fn find_all_count(em: &Arc<EntityManager>, class: &str) -> usize {
+async fn find_all_count(em: &Arc<dyn EntityManagerInterface>, class: &str) -> usize {
     em.get_repository(class)
         .unwrap()
         .find_all()
@@ -1050,7 +1050,7 @@ async fn testJoinSubclassPersisterFilterOnlyOnRootTableWhenFetchingSubEntity() {
     assert_eq!(count_result(&query).await, 2);
 
     // Enable the filter
-    use_person_name_filter(&em, "Guilh%");
+    use_person_name_filter(&*em, "Guilh%");
 
     let managers = em
         .get_repository(company::COMPANY_MANAGER)
@@ -1076,7 +1076,7 @@ async fn testJoinSubclassPersisterFilterOnlyOnRootTableWhenFetchingRootEntity() 
     assert_eq!(count_result(&query).await, 3);
 
     // Enable the filter
-    use_person_name_filter(&em, "Guilh%");
+    use_person_name_filter(&*em, "Guilh%");
 
     let persons = em
         .get_repository(company::COMPANY_PERSON)
@@ -1092,7 +1092,7 @@ async fn testJoinSubclassPersisterFilterOnlyOnRootTableWhenFetchingRootEntity() 
     assert_eq!(count_result(&query).await, 1);
 }
 
-async fn load_company_joined_subclass_fixture_data(em: &Arc<EntityManager>) {
+async fn load_company_joined_subclass_fixture_data(em: &Arc<dyn EntityManagerInterface>) {
     let manager = company::company_manager("Roman", 42, "persisters", "testlead");
 
     let manager2 = company::company_manager("Guilherme", 42, "parsers", "devlead");
@@ -1122,7 +1122,7 @@ async fn testSingleTableInheritanceFilterOnlyOnRootTableWhenFetchingSubEntity() 
     assert_eq!(count_result(&query).await, 2);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert_eq!(
         find_all_count(&em, company::COMPANY_FLEX_ULTRA_CONTRACT).await,
@@ -1144,7 +1144,7 @@ async fn testSingleTableInheritanceFilterOnlyOnRootTableWhenFetchingRootEntity()
     assert_eq!(count_result(&query).await, 4);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert_eq!(find_all_count(&em, company::COMPANY_FLEX_CONTRACT).await, 2);
     let query = em
@@ -1153,7 +1153,7 @@ async fn testSingleTableInheritanceFilterOnlyOnRootTableWhenFetchingRootEntity()
 }
 
 async fn load_company_single_table_inheritance_fixture_data(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
 ) -> CompanyFixture {
     let contract1 = company::company_contract(company::COMPANY_FLEX_ULTRA_CONTRACT);
     let contract2 = company::company_contract(company::COMPANY_FLEX_ULTRA_CONTRACT);
@@ -1195,7 +1195,7 @@ async fn load_company_single_table_inheritance_fixture_data(
     }
 }
 
-fn use_completed_contract_filter(em: &EntityManager) {
+fn use_completed_contract_filter(em: &dyn EntityManagerInterface) {
     let conf = em.get_configuration();
     conf.add_filter(
         "completed_contract",
@@ -1219,7 +1219,7 @@ async fn testManyToManyExtraLazyCountWithFilterOnSTI() {
     assert_eq!(orm::count_of(&manager, "managedContracts").await, 4);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert!(!is_initialized(&manager, "managedContracts"));
     assert_eq!(orm::count_of(&manager, "managedContracts").await, 2);
@@ -1239,7 +1239,7 @@ async fn testManyToManyExtraLazyContainsWithFilterOnSTI() {
     assert!(contains(&manager, "managedContracts", &contract2).await);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert!(!is_initialized(&manager, "managedContracts"));
     assert!(!contains(&manager, "managedContracts", &contract1).await);
@@ -1257,13 +1257,13 @@ async fn testManyToManyExtraLazySliceWithFilterOnSTI() {
     assert_eq!(slice_count(&manager, "managedContracts").await, 4);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert!(!is_initialized(&manager, "managedContracts"));
     assert_eq!(slice_count(&manager, "managedContracts").await, 2);
 }
 
-fn use_person_name_filter(em: &EntityManager, name: &str) {
+fn use_person_name_filter(em: &dyn EntityManagerInterface, name: &str) {
     // Enable the filter
     let conf = em.get_configuration();
     conf.add_filter(
@@ -1288,7 +1288,7 @@ async fn testManyToManyExtraLazyCountWithFilterOnCTI() {
     assert_eq!(orm::count_of(&contract, "managers").await, 2);
 
     // Enable the filter
-    use_person_name_filter(&em, "Benjamin");
+    use_person_name_filter(&*em, "Benjamin");
 
     assert!(!is_initialized(&contract, "managers"));
     assert_eq!(orm::count_of(&contract, "managers").await, 1);
@@ -1308,7 +1308,7 @@ async fn testManyToManyExtraLazyContainsWithFilterOnCTI() {
     assert!(contains(&contract, "managers", &manager2).await);
 
     // Enable the filter
-    use_person_name_filter(&em, "Benjamin");
+    use_person_name_filter(&*em, "Benjamin");
 
     assert!(!is_initialized(&contract, "managers"));
     assert!(!contains(&contract, "managers", &manager1).await);
@@ -1326,7 +1326,7 @@ async fn testManyToManyExtraLazySliceWithFilterOnCTI() {
     assert_eq!(slice_count(&contract, "managers").await, 2);
 
     // Enable the filter
-    use_person_name_filter(&em, "Benjamin");
+    use_person_name_filter(&*em, "Benjamin");
 
     assert!(!is_initialized(&contract, "managers"));
     assert_eq!(slice_count(&contract, "managers").await, 1);
@@ -1343,7 +1343,7 @@ async fn testOneToManyExtraLazyCountWithFilterOnSTI() {
     assert_eq!(orm::count_of(&manager, "soldContracts").await, 2);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert!(!is_initialized(&manager, "soldContracts"));
     assert_eq!(orm::count_of(&manager, "soldContracts").await, 1);
@@ -1363,7 +1363,7 @@ async fn testOneToManyExtraLazyContainsWithFilterOnSTI() {
     assert!(contains(&manager, "soldContracts", &contract2).await);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert!(!is_initialized(&manager, "soldContracts"));
     assert!(!contains(&manager, "soldContracts", &contract1).await);
@@ -1381,14 +1381,14 @@ async fn testOneToManyExtraLazySliceWithFilterOnSTI() {
     assert_eq!(slice_count(&manager, "soldContracts").await, 2);
 
     // Enable the filter
-    use_completed_contract_filter(&em);
+    use_completed_contract_filter(&*em);
 
     assert!(!is_initialized(&manager, "soldContracts"));
     assert_eq!(slice_count(&manager, "soldContracts").await, 1);
 }
 
 async fn load_company_organization_event_joined_subclass_fixture_data(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
 ) -> CompanyFixture {
     let organization = company::company_organization();
 
@@ -1411,7 +1411,7 @@ async fn load_company_organization_event_joined_subclass_fixture_data(
     }
 }
 
-fn use_company_event_id_filter(em: &EntityManager, f: &CompanyFixture) {
+fn use_company_event_id_filter(em: &dyn EntityManagerInterface, f: &CompanyFixture) {
     // Enable the filter
     let conf = em.get_configuration();
     conf.add_filter("event_id", COMPANY_EVENT_FILTER);
@@ -1433,7 +1433,7 @@ async fn testOneToManyExtraLazyCountWithFilterOnCTI() {
     assert_eq!(orm::count_of(&organization, "events").await, 2);
 
     // Enable the filter
-    use_company_event_id_filter(&em, &f);
+    use_company_event_id_filter(&*em, &f);
 
     assert!(!is_initialized(&organization, "events"));
     assert_eq!(orm::count_of(&organization, "events").await, 1);
@@ -1454,7 +1454,7 @@ async fn testOneToManyExtraLazyContainsWithFilterOnCTI() {
     assert!(contains(&organization, "events", &event2).await);
 
     // Enable the filter
-    use_company_event_id_filter(&em, &f);
+    use_company_event_id_filter(&*em, &f);
 
     assert!(!is_initialized(&organization, "events"));
     assert!(!contains(&organization, "events", &event1).await);
@@ -1472,7 +1472,7 @@ async fn testOneToManyExtraLazySliceWithFilterOnCTI() {
     assert_eq!(slice_count(&organization, "events").await, 2);
 
     // Enable the filter
-    use_company_event_id_filter(&em, &f);
+    use_company_event_id_filter(&*em, &f);
 
     assert!(!is_initialized(&organization, "events"));
     assert_eq!(slice_count(&organization, "events").await, 1);

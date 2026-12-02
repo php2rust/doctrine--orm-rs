@@ -23,7 +23,7 @@ use super::{
     DEFAULT_QUERY_REGION_NAME, DEFAULT_TIMESTAMP_REGION_NAME, DefaultRegion, FileLockRegion,
     Region, RegionsConfiguration, TimestampRegion, UpdateTimestampCache,
 };
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::class_metadata::{CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE};
 use crate::mapping::{AssociationMapping, ClassMetadata};
 use crate::persisters::EntityPersisterInterface;
@@ -37,7 +37,7 @@ pub trait CacheFactory: Debug + Send + Sync {
     /// Build an entity persister for the given entity metadata.
     fn build_cached_entity_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn EntityPersisterInterface>,
         metadata: Arc<ClassMetadata>,
     ) -> Result<Arc<dyn CachedEntityPersister>, Thrown>;
@@ -45,7 +45,7 @@ pub trait CacheFactory: Debug + Send + Sync {
     /// Build a collection persister for the given relation mapping.
     fn build_cached_collection_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn CollectionPersister>,
         mapping: &AssociationMapping,
     ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown>;
@@ -53,21 +53,21 @@ pub trait CacheFactory: Debug + Send + Sync {
     /// Build a query cache based on the given region name.
     fn build_query_cache(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         region_name: Option<&str>,
     ) -> Result<Arc<dyn QueryCache>, Thrown>;
 
     /// Build a collection hydrator.
     fn build_collection_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         mapping: &AssociationMapping,
     ) -> Arc<dyn CollectionHydrator>;
 
     /// Build an entity hydrator.
     fn build_entity_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         metadata: &Arc<ClassMetadata>,
     ) -> Arc<dyn EntityHydrator>;
 
@@ -79,7 +79,7 @@ pub trait CacheFactory: Debug + Send + Sync {
     fn get_timestamp_region(&self) -> Arc<dyn TimestampRegion>;
 
     /// Build `\Doctrine\ORM\Cache`.
-    fn create_cache(&self, em: &Arc<EntityManager>) -> Result<Arc<dyn Cache>, Thrown>;
+    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown>;
 }
 
 /// `DefaultCacheFactory::buildCachedEntityPersister()` over a factory's
@@ -87,7 +87,7 @@ pub trait CacheFactory: Debug + Send + Sync {
 /// persisters with it).
 pub fn build_cached_entity_persister(
     factory: &dyn CacheFactory,
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     persister: Arc<dyn EntityPersisterInterface>,
     metadata: Arc<ClassMetadata>,
 ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
@@ -118,7 +118,7 @@ pub fn build_cached_entity_persister(
 /// factory's `getRegion()`.
 pub fn build_cached_collection_persister(
     factory: &dyn CacheFactory,
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     persister: Arc<dyn CollectionPersister>,
     mapping: &AssociationMapping,
 ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
@@ -153,7 +153,7 @@ pub fn build_cached_collection_persister(
 /// `getRegion()`.
 pub fn build_query_cache(
     factory: &dyn CacheFactory,
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     region_name: Option<&str>,
 ) -> Result<Arc<dyn QueryCache>, Thrown> {
     let mut cache = PhpArray::new();
@@ -233,7 +233,7 @@ pub(crate) fn cache_field(cache: &PhpArray, name: &str) -> Value {
 impl CacheFactory for DefaultCacheFactory {
     fn build_cached_entity_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn EntityPersisterInterface>,
         metadata: Arc<ClassMetadata>,
     ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
@@ -242,7 +242,7 @@ impl CacheFactory for DefaultCacheFactory {
 
     fn build_cached_collection_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn CollectionPersister>,
         mapping: &AssociationMapping,
     ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
@@ -251,7 +251,7 @@ impl CacheFactory for DefaultCacheFactory {
 
     fn build_query_cache(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         region_name: Option<&str>,
     ) -> Result<Arc<dyn QueryCache>, Thrown> {
         build_query_cache(self, em, region_name)
@@ -259,7 +259,7 @@ impl CacheFactory for DefaultCacheFactory {
 
     fn build_collection_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         _mapping: &AssociationMapping,
     ) -> Arc<dyn CollectionHydrator> {
         Arc::new(DefaultCollectionHydrator::new(em))
@@ -267,13 +267,13 @@ impl CacheFactory for DefaultCacheFactory {
 
     fn build_entity_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         _metadata: &Arc<ClassMetadata>,
     ) -> Arc<dyn EntityHydrator> {
         Arc::new(DefaultEntityHydrator::new(em))
     }
 
-    fn create_cache(&self, em: &Arc<EntityManager>) -> Result<Arc<dyn Cache>, Thrown> {
+    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
         Ok(Arc::new(DefaultCache::new(em)?))
     }
 

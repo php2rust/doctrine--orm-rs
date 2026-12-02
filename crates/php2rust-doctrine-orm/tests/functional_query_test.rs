@@ -72,7 +72,9 @@ fn article_value(id: &Value, topic: &str, text: &str, version: i64) -> Value {
 
 /// The user with two articles of the join tests.
 async fn persist_user_with_articles(
-    em: &std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &std::sync::Arc<
+        dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    >,
 ) -> (Object, Object, Object) {
     let user = user("Guilherme", "gblanco", "developer");
 
@@ -93,7 +95,9 @@ async fn persist_user_with_articles(
 
 /// The author and three articles of the mixed result tests.
 async fn persist_author_with_three_articles(
-    em: &std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &std::sync::Arc<
+        dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    >,
 ) {
     let author = author("Ben", "beberlei");
 
@@ -387,7 +391,9 @@ async fn testSetParametersBackwardsCompatible() {
 
 /// The two articles of the iteration tests.
 async fn persist_two_articles(
-    em: &std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &std::sync::Arc<
+        dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    >,
 ) -> (Object, Object) {
     let article1 = cms_article("Doctrine 2", "This is an introduction to Doctrine 2.");
     let article2 = cms_article("Symfony 2", "This is an introduction to Symfony 2.");
@@ -851,7 +857,9 @@ async fn testgetOneOrNullResultNoRows() {
 
 /// The three users of the parameter tests.
 async fn persist_three_users(
-    em: &std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &std::sync::Arc<
+        dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    >,
 ) -> (Object, Object, Object) {
     let user1 = user("Benjamin", "beberlei", "developer");
     em.persist(&user1).unwrap();
@@ -1062,7 +1070,9 @@ async fn testUnexpectedResultException() {
 
 /// The two users and the phone number of the join component tests.
 async fn persist_users_with_phonenumber(
-    em: &std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &std::sync::Arc<
+        dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    >,
 ) {
     let user_a = user("Benjamin", "beberlei", "developer");
 

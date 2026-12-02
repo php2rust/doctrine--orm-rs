@@ -17,24 +17,28 @@ use orm::{
 };
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::query::context::{HINT_REFRESH, Hint};
 
 use crate::orm;
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&CMS_MODELS).await
 }
 
-async fn execute_statement(em: &EntityManager, sql: &str, params: PhpArray) {
+async fn execute_statement(em: &dyn EntityManagerInterface, sql: &str, params: PhpArray) {
     em.get_connection()
         .execute_statement(sql, &params, &ParameterTypes::new())
         .await
         .unwrap();
 }
 
-async fn get_single_result(em: &Arc<EntityManager>, dql: &str, refresh: bool) -> Object {
+async fn get_single_result(
+    em: &Arc<dyn EntityManagerInterface>,
+    dql: &str,
+    refresh: bool,
+) -> Object {
     let q = em.create_query(dql);
     if refresh {
         q.set_hint(HINT_REFRESH, Hint::Value(Value::Bool(true)));
@@ -114,7 +118,7 @@ async fn testSingleValuedAssociationIdentityMapBehaviorWithRefresh() {
 
     //external update to CmsAddress
     execute_statement(
-        &em,
+        &*em,
         "update cms_addresses set user_id = ?",
         php_array![get(&user2, "id")],
     )
@@ -147,7 +151,7 @@ async fn testSingleValuedAssociationIdentityMapBehaviorWithRefreshQuery() {
 
     //external update to CmsAddress
     execute_statement(
-        &em,
+        &*em,
         "update cms_addresses set user_id = ?",
         php_array![get(&user2, "id")],
     )
@@ -203,7 +207,7 @@ async fn testCollectionValuedAssociationIdentityMapBehaviorWithRefreshQuery() {
 
     //external update to CmsAddress
     execute_statement(
-        &em,
+        &*em,
         "insert into cms_phonenumbers (phonenumber, user_id) VALUES (?,?)",
         php_array![999, get(&user, "id")],
     )
@@ -242,7 +246,7 @@ async fn testCollectionValuedAssociationIdentityMapBehaviorWithRefresh() {
 
     //external update to CmsAddress
     execute_statement(
-        &em,
+        &*em,
         "insert into cms_phonenumbers (phonenumber, user_id) VALUES (?,?)",
         php_array![999, get(&user, "id")],
     )

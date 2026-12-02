@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -32,7 +32,7 @@ async fn add_child(parent: &Object, child: &Object) {
     }
 }
 
-async fn create_parent_with_two_child_entities() -> (Arc<EntityManager>, [Object; 3]) {
+async fn create_parent_with_two_child_entities() -> (Arc<dyn EntityManagerInterface>, [Object; 3]) {
     let em = ticket::set_up(&["GH11058Parent", "GH11058Child"]).await;
     let parent = new("GH11058Parent");
     set(
@@ -56,7 +56,7 @@ fn id(entity: &Object) -> i64 {
     }
 }
 
-async fn persist_in_order(em: &EntityManager, entities: [&Object; 3]) {
+async fn persist_in_order(em: &dyn EntityManagerInterface, entities: [&Object; 3]) {
     for entity in entities {
         em.persist(entity).unwrap();
     }
@@ -67,7 +67,7 @@ async fn persist_in_order(em: &EntityManager, entities: [&Object; 3]) {
 async fn testChildrenInsertedInOrderOfPersistCalls1WhenParentPersistedLast() {
     let (em, [parent, child1, child2]) = create_parent_with_two_child_entities().await;
 
-    persist_in_order(&em, [&child1, &child2, &parent]).await;
+    persist_in_order(&*em, [&child1, &child2, &parent]).await;
 
     assert!(id(&child1) < id(&child2));
 }
@@ -76,7 +76,7 @@ async fn testChildrenInsertedInOrderOfPersistCalls1WhenParentPersistedLast() {
 async fn testChildrenInsertedInOrderOfPersistCalls2WhenParentPersistedLast() {
     let (em, [parent, child1, child2]) = create_parent_with_two_child_entities().await;
 
-    persist_in_order(&em, [&child2, &child1, &parent]).await;
+    persist_in_order(&*em, [&child2, &child1, &parent]).await;
 
     assert!(id(&child2) < id(&child1));
 }
@@ -85,7 +85,7 @@ async fn testChildrenInsertedInOrderOfPersistCalls2WhenParentPersistedLast() {
 async fn testChildrenInsertedInOrderOfPersistCalls1WhenParentPersistedFirst() {
     let (em, [parent, child1, child2]) = create_parent_with_two_child_entities().await;
 
-    persist_in_order(&em, [&parent, &child1, &child2]).await;
+    persist_in_order(&*em, [&parent, &child1, &child2]).await;
 
     assert!(id(&child1) < id(&child2));
 }
@@ -94,7 +94,7 @@ async fn testChildrenInsertedInOrderOfPersistCalls1WhenParentPersistedFirst() {
 async fn testChildrenInsertedInOrderOfPersistCalls2WhenParentPersistedFirst() {
     let (em, [parent, child1, child2]) = create_parent_with_two_child_entities().await;
 
-    persist_in_order(&em, [&parent, &child2, &child1]).await;
+    persist_in_order(&*em, [&parent, &child2, &child1]).await;
 
     assert!(id(&child2) < id(&child1));
 }

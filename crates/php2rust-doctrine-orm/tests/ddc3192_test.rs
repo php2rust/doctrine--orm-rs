@@ -92,7 +92,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.close();
 
-    let result_by_persister = find(&em, "DDC3192Transaction", get(&transaction, "id"))
+    let result_by_persister = find(&*em, "DDC3192Transaction", get(&transaction, "id"))
         .await
         .expect("the transaction");
 

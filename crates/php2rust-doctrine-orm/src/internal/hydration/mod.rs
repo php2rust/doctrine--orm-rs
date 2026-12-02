@@ -38,7 +38,7 @@ pub use iterable::Iterable;
 use object_hydrator::ObjectHydrator;
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::persistent_collection::PersistentCollection;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
@@ -53,7 +53,7 @@ pub struct CollectionTarget<'a> {
 
 /// `SimpleObjectHydrator::hydrateAll()`.
 pub fn hydrate_all<'a>(
-    em: &'a Arc<EntityManager>,
+    em: &'a Arc<dyn EntityManagerInterface>,
     rows: Vec<PhpArray>,
     rsm: &'a ResultSetMapping,
     hints: &'a mut Hints,
@@ -67,7 +67,7 @@ pub fn hydrate_all<'a>(
     reason = "prepare() and hydrateRowData(), in their order"
 )]
 async fn do_hydrate_all(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,
     hints: &mut Hints,
@@ -224,7 +224,7 @@ async fn do_hydrate_all(
         }
 
         if let Some(entity) = hints.refresh_entity.clone() {
-            register_managed(em, &class_name, &entity, &data)?;
+            register_managed(em.as_ref(), &class_name, &entity, &data)?;
         }
 
         let entity = uow.create_entity(&entity_name, data, hints).await?;
@@ -232,7 +232,7 @@ async fn do_hydrate_all(
         if let Some(target) = &collection {
             match &target.index_by {
                 Some(index_by) => {
-                    let key = index_by_value(em, &entity, index_by)?;
+                    let key = index_by_value(em.as_ref(), &entity, index_by)?;
                     let key =
                         Key::from_value(&key).unwrap_or_else(|| Key::from(to_text(&key).as_str()));
                     target
@@ -260,7 +260,7 @@ async fn do_hydrate_all(
 /// association (`addIndexBy()` finds its meta mapping), the referenced
 /// identifier of the associated entity.
 pub(crate) fn index_by_value(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     entity: &Object,
     index_by: &str,
 ) -> Result<Value, Thrown> {
@@ -310,7 +310,7 @@ pub(crate) fn index_by_value(
 }
 
 pub(crate) fn register_managed(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     class_name: &str,
     entity: &Object,
     data: &PhpArray,
@@ -356,7 +356,7 @@ pub struct HydrationHints {
 
 /// `$em->newHydrator($hydrationMode)->hydrateAll($stmt, $rsm, $hints)`.
 pub async fn hydrate(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     hydration_mode: i64,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,
@@ -434,7 +434,7 @@ pub async fn hydrate(
 /// `iterator_to_array($hydrator->toIterable($stmt, $rsm, $hints),
 /// false)`: the values the generator yields, to the end.
 pub async fn to_iterable(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     hydration_mode: i64,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,
@@ -457,7 +457,7 @@ pub async fn to_iterable(
 /// `yield from $result`, and the generator's own integer keys (from 0)
 /// for the other values.
 pub async fn to_iterable_with_keys(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     hydration_mode: i64,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,

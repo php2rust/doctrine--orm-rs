@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -31,7 +31,7 @@ fn entity() -> php_value::Object {
     entity
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["GH7761Entity", "GH7761ChildEntity"]).await;
 
     let parent = entity();
@@ -48,27 +48,27 @@ async fn set_up() -> Arc<EntityManager> {
 #[tokio::test]
 async fn testCollectionClearDoesNotClearIfNotPersisted() {
     let em = set_up().await;
-    let entity_1 = find(&em, "GH7761Entity", Value::Int(1)).await.unwrap();
+    let entity_1 = find(&*em, "GH7761Entity", Value::Int(1)).await.unwrap();
     coll::clear(&get(&entity_1, "children")).await.unwrap();
     em.persist(&entity()).unwrap();
     em.flush().await.unwrap();
 
     em.clear().unwrap();
 
-    let entity_1 = find(&em, "GH7761Entity", Value::Int(1)).await.unwrap();
+    let entity_1 = find(&*em, "GH7761Entity", Value::Int(1)).await.unwrap();
     assert_eq!(1, count_of(&entity_1, "children").await);
 }
 
 #[tokio::test]
 async fn testCollectionClearDoesClearIfPersisted() {
     let em = set_up().await;
-    let entity_1 = find(&em, "GH7761Entity", Value::Int(1)).await.unwrap();
+    let entity_1 = find(&*em, "GH7761Entity", Value::Int(1)).await.unwrap();
     coll::clear(&get(&entity_1, "children")).await.unwrap();
     em.persist(&entity_1).unwrap();
     em.flush().await.unwrap();
 
     em.clear().unwrap();
 
-    let entity_1 = find(&em, "GH7761Entity", Value::Int(1)).await.unwrap();
+    let entity_1 = find(&*em, "GH7761Entity", Value::Int(1)).await.unwrap();
     assert_eq!(0, count_of(&entity_1, "children").await);
 }

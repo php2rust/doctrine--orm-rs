@@ -146,7 +146,7 @@ pub struct ClassMetadataFactory {
     embeddables_active_nesting: Mutex<HashSet<String>>,
     /// `$em`: the entity manager given to `setEntityManager()`, held
     /// weakly (the entity manager holds the factory).
-    em: RwLock<Weak<crate::entity_manager::EntityManager>>,
+    em: RwLock<Weak<dyn crate::entity_manager_interface::EntityManagerInterface>>,
 }
 
 impl fmt::Debug for ClassMetadataFactory {
@@ -180,14 +180,17 @@ impl ClassMetadataFactory {
             configuration: RwLock::new(None),
             driver: RwLock::new(None),
             embeddables_active_nesting: Mutex::new(HashSet::new()),
-            em: RwLock::new(Weak::new()),
+            em: RwLock::new(Weak::<crate::entity_manager::EntityManager>::new()),
         }
     }
 
     /// `setEntityManager($em)` with an entity manager: the factory keeps
     /// it and reads the parts of its configuration it needs (a missing
     /// metadata driver leaves the configuration unset).
-    pub fn set_entity_manager_instance(&self, em: &Arc<crate::entity_manager::EntityManager>) {
+    pub fn set_entity_manager_instance(
+        &self,
+        em: &Arc<dyn crate::entity_manager_interface::EntityManagerInterface>,
+    ) {
         if let Some(driver) = em.get_configuration().get_metadata_driver_impl() {
             self.set_entity_manager(FactoryConfiguration::from_configuration(
                 em.get_configuration(),
@@ -204,14 +207,16 @@ impl ClassMetadataFactory {
     /// Keeps `em` as the factory's `$em`.
     pub(crate) fn set_entity_manager_reference(
         &self,
-        em: &Arc<crate::entity_manager::EntityManager>,
+        em: &Arc<dyn crate::entity_manager_interface::EntityManagerInterface>,
     ) {
         *self.em.write().ignore_poison() = Arc::downgrade(em);
     }
 
     /// The factory's `$em` (upstream's tests read the private property
     /// through reflection).
-    pub fn get_entity_manager(&self) -> Option<Arc<crate::entity_manager::EntityManager>> {
+    pub fn get_entity_manager(
+        &self,
+    ) -> Option<Arc<dyn crate::entity_manager_interface::EntityManagerInterface>> {
         self.em.read().ignore_poison().upgrade()
     }
 

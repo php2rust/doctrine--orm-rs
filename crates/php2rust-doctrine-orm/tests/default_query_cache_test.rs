@@ -27,7 +27,7 @@ use php2rust_doctrine_orm::cache::{
     Region, TimestampRegion, factory,
 };
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
 use php2rust_doctrine_orm::persisters::EntityPersisterInterface;
@@ -50,7 +50,7 @@ struct QueryCacheTestFactory {
 impl CacheFactory for QueryCacheTestFactory {
     fn build_cached_entity_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn EntityPersisterInterface>,
         metadata: Arc<ClassMetadata>,
     ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
@@ -59,7 +59,7 @@ impl CacheFactory for QueryCacheTestFactory {
 
     fn build_cached_collection_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn CollectionPersister>,
         mapping: &AssociationMapping,
     ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
@@ -68,7 +68,7 @@ impl CacheFactory for QueryCacheTestFactory {
 
     fn build_query_cache(
         &self,
-        _em: &Arc<EntityManager>,
+        _em: &Arc<dyn EntityManagerInterface>,
         _region_name: Option<&str>,
     ) -> Result<Arc<dyn QueryCache>, Thrown> {
         Ok(self.query_cache.lock().unwrap().clone().unwrap())
@@ -76,7 +76,7 @@ impl CacheFactory for QueryCacheTestFactory {
 
     fn build_collection_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         mapping: &AssociationMapping,
     ) -> Arc<dyn CollectionHydrator> {
         self.inner.build_collection_hydrator(em, mapping)
@@ -84,7 +84,7 @@ impl CacheFactory for QueryCacheTestFactory {
 
     fn build_entity_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         metadata: &Arc<ClassMetadata>,
     ) -> Arc<dyn EntityHydrator> {
         self.inner.build_entity_hydrator(em, metadata)
@@ -98,7 +98,7 @@ impl CacheFactory for QueryCacheTestFactory {
         Arc::new(TimestampRegionMock::new())
     }
 
-    fn create_cache(&self, em: &Arc<EntityManager>) -> Result<Arc<dyn Cache>, Thrown> {
+    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
         self.inner.create_cache(em)
     }
 }
@@ -137,7 +137,7 @@ fn set_up() -> Fixture {
 }
 
 impl Fixture {
-    fn em(&self) -> &Arc<EntityManager> {
+    fn em(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.slc.em
     }
 
@@ -834,12 +834,12 @@ fn testGetAssociationValue() {
 
     let cities = f
         .query_cache
-        .get_association_value(f.em(), &rsm, "c", &bavaria)
+        .get_association_value(f.em().as_ref(), &rsm, "c", &bavaria)
         .unwrap()
         .unwrap();
     let attractions = f
         .query_cache
-        .get_association_value(f.em(), &rsm, "a", &bavaria)
+        .get_association_value(f.em().as_ref(), &rsm, "a", &bavaria)
         .unwrap()
         .unwrap();
 

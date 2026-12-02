@@ -25,6 +25,7 @@ use php2rust_doctrine_event_manager::EventManager;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::object::{EntityObject, register_listener_method};
@@ -83,7 +84,7 @@ pub fn connection() -> Arc<Connection> {
 pub fn entity_manager(
     conn: Arc<Connection>,
     event_manager: Option<EventManager>,
-) -> Arc<EntityManager> {
+) -> Arc<dyn EntityManagerInterface> {
     models::register();
     register_methods();
     let config = Configuration::new();
@@ -98,7 +99,7 @@ pub fn entity_manager(
 pub fn entity_manager_with(
     conn: Arc<Connection>,
     configure: impl FnOnce(&mut Configuration),
-) -> Arc<EntityManager> {
+) -> Arc<dyn EntityManagerInterface> {
     models::register();
     register_methods();
     let mut config = Configuration::new();
@@ -115,7 +116,7 @@ pub fn entity_manager_with(
 pub fn entity_manager_try_with(
     conn: Arc<Connection>,
     configure: impl FnOnce(&mut Configuration),
-) -> Result<Arc<EntityManager>, php_value::Thrown> {
+) -> Result<Arc<dyn EntityManagerInterface>, php_value::Thrown> {
     models::register();
     register_methods();
     let mut config = Configuration::new();
@@ -124,19 +125,19 @@ pub fn entity_manager_try_with(
     ));
     config.enable_native_lazy_objects(true).unwrap();
     configure(&mut config);
-    EntityManager::create(conn, config, None)
+    EntityManager::create(conn, config, None).map(|em| em as Arc<dyn EntityManagerInterface>)
 }
 
 /// `setUp()` with `useModelSet()` for the classes: a new database with
 /// their schema.
-pub async fn set_up(classes: &[&str]) -> Arc<EntityManager> {
+pub async fn set_up(classes: &[&str]) -> Arc<dyn EntityManagerInterface> {
     let em = entity_manager(connection(), None);
     create_schema(&em, classes).await;
     em
 }
 
 /// `$this->_schemaTool->createSchema(...)`.
-pub async fn create_schema(em: &Arc<EntityManager>, classes: &[&str]) {
+pub async fn create_schema(em: &Arc<dyn EntityManagerInterface>, classes: &[&str]) {
     let metadata: Vec<Arc<ClassMetadata>> = classes
         .iter()
         .map(|class| em.get_class_metadata(class).unwrap())
@@ -147,7 +148,7 @@ pub async fn create_schema(em: &Arc<EntityManager>, classes: &[&str]) {
 /// `createSchemaForModels(...$models)`: a mapping error while loading the
 /// metadata is thrown, a `ToolsException` from the schema tool is ignored.
 pub async fn create_schema_for_models(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     models: &[&str],
 ) -> Result<(), Thrown> {
     let metadata = models
@@ -393,7 +394,7 @@ pub fn add_comment(article: &Object, comment: &Object) {
 }
 
 /// The value of a count query.
-pub async fn fetch_one(em: &EntityManager, sql: &str) -> Value {
+pub async fn fetch_one(em: &dyn EntityManagerInterface, sql: &str) -> Value {
     em.get_connection()
         .fetch_one(sql, &PhpArray::new(), &ParameterTypes::new())
         .await
@@ -558,7 +559,11 @@ pub fn ecommerce_cart(payment: &str) -> Object {
 }
 
 /// `$conn->executeQuery($sql, $params)->fetchOne()`.
-pub async fn fetch_one_with(em: &EntityManager, sql: &str, params: Vec<Value>) -> Value {
+pub async fn fetch_one_with(
+    em: &dyn EntityManagerInterface,
+    sql: &str,
+    params: Vec<Value>,
+) -> Value {
     em.get_connection()
         .fetch_one(sql, &PhpArray::list(params), &ParameterTypes::new())
         .await
@@ -568,7 +573,7 @@ pub async fn fetch_one_with(em: &EntityManager, sql: &str, params: Vec<Value>) -
 
 /// `AbstractManyToManyAssociationTestCase::countForeignKeys()`.
 pub async fn count_foreign_keys(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     table: &str,
     first_field: &str,
     second_field: &str,

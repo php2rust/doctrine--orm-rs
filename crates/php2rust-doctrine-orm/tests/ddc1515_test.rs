@@ -29,6 +29,6 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let bar = find(&em, "DDC1515Bar", get(&bar, "id")).await.unwrap();
+    let bar = find(&*em, "DDC1515Bar", get(&bar, "id")).await.unwrap();
     assert_instance_of("DDC1515Foo", &get(&bar, "foo"));
 }

@@ -28,6 +28,7 @@ use php2rust_doctrine_collections::{Criteria, SortDirection as CriteriaSortDirec
 use php2rust_doctrine_dbal::{DriverManager, WrapperParameterType};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::query::context::{Hint, QueryContext};
@@ -53,7 +54,7 @@ macro_rules! args {
 }
 
 struct SetUp {
-    entity_manager: Arc<EntityManager>,
+    entity_manager: Arc<dyn EntityManagerInterface>,
 }
 
 /// `getTestEntityManager()`: an entity manager on an in-memory `SQLite`
@@ -78,7 +79,7 @@ fn set_up() -> SetUp {
 impl SetUp {
     /// `$this->entityManager->createQueryBuilder()`.
     fn create_query_builder(&self) -> QueryBuilder {
-        QueryBuilder::new(Arc::clone(&self.entity_manager) as Arc<dyn QueryContext>)
+        QueryBuilder::new(Arc::clone(&self.entity_manager).as_query_context())
     }
 }
 
@@ -1358,7 +1359,7 @@ fn testMultipleIsolatedQueryConstruction() -> TestResult {
 fn testGetEntityManager() {
     let t = set_up();
     let qb = t.create_query_builder();
-    let em: Arc<dyn QueryContext> = Arc::clone(&t.entity_manager) as Arc<dyn QueryContext>;
+    let em: Arc<dyn QueryContext> = Arc::clone(&t.entity_manager).as_query_context();
     assert!(Arc::ptr_eq(&em, qb.get_entity_manager()));
 }
 
@@ -1532,7 +1533,7 @@ fn testAddCriteriaWhereOnJoinAliasWithDuplicateFields() -> TestResult {
 #[test]
 fn testParametersAreCloned() {
     let t = set_up();
-    let mut original_qb = QueryBuilder::new(Arc::clone(&t.entity_manager) as Arc<dyn QueryContext>);
+    let mut original_qb = QueryBuilder::new(Arc::clone(&t.entity_manager).as_query_context());
 
     original_qb.set_parameter("parameter1", "value1", None);
 

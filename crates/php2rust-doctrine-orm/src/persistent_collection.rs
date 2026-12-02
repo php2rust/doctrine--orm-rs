@@ -23,7 +23,7 @@ use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
 
 use crate::collection_object::ArrayCollectionObject;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::object_id;
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::mapping::class_metadata::FETCH_EXTRA_LAZY;
@@ -63,7 +63,7 @@ struct State {
 
 /// `Doctrine\ORM\PersistentCollection`.
 pub struct PersistentCollection {
-    em: Mutex<Option<Weak<EntityManager>>>,
+    em: Mutex<Option<Weak<dyn EntityManagerInterface>>>,
     type_class: Option<Arc<ClassMetadata>>,
     state: Mutex<State>,
 }
@@ -86,7 +86,7 @@ fn no_em() -> Thrown {
 impl PersistentCollection {
     /// Creates a new persistent collection.
     pub fn new(
-        em: Option<&Arc<EntityManager>>,
+        em: Option<&Arc<dyn EntityManagerInterface>>,
         type_class: Option<Arc<ClassMetadata>>,
         collection: ArrayCollection,
     ) -> Arc<Self> {
@@ -109,7 +109,7 @@ impl PersistentCollection {
         self.state.lock().ignore_poison()
     }
 
-    fn em(&self) -> Option<Arc<EntityManager>> {
+    fn em(&self) -> Option<Arc<dyn EntityManagerInterface>> {
         self.em
             .lock()
             .ignore_poison()
@@ -117,7 +117,7 @@ impl PersistentCollection {
             .and_then(Weak::upgrade)
     }
 
-    fn entity_manager(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn entity_manager(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em().ok_or_else(no_em)
     }
 
@@ -410,7 +410,7 @@ impl PersistentCollection {
     /// `$this->getUnitOfWork()->getCollectionPersister($this->getMapping())`.
     fn collection_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
     ) -> Result<Arc<dyn CollectionPersister>, Thrown> {
         em.get_unit_of_work()
             .get_collection_persister(&self.get_mapping()?)

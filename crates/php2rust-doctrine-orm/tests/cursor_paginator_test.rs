@@ -21,8 +21,8 @@ use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::QueryBuilder;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::query::context::{Hint, QueryContext};
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rust_doctrine_orm::query::context::Hint;
 use php2rust_doctrine_orm::query::{Query, SortDirection};
 use php2rust_doctrine_orm::tools::pagination::{
     Cursor, CursorPage, CursorPaginator, InvalidCursor, PaginatorInterface,
@@ -35,7 +35,7 @@ const BLOG_POST_DQL: &str =
     r"SELECT p FROM Doctrine\Tests\ORM\Tools\Pagination\BlogPost p ORDER BY p.id ASC";
 
 struct SetUp {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     recorder: SharedRecorder,
 }
 
@@ -106,7 +106,7 @@ async fn testPaginatorAcceptsQueryBuilder() {
 
     // not $this->em->createQueryBuilder(): the decorator would bind the builder to the
     // wrapped entity manager, bypassing the mocked hydrator.
-    let mut qb = QueryBuilder::new(Arc::clone(&t.em) as Arc<dyn QueryContext>);
+    let mut qb = QueryBuilder::new(Arc::clone(&t.em).as_query_context());
     qb.select(vec![Value::from("p")])
         .unwrap()
         .from(r"Doctrine\Tests\ORM\Tools\Pagination\BlogPost", "p", None)

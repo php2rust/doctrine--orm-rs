@@ -33,7 +33,7 @@ use orm::{
 use php_value::compare::loose_equals;
 use php_value::{Key, Object, Value};
 use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 
@@ -59,7 +59,7 @@ struct Fixture {
     phonenumbers: i64,
 }
 
-async fn set_up() -> (Arc<EntityManager>, Vec<Fixture>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Vec<Fixture>) {
     let em = orm::set_up(&CMS_MODELS).await;
     register_dtos();
     let fixtures = load_fixtures(&em).await;
@@ -85,7 +85,7 @@ fn user_with(
     user
 }
 
-async fn load_fixtures(em: &Arc<EntityManager>) -> Vec<Fixture> {
+async fn load_fixtures(em: &Arc<dyn EntityManagerInterface>) -> Vec<Fixture> {
     let u1 = user_with(
         "Test 1",
         "1test",
@@ -186,7 +186,7 @@ fn assert_equals(expected: &Value, actual: &Value) {
     );
 }
 
-async fn get_result(em: &Arc<EntityManager>, dql: &str, hydration_mode: i64) -> Value {
+async fn get_result(em: &Arc<dyn EntityManagerInterface>, dql: &str, hydration_mode: i64) -> Value {
     em.create_query(dql)
         .get_result(hydration_mode)
         .await

@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use php2rust_doctrine_dbal::schema::{Schema, Table};
 use php2rust_doctrine_event_manager::EventArgs;
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
 use crate::poison::IgnorePoison;
 
@@ -103,7 +103,7 @@ impl EventArgs for GenerateSchemaTableEventArgs {}
 
 /// Event Args used for the `Events::postGenerateSchema` event.
 pub struct GenerateSchemaEventArgs {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     schema: Mutex<Schema>,
 }
 
@@ -115,7 +115,7 @@ impl std::fmt::Debug for GenerateSchemaEventArgs {
 }
 
 impl GenerateSchemaEventArgs {
-    pub fn new(em: Arc<EntityManager>, schema: Schema) -> Self {
+    pub fn new(em: Arc<dyn EntityManagerInterface>, schema: Schema) -> Self {
         Self {
             em,
             schema: Mutex::new(schema),
@@ -123,7 +123,7 @@ impl GenerateSchemaEventArgs {
     }
 
     /// `getEntityManager()`.
-    pub fn get_entity_manager(&self) -> &Arc<EntityManager> {
+    pub fn get_entity_manager(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.em
     }
 

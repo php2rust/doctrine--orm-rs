@@ -17,7 +17,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, rot13};
 
@@ -42,7 +42,7 @@ fn add(a: &Object, b: &Object) {
     coll::add(&get(a, "associatedEntities"), Value::Object(b.clone())).unwrap();
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     rot13::register_rot13_type();
     let em = orm::set_up(&[INVERSED, OWNING]).await;
 
@@ -71,14 +71,14 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
-async fn find(em: &EntityManager, class: &str, id: &str) -> Object {
+async fn find(em: &dyn EntityManagerInterface, class: &str, id: &str) -> Object {
     em.find(class, s(id)).await.unwrap().unwrap()
 }
 
 #[tokio::test]
 async fn testThatTheExtraLazyCollectionFromOwningToInversedIsCounted() {
     let em = set_up().await;
-    let owning = find(&em, OWNING, "ghi").await;
+    let owning = find(&*em, OWNING, "ghi").await;
 
     assert_eq!(
         coll::count(&get(&owning, "associatedEntities"))
@@ -91,7 +91,7 @@ async fn testThatTheExtraLazyCollectionFromOwningToInversedIsCounted() {
 #[tokio::test]
 async fn testThatTheExtraLazyCollectionFromInversedToOwningIsCounted() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
     assert_eq!(
         coll::count(&get(&inversed, "associatedEntities"))
@@ -104,9 +104,9 @@ async fn testThatTheExtraLazyCollectionFromInversedToOwningIsCounted() {
 #[tokio::test]
 async fn testThatTheExtraLazyCollectionFromOwningToInversedContainsAnEntity() {
     let em = set_up().await;
-    let owning = find(&em, OWNING, "ghi").await;
+    let owning = find(&*em, OWNING, "ghi").await;
 
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
     assert!(
         coll::contains(
@@ -121,9 +121,9 @@ async fn testThatTheExtraLazyCollectionFromOwningToInversedContainsAnEntity() {
 #[tokio::test]
 async fn testThatTheExtraLazyCollectionFromInversedToOwningContainsAnEntity() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
-    let owning = find(&em, OWNING, "ghi").await;
+    let owning = find(&*em, OWNING, "ghi").await;
 
     assert!(
         coll::contains(
@@ -138,7 +138,7 @@ async fn testThatTheExtraLazyCollectionFromInversedToOwningContainsAnEntity() {
 #[tokio::test]
 async fn testThatTheExtraLazyCollectionFromOwningToInversedContainsAnIndexByKey() {
     let em = set_up().await;
-    let owning = find(&em, OWNING, "ghi").await;
+    let owning = find(&*em, OWNING, "ghi").await;
 
     assert!(
         coll::contains_key(&get(&owning, "associatedEntities"), "abc")
@@ -150,7 +150,7 @@ async fn testThatTheExtraLazyCollectionFromOwningToInversedContainsAnIndexByKey(
 #[tokio::test]
 async fn testThatTheExtraLazyCollectionFromInversedToOwningContainsAnIndexByKey() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
     assert!(
         coll::contains_key(&get(&inversed, "associatedEntities"), "ghi")
@@ -162,7 +162,7 @@ async fn testThatTheExtraLazyCollectionFromInversedToOwningContainsAnIndexByKey(
 #[tokio::test]
 async fn testThatASliceOfTheExtraLazyCollectionFromOwningToInversedIsLoaded() {
     let em = set_up().await;
-    let owning = find(&em, OWNING, "ghi").await;
+    let owning = find(&*em, OWNING, "ghi").await;
 
     assert_eq!(
         coll::slice(&get(&owning, "associatedEntities"), 0, Some(1))
@@ -176,7 +176,7 @@ async fn testThatASliceOfTheExtraLazyCollectionFromOwningToInversedIsLoaded() {
 #[tokio::test]
 async fn testThatASliceOfTheExtraLazyCollectionFromInversedToOwningIsLoaded() {
     let em = set_up().await;
-    let inversed = find(&em, INVERSED, "abc").await;
+    let inversed = find(&*em, INVERSED, "abc").await;
 
     assert_eq!(
         coll::slice(&get(&inversed, "associatedEntities"), 1, Some(1))

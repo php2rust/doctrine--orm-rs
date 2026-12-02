@@ -34,6 +34,6 @@ async fn testEmbeddedObjectsAreAlsoInherited() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let found = find(&em, "DDC3303Employee", s("John Doe")).await.unwrap();
+    let found = find(&*em, "DDC3303Employee", s("John Doe")).await.unwrap();
     assert_loose_eq(&Value::Object(employee), &Value::Object(found));
 }

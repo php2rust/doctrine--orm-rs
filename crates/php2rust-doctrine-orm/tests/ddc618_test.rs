@@ -19,7 +19,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::HYDRATE_ARRAY;
 use ticket::*;
 
@@ -44,7 +44,7 @@ fn add_book(author: &Object, title: &str) {
     coll::add(&get(author, "books"), Value::Object(book)).unwrap();
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["DDC618Author", "DDC618Book"]).await;
 
     // Create author 10/Joe with two books 22/JoeA and 20/JoeB
@@ -90,8 +90,8 @@ async fn testIndexByHydrateObject() {
         .await
         .unwrap();
 
-    let _joe = find(&em, "DDC618Author", Value::Int(10)).await;
-    let _alice = find(&em, "DDC618Author", Value::Int(11)).await;
+    let _joe = find(&*em, "DDC618Author", Value::Int(10)).await;
+    let _alice = find(&*em, "DDC618Author", Value::Int(11)).await;
 
     assert!(
         has_key(&result, "Joe"),
@@ -112,8 +112,8 @@ async fn testIndexByHydrateArray() {
         .await
         .unwrap();
 
-    let _joe = find(&em, "DDC618Author", Value::Int(10)).await;
-    let _alice = find(&em, "DDC618Author", Value::Int(11)).await;
+    let _joe = find(&*em, "DDC618Author", Value::Int(10)).await;
+    let _alice = find(&*em, "DDC618Author", Value::Int(11)).await;
 
     assert!(
         has_key(&result, "Joe"),

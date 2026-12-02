@@ -18,7 +18,7 @@ use php2rust_doctrine_orm::cache::{
     AbstractCollectionPersister, CacheKey, CacheUsage, CachedPersister, CollectionCacheKey, Lock,
     Region,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
 use slc::{CollectionPersisterMock, RegionMock, Ret};
@@ -26,7 +26,7 @@ use slc::{CollectionPersisterMock, RegionMock, Ret};
 use crate::{collection_persister_test_case, slc};
 
 fn create_persister(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     persister: Arc<dyn CollectionPersister>,
     region: Arc<dyn Region>,
     mapping: AssociationMapping,

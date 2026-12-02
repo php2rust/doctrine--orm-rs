@@ -22,7 +22,7 @@ use orm::{CMS_ARTICLE, CMS_MODELS, CMS_USER, cms_article, get, new_object, s, sa
 use php_value::{Object, Value};
 use php2rust_doctrine_dbal::LockMode;
 use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::{HINT_LOCK_MODE, Hint};
 
 use crate::{orm, query_log};
@@ -33,12 +33,12 @@ const TRANSACTION_REQUIRED_EXCEPTION: &str = "Doctrine\\ORM\\TransactionRequired
 const ORM_INVALID_ARGUMENT_EXCEPTION: &str = "Doctrine\\ORM\\ORMInvalidArgumentException";
 const NULL_LOCK_MODE_DEPRECATION: &str = "https://github.com/doctrine/orm/pull/12548";
 
-async fn set_up() -> (Arc<EntityManager>, Arc<query_log::QueryLog>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<query_log::QueryLog>) {
     query_log::set_up_logged(&CMS_MODELS).await
 }
 
 /// `$article = new CmsArticle(); ...; persist; flush`.
-async fn persisted_article(em: &EntityManager) -> Object {
+async fn persisted_article(em: &dyn EntityManagerInterface) -> Object {
     let article = cms_article("Hello", "my article");
 
     em.persist(&article).unwrap();
@@ -50,7 +50,7 @@ async fn persisted_article(em: &EntityManager) -> Object {
 #[tokio::test]
 async fn testLockVersionedEntity() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     em.lock(
         &article,
@@ -64,7 +64,7 @@ async fn testLockVersionedEntity() {
 #[tokio::test]
 async fn testLockVersionedEntityMismatchThrowsException() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     let Value::Int(version) = get(&article, "version") else {
         panic!("an int version");
@@ -119,7 +119,7 @@ async fn testLockUnmanagedEntityThrowsException() {
 #[tokio::test]
 async fn testLockWithLockModeNoneDoesNotRequireTransaction() {
     let (em, log) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     log.reset_and_enable();
 
@@ -131,14 +131,14 @@ async fn testLockWithLockModeNoneDoesNotRequireTransaction() {
 #[tokio::test]
 async fn testFindWithLockModeNoneDoesNotRefreshManagedEntity() {
     let (em, log) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     set(&article, "topic", s("Changed in memory"));
 
     log.reset_and_enable();
 
     let found = em
-        .find_with_lock(CMS_ARTICLE, get(&article, "id"), LockMode::None, None)
+        .find_with_lock(CMS_ARTICLE, get(&article, "id"), Some(LockMode::None), None)
         .await
         .unwrap()
         .unwrap();
@@ -151,7 +151,7 @@ async fn testFindWithLockModeNoneDoesNotRefreshManagedEntity() {
 #[tokio::test]
 async fn testFindWithNullLockModeIsDeprecated() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     deprecations::enable_tracking_deprecations();
     let before = deprecations::count(NULL_LOCK_MODE_DEPRECATION);
@@ -166,7 +166,7 @@ async fn testFindWithNullLockModeIsDeprecated() {
 #[tokio::test]
 async fn testRefreshWithNullLockModeIsDeprecated() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     deprecations::enable_tracking_deprecations();
     let before = deprecations::count(NULL_LOCK_MODE_DEPRECATION);
@@ -179,7 +179,7 @@ async fn testRefreshWithNullLockModeIsDeprecated() {
 #[tokio::test]
 async fn testFindWithoutLockModeIsNotDeprecated() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     deprecations::enable_tracking_deprecations();
     let before = deprecations::count(NULL_LOCK_MODE_DEPRECATION);
@@ -193,7 +193,7 @@ async fn testFindWithoutLockModeIsNotDeprecated() {
 #[tokio::test]
 async fn testLockPessimisticReadNoTransactionThrowsException() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     let e = em
         .lock(&article, LockMode::PessimisticRead, None)
@@ -205,7 +205,7 @@ async fn testLockPessimisticReadNoTransactionThrowsException() {
 #[tokio::test]
 async fn testLockPessimisticWriteNoTransactionThrowsException() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     let e = em
         .lock(&article, LockMode::PessimisticWrite, None)
@@ -217,10 +217,10 @@ async fn testLockPessimisticWriteNoTransactionThrowsException() {
 #[tokio::test]
 async fn testRefreshWithLockPessimisticWriteNoTransactionThrowsException() {
     let (em, _) = set_up().await;
-    let article = persisted_article(&em).await;
+    let article = persisted_article(&*em).await;
 
     let e = em
-        .refresh_with_lock(&article, LockMode::PessimisticWrite)
+        .refresh_with_lock(&article, Some(LockMode::PessimisticWrite))
         .await
         .unwrap_err();
     assert_eq!(e.class, TRANSACTION_REQUIRED_EXCEPTION, "{e:?}");

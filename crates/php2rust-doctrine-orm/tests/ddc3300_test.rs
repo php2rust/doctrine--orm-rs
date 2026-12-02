@@ -60,11 +60,11 @@ async fn testResolveTargetEntitiesChangesDiscriminatorMapValues() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let found = ticket::find(&em, "DDC3300Boss", orm::get(&boss, "id"))
+    let found = ticket::find(&*em, "DDC3300Boss", orm::get(&boss, "id"))
         .await
         .unwrap();
     assert_entity_equals(&boss, &found);
-    let found = ticket::find(&em, "DDC3300Employee", orm::get(&employee, "id"))
+    let found = ticket::find(&*em, "DDC3300Employee", orm::get(&employee, "id"))
         .await
         .unwrap();
     assert_entity_equals(&employee, &found);

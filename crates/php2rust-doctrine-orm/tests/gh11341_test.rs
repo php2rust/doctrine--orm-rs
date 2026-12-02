@@ -16,14 +16,14 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::exec::SqlStatements;
 use ticket::*;
 
 use crate::{orm, ticket};
 
 /// `setUp()`.
-async fn set_up_schema() -> Arc<EntityManager> {
+async fn set_up_schema() -> Arc<dyn EntityManagerInterface> {
     set_up(&[
         "IntegerBaseClass",
         "IntegerFooEntity",

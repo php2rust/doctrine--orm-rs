@@ -11,7 +11,7 @@
 //!
 //! Upstream: doctrine/orm src/EntityManager.php src/Proxy/ProxyFactory.php
 
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, RwLock, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
@@ -21,6 +21,9 @@ use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::collection_object::downcast;
 use crate::configuration::Configuration;
+use crate::entity_manager_interface::{
+    BoxFuture, EntityManagerInterface, TransactionFunc, TransactionValue,
+};
 use crate::entity_repository::EntityRepository;
 use crate::exception;
 use crate::mapping::class_metadata_factory::{FactoryConfiguration, SharedPlatform};
@@ -47,6 +50,8 @@ pub struct EntityManager {
     filters_used: std::sync::atomic::AtomicBool,
     /// The second level cache regions API.
     cache: std::sync::OnceLock<Arc<dyn crate::cache::Cache>>,
+    /// The entity manager itself (`$this`), for the objects it creates.
+    this: Weak<Self>,
 }
 
 impl std::fmt::Debug for EntityManager {
@@ -81,7 +86,7 @@ impl EntityManager {
         }
         let repository_factory = config.get_repository_factory();
         let entity_listener_resolver = config.get_entity_listener_resolver();
-        let em = Arc::new_cyclic(|weak| Self {
+        let em = Arc::new_cyclic(|weak: &Weak<Self>| Self {
             conn,
             config,
             metadata_factory,
@@ -93,8 +98,10 @@ impl EntityManager {
             filter_collection: crate::query::FilterCollection::new(weak.clone()),
             filters_used: std::sync::atomic::AtomicBool::new(false),
             cache: std::sync::OnceLock::new(),
+            this: weak.clone(),
         });
-        em.metadata_factory.set_entity_manager_reference(&em);
+        em.metadata_factory
+            .set_entity_manager_reference(&(em.clone() as Arc<dyn EntityManagerInterface>));
         if em.config.is_second_level_cache_enabled() {
             let cache_factory = em
                 .config
@@ -107,7 +114,8 @@ impl EntityManager {
                         0,
                     )
                 })?;
-            let cache = cache_factory.create_cache(&em)?;
+            let cache =
+                cache_factory.create_cache(&(em.clone() as Arc<dyn EntityManagerInterface>))?;
             let _ = em.cache.set(cache);
         }
         Ok(em)
@@ -120,8 +128,19 @@ impl EntityManager {
     }
 
     /// Creates a new `Query` object.
-    pub fn create_query(self: &Arc<Self>, dql: &str) -> crate::query::Query {
-        let query = crate::query::Query::new(self);
+    /// `$this` as the trait object the subsystems hold.
+    #[expect(
+        clippy::expect_used,
+        reason = "the entity manager is alive while a method borrows it"
+    )]
+    fn this(&self) -> Arc<dyn EntityManagerInterface> {
+        self.this
+            .upgrade()
+            .expect("the entity manager is borrowed, so it is alive")
+    }
+
+    pub fn create_query(&self, dql: &str) -> crate::query::Query {
+        let query = crate::query::Query::new(&self.this());
         // `! empty($dql)`: "0" is empty too.
         if !dql.is_empty() && dql != "0" {
             query.set_dql(dql);
@@ -131,11 +150,11 @@ impl EntityManager {
 
     /// Creates a `NativeQuery` from some native SQL.
     pub fn create_native_query(
-        self: &Arc<Self>,
+        &self,
         sql: &str,
         rsm: crate::query::ResultSetMapping,
     ) -> Result<crate::native_query::NativeQuery, Thrown> {
-        let query = crate::native_query::NativeQuery::new(self);
+        let query = crate::native_query::NativeQuery::new(&self.this());
         query.set_sql(sql);
         query.set_result_set_mapping(rsm)?;
         Ok(query)
@@ -173,25 +192,25 @@ impl EntityManager {
     /// a custom hydration mode (the built-in modes hydrate through the
     /// queries).
     pub fn new_hydrator(
-        self: &Arc<Self>,
+        &self,
         hydration_mode: &str,
     ) -> Result<Box<dyn crate::internal::hydration::AbstractHydrator>, Thrown> {
         self.create_custom_hydrator(hydration_mode)
     }
 
     fn create_custom_hydrator(
-        self: &Arc<Self>,
+        &self,
         hydration_mode: &str,
     ) -> Result<Box<dyn crate::internal::hydration::AbstractHydrator>, Thrown> {
         if let Some(class) = self.config.get_custom_hydration_mode(hydration_mode) {
-            return crate::internal::hydration::new_hydrator_of_class(&class, self);
+            return crate::internal::hydration::new_hydrator_of_class(&class, &self.this());
         }
 
         Err(exception::invalid_hydration_mode(hydration_mode))
     }
 
     /// The platform as the metadata factory keeps it.
-    pub(crate) fn shared_platform(&self) -> SharedPlatform {
+    pub fn shared_platform(&self) -> SharedPlatform {
         self.platform.clone()
     }
 
@@ -210,14 +229,22 @@ impl EntityManager {
     /// Executes a function in a transaction: the function gets the entity
     /// manager; the entity manager is flushed before the commit, and
     /// closed (and the transaction rolled back) when anything fails.
-    pub async fn wrap_in_transaction<T, F, Fut>(self: &Arc<Self>, func: F) -> Result<T, Thrown>
+    pub async fn wrap_in_transaction<T, F, Fut>(&self, func: F) -> Result<T, Thrown>
     where
-        F: FnOnce(Arc<Self>) -> Fut,
-        Fut: Future<Output = Result<T, Thrown>>,
+        T: Send + 'static,
+        F: FnOnce(Arc<dyn EntityManagerInterface>) -> Fut + Send,
+        Fut: Future<Output = Result<T, Thrown>> + Send,
     {
+        crate::entity_manager_interface::wrap_in_transaction(self, func).await
+    }
+
+    async fn wrap_in_transaction_boxed(
+        &self,
+        func: TransactionFunc<'_>,
+    ) -> Result<TransactionValue, Thrown> {
         self.begin_transaction().await?;
         let outcome = async {
-            let value = func(self.clone()).await?;
+            let value = func(self.this()).await?;
             self.flush().await?;
             self.commit().await?;
             Ok(value)
@@ -510,8 +537,8 @@ impl EntityManager {
 
     /// Gets the proxy factory used by the `EntityManager` to create entity
     /// proxies.
-    pub fn get_proxy_factory(self: &Arc<Self>) -> crate::proxy::ProxyFactory {
-        crate::proxy::ProxyFactory::new(self)
+    pub fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory {
+        crate::proxy::ProxyFactory::new(&self.this())
     }
 
     /// `ProxyFactory::getProxy()`: an uninitialized lazy ghost of the class
@@ -528,7 +555,7 @@ impl EntityManager {
             }
             // The proxy factory's initializer: the entity manager loads
             // the ghost where code reads it (PLAN.md, D1).
-            let em = self.unit_of_work.em_weak();
+            let em = self.this.clone();
             let object = Arc::downgrade(&proxy);
             ghost.set_initializer(Arc::new(move || {
                 let (Some(em), Some(object)) = (em.upgrade(), object.upgrade()) else {
@@ -610,11 +637,9 @@ impl EntityManager {
     }
 
     /// Gets the repository for an entity class.
-    pub fn get_repository(
-        self: &Arc<Self>,
-        class_name: &str,
-    ) -> Result<Arc<EntityRepository>, Thrown> {
-        self.repository_factory.get_repository(self, class_name)
+    pub fn get_repository(&self, class_name: &str) -> Result<Arc<EntityRepository>, Thrown> {
+        self.repository_factory
+            .get_repository(&self.this(), class_name)
     }
 
     /// Determines whether an entity instance is managed in this
@@ -682,9 +707,218 @@ impl EntityManager {
     }
 
     /// Create a `QueryBuilder` instance
-    pub fn create_query_builder(self: &Arc<Self>) -> crate::query_builder::QueryBuilder {
-        crate::query_builder::QueryBuilder::new(
-            Arc::clone(self) as Arc<dyn crate::query::context::QueryContext>
-        )
+    pub fn create_query_builder(&self) -> crate::query_builder::QueryBuilder {
+        crate::query_builder::QueryBuilder::new(self.this().as_query_context())
     }
 }
+
+impl EntityManagerInterface for EntityManager {
+    fn as_object_manager(&self) -> &dyn php2rust_doctrine_persistence::ObjectManager {
+        self
+    }
+
+    fn as_query_context(self: Arc<Self>) -> Arc<dyn crate::query::context::QueryContext> {
+        self
+    }
+
+    fn query_context(&self) -> &dyn crate::query::context::QueryContext {
+        self
+    }
+
+    fn get_repository(&self, class_name: &str) -> Result<Arc<EntityRepository>, Thrown> {
+        Self::get_repository(self, class_name)
+    }
+
+    fn get_cache(&self) -> Option<Arc<dyn crate::cache::Cache>> {
+        Self::get_cache(self)
+    }
+
+    fn get_connection(&self) -> &Arc<Connection> {
+        Self::get_connection(self)
+    }
+
+    fn get_metadata_factory(&self) -> &Arc<ClassMetadataFactory> {
+        Self::get_metadata_factory(self)
+    }
+
+    fn get_expression_builder(&self) -> crate::query::Expr {
+        Self::get_expression_builder(self)
+    }
+
+    fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Thrown>> {
+        Box::pin(Self::begin_transaction(self))
+    }
+
+    fn wrap_in_transaction_boxed<'a>(
+        &'a self,
+        func: TransactionFunc<'a>,
+    ) -> BoxFuture<'a, Result<TransactionValue, Thrown>> {
+        Box::pin(self.wrap_in_transaction_boxed(func))
+    }
+
+    fn commit(&self) -> BoxFuture<'_, Result<(), Thrown>> {
+        Box::pin(Self::commit(self))
+    }
+
+    fn rollback(&self) -> BoxFuture<'_, Result<(), Thrown>> {
+        Box::pin(Self::rollback(self))
+    }
+
+    fn create_query(&self, dql: &str) -> crate::query::Query {
+        Self::create_query(self, dql)
+    }
+
+    fn create_native_query(
+        &self,
+        sql: &str,
+        rsm: crate::query::ResultSetMapping,
+    ) -> Result<crate::native_query::NativeQuery, Thrown> {
+        Self::create_native_query(self, sql, rsm)
+    }
+
+    fn create_query_builder(&self) -> crate::query_builder::QueryBuilder {
+        Self::create_query_builder(self)
+    }
+
+    fn find_with_lock<'a>(
+        &'a self,
+        class_name: &'a str,
+        id: Value,
+        lock_mode: Option<LockMode>,
+        lock_version: Option<Value>,
+    ) -> BoxFuture<'a, Result<Option<Object>, Thrown>> {
+        Box::pin(Self::find_with_lock(
+            self,
+            class_name,
+            id,
+            lock_mode,
+            lock_version,
+        ))
+    }
+
+    fn refresh_with_lock<'a>(
+        &'a self,
+        object: &'a Object,
+        lock_mode: Option<LockMode>,
+    ) -> BoxFuture<'a, Result<(), Thrown>> {
+        Box::pin(Self::refresh_with_lock(self, object, lock_mode))
+    }
+
+    fn get_reference<'a>(
+        &'a self,
+        entity_name: &'a str,
+        id: Value,
+    ) -> BoxFuture<'a, Result<Option<Object>, Thrown>> {
+        Box::pin(Self::get_reference(self, entity_name, id))
+    }
+
+    fn close(&self) {
+        Self::close(self);
+    }
+
+    fn lock<'a>(
+        &'a self,
+        entity: &'a Object,
+        lock_mode: LockMode,
+        lock_version: Option<&'a Value>,
+    ) -> BoxFuture<'a, Result<(), Thrown>> {
+        Box::pin(Self::lock(self, entity, lock_mode, lock_version))
+    }
+
+    fn get_event_manager(&self) -> EventManager {
+        Self::get_event_manager(self)
+    }
+
+    fn get_configuration(&self) -> &Configuration {
+        Self::get_configuration(self)
+    }
+
+    fn is_open(&self) -> bool {
+        Self::is_open(self)
+    }
+
+    fn get_unit_of_work(&self) -> &UnitOfWork {
+        Self::get_unit_of_work(self)
+    }
+
+    fn new_hydrator(
+        &self,
+        hydration_mode: &str,
+    ) -> Result<Box<dyn crate::internal::hydration::AbstractHydrator>, Thrown> {
+        Self::new_hydrator(self, hydration_mode)
+    }
+
+    fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory {
+        Self::get_proxy_factory(self)
+    }
+
+    fn get_filters(&self) -> &crate::query::FilterCollection {
+        Self::get_filters(self)
+    }
+
+    fn is_filters_state_clean(&self) -> bool {
+        Self::is_filters_state_clean(self)
+    }
+
+    fn has_filters(&self) -> bool {
+        Self::has_filters(self)
+    }
+
+    fn get_class_metadata(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
+        Self::get_class_metadata(self, class_name)
+    }
+
+    fn persist(&self, object: &Object) -> Result<(), Thrown> {
+        Self::persist(self, object)
+    }
+
+    fn remove<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
+        Box::pin(Self::remove(self, object))
+    }
+
+    fn clear(&self) -> Result<(), Thrown> {
+        Self::clear(self)
+    }
+
+    fn detach(&self, object: &Object) -> Result<(), Thrown> {
+        Self::detach(self, object)
+    }
+
+    fn flush(&self) -> BoxFuture<'_, Result<(), Thrown>> {
+        Box::pin(Self::flush(self))
+    }
+
+    fn initialize_object<'a>(&'a self, obj: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
+        Box::pin(Self::initialize_object(self, obj))
+    }
+
+    fn is_uninitialized_object(&self, value: &Value) -> bool {
+        Self::is_uninitialized_object(self, value)
+    }
+
+    fn contains(&self, object: &Object) -> Result<bool, Thrown> {
+        Self::contains(self, object)
+    }
+
+    fn get_platform(&self) -> &(dyn AbstractPlatform + Send + Sync) {
+        Self::get_platform(self)
+    }
+
+    fn shared_platform(&self) -> SharedPlatform {
+        Self::shared_platform(self)
+    }
+
+    fn is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
+        Self::is_transient(self, class_name)
+    }
+
+    fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown> {
+        Self::get_proxy(self, class_name, identifier)
+    }
+
+    fn with_event_manager_dyn(&self, f: &mut dyn FnMut(&mut EventManager)) {
+        Self::with_event_manager(self, f);
+    }
+}
+
+crate::object_manager_through_interface!([] EntityManager);

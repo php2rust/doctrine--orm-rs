@@ -85,10 +85,10 @@ async fn testIssue() {
         em.flush().await.unwrap();
         em.clear().unwrap();
 
-        let persisted_counter1 = find(&em, "GH9230Entity", get(&counter1, "id"))
+        let persisted_counter1 = find(&*em, "GH9230Entity", get(&counter1, "id"))
             .await
             .unwrap();
-        let persisted_counter2 = find(&em, "GH9230Entity", get(&counter2, "id"))
+        let persisted_counter2 = find(&*em, "GH9230Entity", get(&counter2, "id"))
             .await
             .unwrap();
 

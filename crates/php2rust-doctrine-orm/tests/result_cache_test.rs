@@ -19,7 +19,7 @@ use std::sync::Arc;
 use orm::{CMS_MODELS, cms_article, cms_user_with, get, list, obj, s, set_obj};
 use php_value::Value;
 use php2rust_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::native_query::NativeQuery;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 use php2rust_doctrine_orm::query::context::HYDRATE_ARRAY;
@@ -28,7 +28,7 @@ use query_log::QueryLog;
 use crate::{orm, query_log};
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     log: Arc<QueryLog>,
 }
 

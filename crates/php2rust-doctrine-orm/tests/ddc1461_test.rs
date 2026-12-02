@@ -43,6 +43,6 @@ async fn testChangeDetectionDeferredExplicit() {
     em.persist(&user).unwrap();
     em.flush().await.unwrap();
 
-    let user = find(&em, "DDC1461User", get(&user, "id")).await.unwrap();
+    let user = find(&*em, "DDC1461User", get(&user, "id")).await.unwrap();
     assert_ne!(Value::Null, get(&user, "twitterAccount"));
 }

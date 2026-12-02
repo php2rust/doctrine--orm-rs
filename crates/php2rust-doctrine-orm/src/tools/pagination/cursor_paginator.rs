@@ -194,7 +194,7 @@ impl CursorPaginator {
                         .to_owned(),
                 ));
             };
-            let field_types = get_type_of_field(field_name, &order_metadata.read(), em)?;
+            let field_types = get_type_of_field(field_name, &order_metadata.read(), &**em)?;
             let Some(type_) = field_types.into_iter().next() else {
                 return Err(type_error(
                     "Doctrine\\DBAL\\Connection::convertToDatabaseValue(): Argument #2 ($type) must be of type string, null given"

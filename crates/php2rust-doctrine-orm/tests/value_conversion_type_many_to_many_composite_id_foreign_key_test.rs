@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use orm::s;
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use vct::*;
 
 use crate::{orm, vct};
@@ -31,7 +31,7 @@ fn owning() -> String {
     class("OwningManyToManyCompositeIdForeignKeyEntity")
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = vct::set_up(&[auxiliary(), inversed(), owning()]).await;
 
     let aux = entity(&auxiliary(), &[("id4", "abc")]);
@@ -44,7 +44,7 @@ async fn set_up() -> Arc<EntityManager> {
     add(&inv, &own);
     add(&own, &inv);
 
-    persist_flush_clear(&em, &[&aux, &inv, &own]).await;
+    persist_flush_clear(&*em, &[&aux, &inv, &own]).await;
     em
 }
 
@@ -56,42 +56,42 @@ fn inversed_id() -> Value {
 async fn testThatTheValueOfIdentifiersAreConvertedInTheDatabase() {
     let em = set_up().await;
 
-    assert_fetch_one(&em, s("nop"), "SELECT id4 FROM vct_auxiliary LIMIT 1").await;
+    assert_fetch_one(&*em, s("nop"), "SELECT id4 FROM vct_auxiliary LIMIT 1").await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("qrs"),
         "SELECT id1 FROM vct_inversed_manytomany_compositeid_foreignkey LIMIT 1",
     )
     .await;
     assert_fetch_one(
-        &em,
+        &*em,
         s("nop"),
         "SELECT foreign_id FROM vct_inversed_manytomany_compositeid_foreignkey LIMIT 1",
     )
     .await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("tuv"),
         "SELECT id2 FROM vct_owning_manytomany_compositeid_foreignkey LIMIT 1",
     )
     .await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("qrs"),
         "SELECT associated_id FROM vct_xref_manytomany_compositeid_foreignkey LIMIT 1",
     )
     .await;
     assert_fetch_one(
-        &em,
+        &*em,
         s("nop"),
         "SELECT associated_foreign_id FROM vct_xref_manytomany_compositeid_foreignkey LIMIT 1",
     )
     .await;
     assert_fetch_one(
-        &em,
+        &*em,
         s("tuv"),
         "SELECT owning_id FROM vct_xref_manytomany_compositeid_foreignkey LIMIT 1",
     )
@@ -102,9 +102,9 @@ async fn testThatTheValueOfIdentifiersAreConvertedInTheDatabase() {
 async fn testThatEntitiesAreFetchedFromTheDatabase() {
     let em = set_up().await;
 
-    let aux = find(&em, &auxiliary(), s("abc")).await;
-    let inv = find(&em, &inversed(), inversed_id()).await;
-    let own = find(&em, &owning(), s("ghi")).await;
+    let aux = find(&*em, &auxiliary(), s("abc")).await;
+    let inv = find(&*em, &inversed(), inversed_id()).await;
+    let own = find(&*em, &owning(), s("ghi")).await;
 
     assert_instance_of(&auxiliary(), &aux);
     assert_instance_of(&inversed(), &inv);
@@ -115,9 +115,9 @@ async fn testThatEntitiesAreFetchedFromTheDatabase() {
 async fn testThatTheValueOfIdentifiersAreConvertedBackAfterBeingFetchedFromTheDatabase() {
     let em = set_up().await;
 
-    let aux = find(&em, &auxiliary(), s("abc")).await;
-    let inv = find(&em, &inversed(), inversed_id()).await;
-    let own = find(&em, &owning(), s("ghi")).await;
+    let aux = find(&*em, &auxiliary(), s("abc")).await;
+    let inv = find(&*em, &inversed(), inversed_id()).await;
+    let own = find(&*em, &owning(), s("ghi")).await;
 
     assert_field("abc", &aux, "id4");
     assert_field("def", &inv, "id1");
@@ -133,9 +133,9 @@ async fn testThatTheValueOfIdentifiersAreConvertedBackAfterBeingFetchedFromTheDa
 async fn testThatInversedEntityIsFetchedFromTheDatabaseUsingAuxiliaryEntityAsId() {
     let em = set_up().await;
 
-    let aux = find(&em, &auxiliary(), s("abc")).await;
+    let aux = find(&*em, &auxiliary(), s("abc")).await;
     let inv = find(
-        &em,
+        &*em,
         &inversed(),
         ids(&[("id1", s("def")), ("foreignEntity", Value::Object(aux))]),
     )
@@ -147,7 +147,7 @@ async fn testThatInversedEntityIsFetchedFromTheDatabaseUsingAuxiliaryEntityAsId(
 #[tokio::test]
 async fn testThatTheCollectionFromOwningToInversedIsLoaded() {
     let em = set_up().await;
-    let own = find(&em, &owning(), s("ghi")).await;
+    let own = find(&*em, &owning(), s("ghi")).await;
 
     assert_collection_count(1, &own).await;
 }
@@ -155,7 +155,7 @@ async fn testThatTheCollectionFromOwningToInversedIsLoaded() {
 #[tokio::test]
 async fn testThatTheCollectionFromInversedToOwningIsLoaded() {
     let em = set_up().await;
-    let inv = find(&em, &inversed(), inversed_id()).await;
+    let inv = find(&*em, &inversed(), inversed_id()).await;
 
     assert_collection_count(1, &inv).await;
 }
@@ -166,7 +166,7 @@ async fn testThatTheJoinTableRowsAreRemovedWhenRemovingTheAssociation() {
 
     // remove association
 
-    let inv = find(&em, &inversed(), inversed_id()).await;
+    let inv = find(&*em, &inversed(), inversed_id()).await;
 
     for own in orm::elements(&inv, "associatedEntities").await {
         orm::remove_element(&inv, "associatedEntities", &own).await;
@@ -179,7 +179,7 @@ async fn testThatTheJoinTableRowsAreRemovedWhenRemovingTheAssociation() {
     // test association is removed
 
     assert_fetch_one(
-        &em,
+        &*em,
         Value::Int(0),
         "SELECT COUNT(*) FROM vct_xref_manytomany_compositeid_foreignkey",
     )

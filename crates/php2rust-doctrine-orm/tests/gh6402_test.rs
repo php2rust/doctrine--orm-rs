@@ -14,13 +14,13 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use quote::*;
 
 use crate::{orm, quote};
 
 /// `createAddress()`.
-async fn create_address(em: &EntityManager) -> Value {
+async fn create_address(em: &dyn EntityManagerInterface) -> Value {
     let address = new_object(QUOTE_ADDRESS);
     set(&address, "zip", s("bar"));
 
@@ -30,7 +30,7 @@ async fn create_address(em: &EntityManager) -> Value {
 }
 
 /// `createFullAddress()`.
-async fn create_full_address(em: &EntityManager) -> Value {
+async fn create_full_address(em: &dyn EntityManagerInterface) -> Value {
     let address = new_object(QUOTE_FULL_ADDRESS);
     set(&address, "zip", s("bar"));
     // new City('London')
@@ -44,7 +44,7 @@ async fn create_full_address(em: &EntityManager) -> Value {
 }
 
 /// `persistAddress($address)`.
-async fn persist_address(em: &EntityManager, address: &Object) {
+async fn persist_address(em: &dyn EntityManagerInterface, address: &Object) {
     let user = quote_user("foo");
     // $user->setAddress($address), which calls $address->setUser($user)
     set_obj(&user, "address", address);
@@ -56,7 +56,7 @@ async fn persist_address(em: &EntityManager, address: &Object) {
 }
 
 /// `$this->_em->createQuery('SELECT a FROM ' . $class . ' a WHERE a.id = :id')`.
-async fn query(em: &Arc<EntityManager>, class: &str, id: Value) -> Vec<Value> {
+async fn query(em: &Arc<dyn EntityManagerInterface>, class: &str, id: Value) -> Vec<Value> {
     let query = em.create_query(&format!("SELECT a FROM {class} a WHERE a.id = :id"));
     query.set_parameter("id", id, None);
     list(&query.get_object_result().await.unwrap())
@@ -65,7 +65,7 @@ async fn query(em: &Arc<EntityManager>, class: &str, id: Value) -> Vec<Value> {
 #[tokio::test]
 async fn testFind() {
     let em = orm::set_up(&QUOTE_MODELS).await;
-    let id = create_address(&em).await;
+    let id = create_address(&*em).await;
 
     let address = em.find(QUOTE_ADDRESS, id).await.unwrap().unwrap();
     assert!(!get(&address, "user").is_null());
@@ -74,7 +74,7 @@ async fn testFind() {
 #[tokio::test]
 async fn testQuery() {
     let em = orm::set_up(&QUOTE_MODELS).await;
-    let id = create_address(&em).await;
+    let id = create_address(&*em).await;
 
     let addresses = query(&em, QUOTE_ADDRESS, id).await;
 
@@ -85,7 +85,7 @@ async fn testQuery() {
 #[tokio::test]
 async fn testFindWithSubClass() {
     let em = orm::set_up(&QUOTE_MODELS).await;
-    let id = create_full_address(&em).await;
+    let id = create_full_address(&*em).await;
 
     let address = em.find(QUOTE_FULL_ADDRESS, id).await.unwrap().unwrap();
     assert!(!get(&address, "user").is_null());
@@ -94,7 +94,7 @@ async fn testFindWithSubClass() {
 #[tokio::test]
 async fn testQueryWithSubClass() {
     let em = orm::set_up(&QUOTE_MODELS).await;
-    let id = create_full_address(&em).await;
+    let id = create_full_address(&*em).await;
 
     let addresses = query(&em, QUOTE_FULL_ADDRESS, id).await;
 

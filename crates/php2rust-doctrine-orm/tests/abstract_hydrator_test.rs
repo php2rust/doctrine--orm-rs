@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_event_manager::EventListenerIntrospector;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::internal::hydration::{
     AbstractHydrator, HydrationContext, build_enum, hydrate_all_with, to_iterable_with,
@@ -128,11 +128,11 @@ impl AbstractHydrator for DummyHydrator {
 }
 
 /// `setUp()`: the entity manager and its `onClear` listeners.
-fn set_up() -> Arc<EntityManager> {
+fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
-fn has_on_clear_listeners(em: &EntityManager) -> bool {
+fn has_on_clear_listeners(em: &dyn EntityManagerInterface) -> bool {
     em.get_event_manager().has_listeners(events::ON_CLEAR)
 }
 
@@ -161,7 +161,7 @@ async fn testOnClearEventListenerIsDetachedOnCleanup() {
     let values: Vec<_> = iterator.collect();
     assert_eq!(values.len(), 0);
     assert!(hydrator.has_listener);
-    assert!(!has_on_clear_listeners(&em));
+    assert!(!has_on_clear_listeners(&*em));
 }
 
 /// #6623.
@@ -182,7 +182,7 @@ async fn testHydrateAllRegistersAndClearsAllAttachedListeners() {
 
     hydrate_all_with(&mut hydrator, &em, &mut result, &rsm, PhpArray::new()).unwrap();
     assert!(hydrator.has_listener);
-    assert!(!has_on_clear_listeners(&em));
+    assert!(!has_on_clear_listeners(&*em));
 }
 
 /// #8482.
@@ -207,13 +207,13 @@ async fn testHydrateAllClearsAllAttachedListenersEvenOnError() {
     let e = hydrate_all_with(&mut hydrator, &em, &mut result, &rsm, PhpArray::new()).unwrap_err();
 
     assert!(hydrator.has_listener);
-    assert!(!has_on_clear_listeners(&em));
+    assert!(!has_on_clear_listeners(&*em));
     assert_eq!("LogicException", e.class);
 }
 
 const SIMPLE_ENTITY: &str = "Doctrine\\Tests\\Models\\Hydration\\SimpleEntity";
 
-fn on_clear_listener_count(em: &EntityManager) -> usize {
+fn on_clear_listener_count(em: &dyn EntityManagerInterface) -> usize {
     em.get_event_manager().get_listeners(events::ON_CLEAR).len()
 }
 
@@ -234,15 +234,15 @@ async fn testToIterableIfYieldAndBreakBeforeFinishAlwaysCleansUp() {
 
     // select two entities, but do no iterate
     let _ = q.to_iterable(None, HYDRATE_OBJECT).await.unwrap();
-    assert_eq!(0, on_clear_listener_count(&em));
+    assert_eq!(0, on_clear_listener_count(&*em));
 
     // select two entities, but abort after first record
     let mut iterable = q.to_iterable(None, HYDRATE_OBJECT).await.unwrap();
     if let Some(result) = iterable.next().await {
         result.unwrap();
-        assert_eq!(1, on_clear_listener_count(&em));
+        assert_eq!(1, on_clear_listener_count(&*em));
     }
     drop(iterable);
 
-    assert_eq!(0, on_clear_listener_count(&em));
+    assert_eq!(0, on_clear_listener_count(&*em));
 }

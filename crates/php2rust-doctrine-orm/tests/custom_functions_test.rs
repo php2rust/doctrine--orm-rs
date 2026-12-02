@@ -21,7 +21,7 @@ use std::sync::Arc;
 use orm::{CMS_MODELS, cms_user, s, same_value, set};
 use php_value::{Thrown, Value};
 use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ast::AggregateExpression;
 use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, register_function_class};
@@ -65,7 +65,7 @@ impl FunctionNode for CustomCount {
     }
 }
 
-async fn set_up(configure: impl FnOnce(&mut Configuration)) -> Arc<EntityManager> {
+async fn set_up(configure: impl FnOnce(&mut Configuration)) -> Arc<dyn EntityManagerInterface> {
     let em = orm::entity_manager_with(orm::connection(), configure);
     orm::create_schema(&em, &CMS_MODELS).await;
     em

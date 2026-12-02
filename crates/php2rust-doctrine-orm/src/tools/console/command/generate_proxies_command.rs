@@ -121,12 +121,9 @@ impl CommandHandler for GenerateProxiesCommand {
 
         // Process destination directory
         let dest_path = if dest_path.is_null() {
-            em.get_configuration()
-                .get_proxy_dir()
-                .map(str::to_owned)
-                .ok_or_else(|| {
-                    exception("InvalidArgumentException", "Proxy directory cannot be null")
-                })?
+            em.get_configuration().get_proxy_dir().ok_or_else(|| {
+                exception("InvalidArgumentException", "Proxy directory cannot be null")
+            })?
         } else {
             to_string(&dest_path)
         };

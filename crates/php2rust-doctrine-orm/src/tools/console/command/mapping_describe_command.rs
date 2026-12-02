@@ -29,7 +29,7 @@ use symfony_console::style::symfony_style::SymfonyStyle;
 use super::abstract_entity_manager_command::{
     AbstractEntityManagerCommand, exception, thrown, to_string,
 };
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
 use crate::tools::console::entity_manager_provider::EntityManagerProvider;
 
@@ -110,7 +110,7 @@ impl MappingDescribeCommand {
     #[allow(clippy::too_many_lines, reason = "one line per property, as upstream")]
     fn display_entity(
         entity_name: &str,
-        entity_manager: &EntityManager,
+        entity_manager: &dyn EntityManagerInterface,
         ui: &mut SymfonyStyle<'_>,
         format: MappingDescribeCommandFormat,
     ) -> Result<()> {
@@ -222,7 +222,7 @@ impl MappingDescribeCommand {
     }
 
     /// `getMappedEntities()`.
-    fn get_mapped_entities(entity_manager: &EntityManager) -> Result<Vec<String>> {
+    fn get_mapped_entities(entity_manager: &dyn EntityManagerInterface) -> Result<Vec<String>> {
         let entity_class_names = entity_manager
             .get_configuration()
             .get_metadata_driver_impl()
@@ -249,7 +249,7 @@ impl MappingDescribeCommand {
     /// `getClassMetadata()`.
     fn get_class_metadata(
         entity_name: &str,
-        entity_manager: &EntityManager,
+        entity_manager: &dyn EntityManagerInterface,
     ) -> Result<Arc<ClassMetadata>> {
         match entity_manager.get_class_metadata(entity_name) {
             Ok(metadata) => return Ok(metadata),
@@ -342,7 +342,7 @@ impl CommandHandler for MappingDescribeCommand {
         let entity_name = to_string(&input.get_argument("entityName")?);
         let mut ui = SymfonyStyle::new(input, output)?;
 
-        Self::display_entity(&entity_name, &entity_manager, &mut ui, format)?;
+        Self::display_entity(&entity_name, &*entity_manager, &mut ui, format)?;
 
         Ok(0)
     }
@@ -356,7 +356,7 @@ impl CommandHandler for MappingDescribeCommand {
         if input.must_suggest_argument_values_for("entityName") {
             let entity_manager = self.0.get_entity_manager(input.input())?;
 
-            let entities: Vec<Value> = Self::get_mapped_entities(&entity_manager)?
+            let entities: Vec<Value> = Self::get_mapped_entities(&*entity_manager)?
                 .iter()
                 .map(|fqcn| Value::from(fqcn.replace('\\', "\\\\")))
                 .collect();

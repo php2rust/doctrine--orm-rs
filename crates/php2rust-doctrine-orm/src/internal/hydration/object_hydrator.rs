@@ -16,7 +16,7 @@ use super::abstract_hydrator::{
     parent_object_of_relation_not_found, value_key,
 };
 use crate::collection_object::ArrayCollectionObject;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::object_id;
 use crate::mapping::ClassMetadata;
 use crate::persistent_collection::PersistentCollection;
@@ -52,7 +52,7 @@ impl<'a> ObjectHydrator<'a> {
     /// and hints. `defer_eager_load_hint` is `$hints[HINT_DEFEREAGERLOAD]`
     /// (`None` when not set).
     pub fn new(
-        em: &'a Arc<EntityManager>,
+        em: &'a Arc<dyn EntityManagerInterface>,
         rsm: &'a ResultSetMapping,
         hints: &'a mut Hints,
         defer_eager_load_hint: Option<bool>,
@@ -83,7 +83,7 @@ impl<'a> ObjectHydrator<'a> {
         self.columns.rsm
     }
 
-    fn em(&self) -> &'a Arc<EntityManager> {
+    fn em(&self) -> &'a Arc<dyn EntityManagerInterface> {
         self.columns.em
     }
 
@@ -330,7 +330,7 @@ impl<'a> ObjectHydrator<'a> {
         if let Some(entity) = self.hints.refresh_entity.clone()
             && self.root_aliases.contains(dql_alias)
         {
-            super::register_managed(self.em(), &class_name, &entity, &data)?;
+            super::register_managed(self.em().as_ref(), &class_name, &entity, &data)?;
         }
 
         self.hints.fetch_alias = Some(dql_alias.to_owned());

@@ -13,7 +13,7 @@
 use std::sync::Arc;
 
 use orm::{assert_loose_eq, get, new_object, s, set};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -21,7 +21,7 @@ const INSERTABLE: &str = "Doctrine\\Tests\\Models\\Upsertable\\Insertable";
 const UPDATABLE: &str = "Doctrine\\Tests\\Models\\Upsertable\\Updatable";
 
 /// `setUp()`: `createSchemaForModels(Updatable::class, Insertable::class)`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[UPDATABLE, INSERTABLE]).await
 }
 

@@ -14,12 +14,12 @@
 use std::sync::Arc;
 
 use orm::*;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     set_up_with_foreign_keys(&[
         "GH7259Space",
         "GH7259File",
@@ -63,7 +63,7 @@ async fn testPersistFileAfterVersion() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let space = find(&em, "GH7259Space", get(&space, "id")).await.unwrap();
+    let space = find(&*em, "GH7259Space", get(&space, "id")).await.unwrap();
 
     let feed = new("GH7259Feed");
     set_obj(&feed, "space", &space);

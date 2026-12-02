@@ -23,7 +23,7 @@ use php_value::{Thrown, Value};
 use php2rust_doctrine_orm::cache::pool::{
     ArrayAdapter, CacheItem, CacheItemPool, CachedParserResult, PoolValue,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ParserResult;
 use php2rust_doctrine_orm::query::context::{DqlQuery, Hint};
 use php2rust_doctrine_orm::query::dql_query::Query;
@@ -34,7 +34,7 @@ use crate::orm;
 const DQL: &str = "select ux from Doctrine\\Tests\\Models\\CMS\\CmsUser ux";
 
 /// `setUp()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&CMS_MODELS).await
 }
 
@@ -79,7 +79,9 @@ impl CacheItemPool for PoolMock {
     }
 }
 
-async fn query_cache_depends_on_hints(em: &Arc<EntityManager>) -> (Query, Arc<ArrayAdapter>) {
+async fn query_cache_depends_on_hints(
+    em: &Arc<dyn EntityManagerInterface>,
+) -> (Query, Arc<ArrayAdapter>) {
     let query = em.create_query(DQL);
 
     let cache = Arc::new(ArrayAdapter::new());

@@ -26,7 +26,7 @@ async fn testIssue() {
     em.persist(&operand).unwrap();
     em.flush().await.unwrap();
 
-    let found = find(&em, "DDC144Operand", get(&operand, "id"))
+    let found = find(&*em, "DDC144Operand", get(&operand, "id"))
         .await
         .unwrap();
     assert!(same(&operand, &found));
