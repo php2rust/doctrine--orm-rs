@@ -366,8 +366,15 @@ async fn testItThrowsWhenApplicationProvidedIdsCollide() {
 
     let e = uow.persist(&phone2).unwrap_err();
     assert_eq!(e.class, ENTITY_IDENTITY_COLLISION_EXCEPTION);
-    assert!(message(&e).contains("another object"));
-    assert!(message(&e).contains("was already present for the same ID"));
+    // expectExceptionMessageMatches('/another object .* was already present for the same ID/')
+    assert!(
+        php_regex::Pcre::new(b"/another object .* was already present for the same ID/")
+            .unwrap()
+            .is_match(message(&e).as_bytes())
+            .unwrap(),
+        "{}",
+        message(&e)
+    );
 }
 
 /// The recorded calls of an `EntityPersisterMock`.
