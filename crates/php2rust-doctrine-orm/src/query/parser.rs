@@ -368,7 +368,7 @@ impl<'a> Parser<'a> {
     /// declarations (from ... x join ... y join ... z ...) appear in the
     /// query as the hydration process relies on that order for proper
     /// operation.
-    fn fix_identification_variable_order(&mut self, ast: &mut Statement) {
+    fn fix_identification_variable_order(&self, ast: &mut Statement) {
         if self.ident_variable_expressions.len() <= 1 {
             return;
         }

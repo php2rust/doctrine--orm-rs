@@ -628,10 +628,7 @@ impl LimitSubqueryOutputWalker<'_> {
         SingleSelectSqlFinalizer::new(sql).finalize_sql(&WithoutLimits(self.get_query()))
     }
 
-    fn get_sql_identifier(
-        &mut self,
-        ast: &SelectStatement,
-    ) -> Result<Vec<(String, String)>, Thrown> {
+    fn get_sql_identifier(&self, ast: &SelectStatement) -> Result<Vec<(String, String)>, Thrown> {
         // Find out the SQL alias of the identifier column of the root entity.
         // It may be possible to make this work with multiple root entities but that
         // would probably require issuing multiple queries or doing a UNION SELECT.

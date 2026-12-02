@@ -500,7 +500,7 @@ struct TempTable {
 
 impl TempTable {
     fn new(
-        sql_walker: &mut dyn SqlWalker<'_>,
+        sql_walker: &dyn SqlWalker<'_>,
         root_class: &std::sync::Arc<crate::mapping::ClassMetadata>,
     ) -> Result<Self, Thrown> {
         let platform = sql_walker.get_entity_manager().get_database_platform();
@@ -525,10 +525,7 @@ impl TempTable {
         )
     }
 
-    fn create_and_drop(
-        &self,
-        sql_walker: &mut dyn SqlWalker<'_>,
-    ) -> Result<(String, String), Thrown> {
+    fn create_and_drop(&self, sql_walker: &dyn SqlWalker<'_>) -> Result<(String, String), Thrown> {
         let em = sql_walker.get_entity_manager();
         let platform = em.get_database_platform();
         let mut column_definitions = Vec::new();

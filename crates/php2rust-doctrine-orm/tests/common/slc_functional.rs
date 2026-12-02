@@ -265,7 +265,7 @@ impl Fixture {
         self.persist_all(&[p1, p2, t1, t2]).await;
     }
 
-    pub async fn load_fixtures_travelers_profile_info(&mut self) {
+    pub async fn load_fixtures_travelers_profile_info(&self) {
         let p1 = orm::get_object(&self.travelers_with_profile[0], "profile").unwrap();
         let p2 = orm::get_object(&self.travelers_with_profile[1], "profile").unwrap();
         let i1 = traveler_profile_info(&p1, "First Profile Info ...");
