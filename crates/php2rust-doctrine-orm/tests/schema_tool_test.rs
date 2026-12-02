@@ -905,9 +905,14 @@ fn testIncorrectUniqueConstraintsBasedOnFields() {
 #[test]
 fn testConfigurationSchemaIgnoredEntity() {
     let em = get_test_entity_manager();
-    let classes = [FIRST_ENTITY, SECOND_ENTITY];
+    let schema_tool = SchemaTool::new(&em);
 
-    let schema = schema_of(&em, &classes);
+    let classes = [
+        em.get_class_metadata(FIRST_ENTITY).unwrap(),
+        em.get_class_metadata(SECOND_ENTITY).unwrap(),
+    ];
+
+    let schema = schema_tool.get_schema_from_metadata(&classes).unwrap();
 
     assert!(
         schema.has_table("first_entity"),
@@ -918,11 +923,10 @@ fn testConfigurationSchemaIgnoredEntity() {
         "Table second_entity should exist."
     );
 
-    let em = orm::entity_manager_with(orm::connection(), |config| {
-        config.set_schema_ignore_classes(vec![SECOND_ENTITY.to_owned()]);
-    });
+    em.get_configuration()
+        .set_schema_ignore_classes(vec![SECOND_ENTITY.to_owned()]);
 
-    let schema = schema_of(&em, &classes);
+    let schema = schema_tool.get_schema_from_metadata(&classes).unwrap();
 
     assert!(
         schema.has_table("first_entity"),
