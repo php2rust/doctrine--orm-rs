@@ -77,6 +77,7 @@ mod quote;
 mod recording_connection;
 #[path = "common/rot13.rs"]
 mod rot13;
+mod run_dql_command_test;
 #[path = "common/slc.rs"]
 mod slc;
 #[path = "common/slc_functional.rs"]

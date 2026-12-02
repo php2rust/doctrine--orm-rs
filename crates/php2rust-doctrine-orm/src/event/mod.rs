@@ -12,7 +12,7 @@
 //!
 //! Upstream: doctrine/orm src/Event/PrePersistEventArgs.php src/Event/PostPersistEventArgs.php src/Event/PreRemoveEventArgs.php
 //! Upstream: doctrine/orm src/Event/PostRemoveEventArgs.php src/Event/PostUpdateEventArgs.php src/Event/PostLoadEventArgs.php
-//! Upstream: doctrine/orm src/Event/PreUpdateEventArgs.php src/Event/PreFlushEventArgs.php src/Event/OnFlushEventArgs.php
+//! Upstream: doctrine/orm src/Event/PreUpdateEventArgs.php src/Event/PreFlushEventArgs.php src/Event/OnFlushEventArgs.php src/Event/LoadClassMetadataEventArgs.php
 //! Upstream: doctrine/orm src/Event/PostFlushEventArgs.php src/Event/OnClearEventArgs.php
 //! Upstream: doctrine/orm src/Event/OnClassMetadataNotFoundEventArgs.php
 

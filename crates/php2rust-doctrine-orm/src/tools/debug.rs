@@ -6,9 +6,15 @@
 //! its initialized properties under their plain names (it keeps no
 //! visibility per slot), and an object whose `properties()` gives PHP's
 //! mangled keys (`"\0*\0name"`, `"\0Class\0name"`) is exported with
-//! `name:protected` and `name:Class:private`. `dump()` (`var_dump()` of
-//! the export, through the output buffer) is not ported; its one caller
-//! is the `orm:run-dql` command.
+//! `name:protected` and `name:Class:private`.
+//!
+//! `dump()` is `var_dump()` of the export (CLI, without Xdebug), through
+//! `html_entity_decode()` and `strip_tags()`. The export holds only arrays,
+//! scalars and `stdClass` objects; their object handles (`#n`) count from
+//! 1 in the order of the dump, where PHP gives the object store's ids.
+//! `strip_tags()` drops each `<...>` (a `<` that a letter, `/`, `!` or `?`
+//! follows, to the next `>` outside quotes); PHP's other states (`<?php`
+//! blocks, comments with `>`) are not ported.
 //!
 //! Upstream: doctrine/orm src/Tools/Debug.php
 
@@ -17,7 +23,9 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use php_value::datetime::{DateTime, DateTimeImmutable};
+use php_value::html::html_entity_decode;
 use php_value::object::{ArrayIterator, ArrayObject, StdClass};
+use php_value::var_dump::var_dump;
 use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
 
 use crate::collection_object::{self, CollectionRef, downcast};
@@ -43,6 +51,96 @@ fn get_class(object: &dyn PhpObject) -> String {
 /// `count($var)` as PHP's `count()` gives it for an array.
 fn count(array: &PhpArray) -> i64 {
     i64::try_from(array.len()).unwrap_or(i64::MAX)
+}
+
+/// `Debug::dump($var, $maxDepth)`: the text of `var_dump()` of the
+/// export.
+pub async fn dump(var: &Value, max_depth: i64) -> Result<String, Thrown> {
+    let var = export(var, max_depth).await?;
+    let mut dump = Vec::new();
+    let mut handles = 0;
+    var_dump_into(&mut dump, &var, 0, &mut handles)?;
+    let dump_text = strip_tags(&html_entity_decode(&dump));
+    Ok(String::from_utf8_lossy(&dump_text).into_owned())
+}
+
+/// `var_dump()` of one value at an indent.
+fn var_dump_into(
+    out: &mut Vec<u8>,
+    value: &Value,
+    indent: usize,
+    handles: &mut u64,
+) -> Result<(), Thrown> {
+    let (head, entries) = match value {
+        Value::Array(array) => (format!("array({}) {{\n", array.len()), array.clone()),
+        Value::Object(object) => {
+            *handles += 1;
+            let properties = object.properties();
+            (
+                format!(
+                    "object({})#{} ({}) {{\n",
+                    object.class(),
+                    handles,
+                    properties.len()
+                ),
+                properties,
+            )
+        }
+        scalar => {
+            let text = var_dump(std::slice::from_ref(scalar))
+                .map_err(|e| Thrown::new("Error", e.to_string(), 0))?;
+            out.extend_from_slice(&text);
+            return Ok(());
+        }
+    };
+    out.extend_from_slice(head.as_bytes());
+    let pad = " ".repeat(indent + 2);
+    for (key, item) in entries.iter() {
+        out.extend_from_slice(pad.as_bytes());
+        match key {
+            Key::Int(i) => out.extend_from_slice(format!("[{i}]=>\n").as_bytes()),
+            Key::Str(s) => {
+                out.extend_from_slice(b"[\"");
+                out.extend_from_slice(s.as_bytes());
+                out.extend_from_slice(b"\"]=>\n");
+            }
+        }
+        out.extend_from_slice(pad.as_bytes());
+        var_dump_into(out, item, indent + 2, handles)?;
+    }
+    out.extend_from_slice(" ".repeat(indent).as_bytes());
+    out.extend_from_slice(b"}\n");
+    Ok(())
+}
+
+/// `strip_tags($text)`, for the tags described in the module docs.
+fn strip_tags(text: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len());
+    let mut i = 0;
+    while i < text.len() {
+        let starts_tag = text[i] == b'<'
+            && text
+                .get(i + 1)
+                .is_some_and(|&b| b.is_ascii_alphabetic() || matches!(b, b'/' | b'!' | b'?'));
+        if !starts_tag {
+            out.push(text[i]);
+            i += 1;
+            continue;
+        }
+        let mut quote = None;
+        i += 1;
+        while i < text.len() {
+            let b = text[i];
+            i += 1;
+            match quote {
+                Some(q) if b == q => quote = None,
+                None if b == b'"' || b == b'\'' => quote = Some(b),
+                None if b == b'>' => break,
+                _ => {}
+            }
+        }
+    }
+    out
 }
 
 /// `Debug::export($var, $maxDepth)`.

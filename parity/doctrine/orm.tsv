@@ -2963,9 +2963,9 @@ tests/Tests/ORM/Tools/Console/Command/MappingDescribeCommandTest.php	MappingDesc
 tests/Tests/ORM/Tools/Console/Command/MappingDescribeCommandTest.php	MappingDescribeCommandTest::testShowSpecificFuzzySingle	ported	crates/php2rust-doctrine-orm/tests/mapping_describe_command_test.rs::testShowSpecificFuzzySingle
 tests/Tests/ORM/Tools/Console/Command/MappingDescribeCommandTest.php	MappingDescribeCommandTest::testShowSpecificFuzzySingleJson	ported	crates/php2rust-doctrine-orm/tests/mapping_describe_command_test.rs::testShowSpecificFuzzySingleJson
 tests/Tests/ORM/Tools/Console/Command/MappingDescribeCommandTest.php	MappingDescribeCommandTest::testShowSpecificNotFound	ported	crates/php2rust-doctrine-orm/tests/mapping_describe_command_test.rs::testShowSpecificNotFound
-tests/Tests/ORM/Tools/Console/Command/RunDqlCommandTest.php	RunDqlCommandTest::testCommandName	pending	needs Tools\Debug::dump() for the command's result (Tools/DebugTest and Debug are orm-cache's batch)
-tests/Tests/ORM/Tools/Console/Command/RunDqlCommandTest.php	RunDqlCommandTest::testWillRunQuery	pending	needs Tools\Debug::dump() for the command's result (Tools/DebugTest and Debug are orm-cache's batch)
-tests/Tests/ORM/Tools/Console/Command/RunDqlCommandTest.php	RunDqlCommandTest::testWillShowQuery	pending	needs Tools\Debug::dump() for the command's result (Tools/DebugTest and Debug are orm-cache's batch)
+tests/Tests/ORM/Tools/Console/Command/RunDqlCommandTest.php	RunDqlCommandTest::testCommandName	ported	crates/php2rust-doctrine-orm/tests/run_dql_command_test.rs::testCommandName
+tests/Tests/ORM/Tools/Console/Command/RunDqlCommandTest.php	RunDqlCommandTest::testWillRunQuery	ported	crates/php2rust-doctrine-orm/tests/run_dql_command_test.rs::testWillRunQuery
+tests/Tests/ORM/Tools/Console/Command/RunDqlCommandTest.php	RunDqlCommandTest::testWillShowQuery	ported	crates/php2rust-doctrine-orm/tests/run_dql_command_test.rs::testWillShowQuery
 tests/Tests/ORM/Tools/Console/Command/SchemaTool/CreateCommandTest.php	CreateCommandTest::testItPrintsTheSql	ported	crates/php2rust-doctrine-orm/tests/create_command_test.rs::testItPrintsTheSql
 tests/Tests/ORM/Tools/Console/Command/SchemaTool/DropCommandTest.php	DropCommandTest::testItPrintsTheSql	ported	crates/php2rust-doctrine-orm/tests/drop_command_test.rs::testItPrintsTheSql
 tests/Tests/ORM/Tools/Console/Command/ValidateSchemaCommandTest.php	ValidateSchemaCommandTest::testNotInSync	n/a: skipped upstream: FIXME for DBAL 4 (SchemaDiff::toSaveSql() does not exist)	
