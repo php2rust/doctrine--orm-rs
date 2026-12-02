@@ -242,7 +242,7 @@ impl Arg {
     }
 
     pub fn mapping(assoc: Option<&AssociationMapping>) -> Self {
-        Self::Text(assoc.map_or_else(String::new, |a| {
+        Self::Text(assoc.map_or_default(|a| {
             format!("{}::{}->{}", a.source_entity, a.field_name, a.target_entity)
         }))
     }
@@ -573,7 +573,7 @@ impl CommitPersister for EntityPersisterMock {
             "exists",
             vec![
                 Arg::object(entity),
-                Arg::Text(extra_conditions.map_or_else(String::new, |c| format!("{c:?}"))),
+                Arg::Text(extra_conditions.map_or_default(|c| format!("{c:?}"))),
             ],
         ));
         Box::pin(async move { Ok(ret) })

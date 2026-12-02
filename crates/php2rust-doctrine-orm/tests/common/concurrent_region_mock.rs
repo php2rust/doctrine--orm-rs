@@ -54,7 +54,7 @@ impl ConcurrentRegionMock {
             .calls
             .entry(method)
             .or_default()
-            .push(key.map_or_else(String::new, |key| key.hash().to_owned()));
+            .push(key.map_or_default(|key| key.hash().to_owned()));
     }
 
     /// Dequeue an exception for a specific method invocation.

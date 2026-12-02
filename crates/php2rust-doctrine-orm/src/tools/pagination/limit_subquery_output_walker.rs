@@ -88,7 +88,7 @@ fn replace_path_expression(subject: &str, table_alias: &str, column: &str, with:
             i += 1;
         }
     }
-    String::from_utf8_lossy(&out).into_owned()
+    String::from_utf8_lossy_owned(out)
 }
 
 /// Wraps the query in order to select root entity IDs for pagination.

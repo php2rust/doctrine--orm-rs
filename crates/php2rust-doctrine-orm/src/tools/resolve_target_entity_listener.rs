@@ -61,9 +61,9 @@ impl ResolveTargetEntityListener {
 
     fn target_entity(mapping: &PhpArray) -> String {
         match mapping.get(&Key::from("targetEntity")) {
-            Some(value) => value.to_php_string().map_or_else(String::new, |text| {
-                String::from_utf8_lossy(text.as_bytes()).into_owned()
-            }),
+            Some(value) => value
+                .to_php_string()
+                .map_or_default(|text| String::from_utf8_lossy(text.as_bytes()).into_owned()),
             None => String::new(),
         }
     }
@@ -159,9 +159,9 @@ impl ResolveTargetEntityListener {
             .map(|(value, class)| (value.clone(), class.clone()))
             .collect();
         for (value, class) in discriminator_map {
-            let class = class.to_php_string().map_or_else(String::new, |text| {
-                String::from_utf8_lossy(text.as_bytes()).into_owned()
-            });
+            let class = class
+                .to_php_string()
+                .map_or_default(|text| String::from_utf8_lossy(text.as_bytes()).into_owned());
             if let Some(mapping) = self.resolved(&class) {
                 cm.add_discriminator_map_class(&value, &Self::target_entity(&mapping))?;
             }
