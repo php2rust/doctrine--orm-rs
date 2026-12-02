@@ -1,72 +1,129 @@
 # Doctrine ORM remaining port plan
 
-Baseline: 2026-12-01, branch `feat/remaining-orm-tests`, commit `0fe25b5`; Doctrine ORM 3.7.5. The ledger has 3,208 upstream tests: 3,099 ported, 70 n/a and 39 pending (since 2026-12-02, 372 of the 3,099 are `partial`; see "Audit findings" below). These counts measure test mappings, not complete behavioral parity. The metadata-cache implementation is committed; its full test run passed, with the default-feature Clippy failure corrected and separately rerun successfully.
+Ledger on 2026-12-02 (Doctrine ORM 3.7.5): 3,208 upstream tests, of which 2,727 are `ported`, 372 `partial`, 70 `n/a` and 39 `pending`. A `partial` test has a Rust test but an open finding in `parity/findings.tsv` (161 open findings). These counts measure test mappings, not complete behavioral parity. The audit behind them is `AUDIT.md`; the plan it replaces is in this file's Git history.
 
-## Scope and working rules
+## Goal
 
-- Port Doctrine's source and tests behavior for behavior, one upstream file at a time where practical. Read each complete upstream file and tests before implementation; preserve assertions, errors, and license notices. Use the upstream ledger as the test inventory and the crate README as the contract inventory.
-- Supporting packages remain in their own source-aligned repositories. Work on them one repository at a time, finish and report that repository before proceeding, pin an immutable dependency revision in ORM, and validate integration. Keep build caches, test output and temporary tests inside the relevant base checkout under `target`.
-- PHP-runtime behavior belongs in compatibility-tools, not ad hoc ORM implementations. Doctrine persistence, DBAL, event-manager and Symfony functionality belongs in its corresponding package. The rust-anything PHP bridge does not yet support per-unit PHP bridges: use the project's upstream tests and PHP-recorded vectors instead of claiming its gate ran.
-- Record evidence before calling a feature done: upstream tests ported with the same assertions, additional PHP vectors where needed, negative/error cases, source and class maps, parity ledger, contract README, and focused tests. Before a push run `python scripts/dev_check.py full`; verify Windows and Linux as applicable. Do not equate `n/a` with ported.
+php2rust ports existing PHP applications to Rust. This crate succeeds when an application that uses Doctrine ORM can be ported with its entity mappings, queries, repositories, lifecycle callbacks and lazy associations behaving as they did in PHP. Priorities below follow that goal: behavior a ported application depends on comes before reproducing PHP runtime artifacts that a Rust application does not have.
 
-## Phase 0: Reconcile scope and validate the baseline
+## Working rules
 
-1. Check working tree, revisions, upstream pins, and ledger. Fix stale README pending lists against the ledger: for example entries for `DatabaseDriver`, `ResolveTargetEntityListener`, `SwitchContextTest`, and other tests already ported may no longer describe current state. Confirm each against code and tests before editing the claim.
-2. Audit all upstream source paths against `parity/sources.tsv` and `parity/classes/doctrine/orm.tsv` and inspect every unlisted item. A preliminary path comparison found 28 of 471 ORM PHP source files without a source-map entry. This is an inventory, not proof that 28 features are missing: some may be represented by a Rust trait, combined module, equivalent code or deliberately inapplicable. For each record disposition, evidence and needed work. Add missing source references only when implementation actually covers the source.
-3. Audit `ported` tests and README "not reproduced" sections for altered, omitted or weaker assertions and unsupported branches. Turn each finding into a tracked work item; source and public API completeness cannot be inferred from a green ledger. Classify all 70 n/a tests as true upstream skips, platform-specific coverage, unavailable dependencies, or Rust representation differences. Keep legitimate upstream skips n/a and create explicit cross-platform follow-ups for the rest.
-4. Recheck the metadata cache integration against upstream cache miss/hit behavior, invalidation, reflection wakeup, aliases, parent and embeddable metadata, mutable state and errors. The bridge copies Rust metadata and stores process-local objects; it does not implement PHP serialization or external cache adapters. Add focused tests for any uncovered behavior and do not claim deep serialized-copy semantics without evidence.
+- Port Doctrine's source and test behavior one upstream file at a time where practical. Read each complete upstream file and its tests before implementing; preserve assertions, errors and license notices.
+- Supporting packages stay in their own source-aligned repositories. PHP-runtime behavior belongs in compatibility-tools; persistence, DBAL, event-manager and Symfony behavior belongs in its package. Work on one repository at a time, pin an immutable revision in ORM, and validate the integration.
+- A test moves to `ported` only when its upstream assertions hold for the same operation. When a repair resolves a finding, set the finding to `resolved` and the row to `ported` in the same commit. Record any new gap as a finding instead of leaving the row `ported`.
+- Moving a `pending` test to `n/a` needs concrete upstream evidence or an owner decision recorded in this file. Never drop a test silently.
+- Record evidence before calling a feature done: ported tests, PHP-recorded vectors where needed, negative and error cases, source and class maps, the ledger and the crate README.
+- Before a push run `python scripts/dev_check.py full`; verify Windows and Linux as applicable. Reuse the checkout's `target/`; keep build output and temporary tests inside it.
 
-## Phase 1: Dependency foundations and bounded wins
+## Phase 0: Decisions
 
-1. **SQLite math and DBAL** (2 pending): inspect PHP/DBAL's SQLite registration and existing Rust connection initialization. Enable or register `SQRT` in the DBAL repository in a way that works for every SQLite connection; verify null, type conversion, domain and error behavior against upstream/PHP and SQLite, plus connection lifecycle. Pin the DBAL revision in ORM and port `QueryDqlFunctionTest::testFunctionSqrt` and `GH7941Test::typesShouldBeConvertedForDQLFunctions` with their original assertions.
-2. **PHP value and reflection prerequisites**: inventory object identity, property visibility and private slots, dynamic properties, callable/method dispatch, DateTime subclassing and `__toString`, property hooks, lazy-object lifecycle, serialization, class loading, and exact errors. Port each primitive in compatibility-tools or persistence as appropriate using PHP 8.4 vectors, with negative cases and clear ownership. Do not assume an existing scalar-only `var_dump` handles objects.
-3. **Entity manager abstraction** (1 pending): port and map `EntityManagerInterface.php` and `Decorator/EntityManagerDecorator.php` with a mock/delegating boundary preserving identity and call order. Wire UnitOfWork through that boundary, then port `GH7869Test::testDQLDeferredEagerLoad`, including the exact four metadata calls after clear and eager-load trigger. Avoid adding production counters just to satisfy the test.
-4. Reconcile other small unmapped interfaces, exception classes, enum property accessors, generators and helper classes discovered in phase 0. Follow source boundaries and test each actual behavior; source-map entries alone do not complete a file.
+Four design questions block most of the remaining work. Each needs a short prototype against real upstream tests, then an owner decision recorded here before the dependent phase starts. Until a decision is recorded, do not repair the tests it covers with workarounds.
 
-## Phase 2: Lazy objects, partial hydration and lifecycle reentrancy
+### D1: Transparent lazy loading
 
-1. Establish the semantic boundary between synchronous PHP property access/callbacks and async DBAL: evaluate a synchronous driver path or a sound reentrant bridge against existing APIs, including current-thread runtimes, nested flush, cancellation, lock ordering, error propagation and deadlock prevention. Prototype against real SQLite and upstream tests before choosing; explicit `initialize_object()` is not equivalent to transparent property access. A runtime/API design that cannot preserve PHP behavior is an unresolved architectural decision, not a passed parity test.
-2. Implement PHP-native lazy ghost initialization for arbitrary supported objects and initializer closures in the responsible runtime/reflection layer; preserve property skip rules, one-time initialization, exceptions/retry and identity. Connect ORM proxies, normal reads and writes, and entity-manager ghosts. Close `EntityManagerTest::testLazyGhostEntityManager` and `StandardEntityPersisterTest::testPersistLazyGhost`.
-3. Make partial DQL hydration create managed ghosts with selected fields and original snapshots. Loaded fields must be readable and writable without loading; accessing an unloaded field initializes once, preserves changes to loaded fields and retains the original snapshot for change-set calculation. Cover associations, identity-map hits, joins, clearing, missing rows and exceptions. Port both `PartialObjectsTest` cases, `QueryTest::testJoinPartialObjectHydration`, and `ValueObjectsTest::testPartialDqlOnEmbeddedObjectsField` (4 pending).
-4. Permit lifecycle callbacks and event listeners to perform the upstream synchronous operations safely under the chosen design: uninitialized collection count, proxy load, nested DQL query and reentrant flush. Port `LifecycleCallbackTest::testCascadedEntitiesLoadedInPostLoad`, `PostLoadEventTest::testEventRaisedCorrectTimesWhenOtherEntityLoadedInEventHandler`, `DDC2602Test::testPostLoadListenerShouldBeAbleToRunQueries`, and `GH10869Test::testPostPersistListenerUpdatingObjectFieldWhileOtherInsertPending` (4 pending). Check dispatch order, recursion, transaction and rollback behavior.
-5. Add real PHP 8.4 property-hook metadata and get/set bodies, virtual/backed distinction and raw reflection access in runtime/reflection; connect mapping validation, hydration and lazy properties. Port three `PropertyHooksTest` cases and both `RawValuePropertyAccessorTest` cases (5 pending), including hook bypass, language parameter and invalid mapping errors.
-6. Support DateTime subclasses with `__toString` and DBAL custom-type conversions for scalar and composite identifiers. Port both `DDC1209Test` cases and verify identity-map keys, persistence, lookup and error cases.
+- **Question.** PHP loads a proxy or lazy collection when code touches it (`$order->getCustomer()->getName()`). The Rust port loads only when a test awaits `initialize_object()`, because DBAL is async. How does a ported application get PHP's behavior?
+- **Options to prototype.** (a) A synchronous DBAL driver path used for lazy loads; (b) a reentrant bridge that blocks on the async load from property access, with defined behavior on current-thread runtimes, nested flushes, cancellation and lock ordering; (c) keep explicit initialization and have the converter insert the awaits into ported code.
+- **Evidence.** Run the 76 `lazy-access` findings' upstream operations and the lifecycle reentrancy tests in Phase 3 against each prototype on SQLite. Record deadlock, error-propagation and performance results.
+- **Unblocks.** Phase 3 (11 pending, 76 partial) and the synchronous console commands in Phase 6.
+- **Recommendation.** Prototype (a) and (b) first; (c) changes the ported application's code shape and should be chosen only if both fail.
 
-## Phase 3: Serialization, proxies and class loading
+### D2: What an entity is in a ported application
 
-1. Add or extend PHP serialization/unserialization in compatibility-tools using real PHP vectors: object identity and references, class names, visibility, arrays, bytes, invalid input, lifecycle hooks, ghost/proxy state and errors. Separately port Symfony var-exporter behavior required by the exact fixtures; inspect upstream versions and avoid inventing a wire format.
-2. Define `ParserResult` serialization with actual PHP class layout and walker/result-set metadata; port all four `ParserResultSerializationTest` cases, including the Symfony 4.4 fixture and single-select fixture. Test old fixtures and round trips, and invalidate incompatible cache entries deliberately.
-3. Port proxy serialization and reattachment/initialization semantics; close `DDC381Test::testCallUnserializedProxyMethods`. Cover detached and invalid data.
-4. Implement `Proxy\Autoloader::register()` and its `spl_autoload_register`/`require` behavior in the class-loading/runtime boundary, including registration order, file resolution, errors, repeat registration and generated classes. Port `AutoloaderTest::testAutoload`. If a native Rust-only runtime cannot execute generated PHP, document and resolve that compatibility boundary explicitly rather than silently replacing the test with a different operation.
+- **Question.** Do ported applications keep PHP-shaped entities whose getters, setters, constructors and callbacks the ORM must call, or are entities Rust types produced by the converter, with the ORM reproducing Doctrine's behavior rather than PHP's runtime?
+- **Why it matters.** 42 `php-dispatch` findings exist because tests replace PHP methods with Rust helpers. Ten pending tests exercise PHP runtime artifacts: generated proxy class loading (`AutoloaderTest`), PHP serialization formats (four `ParserResultSerializationTest` cases, `DDC381Test`), and PHP 8.4 property hooks and raw property values (`PropertyHooksTest::testMapPropertyHooks`, `testMappingVirtualPropertyIsNotSupported`, two `RawValuePropertyAccessorTest` cases).
+- **Recommendation.** Entities are converter-generated Rust types; the ORM calls their methods through a defined dispatch trait so callbacks, getters and constructors run as ported code. Under that decision, the PHP-artifact tests above become candidates for `n/a: Rust representation`, each with the owner's sign-off and a note of the behavior a ported application still needs (for example, a stable query-cache format).
 
-## Phase 4: Console and debug features
+### D3: Manager abstraction and mutable configuration
 
-1. Implement `Tools\Debug::dump()` on `export()` using an upstream-compatible formatter, HTML decode/strip behavior, byte strings, nesting, object class and identity/visibility semantics; capture PHP vectors for scalars, arrays, objects and edge cases. Do not substitute the current `php_value::var_dump`, which explicitly rejects objects, as a complete implementation.
-2. Port `RunDqlCommand.php` and the three `RunDqlCommandTest` cases: command lookup, actual query/hydration and dump, and SQL-only output. Test all hydration modes, pagination/depth validation, unknown modes, missing arguments, errors and current-thread runtime behavior; make the command available through ConsoleRunner. Requires the appropriate runtime bridge from phase 2 for synchronous command execution.
-3. Implement persistence `ObjectManager`/`ManagerRegistry` integration for actual ORM entity managers; implement event-manager listener class identity and callable metadata in its own repository. Port both debug commands and their four tests each (8 pending), including completions, event filtering, missing events and output formatting.
-4. Port DBAL `ConnectionProvider`, `RunSqlCommand` and `ReservedWordsCommand` in DBAL, pin the result, then complete `ConsoleRunner.php` and its two pending tests. Verify exact command names and supplied commands with and without the console feature.
+- **Question.** Upstream code programs against `EntityManagerInterface`, wraps managers in `EntityManagerDecorator`, and changes configuration on a live manager. The Rust `UnitOfWork` and queries hold the concrete `EntityManager`, and configuration is fixed at construction.
+- **Decide.** A shared manager trait that `UnitOfWork`, queries, repositories, paginators and listeners use, with decorator substitution and preserved object identity; and which configuration settings may change after construction, with what effect on existing queries and clones.
+- **Unblocks.** Phase 2 (1 pending, 63 partial).
 
-## Phase 5: Full contract and platform completion
+### D4: Database platform order
 
-1. Complete the phase-0 audit backlog, including gaps not represented by pending tests: transparent lazy reads/writes, stateful callbacks, mutable configuration after manager creation, proper private/dynamic property behavior, custom post-insert generators, streaming/early-drop hydration, custom hydration modes, cache copy/serialization semantics, and metadata parameter handling. Re-check each README statement against current code before implementing; some prose is stale.
-2. Audit all omitted assertions in `ported` tests, PHP-specific edge cases, exception chains, ordering, cache identity, concurrency and database side effects. Strengthen tests and record vectors rather than treating a test name as sufficient evidence. Revisit Rust API differences and document any irreducible representation choices explicitly.
-3. Reassess every n/a case against the pinned upstream version and supported databases. Bring up reproducible MySQL/MariaDB/PostgreSQL and any other intended platforms only after their DBAL drivers and platform support exist; run upstream-equivalent tests there. Keep platform-specific skips visible until verified. Do not claim platform or full-package parity based on SQLite alone.
-4. Verify all mapped upstream files, classes and public APIs, all 39 currently pending tests, README contracts, examples, error paths and dependency pins. Run the full Windows gate and fresh Linux gate, PHP oracle comparisons and relevant database matrices; record test counts and remaining exceptions. A release or publish decision is separate from finishing the port.
+- **Question.** Only SQLite works today. Most PHP applications run on MySQL or MariaDB, then PostgreSQL. Which DBAL drivers come first, and do they run alongside Phases 1 to 3 in the DBAL repository?
+- **Why it matters.** 31 n/a tests are platform or driver specific, and no ported MySQL application can run without a driver.
+- **Recommendation.** MySQL/MariaDB first, in the DBAL repository, in parallel with Phases 1 to 3.
+
+### Phase 0 housekeeping
+
+- Review the 28 upstream source files without a source-map entry (listed in `AUDIT.md`) and record a disposition for each.
+- Resolve the two findings `AUDIT.md` could not tie to one test (native-query casing helper; BasicFunctionalTest identity collision).
+
+## Phase 1: Test-only repairs and quick wins
+
+No design decision needed; start immediately.
+
+1. **Test-only findings (192 partial tests).** Strengthen the Rust tests to upstream's assertions: exact messages and classes, whole-object comparisons, complete key objects instead of hashes or Debug text, instance-compatible type checks, regular expressions instead of hand matchers, missing scenarios and default arguments. Work file by file using `parity/findings.tsv` (`cause` = `test-only`). A repair that exposes a production bug becomes production work with its own finding.
+2. **SQLite math in DBAL (2 pending).** Register `SQRT` for every SQLite connection in the DBAL repository; verify null, type conversion, domain and error behavior; pin DBAL and port `QueryDqlFunctionTest::testFunctionSqrt` and `GH7941Test::typesShouldBeConvertedForDQLFunctions`.
+3. **Custom identifier types (2 pending).** Support DateTime subclasses with string conversion and DBAL custom types for scalar and composite identifiers; port both `DDC1209Test` cases, checking identity-map keys, persistence, lookup and errors.
+
+**Exit:** 192 partial and 4 pending tests become `ported`.
+
+## Phase 2: Manager abstraction and configuration (after D3)
+
+1. Port and map `EntityManagerInterface.php` and `Decorator/EntityManagerDecorator.php` with delegation, error propagation, wrapped identity and override dispatch. Route `UnitOfWork`, queries, repositories, paginators and listeners through the abstraction. Port `GH7869Test::testDQLDeferredEagerLoad` with its exact four metadata calls; do not add production counters to satisfy it.
+2. Implement the configuration mutability decided in D3, including its effect on existing queries, clones, filters, hydration modes, custom functions and listeners.
+3. Repair the 46 `manager-abstraction` and 17 `config-mutation` findings: restore decorator and mock boundaries, exact call-count expectations and identity checks, and mutate the live configuration where upstream does.
+
+**Exit:** 1 pending and 63 partial tests become `ported`.
+
+## Phase 3: Lazy loading and lifecycle reentrancy (after D1)
+
+1. Implement the D1 design for proxies, lazy collections and entity-manager ghosts: one-time initialization, property skip rules, exceptions and retry, identity, and clone behavior. Port `EntityManagerTest::testLazyGhostEntityManager`, `StandardEntityPersisterTest::testPersistLazyGhost` and `PropertyHooksTest::testTriggerLazyLoadingWhenAccessingPropertyHooks` (if D2 keeps property hooks).
+2. Partial DQL hydration: managed ghosts with selected fields and original snapshots; unloaded fields initialize once without overwriting changes. Port both `PartialObjectsTest` cases, `QueryTest::testJoinPartialObjectHydration` and `ValueObjectsTest::testPartialDqlOnEmbeddedObjectsField`.
+3. Lifecycle reentrancy: callbacks and listeners may count uninitialized collections, load proxies, run DQL and flush. Port `LifecycleCallbackTest::testCascadedEntitiesLoadedInPostLoad`, `PostLoadEventTest::testEventRaisedCorrectTimesWhenOtherEntityLoadedInEventHandler`, `DDC2602Test::testPostLoadListenerShouldBeAbleToRunQueries` and `GH10869Test::testPostPersistListenerUpdatingObjectFieldWhileOtherInsertPending`; check dispatch order, recursion, transactions and rollback.
+4. Repair the 76 `lazy-access` findings by removing the explicit initialization calls and asserting that access alone loads.
+
+**Exit:** 11 pending and 76 partial tests become `ported`.
+
+## Phase 4: Entity method dispatch and PHP artifacts (after D2)
+
+1. Implement the dispatch model decided in D2 for constructors, getters, setters, string conversion, clone hooks and lifecycle callbacks, in compatibility-tools or persistence as appropriate. Repair the 42 `php-dispatch` findings so tests call entity methods instead of reading or writing fields.
+2. For each of the ten PHP-artifact pending tests, either port it under the D2 decision (PHP serialization vectors, proxy reattachment, autoloader, property hooks and raw values) or move it to `n/a` with the owner's recorded sign-off and the replacement behavior a ported application needs.
+
+**Exit:** 42 partial tests become `ported`; all ten artifact tests are `ported` or carry a recorded `n/a` decision.
+
+## Phase 5: Database platforms (D4; DBAL work can start in parallel)
+
+1. In the DBAL repository, add the drivers chosen in D4 with reproducible local databases; pin DBAL in ORM.
+2. Re-run the 25 platform-conditional and 6 driver-specific `n/a` tests on each new platform and move those that apply to `ported`. Run the full ORM suite on each platform and record failures as findings.
+3. Reassess the remaining `n/a` rows (14 version-conditional, 11 optional dependency, 3 native-lazy, 3 Rust representation, 2 discovery, 2 incomplete, 4 upstream skips) against the pinned upstream version.
+
+**Exit:** every platform-specific `n/a` test is `ported` on a supported platform or remains `n/a` only because its platform is not supported.
+
+## Phase 6: Console and debug commands (after D1 and D3)
+
+1. Implement `Tools\Debug::dump()` on `export()` with an upstream-compatible formatter, checked against PHP vectors; do not substitute the scalar-only `var_dump`.
+2. Port `RunDqlCommand.php` and its three tests, with all hydration modes, depth and limit validation and SQL-only output.
+3. Implement persistence `ObjectManager`/`ManagerRegistry` integration on the D3 abstraction and listener metadata in the event-manager repository; port both debug commands and their eight tests.
+4. Port DBAL `ConnectionProvider`, `RunSqlCommand` and `ReservedWordsCommand` in DBAL, then complete `ConsoleRunner.php` and its two tests.
+
+**Exit:** 13 pending tests become `ported`.
+
+## Phase 7: Completion
+
+1. Verify all mapped upstream files, classes and public APIs, README contracts, examples, error paths and dependency pins.
+2. Run the full Windows and Linux gates, PHP oracle comparisons and the supported database matrix; record test counts and remaining exceptions.
+3. A release or publish decision is separate from finishing the port.
+
+## Phase exits
+
+| Phase | Pending closed | Partial closed | Depends on |
+|---|---|---|---|
+| 1 | 4 | 192 | none |
+| 2 | 1 | 63 | D3 |
+| 3 | 11 | 76 | D1 |
+| 4 | 0 to 10 (rest recorded `n/a`) | 42 | D2 |
+| 5 | n/a rows only | new findings only | D4 |
+| 6 | 13 | 0 | D1, D3 |
+| **Total** | **39** | **373** | |
+
+The partial total counts one test twice: it has both a `lazy-access` and a `php-dispatch` finding.
 
 ## Completion criteria
 
-- Every one of the current 39 pending tests is ported with equivalent assertions, or reclassified only with concrete upstream evidence; no test is silently dropped. Additional gaps discovered in the audits are tracked to closure.
-- Every upstream ORM source/class has a documented and verified implementation or a justified disposition. All 70 existing n/a cases are individually accounted for, with platform gaps reported separately.
-- Relevant PHP behavior has oracle coverage, supporting repositories are independently validated and pinned, and source maps, parity ledger and contract README agree with code.
-- Full checks pass on Windows and Linux for supported features, plus the applicable database matrix. Report remaining non-equivalences honestly; do not call the port complete solely because the ledger has no pending rows.
-
-## Audit findings to address before calling the port complete
-
-The baseline audit is recorded in AUDIT.md, parity/ported-test-audit.tsv and parity/na-test-audit.tsv. All 3,099 mapped test rows were compared; 39 pending tests and 70 conditional or inapplicable rows remain visible in the original ledger. Audit status does not mean parity has passed.
-
-Since 2026-12-02 the concrete gaps are tracked one per test in `parity/findings.tsv` (166 findings; 161 open across 372 tests now marked `partial` in the ledger, which reads 2,727 ported, 372 partial, 70 n/a and 39 pending). Open tests by cause: 192 test-only, 76 lazy-access, 46 manager-abstraction, 42 php-dispatch and 17 config-mutation (a test can have more than one cause). The four non-test causes are design decisions for phases 1 and 2; settle them before repairing the affected tests one by one.
-
-1. Repair the assertion and scenario gaps recorded in `parity/findings.tsv` and described in AUDIT.md, prioritizing transparent lazy access, real proxy cloning, manager/configuration identity and mutation, callback reentrancy, object parameter handling, cache key/entry equality, metadata serialization, paginator joined-column ordering, and mock call expectations. Preserve the upstream vectors and add focused regressions for the actual missing operation.
-2. Work through the 28 unmapped source files and the manager, proxy, console and exception contracts identified in the source review. Distinguish missing public APIs, equivalent representations and compatibility boundaries; update source maps only after verification.
-3. Reproduce applicable n/a cases with the relevant database, dependency and PHP versions; keep platform-only and dependency-only gaps explicit. Recheck the cache bridge with hit/miss, failure, identity, alias, inheritance, invalidation and nested mutation experiments.
-4. Complete the pending features in phases 1-5, then run the documented full gates and PHP/platform comparisons. No implementation or full test execution is implied by the audit.
+- No `pending` or `partial` rows remain; every `n/a` row has verified upstream evidence or a recorded owner decision, with platform gaps reported separately.
+- Every upstream ORM source and class has a verified implementation or a justified disposition.
+- Relevant PHP behavior has oracle coverage; supporting repositories are validated and pinned; source maps, ledger, findings and the crate README agree with the code.
+- Full checks pass on Windows and Linux for supported features and on each supported database. Report remaining non-equivalences honestly; an empty pending list alone does not make the port complete.
