@@ -14,12 +14,12 @@
 use std::sync::Arc;
 
 use php_value::Value;
+use php2rust_doctrine_event_manager::{EventListenerRegistry, EventManager};
+use php2rust_doctrine_orm::tools::console::command::debug::DebugEventManagerDoctrineCommand;
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::completion::completion_input::CompletionInput;
 use symfony_console::completion::suggestion::CompletionSuggestions;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
-use php2rust_doctrine_event_manager::{EventListenerRegistry, EventManager};
-use php2rust_doctrine_orm::tools::console::command::debug::DebugEventManagerDoctrineCommand;
 
 use crate::debug_command::{
     BarListener, BazListener, EntityManagerStub, FooListener, ManagerRegistryStub, object_manager,
@@ -78,7 +78,7 @@ impl Test {
 fn testExecute() {
     let test = set_up();
     assert_eq!(
-        r#"
+        r"
 Event listeners for default entity manager
 ==========================================
 
@@ -91,7 +91,7 @@ Event listeners for default entity manager
                 #2      Doctrine\Tests\ORM\Tools\Console\Command\Debug\Fixtures\BarListener::__invoke()     
  ------------- ------- ------------------------------------------------------------------------------------ 
 
-"#,
+",
         test.execute(&[])
     );
 }
@@ -100,7 +100,7 @@ Event listeners for default entity manager
 fn testExecuteWithEvent() {
     let test = set_up();
     assert_eq!(
-        r#"
+        r"
 Event listeners for default entity manager
 ==========================================
 
@@ -110,7 +110,7 @@ Event listeners for default entity manager
   postPersist   #1      Doctrine\Tests\ORM\Tools\Console\Command\Debug\Fixtures\BazListener::postPersist()  
  ------------- ------- ------------------------------------------------------------------------------------ 
 
-"#,
+",
         test.execute(&[("event", Value::from("postPersist"))])
     );
 }
@@ -135,7 +135,11 @@ fn testComplete() {
     ];
     for (args, current_index, expected_suggestions) in cases {
         let test = set_up();
-        assert_eq!(expected_suggestions, test.complete(args, current_index), "{args:?}");
+        assert_eq!(
+            expected_suggestions,
+            test.complete(args, current_index),
+            "{args:?}"
+        );
     }
 }
 

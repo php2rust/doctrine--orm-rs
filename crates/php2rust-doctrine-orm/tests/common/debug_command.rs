@@ -19,9 +19,12 @@ use php2rust_doctrine_persistence::{
     Connection, ConnectionRegistry, ManagerRegistry, Managers, ObjectManager, ObjectRepository,
 };
 
-pub const FOO_LISTENER: &str = "Doctrine\\Tests\\ORM\\Tools\\Console\\Command\\Debug\\Fixtures\\FooListener";
-pub const BAR_LISTENER: &str = "Doctrine\\Tests\\ORM\\Tools\\Console\\Command\\Debug\\Fixtures\\BarListener";
-pub const BAZ_LISTENER: &str = "Doctrine\\Tests\\ORM\\Tools\\Console\\Command\\Debug\\Fixtures\\BazListener";
+pub const FOO_LISTENER: &str =
+    "Doctrine\\Tests\\ORM\\Tools\\Console\\Command\\Debug\\Fixtures\\FooListener";
+pub const BAR_LISTENER: &str =
+    "Doctrine\\Tests\\ORM\\Tools\\Console\\Command\\Debug\\Fixtures\\BarListener";
+pub const BAZ_LISTENER: &str =
+    "Doctrine\\Tests\\ORM\\Tools\\Console\\Command\\Debug\\Fixtures\\BazListener";
 
 /// Declares the fixture classes, with their methods (a second call
 /// changes nothing).
@@ -176,7 +179,10 @@ impl ManagerRegistry for ManagerRegistryStub {
         Err(not_stubbed("getRepository"))
     }
 
-    fn get_manager_for_class(&self, _class: &str) -> Result<Option<Arc<dyn ObjectManager>>, Thrown> {
+    fn get_manager_for_class(
+        &self,
+        _class: &str,
+    ) -> Result<Option<Arc<dyn ObjectManager>>, Thrown> {
         Ok(self.manager_for_class.clone())
     }
 }

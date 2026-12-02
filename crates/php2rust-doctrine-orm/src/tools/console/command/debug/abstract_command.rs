@@ -58,12 +58,10 @@ fn integer_key(key: &str) -> Option<i64> {
 /// `ksort($array)` of an array with these keys: integer keys compare as
 /// numbers, and the event names compare as strings.
 pub(crate) fn ksort<V>(entries: &mut [(String, V)]) {
-    entries.sort_by(
-        |(a, _), (b, _)| match (integer_key(a), integer_key(b)) {
-            (Some(a), Some(b)) => a.cmp(&b),
-            _ => a.as_bytes().cmp(b.as_bytes()),
-        },
-    );
+    entries.sort_by(|(a, _), (b, _)| match (integer_key(a), integer_key(b)) {
+        (Some(a), Some(b)) => a.cmp(&b),
+        _ => a.as_bytes().cmp(b.as_bytes()),
+    });
 }
 
 /// `$value ?: $default` of an option.

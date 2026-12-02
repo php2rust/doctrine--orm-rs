@@ -144,7 +144,11 @@ impl CommandHandler for DebugEventManagerDoctrineCommand {
                     event.as_str()
                 };
                 rows.push(Row::cells([
-                    if order == 0 { event.clone() } else { String::new() },
+                    if order == 0 {
+                        event.clone()
+                    } else {
+                        String::new()
+                    },
                     format!("#{}", order + 1),
                     format!("{}::{method}()", listener.class()),
                 ]));
@@ -152,7 +156,11 @@ impl CommandHandler for DebugEventManagerDoctrineCommand {
         }
 
         ui.table(
-            vec![Cell::from("Event"), Cell::from("Order"), Cell::from("Listener")],
+            vec![
+                Cell::from("Event"),
+                Cell::from("Order"),
+                Cell::from("Listener"),
+            ],
             rows,
         )?;
 

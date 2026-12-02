@@ -13,18 +13,17 @@
 
 use std::sync::Arc;
 
-use php_value::Value;
-use symfony_console::application::{Application, SharedCommand};
-use symfony_console::completion::completion_input::CompletionInput;
-use symfony_console::completion::suggestion::CompletionSuggestions;
-use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
-use php_value::Thrown;
+use php_value::{Thrown, Value};
 use php2rust_doctrine_event_manager::EventManager;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::tools::console::command::debug::DebugEntityListenersDoctrineCommand;
 use php2rust_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+use symfony_console::application::{Application, SharedCommand};
+use symfony_console::completion::completion_input::CompletionInput;
+use symfony_console::completion::suggestion::CompletionSuggestions;
+use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
 
 use crate::debug_command::{
     BAR_LISTENER, BAZ_LISTENER, EntityManagerStub, FOO_LISTENER, ManagerRegistryStub,
@@ -88,7 +87,7 @@ impl Test {
 fn testExecute() {
     let test = set_up();
     assert_eq!(
-        r#"
+        r"
 Entity listeners for Doctrine\Tests\ORM\Tools\Console\Command\Debug\DebugEntityListenersDoctrineCommandTest
 ===========================================================================================================
 
@@ -101,7 +100,7 @@ Entity listeners for Doctrine\Tests\ORM\Tools\Console\Command\Debug\DebugEntityL
                 #2      Doctrine\Tests\ORM\Tools\Console\Command\Debug\Fixtures\BarListener::__invoke()     
  ------------- ------- ------------------------------------------------------------------------------------ 
 
-"#,
+",
         test.execute(&[("entity", Value::from(SELF_CLASS))])
     );
 }
@@ -110,7 +109,7 @@ Entity listeners for Doctrine\Tests\ORM\Tools\Console\Command\Debug\DebugEntityL
 fn testExecuteWithEvent() {
     let test = set_up();
     assert_eq!(
-        r#"
+        r"
 Entity listeners for Doctrine\Tests\ORM\Tools\Console\Command\Debug\DebugEntityListenersDoctrineCommandTest
 ===========================================================================================================
 
@@ -120,7 +119,7 @@ Entity listeners for Doctrine\Tests\ORM\Tools\Console\Command\Debug\DebugEntityL
   postPersist   #1      Doctrine\Tests\ORM\Tools\Console\Command\Debug\Fixtures\BazListener::postPersist()  
  ------------- ------- ------------------------------------------------------------------------------------ 
 
-"#,
+",
         test.execute(&[
             ("entity", Value::from(SELF_CLASS)),
             ("event", Value::from("postPersist")),
@@ -152,7 +151,11 @@ fn testComplete() {
     ];
     for (args, current_index, expected_suggestions) in cases {
         let test = set_up();
-        assert_eq!(expected_suggestions, test.complete(args, current_index), "{args:?}");
+        assert_eq!(
+            expected_suggestions,
+            test.complete(args, current_index),
+            "{args:?}"
+        );
     }
 }
 

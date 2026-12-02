@@ -326,7 +326,9 @@ where
 
 /// `$manager instanceof EntityManagerInterface ? $manager : null` for a
 /// persistence `ObjectManager` (from a `ManagerRegistry`).
-pub fn entity_manager_of(manager: Arc<dyn ObjectManager>) -> Option<Arc<dyn EntityManagerInterface>> {
+pub fn entity_manager_of(
+    manager: Arc<dyn ObjectManager>,
+) -> Option<Arc<dyn EntityManagerInterface>> {
     manager
         .into_any()?
         .downcast::<Arc<dyn EntityManagerInterface>>()

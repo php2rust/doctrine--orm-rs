@@ -35,7 +35,8 @@ use crate::tools::console::command::abstract_entity_manager_command::{
 pub const CLASS: &str =
     "Doctrine\\ORM\\Tools\\Console\\Command\\Debug\\DebugEntityListenersDoctrineCommand";
 
-const HELP: &str = "The <info>%command.name%</info> command lists all entity listeners for a given entity:
+const HELP: &str =
+    "The <info>%command.name%</info> command lists all entity listeners for a given entity:
 
     <info>php %command.full_name% 'App\\Entity\\User'</info>
 
@@ -216,7 +217,11 @@ impl CommandHandler for DebugEntityListenersDoctrineCommand {
 
             for (order, listener) in listeners.iter().enumerate() {
                 rows.push(Row::cells([
-                    if order == 0 { event.clone() } else { String::new() },
+                    if order == 0 {
+                        event.clone()
+                    } else {
+                        String::new()
+                    },
                     format!("#{}", order + 1),
                     format!("{}::{}()", listener.class, listener.method),
                 ]));
@@ -224,7 +229,11 @@ impl CommandHandler for DebugEntityListenersDoctrineCommand {
         }
 
         ui.table(
-            vec![Cell::from("Event"), Cell::from("Order"), Cell::from("Listener")],
+            vec![
+                Cell::from("Event"),
+                Cell::from("Order"),
+                Cell::from("Listener"),
+            ],
             rows,
         )?;
 
