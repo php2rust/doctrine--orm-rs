@@ -35,12 +35,13 @@ async fn set_up() -> Arc<EntityManager> {
     orm::set_up(&MODELS).await
 }
 
-/// `assertEquals($expected, $actual)` of two entities.
+/// `assertEquals($expected, $actual)` of two entities: same class and every
+/// property loosely equal.
 fn assert_entity_equals(expected: &Object, actual: &Object) {
-    assert_eq!(expected.class(), actual.class());
-    for property in ["keyPart1", "keyPart2", "extension", "additionalId"] {
-        assert_loose_eq(&get(expected, property), &get(actual, property));
-    }
+    assert_loose_eq(
+        &Value::Object(expected.clone()),
+        &Value::Object(actual.clone()),
+    );
 }
 
 async fn find_entity(em: &EntityManager) -> Object {

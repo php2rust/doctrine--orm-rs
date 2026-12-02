@@ -20,15 +20,16 @@ mod ticket;
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray};
+use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::tools::ResolveTargetEntityListener;
 
-/// `assertEquals($expected, $actual)` of two entities.
-fn assert_entity_equals(expected: &Object, actual: &Object, column: &str) {
-    assert_eq!(expected.class(), actual.class());
-    for property in ["id", column] {
-        assert_eq!(orm::get(expected, property), orm::get(actual, property));
-    }
+/// `assertEquals($expected, $actual)` of two entities: same class and every
+/// property loosely equal.
+fn assert_entity_equals(expected: &Object, actual: &Object) {
+    orm::assert_loose_eq(
+        &Value::Object(expected.clone()),
+        &Value::Object(actual.clone()),
+    );
 }
 
 #[tokio::test]
@@ -67,9 +68,9 @@ async fn testResolveTargetEntitiesChangesDiscriminatorMapValues() {
     let found = ticket::find(&em, "DDC3300Boss", orm::get(&boss, "id"))
         .await
         .unwrap();
-    assert_entity_equals(&boss, &found, "bossCol");
+    assert_entity_equals(&boss, &found);
     let found = ticket::find(&em, "DDC3300Employee", orm::get(&employee, "id"))
         .await
         .unwrap();
-    assert_entity_equals(&employee, &found, "employeeCol");
+    assert_entity_equals(&employee, &found);
 }

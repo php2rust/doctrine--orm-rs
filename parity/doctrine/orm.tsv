@@ -546,8 +546,8 @@ tests/Tests/ORM/Functional/IndexByAssociationTest.php	IndexByAssociationTest::te
 tests/Tests/ORM/Functional/InsertableUpdatableTest.php	InsertableUpdatableTest::testNotInsertableIsFetchedFromDatabase	ported	crates/php2rust-doctrine-orm/tests/insertable_updatable_test.rs::testNotInsertableIsFetchedFromDatabase
 tests/Tests/ORM/Functional/InsertableUpdatableTest.php	InsertableUpdatableTest::testNotUpdatableIsFetched	ported	crates/php2rust-doctrine-orm/tests/insertable_updatable_test.rs::testNotUpdatableIsFetched
 tests/Tests/ORM/Functional/InvalidMappingDefinitionTest.php	InvalidMappingDefinitionTest::testManyToManyRelationWithJoinTableOnTheWrongSide	partial	crates/php2rust-doctrine-orm/tests/invalid_mapping_definition_test.rs::testManyToManyRelationWithJoinTableOnTheWrongSide
-tests/Tests/ORM/Functional/JoinedTableCompositeKeyTest.php	JoinedTableCompositeKeyTest::testInsertWithCompositeKey	partial	crates/php2rust-doctrine-orm/tests/joined_table_composite_key_test.rs::testInsertWithCompositeKey
-tests/Tests/ORM/Functional/JoinedTableCompositeKeyTest.php	JoinedTableCompositeKeyTest::testUpdateWithCompositeKey	partial	crates/php2rust-doctrine-orm/tests/joined_table_composite_key_test.rs::testUpdateWithCompositeKey
+tests/Tests/ORM/Functional/JoinedTableCompositeKeyTest.php	JoinedTableCompositeKeyTest::testInsertWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/joined_table_composite_key_test.rs::testInsertWithCompositeKey
+tests/Tests/ORM/Functional/JoinedTableCompositeKeyTest.php	JoinedTableCompositeKeyTest::testUpdateWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/joined_table_composite_key_test.rs::testUpdateWithCompositeKey
 tests/Tests/ORM/Functional/LifecycleCallbackTest.php	LifecycleCallbackTest::testCascadedEntitiesCallsPrePersist	ported	crates/php2rust-doctrine-orm/tests/lifecycle_callback_test.rs::testCascadedEntitiesCallsPrePersist
 tests/Tests/ORM/Functional/LifecycleCallbackTest.php	LifecycleCallbackTest::testCascadedEntitiesLoadedInPostLoad	pending	the cascader's postLoad() counts its uninitialized collection, which a lifecycle callback body (synchronous) cannot load
 tests/Tests/ORM/Functional/LifecycleCallbackTest.php	LifecycleCallbackTest::testCascadedEntitiesNotLoadedInPostLoadDuringIteration	partial	crates/php2rust-doctrine-orm/tests/lifecycle_callback_test.rs::testCascadedEntitiesNotLoadedInPostLoadDuringIteration
@@ -1128,8 +1128,8 @@ tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPu
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testRemoveEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testRemoveEntities
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testUpdateEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testUpdateEntities
 tests/Tests/ORM/Functional/SequenceGeneratorTest.php	SequenceGeneratorTest::testHighAllocationSizeSequence	n/a: upstream skips it on SQLite (Only working for Databases that support sequences.)	
-tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testInsertWithCompositeKey	partial	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testInsertWithCompositeKey
-tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testUpdateWithCompositeKey	partial	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testUpdateWithCompositeKey
+tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testInsertWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testInsertWithCompositeKey
+tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testUpdateWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testUpdateWithCompositeKey
 tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testChildClassLifecycleRemove	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testChildClassLifecycleRemove
 tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testChildClassLifecycleUpdate	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testChildClassLifecycleUpdate
 tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testDeleteByBaseClassCondition	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testDeleteByBaseClassCondition
@@ -1323,7 +1323,7 @@ tests/Tests/ORM/Functional/Ticket/DDC3160Test.php	DDC3160Test::testNoUpdateOnIns
 tests/Tests/ORM/Functional/Ticket/DDC3170Test.php	DDC3170Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc3170_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC3192Test.php	DDC3192Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc3192_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC3223Test.php	DDC3223Test::testIssueGetId	partial	crates/php2rust-doctrine-orm/tests/ddc3223_test.rs::testIssueGetId
-tests/Tests/ORM/Functional/Ticket/DDC3300Test.php	DDC3300Test::testResolveTargetEntitiesChangesDiscriminatorMapValues	partial	crates/php2rust-doctrine-orm/tests/ddc3300_test.rs::testResolveTargetEntitiesChangesDiscriminatorMapValues
+tests/Tests/ORM/Functional/Ticket/DDC3300Test.php	DDC3300Test::testResolveTargetEntitiesChangesDiscriminatorMapValues	ported	crates/php2rust-doctrine-orm/tests/ddc3300_test.rs::testResolveTargetEntitiesChangesDiscriminatorMapValues
 tests/Tests/ORM/Functional/Ticket/DDC3303Test.php	DDC3303Test::testEmbeddedObjectsAreAlsoInherited	ported	crates/php2rust-doctrine-orm/tests/ddc3303_test.rs::testEmbeddedObjectsAreAlsoInherited
 tests/Tests/ORM/Functional/Ticket/DDC331Test.php	DDC331Test::testSelectFieldOnRootEntity	ported	crates/php2rust-doctrine-orm/tests/ddc331_test.rs::testSelectFieldOnRootEntity
 tests/Tests/ORM/Functional/Ticket/DDC3330Test.php	DDC3330Test::testIssueCollectionOrderWithPaginator	ported	crates/php2rust-doctrine-orm/tests/ddc3330_test.rs::testIssueCollectionOrderWithPaginator
@@ -1356,8 +1356,8 @@ tests/Tests/ORM/Functional/Ticket/DDC448Test.php	DDC448Test::testIssue	ported	cr
 tests/Tests/ORM/Functional/Ticket/DDC493Test.php	DDC493Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc493_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC512Test.php	DDC512Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc512_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC513Test.php	DDC513Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc513_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC522Test.php	DDC522Test::testJoinColumnWithNullSameNameAssociationField	partial	crates/php2rust-doctrine-orm/tests/ddc522_test.rs::testJoinColumnWithNullSameNameAssociationField
-tests/Tests/ORM/Functional/Ticket/DDC522Test.php	DDC522Test::testJoinColumnWithSameNameAsAssociationField	partial	crates/php2rust-doctrine-orm/tests/ddc522_test.rs::testJoinColumnWithSameNameAsAssociationField
+tests/Tests/ORM/Functional/Ticket/DDC522Test.php	DDC522Test::testJoinColumnWithNullSameNameAssociationField	ported	crates/php2rust-doctrine-orm/tests/ddc522_test.rs::testJoinColumnWithNullSameNameAssociationField
+tests/Tests/ORM/Functional/Ticket/DDC522Test.php	DDC522Test::testJoinColumnWithSameNameAsAssociationField	ported	crates/php2rust-doctrine-orm/tests/ddc522_test.rs::testJoinColumnWithSameNameAsAssociationField
 tests/Tests/ORM/Functional/Ticket/DDC531Test.php	DDC531Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc531_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC5684Test.php	DDC5684Test::testAutoIncrementIdWithCustomType	ported	crates/php2rust-doctrine-orm/tests/ddc5684_test.rs::testAutoIncrementIdWithCustomType
 tests/Tests/ORM/Functional/Ticket/DDC5684Test.php	DDC5684Test::testFetchObjectWithAutoIncrementedCustomType	ported	crates/php2rust-doctrine-orm/tests/ddc5684_test.rs::testFetchObjectWithAutoIncrementedCustomType
@@ -1377,8 +1377,8 @@ tests/Tests/ORM/Functional/Ticket/DDC6460Test.php	DDC6460Test::testInlineEmbedda
 tests/Tests/ORM/Functional/Ticket/DDC6460Test.php	DDC6460Test::testInlineEmbeddableProxyInitialization	partial	crates/php2rust-doctrine-orm/tests/ddc6460_test.rs::testInlineEmbeddableProxyInitialization
 tests/Tests/ORM/Functional/Ticket/DDC6558Test.php	DDC6558Test::testEmployeeIsPopulated	ported	crates/php2rust-doctrine-orm/tests/ddc6558_test.rs::testEmployeeIsPopulated
 tests/Tests/ORM/Functional/Ticket/DDC656Test.php	DDC656Test::testRecomputeSingleEntityChangeSetPreservesFieldOrder	ported	crates/php2rust-doctrine-orm/tests/ddc656_test.rs::testRecomputeSingleEntityChangeSetPreservesFieldOrder
-tests/Tests/ORM/Functional/Ticket/DDC6573Test.php	DDC6573Test::testShouldSupportsBasicUsage	partial	crates/php2rust-doctrine-orm/tests/ddc6573_test.rs::testShouldSupportsBasicUsage
-tests/Tests/ORM/Functional/Ticket/DDC6573Test.php	DDC6573Test::testShouldSupportsMultipleNewOperator	partial	crates/php2rust-doctrine-orm/tests/ddc6573_test.rs::testShouldSupportsMultipleNewOperator
+tests/Tests/ORM/Functional/Ticket/DDC6573Test.php	DDC6573Test::testShouldSupportsBasicUsage	ported	crates/php2rust-doctrine-orm/tests/ddc6573_test.rs::testShouldSupportsBasicUsage
+tests/Tests/ORM/Functional/Ticket/DDC6573Test.php	DDC6573Test::testShouldSupportsMultipleNewOperator	ported	crates/php2rust-doctrine-orm/tests/ddc6573_test.rs::testShouldSupportsMultipleNewOperator
 tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testEntitySingleResult	partial	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testEntitySingleResult
 tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testScalarResult	partial	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testScalarResult
 tests/Tests/ORM/Functional/Ticket/DDC657Test.php	DDC657Test::testTicketResult	partial	crates/php2rust-doctrine-orm/tests/ddc657_test.rs::testTicketResult
