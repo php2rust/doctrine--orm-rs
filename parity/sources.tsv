@@ -59,8 +59,10 @@ crates/php2rust-doctrine-orm/src/cache/region.rs	doctrine/orm	src/Cache/Region/D
 crates/php2rust-doctrine-orm/src/cache/region.rs	doctrine/orm	src/Cache/Region/UpdateTimestampCache.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/cache/region.rs	doctrine/orm	src/Cache/Region/FileLockRegion.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/configuration.rs	doctrine/orm	src/Configuration.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/decorator/entity_manager_decorator.rs	doctrine/orm	src/Decorator/EntityManagerDecorator.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/entity_manager.rs	doctrine/orm	src/EntityManager.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/entity_manager.rs	doctrine/orm	src/Proxy/ProxyFactory.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/entity_manager_interface.rs	doctrine/orm	src/EntityManagerInterface.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/entity_repository.rs	doctrine/orm	src/EntityRepository.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/event/listeners_invoker.rs	doctrine/orm	src/Event/ListenersInvoker.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/PrePersistEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -968,6 +970,7 @@ crates/php2rust-doctrine-orm/tests/gh7820_test.rs	doctrine/orm	tests/Tests/ORM/F
 crates/php2rust-doctrine-orm/tests/gh7829_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH7829Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/gh7836_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH7836Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/gh7864_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH7864Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/gh7869_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH7869Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/gh7875_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH7875Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/gh7877_test.rs	doctrine/orm	tests/Tests/ORM/Functional/GH7877Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/gh7941_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH7941Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
