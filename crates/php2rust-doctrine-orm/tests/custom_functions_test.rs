@@ -16,58 +16,22 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::no_op::{self};
+use crate::orm;
 
 use std::sync::Arc;
 
 use php_value::{Thrown, Value};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::query::ast::AggregateExpression;
 use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
-use php2rust_doctrine_orm::query::ast::{AggregateExpression, Node};
 use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, register_function_class};
-use php2rust_doctrine_orm::query::sql_walker::dispatch;
-use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
+use php2rust_doctrine_orm::query::{Parser, SqlWalker};
 
 use orm::{CMS_MODELS, cms_user, s, same_value, set};
 
-const NO_OP: &str = "Doctrine\\Tests\\ORM\\Functional\\NoOp";
 const CUSTOM_COUNT: &str = "Doctrine\\Tests\\ORM\\Functional\\CustomCount";
-
-/// `NoOp extends FunctionNode`.
-#[derive(Debug)]
-struct NoOp {
-    name: String,
-    field: Option<Node>,
-}
-
-impl FunctionNode for NoOp {
-    fn class(&self) -> &str {
-        NO_OP
-    }
-
-    fn name(&self) -> &str {
-        &self.name
-    }
-
-    fn parse(&mut self, parser: &mut Parser<'_>) -> Result<(), Thrown> {
-        parser.match_token(TokenType::T_IDENTIFIER)?;
-        parser.match_token(TokenType::T_OPEN_PARENTHESIS)?;
-        self.field = Some(parser.arithmetic_primary()?);
-        parser.match_token(TokenType::T_CLOSE_PARENTHESIS)
-    }
-
-    fn get_sql(&self, sql_walker: &mut dyn SqlWalker<'_>) -> Result<String, Thrown> {
-        let field = self
-            .field
-            .as_ref()
-            .ok_or_else(|| Thrown::new("Error", "NoOp::$field is not parsed", 0))?;
-        dispatch(sql_walker, field)
-    }
-}
 
 /// `CustomCount extends FunctionNode`.
 #[derive(Debug)]
@@ -115,7 +79,7 @@ async fn testCustomFunctionDefinedWithCallback() {
         config.add_custom_string_function_callable(
             "FOO",
             Arc::new(|func_name| {
-                Box::new(NoOp {
+                Box::new(no_op::NoOp {
                     name: func_name.to_owned(),
                     field: None,
                 })
@@ -124,7 +88,7 @@ async fn testCustomFunctionDefinedWithCallback() {
         config.add_custom_numeric_function_callable(
             "BAR",
             Arc::new(|func_name| {
-                Box::new(NoOp {
+                Box::new(no_op::NoOp {
                     name: func_name.to_owned(),
                     field: None,
                 })

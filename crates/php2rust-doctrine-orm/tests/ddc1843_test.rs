@@ -10,12 +10,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/quote.rs"]
-mod quote;
+use crate::orm;
+use crate::quote;
 
 use orm::*;
 use quote::*;

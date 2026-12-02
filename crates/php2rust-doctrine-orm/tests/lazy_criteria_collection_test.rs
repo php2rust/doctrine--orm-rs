@@ -12,10 +12,7 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::orm;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

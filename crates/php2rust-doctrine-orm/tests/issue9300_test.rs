@@ -10,10 +10,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::orm;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};

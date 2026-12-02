@@ -33,7 +33,7 @@ use php2rust_doctrine_orm::persisters::{
 use php2rust_doctrine_orm::query::result_set_mapping_builder::ResultSetMappingBuilder;
 use php2rust_doctrine_orm::unit_of_work::Hints;
 
-use crate::slc::{self, Arg, EntityPersisterMock, RegionMock, Ret, Slc};
+use super::slc::{self, Arg, EntityPersisterMock, RegionMock, Ret, Slc};
 
 /// `createPersister($em, $persister, $region, $metadata)`.
 pub type CreatePersister = fn(

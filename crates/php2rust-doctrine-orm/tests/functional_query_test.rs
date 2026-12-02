@@ -14,12 +14,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/query_log.rs"]
-mod query_log;
+use crate::models;
+use crate::orm;
+use crate::query_log;
 
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::abstract_query::{

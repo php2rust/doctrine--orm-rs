@@ -9,8 +9,7 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/models.rs"]
-mod models;
+use crate::models;
 
 use php_value::object::EnumCase;
 use php_value::vectors::phpunit_equals;

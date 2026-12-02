@@ -2,8 +2,7 @@
 
 #![allow(non_snake_case)]
 
-#[path = "common/naming.rs"]
-mod naming;
+use crate::naming;
 
 use naming::{CustomPascalNamingStrategy, JoinColumnClassNamingStrategy};
 use php2rust_doctrine_orm::mapping::naming_strategy::{CASE_LOWER, CASE_UPPER};

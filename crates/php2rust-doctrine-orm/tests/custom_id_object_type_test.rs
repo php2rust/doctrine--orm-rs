@@ -12,18 +12,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::custom_types::{self, custom_id_object};
+use crate::orm;
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, PhpObject, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{
-    ConversionError, Type, TypeArgument, add_type, has_type, override_type,
-};
+use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
@@ -32,89 +26,8 @@ use orm::{get, list, new_object, same_value, set, set_obj};
 const PARENT: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeParent";
 const CHILD: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeChild";
 
-/// `Doctrine\Tests\DbalTypes\CustomIdObject`.
-#[derive(Debug)]
-struct CustomIdObject {
-    id: String,
-}
-
-impl CustomIdObject {
-    /// `new CustomIdObject($id)`.
-    fn value(id: &str) -> Value {
-        Value::Object(Arc::new(Self { id: id.to_owned() }))
-    }
-}
-
-impl PhpObject for CustomIdObject {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\CustomIdObject"
-    }
-
-    fn properties(&self) -> PhpArray {
-        let mut properties = PhpArray::new();
-        properties.insert("id", Value::string(self.id.as_str()));
-        properties
-    }
-
-    fn to_php_string(&self) -> Option<PhpString> {
-        Some(PhpString::from(self.id.as_str()))
-    }
-
-    fn is_stringable(&self) -> bool {
-        true
-    }
-
-    fn instance_of(&self, class: &str) -> bool {
-        class.eq_ignore_ascii_case(self.class()) || class.eq_ignore_ascii_case("Stringable")
-    }
-}
-
-/// `Doctrine\Tests\DbalTypes\CustomIdObjectType`.
-#[derive(Debug)]
-struct CustomIdObjectType;
-
-impl Type for CustomIdObjectType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\CustomIdObjectType"
-    }
-
-    fn convert_to_database_value(
-        &self,
-        value: &Value,
-        _platform: &dyn AbstractPlatform,
-    ) -> Result<Value, ConversionError> {
-        let Value::Object(object) = value else {
-            return Ok(value.clone());
-        };
-        Ok(object.property(b"id").unwrap_or(Value::Null))
-    }
-
-    fn convert_to_php_value(
-        &self,
-        value: &Value,
-        _platform: &dyn AbstractPlatform,
-    ) -> Result<Value, ConversionError> {
-        let id = value.to_php_string().unwrap_or_default();
-        Ok(CustomIdObject::value(&id.to_string_lossy()))
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
-        platform.get_string_type_declaration_sql(column)
-    }
-}
-
 async fn set_up() -> Arc<EntityManager> {
-    let type_ = || TypeArgument::Instance(Arc::new(CustomIdObjectType));
-    if has_type("CustomIdObject") {
-        override_type("CustomIdObject", type_()).unwrap();
-    } else if add_type("CustomIdObject", type_()).is_err() {
-        // Another test thread may have added it meanwhile.
-        override_type("CustomIdObject", type_()).unwrap();
-    }
+    custom_types::register_custom_id_object_type();
 
     orm::set_up(&[PARENT, CHILD]).await
 }
@@ -122,7 +35,7 @@ async fn set_up() -> Arc<EntityManager> {
 /// `new CustomIdObjectTypeParent($id)`.
 fn parent(id: &str) -> Object {
     let parent = new_object(PARENT);
-    set(&parent, "id", CustomIdObject::value(id));
+    set(&parent, "id", Value::Object(custom_id_object(id)));
     set(
         &parent,
         "children",
@@ -134,7 +47,7 @@ fn parent(id: &str) -> Object {
 /// `new CustomIdObjectTypeChild($id, $parent)`.
 fn child(id: &str, parent: &Object) -> Object {
     let child = new_object(CHILD);
-    set(&child, "id", CustomIdObject::value(id));
+    set(&child, "id", Value::Object(custom_id_object(id)));
     set_obj(&child, "parent", parent);
     child
 }

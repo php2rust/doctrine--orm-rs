@@ -14,18 +14,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/php_test.rs"]
-mod php_test;
+use crate::orm;
+use crate::php_test;
+use crate::type_registry;
 
 use std::sync::Arc;
 
 use php_value::{PhpArray, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type, TypeArgument, add_type, has_type};
+use php2rust_doctrine_dbal::types::{ConversionError, Type};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
@@ -108,18 +105,14 @@ impl Type for Gh8565ManagerPayloadType {
 /// `DBALType::addType(GH8565EmployeePayloadType::NAME, ...)` and the
 /// manager type, once per process.
 fn register_gh8565_types() {
-    if !has_type("GH8565EmployeePayloadType") {
-        let _ = add_type(
-            "GH8565EmployeePayloadType",
-            TypeArgument::Instance(Arc::new(Gh8565EmployeePayloadType)),
-        );
-    }
-    if !has_type("GH8565ManagerPayloadType") {
-        let _ = add_type(
-            "GH8565ManagerPayloadType",
-            TypeArgument::Instance(Arc::new(Gh8565ManagerPayloadType)),
-        );
-    }
+    type_registry::register(
+        "GH8565EmployeePayloadType",
+        Arc::new(Gh8565EmployeePayloadType),
+    );
+    type_registry::register(
+        "GH8565ManagerPayloadType",
+        Arc::new(Gh8565ManagerPayloadType),
+    );
 }
 
 #[tokio::test]

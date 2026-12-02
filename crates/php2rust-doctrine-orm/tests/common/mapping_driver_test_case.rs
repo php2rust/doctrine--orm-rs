@@ -1,5 +1,5 @@
 //! `MappingDriverTestCase`: the tests every mapping driver's test runs,
-//! over the `load_driver()` of the test binary (`crate::load_driver`).
+//! over the `load_driver()` of the test binary (`super::load_driver`).
 //! Each test binary's `#[test]` calls them; `#[Depends]` tests rebuild the
 //! metadata they depend on; the entity manager is the factory's
 //! `FactoryConfiguration`; PHPUnit's `assertEquals` on arrays is
@@ -76,8 +76,8 @@ pub fn assert_equals(expected: &Value, actual: &Value) {
 
 /// `loadDriver()`: the driver of the test binary.
 pub fn load_driver() -> Arc<dyn MappingDriver> {
-    crate::models::register();
-    crate::load_driver()
+    super::models::register();
+    super::load_driver()
 }
 
 /// `createClassMetadata()`.
@@ -454,7 +454,7 @@ pub fn testOrderByWithStringValues() {
 
     let class = create_class_metadata(&ns("UserWithStringOrderBy"));
 
-    if crate::USES_XML_DRIVER {
+    if super::USES_XML_DRIVER {
         assert_eq!(0, deprecations::count(STRING_ORDER_BY_DEPRECATION) - before);
     } else {
         // there are 3 associations using the string order value;
@@ -1223,7 +1223,7 @@ pub fn testEnumType() {
 }
 
 pub fn testCustomNamingStrategyIsRespected() {
-    let ns = Arc::new(crate::naming::CustomPascalNamingStrategy);
+    let ns = Arc::new(super::naming::CustomPascalNamingStrategy);
     let metadata =
         create_class_metadata_with(&self::ns("BlogPostComment"), Some(ns), None).unwrap();
 
@@ -1252,7 +1252,7 @@ pub async fn testMappedSuperclassWithRepository() {
     const CHEQUE_PAYMENT: &str = "Doctrine\\Tests\\Models\\DDC869\\DDC869ChequePayment";
     const PAYMENT_REPOSITORY: &str = "Doctrine\\Tests\\Models\\DDC869\\DDC869PaymentRepository";
 
-    crate::models::register();
+    super::models::register();
     register_repository_method(PAYMENT_REPOSITORY, "isTrue", |_, _| {
         Box::pin(async { Ok(Value::Bool(true)) })
     });

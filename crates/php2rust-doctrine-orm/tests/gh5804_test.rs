@@ -2,12 +2,8 @@
 #![allow(non_snake_case)]
 #![allow(clippy::unwrap_used, reason = "test helpers")]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/ticket.rs"]
-mod ticket;
+use crate::orm;
+use crate::ticket;
 
 use php_value::{Object, PhpArray, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;

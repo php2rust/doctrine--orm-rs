@@ -12,10 +12,8 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::models;
+use crate::orm;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::query::Query;

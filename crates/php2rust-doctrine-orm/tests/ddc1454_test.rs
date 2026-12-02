@@ -11,12 +11,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/ticket.rs"]
-mod ticket;
+use crate::orm;
+use crate::ticket;
 
 use php_value::Value;
 use php2rust_doctrine_orm::unit_of_work::STATE_NEW;

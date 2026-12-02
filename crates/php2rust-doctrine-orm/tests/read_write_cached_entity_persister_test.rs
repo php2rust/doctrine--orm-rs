@@ -11,14 +11,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/entity_persister_test_case.rs"]
-mod entity_persister_test_case;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/slc.rs"]
-mod slc;
+use crate::entity_persister_test_case;
+use crate::slc;
 
 use std::sync::Arc;
 

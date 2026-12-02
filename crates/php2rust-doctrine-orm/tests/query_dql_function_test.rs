@@ -21,56 +21,21 @@
     reason = "PHP's (float) casts and its float assertEquals() of rounded values"
 )]
 
-#[path = "common/company.rs"]
-mod company;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::company;
+use crate::no_op;
+use crate::orm;
 
 use std::sync::Arc;
 
+use php_value::Value;
 use php_value::date_create::date_create;
 use php_value::dateparse::strtotime;
-use php_value::{Thrown, Value};
 use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::query::ast::Node;
-use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::register_function_class;
-use php2rust_doctrine_orm::query::sql_walker::dispatch;
-use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
 
 use company::{COMPANY_EMPLOYEE, COMPANY_MANAGER, COMPANY_MODELS};
 use orm::{assert_loose_eq, at, list, s};
-
-/// `NoOp extends FunctionNode` (`CustomFunctionsTest`).
-#[derive(Debug)]
-struct NoOp {
-    name: String,
-    field: Option<Node>,
-}
-
-impl FunctionNode for NoOp {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\ORM\\Functional\\NoOp"
-    }
-
-    fn name(&self) -> &str {
-        &self.name
-    }
-
-    fn parse(&mut self, parser: &mut Parser<'_>) -> Result<(), Thrown> {
-        parser.match_token(TokenType::T_IDENTIFIER)?;
-        parser.match_token(TokenType::T_OPEN_PARENTHESIS)?;
-        self.field = Some(parser.arithmetic_primary()?);
-        parser.match_token(TokenType::T_CLOSE_PARENTHESIS)
-    }
-
-    fn get_sql(&self, sql_walker: &mut dyn SqlWalker<'_>) -> Result<String, Thrown> {
-        dispatch(sql_walker, self.field.as_ref().unwrap())
-    }
-}
 
 /// `generateFixture()`.
 async fn generate_fixture(em: &Arc<EntityManager>) {
@@ -572,9 +537,9 @@ async fn testInArithmeticExpression1() {
 #[tokio::test]
 async fn testInArithmeticExpression2() {
     register_function_class(
-        "Doctrine\\Tests\\ORM\\Functional\\NoOp",
+        no_op::NO_OP,
         Arc::new(|name| {
-            Box::new(NoOp {
+            Box::new(no_op::NoOp {
                 name: name.to_owned(),
                 field: None,
             })
@@ -582,7 +547,7 @@ async fn testInArithmeticExpression2() {
     );
     company::register_listeners();
     let em = orm::entity_manager_with(orm::connection(), |config| {
-        config.add_custom_string_function("FOO", "Doctrine\\Tests\\ORM\\Functional\\NoOp");
+        config.add_custom_string_function("FOO", no_op::NO_OP);
     });
     orm::create_schema(&em, &COMPANY_MODELS).await;
     generate_fixture(&em).await;

@@ -9,9 +9,7 @@ use std::sync::Arc;
 
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{
-    ConversionError, Type, TypeArgument, add_type, has_type, override_type,
-};
+use php2rust_doctrine_dbal::types::{ConversionError, Type};
 
 /// `Doctrine\Tests\DbalTypes\Rot13Type`: shifts every letter by 13 places
 /// in the alphabet (ROT13 encoding).
@@ -66,11 +64,5 @@ impl Type for Rot13Type {
 
 /// `Type::addType('rot13', Rot13Type::class)` (or `overrideType()`).
 pub fn register_rot13_type() {
-    let type_ = || TypeArgument::Instance(Arc::new(Rot13Type));
-    if has_type("rot13") {
-        override_type("rot13", type_()).unwrap();
-    } else if add_type("rot13", type_()).is_err() {
-        // Another test thread may have added it meanwhile.
-        override_type("rot13", type_()).unwrap();
-    }
+    super::type_registry::register("rot13", Arc::new(Rot13Type));
 }

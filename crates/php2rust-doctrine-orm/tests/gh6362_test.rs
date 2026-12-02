@@ -11,14 +11,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/hydration.rs"]
-mod hydration;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/ticket.rs"]
-mod ticket;
+use crate::hydration;
+use crate::orm;
+use crate::ticket;
 
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::query::ResultSetMapping;

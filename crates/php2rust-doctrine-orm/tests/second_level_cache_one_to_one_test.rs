@@ -12,16 +12,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/query_log.rs"]
-mod query_log;
-#[path = "common/slc.rs"]
-mod slc;
-#[path = "common/slc_functional.rs"]
-mod slc_functional;
+use crate::orm;
+use crate::slc_functional;
 
 use php_value::Value;
 

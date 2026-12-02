@@ -15,12 +15,8 @@
     reason = "PHPUnit's assertEqualsWithDelta() compares as floats"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/ticket.rs"]
-mod ticket;
+use crate::orm;
+use crate::ticket;
 
 use std::sync::Arc;
 

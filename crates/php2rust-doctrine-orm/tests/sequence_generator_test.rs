@@ -12,12 +12,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/platform.rs"]
-mod platform;
+use crate::orm;
+use crate::platform;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};

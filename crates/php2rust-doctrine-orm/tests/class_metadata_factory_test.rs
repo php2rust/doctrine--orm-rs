@@ -13,12 +13,9 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/platform.rs"]
-mod platform;
+use crate::models;
+use crate::orm;
+use crate::platform;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};

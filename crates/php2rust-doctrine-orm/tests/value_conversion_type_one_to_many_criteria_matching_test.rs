@@ -11,14 +11,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/query_log.rs"]
-mod query_log;
-#[path = "common/rot13.rs"]
-mod rot13;
+use crate::orm;
+use crate::query_log;
+use crate::rot13;
 
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;

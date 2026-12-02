@@ -39,7 +39,7 @@ use php2rust_doctrine_orm::query::sql_walker::{OutputWalker, SqlWalkerState};
 use php2rust_doctrine_orm::query::{Parameter, Parser, ParserResult, SqlWalker};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
-use crate::models;
+use super::models;
 
 /// `EntityManagerMock`, as far as the parser and the walkers use it.
 pub struct TestEntityManager {
@@ -366,61 +366,6 @@ pub fn thrown(error: &Thrown) -> (String, String) {
     )
 }
 
-/// `Doctrine\Tests\DbalTypes\NegativeToPositiveType`.
-#[derive(Debug)]
-pub struct NegativeToPositiveType;
-
-impl php2rust_doctrine_dbal::types::Type for NegativeToPositiveType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\NegativeToPositiveType"
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &php_value::PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<php_value::PhpString, php2rust_doctrine_dbal::Exception> {
-        platform.get_integer_type_declaration_sql(column)
-    }
-
-    fn convert_to_database_value_sql(
-        &self,
-        sql_expr: &[u8],
-        _platform: &dyn AbstractPlatform,
-    ) -> php_value::PhpString {
-        let mut sql = b"ABS(".to_vec();
-        sql.extend_from_slice(sql_expr);
-        sql.push(b')');
-        php_value::PhpString::from(sql)
-    }
-
-    fn convert_to_php_value_sql(
-        &self,
-        sql_expr: &[u8],
-        _platform: &dyn AbstractPlatform,
-    ) -> php_value::PhpString {
-        let mut sql = b"-(".to_vec();
-        sql.extend_from_slice(sql_expr);
-        sql.push(b')');
-        php_value::PhpString::from(sql)
-    }
-}
-
-/// `DBALType::addType('negative_to_positive', NegativeToPositiveType::class)`
-/// (or `overrideType()` once it is there).
-pub fn register_negative_to_positive_type() {
-    use php2rust_doctrine_dbal::types::{TypeArgument, add_type, has_type, override_type};
-    let type_ = || TypeArgument::Instance(Arc::new(NegativeToPositiveType));
-    if has_type("negative_to_positive") {
-        override_type("negative_to_positive", type_()).unwrap();
-    } else {
-        // Another test thread may have added it meanwhile.
-        if add_type("negative_to_positive", type_()).is_err() {
-            override_type("negative_to_positive", type_()).unwrap();
-        }
-    }
-}
-
 /// `expectDeprecationWithIdentifier($link)`: the deprecation must have
 /// been triggered when the guard is dropped.
 pub struct ExpectDeprecation {
@@ -445,3 +390,5 @@ impl Drop for ExpectDeprecation {
         }
     }
 }
+
+pub use super::custom_types::register_negative_to_positive_type;

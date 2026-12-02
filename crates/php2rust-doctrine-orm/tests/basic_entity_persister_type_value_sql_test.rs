@@ -16,14 +16,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/custom_types.rs"]
-mod custom_types;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/query_log.rs"]
-mod query_log;
+use crate::custom_types;
+use crate::orm;
+use crate::query_log;
 
 use std::sync::Arc;
 

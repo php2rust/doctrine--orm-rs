@@ -1,9 +1,6 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/GH12403Test.php
 #![allow(non_snake_case, clippy::unwrap_used, clippy::expect_used)]
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::orm;
 use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::collection_object::downcast;

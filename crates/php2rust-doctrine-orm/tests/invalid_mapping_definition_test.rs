@@ -9,10 +9,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::orm;
 
 use php2rust_doctrine_orm::mapping::mapping_exception;
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;

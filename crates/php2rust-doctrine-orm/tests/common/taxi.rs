@@ -6,7 +6,7 @@
 
 use php_value::Object;
 
-use crate::orm::{new_object, s, set, set_obj};
+use super::orm::{new_object, s, set, set_obj};
 
 pub const CAR: &str = "Doctrine\\Tests\\Models\\Taxi\\Car";
 pub const DRIVER: &str = "Doctrine\\Tests\\Models\\Taxi\\Driver";

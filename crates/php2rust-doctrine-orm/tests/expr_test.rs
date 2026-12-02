@@ -19,10 +19,7 @@
 #![allow(non_snake_case)]
 #![allow(clippy::arc_with_non_send_sync, reason = "the test entity manager")]
 
-#[path = "common/dql.rs"]
-mod dql;
-#[path = "common/models.rs"]
-mod models;
+use crate::dql;
 
 use php_value::object::StdClass;
 use php_value::{PhpArray, PhpObject, PhpString, Value};

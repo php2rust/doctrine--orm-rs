@@ -19,21 +19,15 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/company.rs"]
-mod company;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::company;
+use crate::custom_types;
+use crate::orm;
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, PhpString, Thrown, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type, TypeArgument, add_type, has_type};
+use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::ast::{
@@ -49,6 +43,7 @@ use php2rust_doctrine_orm::query::{
 };
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
 
+use custom_types::custom_id_object;
 use orm::{CMS_ARTICLE, CMS_GROUP, CMS_MODELS, cms_email, cms_group, cms_user_with, get, s, set};
 
 const COMPANY: &str = "Doctrine\\Tests\\Models\\Pagination\\Company";
@@ -56,7 +51,6 @@ const DEPARTMENT: &str = "Doctrine\\Tests\\Models\\Pagination\\Department";
 const LOGO: &str = "Doctrine\\Tests\\Models\\Pagination\\Logo";
 const PAGINATION_USER: &str = "Doctrine\\Tests\\Models\\Pagination\\User";
 const USER1: &str = "Doctrine\\Tests\\Models\\Pagination\\User1";
-const CUSTOM_ID_OBJECT: &str = "Doctrine\\Tests\\DbalTypes\\CustomIdObject";
 const CUSTOM_ID_OBJECT_TYPE_PARENT: &str =
     "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeParent";
 const CUSTOM_ID_OBJECT_TYPE_CHILD: &str =
@@ -65,66 +59,10 @@ const CUSTOM_ID_OBJECT_TYPE_CHILD: &str =
 /// Page size holding every row of the fixtures, for the single page scenarios.
 const WHOLE_RESULT_SET: i64 = 9;
 
-/// `CustomIdObjectType`.
-#[derive(Debug)]
-struct CustomIdObjectType;
-
-impl CustomIdObjectType {
-    const NAME: &'static str = "CustomIdObject";
-}
-
-impl Type for CustomIdObjectType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\CustomIdObjectType"
-    }
-
-    /// `$value->id`.
-    fn convert_to_database_value(
-        &self,
-        value: &Value,
-        _platform: &dyn AbstractPlatform,
-    ) -> Result<Value, ConversionError> {
-        Ok(value.as_object().map_or(Value::Null, |id| get(id, "id")))
-    }
-
-    /// `new CustomIdObject($value)`.
-    fn convert_to_php_value(
-        &self,
-        value: &Value,
-        _platform: &dyn AbstractPlatform,
-    ) -> Result<Value, ConversionError> {
-        let text = value.to_php_string().unwrap_or_default();
-        Ok(Value::Object(custom_id_object(&String::from_utf8_lossy(
-            text.as_bytes(),
-        ))))
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, Exception> {
-        platform.get_string_type_declaration_sql(column)
-    }
-}
-
-/// `new CustomIdObject($id)`.
-fn custom_id_object(id: &str) -> Object {
-    let object = orm::new_object(CUSTOM_ID_OBJECT);
-    set(&object, "id", s(id));
-    object
-}
-
 /// `setUp()`: the cms, pagination, company and `custom_id_object_type` model sets,
 /// the `CustomIdObject` type and `populate()`.
 async fn set_up() -> Arc<EntityManager> {
-    if !has_type(CustomIdObjectType::NAME) {
-        // Another test thread may have added it meanwhile.
-        let _ = add_type(
-            CustomIdObjectType::NAME,
-            TypeArgument::Instance(Arc::new(CustomIdObjectType)),
-        );
-    }
+    custom_types::register_custom_id_object_type();
 
     let mut classes: Vec<&str> = CMS_MODELS.to_vec();
     classes.extend([
@@ -1153,7 +1091,11 @@ async fn testCustomIdTypeWithoutOutputWalker() {
     // gives its `id`.
     let id = get(item, "id");
     let id = id.as_object().expect("a CustomIdObject");
-    assert!(get(id, "id").identical(&s("foo")));
+    assert_eq!(
+        id.to_php_string()
+            .map(|text| text.to_string_lossy().into_owned()),
+        Some("foo".to_owned())
+    );
 }
 
 #[tokio::test]

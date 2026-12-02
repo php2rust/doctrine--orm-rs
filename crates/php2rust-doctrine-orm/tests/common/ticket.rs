@@ -10,7 +10,7 @@ use std::sync::Arc;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use crate::orm;
+use super::orm;
 
 pub const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\";
 
@@ -72,7 +72,7 @@ pub fn array(pairs: &[(&str, Value)]) -> Value {
 
 /// `$enum::$name`, a case of a recorded enum.
 pub fn case(enum_type: &str, name: &str) -> Value {
-    crate::models::register();
+    super::models::register();
     let class = php2rust_doctrine_persistence::php_reflection::class_info(enum_type)
         .unwrap_or_else(|| panic!("the enum {enum_type} is declared"));
     let case = class
@@ -121,17 +121,6 @@ pub async fn set_up_with_foreign_keys(shorts: &[&str]) -> Arc<EntityManager> {
 
 /// `Type::addType($name, $class)` (or `overrideType()` when another test
 /// of the binary added it already): the test's DBAL type in the registry.
-#[allow(
-    clippy::needless_pass_by_value,
-    reason = "`Type::addType()` takes the type"
-)]
-pub fn add_type(name: &str, type_: Arc<dyn php2rust_doctrine_dbal::types::Type>) {
-    use php2rust_doctrine_dbal::types::{TypeArgument, add_type, has_type, override_type};
-    let argument = || TypeArgument::Instance(Arc::clone(&type_));
-    if has_type(name) {
-        override_type(name, argument()).unwrap();
-    } else if add_type(name, argument()).is_err() {
-        // Another test thread may have added it meanwhile.
-        override_type(name, argument()).unwrap();
-    }
+pub fn add_type<T: php2rust_doctrine_dbal::types::Type + 'static>(name: &str, type_: Arc<T>) {
+    super::type_registry::register(name, type_);
 }

@@ -3,8 +3,8 @@
 //! as metadata here (the joined-inheritance `CompanyPerson` tables are
 //! not created, the joined-subclass persister is not ported).
 //! `getSQLResultCasing()` keeps the column as given on `SQLite`.
-//! `CmsUserDTO`'s constructor is registered by class name, what a
-//! compiler would emit. testFluentInterface is pending: the result cache
+//! `CmsUserDTO`'s constructor is the one of `common/dtos.rs`, registered
+//! by class name, what a compiler would emit. testFluentInterface is pending: the result cache
 //! (`expireResultCache()`, `setResultCacheLifetime()`) is not ported.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/NativeQueryTest.php
@@ -17,29 +17,22 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::custom_types;
+use crate::dtos::{self, CMS_USER_DTO};
+use crate::orm;
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, PhpString, Value};
+use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::ArrayParameterType;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{
-    ConversionError, Type, TypeArgument, add_type, has_type, override_type,
-};
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::internal::hydration::register_new_object_class;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::query::{ResultSetMapping, ResultSetMappingBuilder};
 
 use orm::*;
 
-const CMS_USER_DTO: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUserDTO";
 const COMPANY_CONTRACT: &str = "Doctrine\\Tests\\Models\\Company\\CompanyContract";
 const COMPANY_FIX_CONTRACT: &str = "Doctrine\\Tests\\Models\\Company\\CompanyFixContract";
 const CUSTOM_TYPE_UPPER_CASE: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomTypeUpperCase";
@@ -279,23 +272,7 @@ async fn testJoinedOneToManyNativeQuery() {
 #[tokio::test]
 async fn testMappingAsDto() {
     let em = set_up().await;
-    register_new_object_class(
-        CMS_USER_DTO,
-        Arc::new(|args: Vec<Value>| {
-            // public function __construct(public string|null $name = null,
-            // public string|null $email = null, public
-            // CmsAddressDTO|string|null $address = null, public int|null
-            // $phonenumbers = null)
-            let dto = new_object(CMS_USER_DTO);
-            for (i, name) in ["name", "email", "address", "phonenumbers"]
-                .iter()
-                .enumerate()
-            {
-                set(&dto, name, args.get(i).cloned().unwrap_or(Value::Null));
-            }
-            Ok(Value::Object(dto))
-        }),
-    );
+    dtos::register_dtos();
 
     let user = roman();
     add_phone(&user, "424242");
@@ -338,9 +315,10 @@ INNER JOIN cms_addresses a ON u.id = a.user_id
     assert_eq!(users.len(), 1);
     let user = &users[0];
     assert_eq!(user.class(), CMS_USER_DTO);
-    assert_loose_eq(&s("Roman"), &get(user, "name"));
-    assert_loose_eq(&s("fabio.bat.silva@gmail.com"), &get(user, "email"));
-    assert_loose_eq(&s("Berlin"), &get(user, "address"));
+    let property = |name: &str| user.property(name.as_bytes()).unwrap_or_default();
+    assert_loose_eq(&s("Roman"), &property("name"));
+    assert_loose_eq(&s("fabio.bat.silva@gmail.com"), &property("email"));
+    assert_loose_eq(&s("Berlin"), &property("address"));
 }
 
 /// The assertions on the user with its joined address.
@@ -696,77 +674,10 @@ async fn testGenerateSelectClauseWithDiscriminatorColumn() {
     assert_sql_equals("u1.id as id, c1.discr as discr", &select_clause);
 }
 
-/// `Doctrine\Tests\DbalTypes\UpperCaseStringType`.
-#[derive(Debug)]
-struct UpperCaseStringType;
-
-impl Type for UpperCaseStringType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\UpperCaseStringType"
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
-        platform.get_string_type_declaration_sql(column)
-    }
-
-    fn convert_to_database_value(
-        &self,
-        value: &Value,
-        _platform: &dyn AbstractPlatform,
-    ) -> Result<Value, ConversionError> {
-        Ok(value.clone())
-    }
-
-    fn convert_to_php_value(
-        &self,
-        value: &Value,
-        _platform: &dyn AbstractPlatform,
-    ) -> Result<Value, ConversionError> {
-        Ok(value.clone())
-    }
-
-    fn convert_to_database_value_sql(
-        &self,
-        sql_expr: &[u8],
-        _platform: &dyn AbstractPlatform,
-    ) -> PhpString {
-        let mut out = b"UPPER(".to_vec();
-        out.extend_from_slice(sql_expr);
-        out.push(b')');
-        PhpString::from(out)
-    }
-
-    fn convert_to_php_value_sql(
-        &self,
-        sql_expr: &[u8],
-        _platform: &dyn AbstractPlatform,
-    ) -> PhpString {
-        let mut out = b"LOWER(".to_vec();
-        out.extend_from_slice(sql_expr);
-        out.push(b')');
-        PhpString::from(out)
-    }
-}
-
-/// `DBALType::addType('upper_case_string', ...)` (or `overrideType()`).
-fn register_upper_case_string_type() {
-    let type_ = || TypeArgument::Instance(Arc::new(UpperCaseStringType));
-    if has_type("upper_case_string") {
-        override_type("upper_case_string", type_()).unwrap();
-    } else if add_type("upper_case_string", type_()).is_err() {
-        // Another test thread may have added it meanwhile.
-        override_type("upper_case_string", type_()).unwrap();
-    }
-}
-
 #[tokio::test]
 async fn testGenerateSelectClauseWithCustomTypeUsingEntityFromClassMetadata() {
     let em = set_up().await;
-    register_upper_case_string_type();
+    custom_types::register_upper_case_string_type();
 
     let mut rsm = ResultSetMappingBuilder::new(
         &em,
@@ -789,7 +700,7 @@ async fn testGenerateSelectClauseWithCustomTypeUsingEntityFromClassMetadata() {
 #[tokio::test]
 async fn testGenerateSelectClauseWithCustomTypeUsingAddFieldResult() {
     let em = set_up().await;
-    register_upper_case_string_type();
+    custom_types::register_upper_case_string_type();
 
     let mut rsm = ResultSetMappingBuilder::new(
         &em,

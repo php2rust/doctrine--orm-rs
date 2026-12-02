@@ -11,8 +11,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
+use crate::models;
 
 use std::sync::Arc;
 

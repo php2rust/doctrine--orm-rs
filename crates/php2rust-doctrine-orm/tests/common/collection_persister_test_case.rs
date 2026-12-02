@@ -28,7 +28,7 @@ use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
 
-use crate::slc::{self, Arg, CollectionPersisterMock, RegionMock, Ret, Slc};
+use super::slc::{self, Arg, CollectionPersisterMock, RegionMock, Ret, Slc};
 
 /// `createPersister($em, $persister, $region, $mapping)`.
 pub type CreatePersister = fn(

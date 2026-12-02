@@ -10,12 +10,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/taxi.rs"]
-mod taxi;
+use crate::orm;
+use crate::taxi;
 
 use php_value::{PhpArray, Value};
 

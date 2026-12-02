@@ -17,12 +17,9 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/recording_connection.rs"]
-mod recording_connection;
+use crate::models;
+use crate::orm;
+use crate::recording_connection;
 
 use std::sync::Arc;
 

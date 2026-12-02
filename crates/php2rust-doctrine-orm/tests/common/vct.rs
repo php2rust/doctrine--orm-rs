@@ -16,7 +16,7 @@ use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObje
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_persistence::php_reflection;
 
-use crate::orm::{self, get, new_object, s, set};
+use super::orm::{self, get, new_object, s, set};
 
 pub const NS: &str = "Doctrine\\Tests\\Models\\ValueConversionType\\";
 
@@ -53,7 +53,7 @@ pub fn add(a: &Object, b: &Object) {
 
 /// Registers the rot13 type and creates the schema of `classes`.
 pub async fn set_up(classes: &[String]) -> Arc<EntityManager> {
-    crate::rot13::register_rot13_type();
+    super::rot13::register_rot13_type();
     let classes: Vec<&str> = classes.iter().map(String::as_str).collect();
     orm::set_up(&classes).await
 }

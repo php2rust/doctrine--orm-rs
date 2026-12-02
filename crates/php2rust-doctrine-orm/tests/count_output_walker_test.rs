@@ -14,10 +14,7 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/dql.rs"]
-mod dql;
-#[path = "common/models.rs"]
-mod models;
+use crate::dql;
 
 use php2rust_doctrine_dbal::platforms::SQLServerPlatform;
 use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_OUTPUT_WALKER, Hint};

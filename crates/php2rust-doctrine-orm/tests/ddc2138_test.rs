@@ -13,12 +13,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/ticket.rs"]
-mod ticket;
+use crate::orm;
+use crate::ticket;
 
 use php2rust_doctrine_dbal::schema::Table as DbalTable;
 use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
