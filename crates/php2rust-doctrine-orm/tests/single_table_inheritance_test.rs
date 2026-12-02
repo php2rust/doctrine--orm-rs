@@ -191,7 +191,7 @@ async fn testPersistChildOfBaseClass() {
     f.em.clear().unwrap();
 
     let contract = find(
-        &f.em,
+        &*f.em,
         COMPANY_FIX_CONTRACT,
         call(&fix_contract, "getId", &[]),
     )
