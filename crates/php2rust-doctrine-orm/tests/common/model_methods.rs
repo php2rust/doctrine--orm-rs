@@ -3,7 +3,7 @@
 //! `PhpObject::call_method()` and its lifecycle callbacks; tests call
 //! them as `$entity->method()`.
 //!
-//! Upstream: doctrine/orm tests/Tests/Models/CMS/CmsUser.php tests/Tests/Models/CMS/CmsAddress.php tests/Tests/Models/CMS/CmsArticle.php tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/GH2947Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2931Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
+//! Upstream: doctrine/orm tests/Tests/Models/CMS/CmsUser.php tests/Tests/Models/CMS/CmsAddress.php tests/Tests/Models/CMS/CmsArticle.php tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Mapping/PropertyAccessors/ObjectCastPropertyAccessorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/GH2947Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2931Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
 
 #![allow(dead_code, reason = "each test binary uses a part of the models")]
 
@@ -114,6 +114,7 @@ pub fn register() {
         cms();
         company();
         constructor_test();
+        property_accessors();
         custom_type();
         ddc1655();
         gh2947();
@@ -292,6 +293,15 @@ fn custom_type() {
             assign(this, "id", call.argument(0))?;
             assign(this, "children", new_collection())
         }),
+    );
+}
+
+fn property_accessors() {
+    // ObjectClass::getProperty2(): string { return $this->property2; }
+    getter(
+        "Doctrine\\Tests\\ORM\\Mapping\\PropertyAccessors\\ObjectClass",
+        "getProperty2",
+        "property2",
     );
 }
 
