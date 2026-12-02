@@ -34,6 +34,7 @@ mod concurrent_region_mock;
 #[cfg(feature = "console")]
 #[path = "common/console.rs"]
 mod console;
+mod console_runner_test;
 #[path = "common/custom_tree_walker_join.rs"]
 mod custom_tree_walker_join;
 #[path = "common/custom_types.rs"]
