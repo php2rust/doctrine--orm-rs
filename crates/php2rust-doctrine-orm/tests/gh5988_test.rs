@@ -11,16 +11,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/ticket.rs"]
-mod ticket;
+use crate::custom_types;
+use crate::orm;
+use crate::ticket;
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, PhpObject, PhpString, Value};
+use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
 
@@ -30,32 +27,9 @@ use ticket::*;
 const GH5988_CUSTOM_ID_OBJECT_HASH_TYPE: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH5988CustomIdObjectHashType";
 
-/// `Doctrine\Tests\DbalTypes\CustomIdObject implements Stringable`.
-#[derive(Debug)]
-struct CustomIdObject {
-    id: PhpString,
-}
-
-impl PhpObject for CustomIdObject {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\CustomIdObject"
-    }
-
-    fn properties(&self) -> PhpArray {
-        let mut properties = PhpArray::new();
-        properties.insert("id", Value::String(self.id.clone()));
-        properties
-    }
-
-    fn to_php_string(&self) -> Option<PhpString> {
-        Some(self.id.clone())
-    }
-}
-
 /// `new CustomIdObject($id)`.
 fn custom_id_object(id: impl Into<PhpString>) -> Value {
-    let id: Object = Arc::new(CustomIdObject { id: id.into() });
-    Value::Object(id)
+    Value::Object(custom_types::custom_id_object(id))
 }
 
 /// `GH5988CustomIdObjectHashType extends DBALType`.

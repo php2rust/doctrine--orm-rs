@@ -15,10 +15,8 @@
 
 #[path = "common/mapping_driver_test_case.rs"]
 mod mapping_driver_test_case;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/naming.rs"]
-mod naming;
+use crate::models;
+use crate::naming;
 
 use std::sync::Arc;
 

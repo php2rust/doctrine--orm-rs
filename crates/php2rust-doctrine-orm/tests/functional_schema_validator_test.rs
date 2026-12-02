@@ -14,97 +14,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/rot13.rs"]
-mod rot13;
+use crate::custom_types;
+use crate::orm;
+use crate::rot13;
 
-use std::sync::Arc;
-
-use php_value::{PhpArray, PhpString};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{Type, TypeArgument, add_type, has_type, override_type};
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
-
-/// `Doctrine\Tests\DbalTypes\CustomIdObjectType extends Type`.
-#[derive(Debug)]
-struct CustomIdObjectType;
-
-impl Type for CustomIdObjectType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\CustomIdObjectType"
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
-        platform.get_string_type_declaration_sql(column)
-    }
-}
-
-/// `Doctrine\Tests\DbalTypes\UpperCaseStringType extends StringType`.
-#[derive(Debug)]
-struct UpperCaseStringType;
-
-impl Type for UpperCaseStringType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\UpperCaseStringType"
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
-        platform.get_string_type_declaration_sql(column)
-    }
-}
-
-/// `Doctrine\Tests\DbalTypes\NegativeToPositiveType extends Type`.
-#[derive(Debug)]
-struct NegativeToPositiveType;
-
-impl Type for NegativeToPositiveType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\Tests\\DbalTypes\\NegativeToPositiveType"
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
-        platform.get_integer_type_declaration_sql(column)
-    }
-}
-
-/// `registerType($className)`: `addType()`, or `overrideType()` when the
-/// type is there.
-fn register_type(name: &str, type_: impl Fn() -> TypeArgument) {
-    if has_type(name) {
-        override_type(name, type_()).unwrap();
-    } else if add_type(name, type_()).is_err() {
-        // Another test thread may have added it meanwhile.
-        override_type(name, type_()).unwrap();
-    }
-}
 
 /// `setUp()` (and `OrmFunctionalTestCase::setUp()`'s `rot13` type).
 fn set_up() {
     rot13::register_rot13_type();
-    register_type("CustomIdObject", || {
-        TypeArgument::Instance(Arc::new(CustomIdObjectType))
-    });
-    register_type("upper_case_string", || {
-        TypeArgument::Instance(Arc::new(UpperCaseStringType))
-    });
-    register_type("negative_to_positive", || {
-        TypeArgument::Instance(Arc::new(NegativeToPositiveType))
-    });
+    custom_types::register_custom_id_object_type();
+    custom_types::register_types();
 }
 
 /// `OrmFunctionalTestCase::$modelSets`.

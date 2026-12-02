@@ -7,7 +7,7 @@
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 
-use crate::orm::{new_object, s, set};
+use super::orm::{new_object, s, set};
 
 pub const QUOTE_ADDRESS: &str = "Doctrine\\Tests\\Models\\Quote\\Address";
 pub const QUOTE_CITY: &str = "Doctrine\\Tests\\Models\\Quote\\City";

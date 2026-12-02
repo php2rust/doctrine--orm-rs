@@ -10,7 +10,7 @@
 #![allow(dead_code, reason = "each test binary uses a part of the models")]
 
 use std::collections::HashMap;
-use std::sync::{Arc, Once};
+use std::sync::{Arc, LazyLock, Mutex, Once, PoisonError};
 
 use php_value::{Object, PhpArray, Value, vectors};
 use php2rust_doctrine_orm::mapping::attributes::{
@@ -26,41 +26,40 @@ const MODELS: &str = include_str!("../data/models.json");
 const QUERY_MODELS: &str = include_str!("../data/query_models.json");
 
 /// Declares the models of the DQL tests (`tests/data/query_models.json`,
-/// recorded by `oracle/recorders/orm_query_models.php`), once per test
-/// binary.
+/// recorded by `oracle/recorders/orm_query_models.php`), once per process.
 pub fn register_query_models() {
     static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        php2rust_doctrine_orm::mapping::register_orm_classes();
-        let json: Json = serde_json::from_str(QUERY_MODELS).unwrap();
-        for class in json["classes"].as_array().unwrap() {
-            declare(class);
-        }
-    });
+    ONCE.call_once(|| declare_all(QUERY_MODELS));
 }
 
-/// Declares the models, once per test binary.
+/// Declares the models, once per process.
 pub fn register() {
-    register_with_load_metadata(Vec::new);
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| declare_all(MODELS));
 }
 
-/// Declares the models, once per test binary, with the static
-/// `loadMetadata()` of the classes `loaders` names: PHP code, written as
-/// Rust fns in the test that calls the `StaticPHPDriver`.
-pub fn register_with_load_metadata(loaders: impl FnOnce() -> Vec<(String, LoadMetadataFn)>) {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        php2rust_doctrine_orm::mapping::register_orm_classes();
-        let loaders: HashMap<String, LoadMetadataFn> = loaders()
+/// Declares the recorded classes of `json`, each with its static
+/// `loadMetadata()` (`load_metadata.rs`). Both files record some of the
+/// same classes, identically; a class either file declared already is
+/// skipped.
+fn declare_all(json: &str) {
+    static LOADERS: LazyLock<HashMap<String, LoadMetadataFn>> = LazyLock::new(|| {
+        super::load_metadata::loaders()
             .into_iter()
             .map(|(class, load)| (class.to_ascii_lowercase(), load))
-            .collect();
-        let json: Json = serde_json::from_str(MODELS).unwrap();
-        for class in json["classes"].as_array().unwrap() {
-            declare_with(class, &loaders);
-        }
+            .collect()
     });
+    php2rust_doctrine_orm::mapping::register_orm_classes();
+    let json: Json = serde_json::from_str(json).unwrap();
+    for class in json["classes"].as_array().unwrap() {
+        declare_with(class, &LOADERS);
+    }
 }
+
+/// The class names `declare_with` declared: PHP declares a class once, so
+/// finding one of the recorded classes declared by anything else is a
+/// second, different definition.
+static DECLARED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 fn text(json: &Json) -> String {
     json.as_str().unwrap().to_owned()
@@ -74,15 +73,24 @@ fn visibility(json: &Json) -> Visibility {
     }
 }
 
-fn declare(class: &Json) {
-    declare_with(class, &HashMap::new());
-}
-
+#[allow(
+    clippy::too_many_lines,
+    reason = "one recorded class, part by part, under one lock"
+)]
 fn declare_with(class: &Json, loaders: &HashMap<String, LoadMetadataFn>) {
     let name = text(&class["name"]);
+    let key = name.to_ascii_lowercase();
+    let mut declared = DECLARED.lock().unwrap_or_else(PoisonError::into_inner);
     if class_info(&name).is_some() {
+        assert!(
+            declared.contains(&key),
+            "Cannot declare class {name}, because the name is already in use"
+        );
         return;
     }
+    // Held until the class is registered, so the two model files can't
+    // declare one class at the same time.
+    declared.push(key);
     let mut info = match class["kind"].as_str().unwrap() {
         "interface" => ClassInfo::interface(name.as_str()),
         "trait" => ClassInfo::trait_(name.as_str()),
@@ -176,7 +184,10 @@ fn declare_with(class: &Json, loaders: &HashMap<String, LoadMetadataFn>) {
             })
         }));
     }
-    register_class(info);
+    assert!(
+        register_class(info),
+        "Cannot declare class {name}, because the name is already in use"
+    );
     attr::register_attributes(attributes);
 }
 

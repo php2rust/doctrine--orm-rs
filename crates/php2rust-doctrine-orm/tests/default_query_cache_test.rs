@@ -16,14 +16,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/cache_region_mock.rs"]
-mod cache_region_mock;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/slc.rs"]
-mod slc;
+use crate::cache_region_mock;
+use crate::orm;
+use crate::slc;
 
 use std::sync::{Arc, Mutex};
 

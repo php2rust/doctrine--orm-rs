@@ -38,11 +38,11 @@ use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
 use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
 
-use crate::orm;
-use crate::query_log::{QueryLog, logging_connection};
-use crate::slc;
+use super::orm;
+use super::query_log::{QueryLog, logging_connection};
+use super::slc;
 
-pub use crate::slc::{CITY, COUNTRY, RESTAURANT, STATE};
+pub use super::slc::{CITY, COUNTRY, RESTAURANT, STATE};
 
 pub const TRAVELER: &str = "Doctrine\\Tests\\Models\\Cache\\Traveler";
 pub const TRAVELER_PROFILE: &str = "Doctrine\\Tests\\Models\\Cache\\TravelerProfile";

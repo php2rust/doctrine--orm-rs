@@ -16,12 +16,8 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/dql.rs"]
-mod dql;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::dql;
+use crate::orm;
 
 use std::cell::RefCell;
 use std::rc::Rc;

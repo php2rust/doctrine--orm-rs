@@ -12,12 +12,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/database_driver_test_case.rs"]
-mod database_driver_test_case;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::database_driver_test_case;
+use crate::models;
+use crate::orm;
 
 use std::sync::Arc;
 

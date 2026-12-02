@@ -2,57 +2,14 @@
 #![allow(non_snake_case)]
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test helpers")]
 
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/models.rs"]
-mod recorded_models;
-#[path = "common/ticket.rs"]
-mod ticket;
-mod models {
-    pub fn register() {
-        super::recorded_models::register_with_load_metadata(super::loaders);
-    }
-}
+use crate::{models, orm, ticket};
 
 use md5::{Digest, Md5};
-use php_value::{Object, Thrown, Value, php_array};
+use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::mapping::class_metadata::GENERATOR_TYPE_CUSTOM;
-use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
 use php2rust_doctrine_persistence::mapping::driver::{StaticPHPDriver, StaticPHPDriverPaths};
-use php2rust_doctrine_persistence::php_reflection::LoadMetadataFn;
 use std::fmt::Write as _;
 use std::sync::Arc;
-
-fn loader(load: fn(&mut ClassMetadataInfo) -> Result<(), Thrown>) -> LoadMetadataFn {
-    Arc::new(move |metadata| {
-        let metadata = metadata
-            .downcast_ref::<ClassMetadata>()
-            .expect("ORM metadata");
-        load(&mut metadata.write())
-    })
-}
-
-fn loaders() -> Vec<(String, LoadMetadataFn)> {
-    vec![
-        (ticket::class("DDC2415ParentEntity"), loader(parent)),
-        (ticket::class("DDC2415ChildEntity"), loader(child)),
-    ]
-}
-
-fn parent(metadata: &mut ClassMetadataInfo) -> Result<(), Thrown> {
-    metadata.map_field(php_array! { "id" => true, "fieldName" => "id", "type" => "string" })?;
-    metadata.set_id_generator_type(GENERATOR_TYPE_CUSTOM);
-    metadata.set_custom_generator_definition(
-        php_array! { "class" => ticket::class("DDC2415Generator") },
-    );
-    metadata.is_mapped_superclass = true;
-    Ok(())
-}
-
-fn child(metadata: &mut ClassMetadataInfo) -> Result<(), Thrown> {
-    metadata.map_field(php_array! { "fieldName" => "name", "type" => "string" })
-}
 
 #[allow(
     clippy::unnecessary_wraps,

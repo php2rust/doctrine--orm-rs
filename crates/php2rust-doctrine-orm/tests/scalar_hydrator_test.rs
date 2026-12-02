@@ -7,12 +7,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/hydration.rs"]
-mod hydration;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::hydration;
+use crate::orm;
 
 use php2rust_doctrine_orm::abstract_query::HYDRATE_SCALAR;
 use php2rust_doctrine_orm::query::ResultSetMapping;

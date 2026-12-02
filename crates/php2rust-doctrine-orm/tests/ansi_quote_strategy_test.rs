@@ -9,8 +9,7 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/models.rs"]
-mod models;
+use crate::models;
 
 use php_value::php_array;
 use php2rust_doctrine_dbal::platforms::SQLitePlatform;

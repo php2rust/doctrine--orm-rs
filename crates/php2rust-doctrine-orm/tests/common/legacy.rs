@@ -10,7 +10,7 @@ use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 
-use crate::orm::{append, new_object, s, set};
+use super::orm::{append, new_object, s, set};
 
 pub const LEGACY_USER: &str = "Doctrine\\Tests\\Models\\Legacy\\LegacyUser";
 pub const LEGACY_USER_REFERENCE: &str = "Doctrine\\Tests\\Models\\Legacy\\LegacyUserReference";

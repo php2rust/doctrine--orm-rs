@@ -11,10 +11,7 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/dql.rs"]
-mod dql;
-#[path = "common/models.rs"]
-mod models;
+use crate::dql;
 
 use php2rust_doctrine_lexer::AbstractLexer;
 use php2rust_doctrine_orm::query::{Parser, TokenType};

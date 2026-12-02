@@ -46,7 +46,7 @@ use php2rust_doctrine_orm::unit_of_work::{Fut, Hints};
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
 use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
 
-use crate::orm;
+use super::orm;
 
 pub const NS: &str = "Doctrine\\Tests\\Models\\Cache\\";
 pub const COUNTRY: &str = "Doctrine\\Tests\\Models\\Cache\\Country";

@@ -10,18 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/console.rs"]
-mod console;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/query_log.rs"]
-mod query_log;
-#[path = "common/slc.rs"]
-mod slc;
-#[path = "common/slc_functional.rs"]
-mod slc_functional;
+use crate::console;
+use crate::slc;
+use crate::slc_functional;
 
 use php_value::Value;
 use php2rust_doctrine_orm::tools::console::command::clear_cache::CollectionRegionCommand;

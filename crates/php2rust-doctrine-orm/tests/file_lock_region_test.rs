@@ -13,8 +13,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/cache.rs"]
-mod cache;
+use crate::cache;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

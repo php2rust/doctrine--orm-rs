@@ -11,12 +11,8 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/custom_tree_walker_join.rs"]
-mod custom_tree_walker_join;
-#[path = "common/dql.rs"]
-mod dql;
-#[path = "common/models.rs"]
-mod models;
+use crate::custom_tree_walker_join;
+use crate::dql;
 
 use std::cell::RefCell;
 use std::rc::Rc;

@@ -13,14 +13,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/query_log.rs"]
-mod query_log;
-#[path = "common/ticket.rs"]
-mod ticket;
+use crate::orm;
+use crate::query_log;
+use crate::ticket;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

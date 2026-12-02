@@ -12,14 +12,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/company.rs"]
-mod company;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/query_log.rs"]
-mod query_log;
+use crate::company;
+use crate::orm;
+use crate::query_log;
 
 use std::sync::Arc;
 

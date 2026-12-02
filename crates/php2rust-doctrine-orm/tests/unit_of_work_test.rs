@@ -16,12 +16,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/stub_connection.rs"]
-mod stub_connection;
+use crate::orm;
+use crate::stub_connection;
 
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 

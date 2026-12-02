@@ -10,14 +10,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/collection_persister_test_case.rs"]
-mod collection_persister_test_case;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
-#[path = "common/slc.rs"]
-mod slc;
+use crate::collection_persister_test_case;
+use crate::slc;
 
 use std::sync::Arc;
 

@@ -11,8 +11,7 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/models.rs"]
-mod models;
+use crate::models;
 
 use std::sync::Arc;
 

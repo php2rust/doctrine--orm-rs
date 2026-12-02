@@ -19,10 +19,8 @@
 )]
 #![allow(non_snake_case)]
 
-#[path = "common/dql.rs"]
-mod dql;
-#[path = "common/models.rs"]
-mod models;
+use crate::dql;
+use crate::models;
 
 use std::sync::Arc;
 

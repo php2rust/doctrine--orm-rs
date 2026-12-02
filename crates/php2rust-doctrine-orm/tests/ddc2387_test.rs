@@ -9,12 +9,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-#[path = "common/database_driver_test_case.rs"]
-mod database_driver_test_case;
-#[path = "common/models.rs"]
-mod models;
-#[path = "common/orm.rs"]
-mod orm;
+use crate::database_driver_test_case;
+use crate::models;
+use crate::orm;
 
 use php_value::PhpArray;
 use php2rust_doctrine_orm::mapping::class_metadata as cm;
