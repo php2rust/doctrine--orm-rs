@@ -8,10 +8,9 @@ use php2rust_doctrine_collections::expr::{
     Comparison, CompositeExpression, ExpressionVisitor, Value as CriteriaValue,
 };
 
+use super::EntityPersister;
 use crate::exception;
 use crate::mapping::ClassMetadata;
-
-use super::EntityPersister;
 
 /// Visit Expressions and generate SQL WHERE conditions from them.
 #[derive(Debug)]

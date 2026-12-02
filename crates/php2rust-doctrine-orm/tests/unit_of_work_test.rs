@@ -16,11 +16,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::stub_connection;
-
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
+use orm::*;
 use php_value::object::StdClass;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -34,13 +32,12 @@ use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::mapping::class_metadata::GENERATOR_TYPE_IDENTITY;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::persisters::CommitPersister;
-use php2rust_doctrine_orm::unit_of_work::Fut;
 use php2rust_doctrine_orm::unit_of_work::{
-    STATE_DETACHED, STATE_MANAGED, STATE_NEW, STATE_REMOVED, UnitOfWork,
+    Fut, STATE_DETACHED, STATE_MANAGED, STATE_NEW, STATE_REMOVED, UnitOfWork,
 };
-
-use orm::*;
 use stub_connection::{Failures, stub_connection};
+
+use crate::{orm, stub_connection};
 
 const FORUM_USER: &str = "Doctrine\\Tests\\Models\\Forum\\ForumUser";
 const ORM_NS: &str = "Doctrine\\Tests\\ORM\\";

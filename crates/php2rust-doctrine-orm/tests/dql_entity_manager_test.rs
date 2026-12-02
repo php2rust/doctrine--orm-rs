@@ -12,9 +12,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -28,6 +25,8 @@ use php2rust_doctrine_orm::query::context::{
     DqlQuery, Hint, QueryContext, register_function_class,
 };
 use php2rust_doctrine_orm::query::exec::SqlStatements;
+
+use crate::{models, orm};
 
 /// The part of `Query` the parser reads, over the entity manager.
 struct Query<'em> {

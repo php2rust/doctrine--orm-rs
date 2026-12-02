@@ -11,18 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, PhpObject, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `DDC3785AssetId implements Stringable`.
 #[derive(Debug)]

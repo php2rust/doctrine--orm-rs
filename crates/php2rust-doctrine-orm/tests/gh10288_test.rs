@@ -10,19 +10,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
 use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
-
-use orm::*;
 use ticket::*;
+
+use crate::{models, orm, ticket};
 
 const GH10288_PEOPLE: &str = "Doctrine\\Tests\\Models\\GH10288\\GH10288People";
 

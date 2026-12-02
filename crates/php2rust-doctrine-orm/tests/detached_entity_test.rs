@@ -9,12 +9,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::{CMS_MODELS, CMS_PHONENUMBER, CMS_USER, get, new_object, obj, s, set};
 use php_value::Value;
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 
-use orm::{CMS_MODELS, CMS_PHONENUMBER, CMS_USER, get, new_object, obj, s, set};
+use crate::orm;
 
 #[tokio::test]
 async fn testDetachedEntityThrowsExceptionOnFlush() {

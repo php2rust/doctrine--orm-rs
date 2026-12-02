@@ -32,8 +32,6 @@ use crate::entity_manager::EntityManager;
 use crate::event::{
     self, LifecycleEventArgs, ListenersInvoker, ManagerEventArgs, PreUpdateEventArgs,
 };
-use crate::events;
-use crate::exception;
 use crate::id::IdGenerator;
 use crate::internal::unit_of_work::InsertBatch;
 use crate::internal::{
@@ -45,6 +43,7 @@ use crate::object::EntityObject;
 use crate::persistent_collection::PersistentCollection;
 use crate::persisters::collection::{CollectionPersister, DefaultCollectionPersister};
 use crate::persisters::{BasicEntityPersister, CommitPersister, EntityPersisterInterface};
+use crate::{events, exception};
 
 /// `$collectionPersisters`: each role's persister, and the persister as a
 /// `CachedCollectionPersister` when it is cached.

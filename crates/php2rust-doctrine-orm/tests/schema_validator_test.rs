@@ -13,9 +13,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::Thrown;
@@ -25,6 +22,8 @@ use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
 use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
+
+use crate::{models, orm};
 
 /// A class of this test file's namespace.
 macro_rules! tools {

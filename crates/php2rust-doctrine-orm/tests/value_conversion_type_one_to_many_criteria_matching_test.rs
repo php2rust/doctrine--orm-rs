@@ -11,17 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-use crate::rot13;
-
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
-use orm::*;
+use crate::{orm, query_log, rot13};
 
 const INVERSED: &str = "Doctrine\\Tests\\Models\\ValueConversionType\\InversedOneToManyEntity";
 const OWNING: &str = "Doctrine\\Tests\\Models\\ValueConversionType\\OwningManyToOneEntity";

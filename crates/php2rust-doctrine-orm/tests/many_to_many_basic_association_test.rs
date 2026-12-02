@@ -8,19 +8,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::{Criteria, SortDirection};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-
-use orm::*;
 use query_log::set_up_logged;
+
+use crate::{orm, query_log};
 
 fn persistent(user: &Object, name: &str) -> Arc<PersistentCollection> {
     PersistentCollection::from_value(&get(user, name)).expect("a PersistentCollection")

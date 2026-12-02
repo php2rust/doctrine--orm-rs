@@ -11,17 +11,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::entity_persister_test_case;
-use crate::slc;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::cache::{AbstractEntityPersister, CacheUsage, Region};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::persisters::{CommitPersister, EntityPersisterInterface};
-
 use slc::RegionMock;
+
+use crate::{entity_persister_test_case, slc};
 
 fn create_persister(
     em: &Arc<EntityManager>,

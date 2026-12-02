@@ -11,14 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::internal::hydration::{
     AbstractHydrator, HydrationContext, register_hydrator_class,
 };
+
+use crate::orm;
 
 const CUSTOM_HYDRATOR: &str = "Doctrine\\Tests\\ORM\\Hydration\\CustomHydrator";
 

@@ -17,6 +17,7 @@ use php2rust_doctrine_collections::{Criteria, SortDirection};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::TypeObject;
 
+use super::SqlValueVisitor;
 use crate::entity_manager::EntityManager;
 use crate::exception;
 use crate::internal::hydration::{self, HydrationHints};
@@ -29,8 +30,6 @@ use crate::utility::{
     ParamType, convert_to_parameter_value, get_type_of_column, infer_parameter_types, key_text,
     to_text,
 };
-
-use super::SqlValueVisitor;
 
 fn types_of(types: Vec<ParamType>) -> ParameterTypes {
     types

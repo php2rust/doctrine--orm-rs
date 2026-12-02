@@ -17,16 +17,15 @@ use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{LockMode, types};
 
+use super::basic_entity_persister::{
+    BasicEntityPersister, PersisterCriteria, append_filter_sql, dbal, types_of,
+};
 use crate::entity_manager::EntityManager;
 use crate::exception;
 use crate::id::IdGenerator;
 use crate::mapping::ClassMetadata;
 use crate::mapping::quote_strategy::get_sql_result_casing;
 use crate::utility::{ParamType, flatten_identifier, get_type_of_column, key_text, to_text};
-
-use super::basic_entity_persister::{
-    BasicEntityPersister, PersisterCriteria, append_filter_sql, dbal, types_of,
-};
 
 impl BasicEntityPersister {
     /// This function finds the `ClassMetadata` instance in an inheritance

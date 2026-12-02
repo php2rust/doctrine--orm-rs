@@ -10,6 +10,7 @@ use std::sync::Arc;
 use php_value::{PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_dbal::types::{self, Type};
 
+use super::{HINT_ENABLE_DISTINCT, root_alias, runtime_exception};
 use crate::mapping::AssociationMapping;
 use crate::query::ast::functions::IdentityFunction;
 use crate::query::ast::{
@@ -19,8 +20,6 @@ use crate::query::ast::{
 use crate::query::context::{DqlQuery, Hint, QueryComponents, TreeWalkerClass};
 use crate::query::sql_walker::dbal_error;
 use crate::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
-
-use super::{HINT_ENABLE_DISTINCT, root_alias, runtime_exception};
 
 /// Replaces the selectClause of the AST with a SELECT DISTINCT root.id equivalent.
 pub struct LimitSubqueryWalker<'a> {

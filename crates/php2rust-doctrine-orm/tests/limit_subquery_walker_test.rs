@@ -11,13 +11,12 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
+use dql::{TestEntityManager, TestQuery};
 use php_value::Value;
 use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
 use php2rust_doctrine_orm::tools::pagination::{HINT_ENABLE_DISTINCT, LimitSubqueryWalker};
 
-use dql::{TestEntityManager, TestQuery};
+use crate::dql;
 
 fn limit_query<'em>(em: &'em TestEntityManager, dql: &str) -> TestQuery<'em> {
     let limit_query = em.create_query(dql);

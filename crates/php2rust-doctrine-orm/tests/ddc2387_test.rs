@@ -9,14 +9,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::database_driver_test_case;
-use crate::models;
-use crate::orm;
-
+use database_driver_test_case::{column, convert_to_class_metadata, foreign_key, metadata, table};
 use php_value::PhpArray;
 use php2rust_doctrine_orm::mapping::class_metadata as cm;
 
-use database_driver_test_case::{column, convert_to_class_metadata, foreign_key, metadata, table};
+use crate::{database_driver_test_case, models, orm};
 
 #[tokio::test]
 async fn testCompositeAssociationKeyDetection() {

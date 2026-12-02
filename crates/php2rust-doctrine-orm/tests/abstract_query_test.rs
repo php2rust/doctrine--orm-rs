@@ -15,13 +15,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
 use php2rust_doctrine_orm::abstract_query::QueryState;
 use php2rust_doctrine_orm::configuration::Configuration;
+
+use crate::orm;
 
 fn stub() -> Arc<dyn CacheItemPool> {
     Arc::new(ArrayAdapter::new())

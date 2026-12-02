@@ -10,10 +10,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{
+    CMS_MODELS, ECOMMERCE_CART, ECOMMERCE_CUSTOMER, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT,
+    add_feature, assert_loose_eq, count_of, ecommerce_feature, elements, get, list, new_object,
+    obj, s, same, set, set_obj,
+};
 use php_value::{Object, PhpArray};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
@@ -21,11 +24,7 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::unit_of_work::Hints;
 
-use orm::{
-    CMS_MODELS, ECOMMERCE_CART, ECOMMERCE_CUSTOMER, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT,
-    add_feature, assert_loose_eq, count_of, ecommerce_feature, elements, get, list, new_object,
-    obj, s, same, set, set_obj,
-};
+use crate::orm;
 
 /// `new ECommerceProduct()`.
 fn new_ecommerce_product() -> Object {

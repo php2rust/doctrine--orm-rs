@@ -26,6 +26,8 @@ use php2rust_doctrine_collections::expr::{Comparison, ExpressionVisitor};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes, types};
 
+use super::sql_expression_visitor::SqlExpressionVisitor;
+use super::sql_value_visitor::SqlValueVisitor;
 use crate::entity_manager::EntityManager;
 use crate::exception;
 use crate::id::IdGenerator;
@@ -37,9 +39,6 @@ use crate::mapping::{
 use crate::persistent_collection::PersistentCollection;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
-
-use super::sql_expression_visitor::SqlExpressionVisitor;
-use super::sql_value_visitor::SqlValueVisitor;
 use crate::utility::{
     ParamType, convert_to_parameter_value, flatten_identifier, get_type_of_column,
     get_type_of_field, infer_parameter_types, key_text, to_text,

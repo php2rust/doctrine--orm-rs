@@ -12,21 +12,18 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
-
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
 
 use company::{
     COMPANY_AUCTION, COMPANY_EMPLOYEE, COMPANY_MANAGER, COMPANY_MODELS, company_employee,
     company_event, company_manager,
 };
 use orm::{get, s, set};
+use php_value::{Object, Value};
+use php2rust_doctrine_orm::entity_manager::EntityManager;
 use query_log::QueryLog;
+
+use crate::{company, orm, query_log};
 
 struct Fixture {
     em: Arc<EntityManager>,

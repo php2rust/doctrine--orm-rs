@@ -11,14 +11,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::tools::ResolveTargetEntityListener;
+
+use crate::{models, orm, ticket};
 
 /// `assertEquals($expected, $actual)` of two entities: same class and every
 /// property loosely equal.

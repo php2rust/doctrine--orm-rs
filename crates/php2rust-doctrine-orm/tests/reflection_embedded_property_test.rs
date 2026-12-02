@@ -9,12 +9,12 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use php_value::Value;
 use php2rust_doctrine_orm::mapping::ReflectionEmbeddedProperty;
 use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
+
+use crate::models;
 
 const BOOLEAN_MODEL: &str = "Doctrine\\Tests\\Models\\Generic\\BooleanModel";
 const ABSTRACT_EMBEDDABLE: &str = "Doctrine\\Tests\\Models\\Reflection\\AbstractEmbeddable";

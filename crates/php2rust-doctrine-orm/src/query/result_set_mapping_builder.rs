@@ -12,12 +12,11 @@ use std::sync::Arc;
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::types;
 
+use super::ResultSetMapping;
 use crate::entity_manager::EntityManager;
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::quote_strategy::get_sql_result_casing;
 use crate::utility::get_type_of_column;
-
-use super::ResultSetMapping;
 
 fn invalid_argument(message: String) -> Thrown {
     Thrown::new("InvalidArgumentException", message, 0)

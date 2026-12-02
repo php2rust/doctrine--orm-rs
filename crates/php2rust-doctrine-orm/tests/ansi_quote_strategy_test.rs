@@ -9,13 +9,13 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use php_value::php_array;
 use php2rust_doctrine_dbal::platforms::SQLitePlatform;
 use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
 use php2rust_doctrine_orm::mapping::{AnsiQuoteStrategy, QuoteStrategy};
 use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
+
+use crate::models;
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 const CMS_ADDRESS: &str = "Doctrine\\Tests\\Models\\CMS\\CmsAddress";

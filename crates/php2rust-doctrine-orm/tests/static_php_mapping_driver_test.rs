@@ -23,15 +23,14 @@
 
 #[path = "common/mapping_driver_test_case.rs"]
 mod mapping_driver_test_case;
-use crate::{models, naming};
-
 use std::sync::Arc;
 
+use mapping_driver_test_case::{create_class_metadata, model};
 use php2rust_doctrine_persistence::mapping::driver::{
     MappingDriver, StaticPHPDriver, StaticPHPDriverPaths,
 };
 
-use mapping_driver_test_case::{create_class_metadata, model};
+use crate::{models, naming};
 
 /// Uses the XML driver (`$this->loadDriver() instanceof XmlDriver`).
 pub const USES_XML_DRIVER: bool = false;

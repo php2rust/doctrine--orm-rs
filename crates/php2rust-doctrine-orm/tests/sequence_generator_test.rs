@@ -12,9 +12,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::platform;
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -26,8 +23,9 @@ use php2rust_doctrine_dbal::driver::{
 };
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionProvider};
 use php2rust_doctrine_orm::id::SequenceGenerator;
-
 use platform::TestPlatform;
+
+use crate::{orm, platform};
 
 /// `$i` of the test and the number of `fetchOne()` calls.
 #[derive(Default)]

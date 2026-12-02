@@ -23,11 +23,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use orm::{ECOMMERCE_FEATURE, ECOMMERCE_MODELS, get, new_object, set};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_orm::collection_object::downcast;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -35,9 +33,9 @@ use php2rust_doctrine_orm::exception::ENTITY_NOT_FOUND_EXCEPTION;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::proxy::ProxyFactory;
-
-use orm::{ECOMMERCE_FEATURE, ECOMMERCE_MODELS, get, new_object, set};
 use query_log::QueryLog;
+
+use crate::{orm, query_log};
 
 struct Test {
     em: Arc<EntityManager>,

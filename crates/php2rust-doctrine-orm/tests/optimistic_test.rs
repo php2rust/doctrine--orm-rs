@@ -13,17 +13,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, obj, s, set};
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
 use php2rust_doctrine_orm::collection_object::downcast;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{get, new_object, obj, s, set};
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\Locking\\";
 const OPTIMISTIC_JOINED_PARENT: &str =

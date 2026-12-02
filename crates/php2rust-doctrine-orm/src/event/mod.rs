@@ -18,10 +18,9 @@
 
 mod listeners_invoker;
 
-pub use listeners_invoker::ListenersInvoker;
-
 use std::sync::Arc;
 
+pub use listeners_invoker::ListenersInvoker;
 use php_value::{Handle, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_event_manager::EventArgs;
 

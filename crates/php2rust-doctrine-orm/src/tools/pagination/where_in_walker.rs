@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use php_value::Thrown;
 
+use super::{root_alias, runtime_exception};
 use crate::query::ast::{
     ArithmeticExpression, ConditionalExpression, ConditionalPrimary, ConditionalTerm,
     DeleteStatement, InListExpression, InputParameter, Node, NullComparisonExpression,
@@ -16,8 +17,6 @@ use crate::query::ast::{
 };
 use crate::query::context::{DqlQuery, QueryComponents, TreeWalkerClass};
 use crate::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
-
-use super::{root_alias, runtime_exception};
 
 /// Appends a condition equivalent to "WHERE IN (:dpid_1, :dpid_2, ...)" to the whereClause of the AST.
 ///

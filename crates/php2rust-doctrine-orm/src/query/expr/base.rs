@@ -204,7 +204,7 @@ impl Base {
 /// without Unicode (tab, line feed, vertical tab, form feed, carriage
 /// return, space).
 fn has_spaced_or_and(s: &[u8]) -> bool {
-    let space = |b: u8| matches!(b, b'\t' | b'\n' | 0x0B | 0x0C | b'\r' | b' ');
+    let space = |b: u8| matches!(b, b'\t' | b'\n' | 0x0b | 0x0c | b'\r' | b' ');
     (0..s.len()).any(|i| {
         space(s[i])
             && [&b"or"[..], &b"and"[..]].iter().any(|word| {

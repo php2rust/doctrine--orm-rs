@@ -6,6 +6,10 @@
 use php_value::numeric::int_cast;
 use php_value::{Key, PhpArray, Thrown, Value};
 
+use super::{
+    CountOutputWalker, CountWalker, LimitSubqueryOutputWalker, LimitSubqueryWalker, RootTypeWalker,
+    WhereInWalker,
+};
 use crate::exception::from_dbal;
 use crate::mapping::quote_strategy::sql_result_casing;
 use crate::query::context::{
@@ -15,11 +19,6 @@ use crate::query::exec::SqlStatements;
 use crate::query::result_set_mapping::ResultSetMapping;
 use crate::query::{Parser, Query};
 use crate::query_builder::QueryBuilder;
-
-use super::{
-    CountOutputWalker, CountWalker, LimitSubqueryOutputWalker, LimitSubqueryWalker, RootTypeWalker,
-    WhereInWalker,
-};
 
 /// `Query|QueryBuilder $query`.
 #[derive(Clone, Copy)]

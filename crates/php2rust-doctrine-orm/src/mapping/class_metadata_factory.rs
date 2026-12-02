@@ -19,21 +19,18 @@ use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_doctrine_persistence::mapping::{
-    AbstractClassMetadataFactory, ClassMetadataFactoryState,
-};
-use php2rust_doctrine_persistence::mapping::{
-    ClassMetadata as PersistenceClassMetadata, ReflectionService,
+    AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
+    ClassMetadataFactoryState, ReflectionService,
 };
 use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 use crate::id::IdGenerator;
 use crate::mapping::association_mapping::AssociationMapping;
 use crate::mapping::class_metadata::{self as cm, ClassMetadata, ClassMetadataInfo};
-use crate::mapping::mapping_exception;
 use crate::mapping::naming_strategy::{DefaultNamingStrategy, NamingStrategy};
-use crate::mapping::property_value as pv;
 use crate::mapping::quote_strategy::{DefaultQuoteStrategy, QuoteStrategy, platform_is_a};
 use crate::mapping::typed_field_mapper::{DefaultTypedFieldMapper, TypedFieldMapper};
+use crate::mapping::{mapping_exception, property_value as pv};
 
 /// A `loadClassMetadata` listener: gets the loaded metadata.
 pub type LoadClassMetadataHook =

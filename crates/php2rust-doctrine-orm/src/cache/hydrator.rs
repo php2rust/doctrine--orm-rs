@@ -14,18 +14,16 @@ use std::sync::{Arc, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 
-use crate::entity_manager::EntityManager;
-use crate::mapping::ClassMetadata;
-use crate::mapping::class_metadata::FETCH_EAGER;
-use crate::unit_of_work::{Fut, Hints};
-use crate::utility::flatten_identifier;
-
-use crate::persistent_collection::PersistentCollection;
-
 use super::{
     AssociationCacheEntry, CacheEntry, CollectionCacheEntry, CollectionCacheKey, EntityCacheEntry,
     EntityCacheKey,
 };
+use crate::entity_manager::EntityManager;
+use crate::mapping::ClassMetadata;
+use crate::mapping::class_metadata::FETCH_EAGER;
+use crate::persistent_collection::PersistentCollection;
+use crate::unit_of_work::{Fut, Hints};
+use crate::utility::flatten_identifier;
 
 /// `Doctrine\ORM\Cache\EntityHydrator`: hydrator cache entry for
 /// entities.

@@ -11,17 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_persistence::php_reflection;
 
-use orm::*;
+use crate::orm;
 
 const CTI_PARENT: &str = "Doctrine\\Tests\\ORM\\Functional\\CTIParent";
 const CTI_CHILD: &str = "Doctrine\\Tests\\ORM\\Functional\\CTIChild";

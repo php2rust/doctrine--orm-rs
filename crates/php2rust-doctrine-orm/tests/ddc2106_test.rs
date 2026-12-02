@@ -10,15 +10,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `new DDC2106Entity()`.
 fn entity() -> Object {

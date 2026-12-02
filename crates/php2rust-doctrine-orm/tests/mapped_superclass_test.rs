@@ -11,12 +11,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Object;
 use php2rust_doctrine_persistence::php_reflection;
 
-use orm::*;
+use crate::orm;
 
 const ABSTRACT_CONTENT_ITEM: &str = "Doctrine\\Tests\\Models\\DirectoryTree\\AbstractContentItem";
 const FILE: &str = "Doctrine\\Tests\\Models\\DirectoryTree\\File";

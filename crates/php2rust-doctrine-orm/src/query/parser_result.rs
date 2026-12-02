@@ -9,10 +9,9 @@ use std::sync::Arc;
 use php_value::{Key, PhpArray, Thrown, Value};
 
 use crate::deprecations;
-use crate::query::ResultSetMapping;
 use crate::query::context::DqlQuery;
 use crate::query::exec::{SqlExecutor, SqlFinalizer};
-use crate::query::query_exception;
+use crate::query::{ResultSetMapping, query_exception};
 
 const SQL_EXECUTOR_DEPRECATION: &str = "https://github.com/doctrine/orm/pull/11188";
 

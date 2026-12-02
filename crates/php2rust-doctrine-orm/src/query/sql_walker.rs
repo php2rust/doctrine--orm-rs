@@ -50,10 +50,9 @@ use crate::query::exec::{
     PreparedExecutorFinalizer, SingleSelectSqlFinalizer, SqlExecutor, SqlFinalizer,
 };
 use crate::query::parser_result::ParserResult;
-use crate::query::query_exception;
 use crate::query::result_set_mapping::ResultSetMapping;
 use crate::query::sort_direction::SortDirection;
-use crate::query::utility;
+use crate::query::{query_exception, utility};
 
 /// `Doctrine\ORM\Query\SqlWalker`.
 pub const SQL_WALKER_CLASS: &str = "Doctrine\\ORM\\Query\\SqlWalker";

@@ -12,19 +12,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::database_driver_test_case;
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
-
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
 
 use database_driver_test_case::{
     column, convert_to_class_metadata, drop_and_create_table, extract_class_metadata, foreign_key,
     metadata, table,
 };
+use php_value::{Key, PhpArray, Value, php_array};
+use php2rust_doctrine_orm::entity_manager::EntityManager;
+
+use crate::{database_driver_test_case, models, orm};
 
 /// `setUp()`: `useModelSet('cms')`.
 async fn set_up() -> Arc<EntityManager> {

@@ -8,13 +8,12 @@ use std::rc::Rc;
 
 use php_value::Thrown;
 
+use super::{root_alias, runtime_exception};
 use crate::mapping::quote_strategy::platform_is_a;
 use crate::query::ast::SelectStatement;
 use crate::query::context::{DqlQuery, OutputWalkerClass, QueryComponents};
 use crate::query::sql_walker::{SqlWalkerState, base};
 use crate::query::{OutputWalker, ParserResult, SqlWalker};
-
-use super::{root_alias, runtime_exception};
 
 /// Wraps the query in order to accurately count the root objects.
 ///

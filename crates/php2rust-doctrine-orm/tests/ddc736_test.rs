@@ -10,12 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, Thrown, Value, php_array};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -25,7 +24,7 @@ use php2rust_doctrine_orm::query::context::{
 };
 use php2rust_doctrine_orm::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
 
-use orm::*;
+use crate::orm;
 
 /// A cart of a customer, persisted, flushed and cleared.
 async fn set_up() -> Arc<EntityManager> {

@@ -10,12 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::{get, new_object, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 
-use orm::{get, new_object, set};
+use crate::orm;
 
 const GH11501_ABSTRACT_TEST_ENTITY: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH11501AbstractTestEntity";

@@ -12,15 +12,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::PhpArray;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::tools::ResolveTargetEntityListener;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+
+use crate::{models, orm};
 
 const RESOLVE_TARGET: &str = "Doctrine\\Tests\\ORM\\Tools\\ResolveTarget";
 const TARGET: &str = "Doctrine\\Tests\\ORM\\Tools\\Target";

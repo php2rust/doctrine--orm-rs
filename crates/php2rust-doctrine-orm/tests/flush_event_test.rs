@@ -12,25 +12,22 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::any::Any;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use php_value::{Key, Value};
-
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError,
-};
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::event::ManagerEventArgs;
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-
 use orm::{
     CMS_MODELS, CMS_USER, add_phonenumber, cms_user, create_schema, get, get_object, same, set,
 };
+use php_value::{Key, Value};
+use php2rust_doctrine_event_manager::{
+    EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError,
+};
+use php2rust_doctrine_orm::event::ManagerEventArgs;
+use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rust_doctrine_orm::{collection_object as coll, events};
+
+use crate::orm;
 
 /// `OnFlushListener`.
 struct OnFlushListener;

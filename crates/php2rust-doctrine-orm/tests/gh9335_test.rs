@@ -11,18 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, PhpObject, PhpString, Value};
 use php2rust_doctrine_dbal::ParameterType;
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 const GH9335_INT_OBJECT_TYPE: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH9335IntObjectType";

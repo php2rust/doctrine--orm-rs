@@ -17,18 +17,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::concurrent_region_mock;
-use crate::slc;
-
 use std::any::Any;
 use std::sync::{Arc, Mutex};
 
+use concurrent_region_mock::ConcurrentRegionMock;
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::cache::collection_persister::{
     NON_STRICT_READ_WRITE_CACHED_COLLECTION_PERSISTER, READ_ONLY_CACHED_COLLECTION_PERSISTER,
     READ_WRITE_CACHED_COLLECTION_PERSISTER,
 };
-use php2rust_doctrine_orm::cache::factory;
 use php2rust_doctrine_orm::cache::persister::{
     NON_STRICT_READ_WRITE_CACHED_ENTITY_PERSISTER, READ_ONLY_CACHED_ENTITY_PERSISTER,
     READ_WRITE_CACHED_ENTITY_PERSISTER,
@@ -37,20 +34,19 @@ use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::cache::{
     Cache, CacheFactory, CachedCollectionPersister, CachedEntityPersister, CollectionHydrator,
     DefaultCacheFactory, DefaultRegion, EntityHydrator, QueryCache, Region, RegionsConfiguration,
-    TimestampRegion,
+    TimestampRegion, factory,
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::class_metadata::{
     CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_ONLY, CACHE_USAGE_READ_WRITE,
 };
 use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
-use php2rust_doctrine_orm::persisters::BasicEntityPersister;
-use php2rust_doctrine_orm::persisters::EntityPersisterInterface;
 use php2rust_doctrine_orm::persisters::collection::{
     CollectionPersister, DefaultCollectionPersister,
 };
+use php2rust_doctrine_orm::persisters::{BasicEntityPersister, EntityPersisterInterface};
 
-use concurrent_region_mock::ConcurrentRegionMock;
+use crate::{concurrent_region_mock, slc};
 
 const ATTRACTION_CONTACT_INFO: &str = "Doctrine\\Tests\\Models\\Cache\\AttractionContactInfo";
 const ATTRACTION_LOCATION_INFO: &str = "Doctrine\\Tests\\Models\\Cache\\AttractionLocationInfo";

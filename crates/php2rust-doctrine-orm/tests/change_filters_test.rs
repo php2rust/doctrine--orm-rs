@@ -19,16 +19,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, get_object, new_object, s, set};
 use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 
-use orm::{get, get_object, new_object, s, set};
+use crate::orm;
 
 const ORDER: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\SwitchContextWithFilter\\Entity\\Order";

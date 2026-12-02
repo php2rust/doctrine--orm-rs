@@ -15,15 +15,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::Value;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php2rust_doctrine_orm::object::register_method;
 
-use orm::*;
+use crate::orm;
 
 const ROOT: &str = "Doctrine\\Tests\\Models\\DDC3597\\DDC3597Root";
 const MEDIA: &str = "Doctrine\\Tests\\Models\\DDC3597\\DDC3597Media";

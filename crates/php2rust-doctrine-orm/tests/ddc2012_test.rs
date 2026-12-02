@@ -11,18 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use orm::*;
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `DDC2012TsVectorType::$calls`: the values (or SQL expressions) by
 /// method.

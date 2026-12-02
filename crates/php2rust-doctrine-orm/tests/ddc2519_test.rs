@@ -10,14 +10,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::legacy;
-use crate::orm;
-
+use legacy::*;
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 
-use legacy::*;
-use orm::*;
+use crate::{legacy, orm};
 
 #[tokio::test]
 async fn testIssue() {

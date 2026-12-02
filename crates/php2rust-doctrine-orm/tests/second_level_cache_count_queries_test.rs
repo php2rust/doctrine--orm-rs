@@ -12,10 +12,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-use crate::slc_functional;
-
 use std::path::PathBuf;
 
 use php_value::{PhpArray, Value};
@@ -23,8 +19,9 @@ use php2rust_doctrine_orm::id::IdGenerator;
 use php2rust_doctrine_orm::mapping::class_metadata::{
     CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE,
 };
-
 use slc_functional::{COUNTRY, Fixture, id, set_up};
+
+use crate::{orm, slc, slc_functional};
 
 /// `cacheUsageProvider()`.
 const CACHE_USAGES: [i64; 3] = [0, CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE];

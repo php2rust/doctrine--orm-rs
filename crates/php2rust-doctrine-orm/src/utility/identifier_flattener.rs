@@ -5,10 +5,9 @@
 
 use php_value::{PhpArray, Thrown, Value};
 
+use super::{implode_values, to_text};
 use crate::entity_manager::EntityManager;
 use crate::mapping::ClassMetadataInfo;
-
-use super::{implode_values, to_text};
 
 /// `flattenIdentifier()`: the identifier with the associated entities of
 /// a derived identifier replaced by their (flattened) identifiers.

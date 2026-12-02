@@ -14,10 +14,9 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
 use std::sync::Arc;
 
+use dql::{TestEntityManager, thrown};
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::LockMode;
 use php2rust_doctrine_dbal::platforms::{
@@ -32,7 +31,7 @@ use php2rust_doctrine_orm::query::context::{
 use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 
-use dql::{TestEntityManager, thrown};
+use crate::dql;
 
 const QUERY_EXCEPTION: &str = r"Doctrine\ORM\Query\QueryException";
 const CMS_GROUP: &str = r"Doctrine\Tests\Models\CMS\CmsGroup";

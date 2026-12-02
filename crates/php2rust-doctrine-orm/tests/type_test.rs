@@ -14,10 +14,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, obj, s, set};
 use php_value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::WrapperParameterType;
@@ -25,7 +24,7 @@ use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_orm::collection_object::downcast;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{get, new_object, obj, s, set};
+use crate::orm;
 
 const BOOLEAN_MODEL: &str = "Doctrine\\Tests\\Models\\Generic\\BooleanModel";
 const DATE_TIME_MODEL: &str = "Doctrine\\Tests\\Models\\Generic\\DateTimeModel";

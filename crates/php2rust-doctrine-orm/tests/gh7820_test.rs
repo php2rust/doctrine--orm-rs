@@ -13,23 +13,20 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use orm::*;
 use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, StringType, Type};
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 const GH7820_LINE_TEXT_TYPE: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH7820LineTextType";
 const GH7820_LINE_TEXT: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH7820LineText";

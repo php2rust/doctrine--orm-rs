@@ -14,14 +14,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::php_test;
-
+use php_test::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
-use php_test::*;
+use crate::{orm, php_test};
 
 /// The entity manager, on a database with the schema of the models, so
 /// that the queries of inverse one-to-one associations find no rows (as

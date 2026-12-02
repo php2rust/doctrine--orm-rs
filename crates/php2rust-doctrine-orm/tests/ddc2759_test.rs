@@ -10,16 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::Object;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 async fn set_up() -> Arc<EntityManager> {
     let em = ticket::set_up(&[

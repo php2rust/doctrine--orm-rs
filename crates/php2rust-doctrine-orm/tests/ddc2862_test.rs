@@ -12,15 +12,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-use crate::ticket;
-
-use php_value::{Object, PhpArray, Value};
-
 use orm::{assert_loose_eq, get, obj, s, set, set_obj};
+use php_value::{Object, PhpArray, Value};
 use slc_functional::Fixture;
 use ticket::{class, new};
+
+use crate::{orm, slc_functional, ticket};
 
 async fn set_up() -> Fixture {
     slc_functional::set_up_with(&[&class("DDC2862User"), &class("DDC2862Driver")]).await

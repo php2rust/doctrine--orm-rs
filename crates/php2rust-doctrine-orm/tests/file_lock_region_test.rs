@@ -13,18 +13,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::cache;
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cache::{entry_mock, key_mock};
 use php_value::Value;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::cache::{
     ConcurrentRegion, DefaultRegion, FileLockRegion, Region, uniqid,
 };
 
-use cache::{entry_mock, key_mock};
+use crate::cache;
 
 /// The region and its directory, which is removed on drop.
 struct Fixture {

@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::console;
-use crate::slc;
-use crate::slc_functional;
-
 use php_value::Value;
 use php2rust_doctrine_orm::tools::console::command::clear_cache::EntityRegionCommand;
 use symfony_console::application::Application;
+
+use crate::{console, slc, slc_functional};
 
 const NAME: &str = "orm:clear-cache:region:entity";
 

@@ -16,8 +16,9 @@ use php_value::{Key, PhpArray, Thrown, Value};
 
 use crate::entity_manager::EntityManager;
 use crate::events;
-use crate::mapping::association_mapping as am;
-use crate::mapping::{AssociationMapping, ClassMetadata, ClassMetadataInfo};
+use crate::mapping::{
+    AssociationMapping, ClassMetadata, ClassMetadataInfo, association_mapping as am,
+};
 
 /// `Doctrine\ORM\Tools\ResolveTargetEntityListener`.
 #[derive(Debug, Default)]

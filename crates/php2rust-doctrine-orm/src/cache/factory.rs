@@ -10,13 +10,6 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 
-use crate::entity_manager::EntityManager;
-use crate::mapping::class_metadata::{CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE};
-use crate::mapping::{AssociationMapping, ClassMetadata};
-use crate::persisters::EntityPersisterInterface;
-use crate::persisters::collection::CollectionPersister;
-use crate::utility::to_text;
-
 use super::collection_persister::{AbstractCollectionPersister, CachedCollectionPersister};
 use super::default_cache::{Cache, DefaultCache};
 use super::exception::{invalid_argument, logic_exception};
@@ -30,6 +23,12 @@ use super::{
     DEFAULT_QUERY_REGION_NAME, DEFAULT_TIMESTAMP_REGION_NAME, DefaultRegion, FileLockRegion,
     Region, RegionsConfiguration, TimestampRegion, UpdateTimestampCache,
 };
+use crate::entity_manager::EntityManager;
+use crate::mapping::class_metadata::{CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE};
+use crate::mapping::{AssociationMapping, ClassMetadata};
+use crate::persisters::EntityPersisterInterface;
+use crate::persisters::collection::CollectionPersister;
+use crate::utility::to_text;
 
 /// `Doctrine\ORM\Cache\CacheFactory`: contract for building second
 /// level cache regions components.

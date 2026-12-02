@@ -11,13 +11,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 
-use orm::*;
+use crate::{orm, ticket};
 
 const COMPLEX: &str = "Doctrine\\Tests\\Models\\GH10132\\Complex";
 const COMPLEX_CHILD: &str = "Doctrine\\Tests\\Models\\GH10132\\ComplexChild";

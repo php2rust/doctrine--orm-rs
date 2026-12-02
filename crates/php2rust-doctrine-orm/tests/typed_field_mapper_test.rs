@@ -11,8 +11,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value, php_array};
@@ -20,6 +18,8 @@ use php2rust_doctrine_orm::mapping::typed_field_mapper::{
     ChainTypedFieldMapper, DefaultTypedFieldMapper, TypedFieldMapper,
 };
 use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
+
+use crate::models;
 
 const USER_TYPED: &str = "Doctrine\\Tests\\Models\\TypedProperties\\UserTyped";
 

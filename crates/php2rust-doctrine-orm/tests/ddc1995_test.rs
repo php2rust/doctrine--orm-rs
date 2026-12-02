@@ -11,16 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
-
-use php_value::Value;
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 
 use company::*;
 use orm::*;
+use php_value::Value;
+use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
+
+use crate::{company, orm};
 
 #[tokio::test]
 async fn testIssue() {

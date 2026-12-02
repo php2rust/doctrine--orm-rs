@@ -9,11 +9,11 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::mapping::property_accessors::create_property_accessor;
 use php2rust_doctrine_orm::object::EntityObject;
+
+use crate::models;
 
 const TYPED_CLASS: &str = "Doctrine\\Tests\\ORM\\Mapping\\PropertyAccessors\\TypedClass";
 

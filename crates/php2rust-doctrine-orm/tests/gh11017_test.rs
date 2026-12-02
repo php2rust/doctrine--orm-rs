@@ -12,14 +12,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_ARRAY;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_orm::query::ResultSetMappingBuilder;
 
-use orm::*;
+use crate::{orm, ticket};
 
 const GH11017_ENTITY: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH11017\\GH11017Entity";
 const GH11017_ENUM: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH11017\\GH11017Enum";

@@ -10,16 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::{assert_loose_eq, get, get_object, s, set};
 use php_value::Value;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::{assert_loose_eq, get, get_object, s, set};
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `setUp()`: the schema (upstream ignores a `SchemaException`).
 async fn set_up_schema() -> Arc<EntityManager> {

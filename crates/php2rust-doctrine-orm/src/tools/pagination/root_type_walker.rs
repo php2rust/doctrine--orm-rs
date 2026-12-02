@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use php_value::Thrown;
 
+use super::{root_alias, runtime_exception};
 use crate::query::ast::{SelectStatement, Statement};
 use crate::query::context::{DqlQuery, OutputWalkerClass, QueryComponents};
 use crate::query::exec::{
@@ -17,8 +18,6 @@ use crate::query::exec::{
 use crate::query::sql_walker::SqlWalkerState;
 use crate::query::utility::get_type_of_field;
 use crate::query::{OutputWalker, ParserResult, SqlWalker};
-
-use super::{root_alias, runtime_exception};
 
 /// Infers the DBAL type of the #Id (identifier) column of the given query's root entity, and
 /// returns it in place of a real SQL statement.

@@ -14,14 +14,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::php_test;
-
+use php_test::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_ARRAY;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
-use php_test::*;
+use crate::{orm, php_test};
 
 fn entity_manager() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
     orm::entity_manager(orm::connection(), None)

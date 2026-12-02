@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::quote;
-
-use php_value::{Object, Value};
-
 use orm::*;
+use php_value::{Object, Value};
 use quote::*;
+
+use crate::{orm, quote};
 
 /// `$user->setAddress($address)`, which calls `$address->setUser($user)`.
 fn set_address(user: &Object, address: &Object) {

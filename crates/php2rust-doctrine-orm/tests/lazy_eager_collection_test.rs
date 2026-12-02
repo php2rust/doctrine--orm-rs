@@ -10,14 +10,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `$user->addPhone($phone)` and `$user->addAddress($address)`.
 fn add(user: &Object, field: &str, item: &Object) {

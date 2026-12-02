@@ -8,15 +8,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-
 use php_value::Object;
-
 use slc_functional::{
     ATTRACTION, BAR, BEACH, CITY, Fixture, RESTAURANT, assert_instance_of, count, entities, get_at,
     id, name, set_up,
 };
+
+use crate::{orm, slc_functional};
 
 const PERSISTENT_COLLECTION: &str = "Doctrine\\ORM\\PersistentCollection";
 

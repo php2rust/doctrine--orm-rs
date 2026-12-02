@@ -12,15 +12,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-
 use php_value::Value;
-
 use slc_functional::{
     ADDRESS, CLIENT, Fixture, PERSON, TOKEN, TRAVELER, TRAVELER_PROFILE, TRAVELER_PROFILE_INFO,
     assert_instance_of, client, get_one, id, name, set_up, token,
 };
+
+use crate::{orm, slc_functional};
 
 async fn load_travelers_with_profile(f: &mut Fixture, with_info: bool) {
     f.load_fixtures_countries().await;

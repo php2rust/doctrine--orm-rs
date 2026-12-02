@@ -11,14 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::{Object, Value, php_array};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::exception::ENTITY_MISSING_ASSIGNED_ID;
 use php2rust_doctrine_orm::id::AssignedGenerator;
+
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Id\\";
 

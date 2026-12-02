@@ -19,10 +19,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
@@ -31,7 +30,7 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW};
 
-use orm::*;
+use crate::orm;
 
 const DDC117_APPROVE_CHANGES: &str = "Doctrine\\Tests\\Models\\DDC117\\DDC117ApproveChanges";
 const DDC117_ARTICLE: &str = "Doctrine\\Tests\\Models\\DDC117\\DDC117Article";

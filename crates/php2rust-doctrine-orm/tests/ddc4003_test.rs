@@ -10,12 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-
 use php_value::PhpArray;
-
 use slc_functional::{BAR, assert_instance_of, id, name};
+
+use crate::{orm, slc_functional};
 
 #[tokio::test]
 async fn testReadsThroughRepositorySameDataThatItWroteInCache() {

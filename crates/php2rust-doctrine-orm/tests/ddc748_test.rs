@@ -10,11 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Value;
 
-use orm::*;
+use crate::orm;
 
 const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
 

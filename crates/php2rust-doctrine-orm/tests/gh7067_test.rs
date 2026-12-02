@@ -10,14 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-use crate::ticket;
-
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-
 use orm::{get, set};
+use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use ticket::{class, new};
+
+use crate::{orm, slc_functional, ticket};
 
 /// GH-7067
 #[tokio::test]

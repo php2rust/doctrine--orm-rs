@@ -11,15 +11,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-use crate::ticket;
-
+use orm::{append, count_of, get, s, set, set_obj};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-
-use orm::{append, count_of, get, s, set, set_obj};
 use ticket::{class, new};
+
+use crate::{orm, slc_functional, ticket};
 
 /// `new EagerSlcUser($name)`.
 fn user(name: &str) -> Object {

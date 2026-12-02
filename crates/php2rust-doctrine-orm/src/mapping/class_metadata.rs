@@ -15,7 +15,6 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use crate::query::SortDirection;
 use php_value::object::{EnumCase, GenericObject};
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::mapping::{
@@ -33,17 +32,17 @@ use crate::mapping::embedded_class_mapping::{
     ColumnPrefix, DiscriminatorColumnMapping, EmbeddedClassMapping,
 };
 use crate::mapping::field_mapping::FieldMapping;
-use crate::mapping::mapping_exception;
 use crate::mapping::naming_strategy::{DefaultNamingStrategy, NamingStrategy};
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::property_accessors::{
     EmbeddablePropertyAccessor, EnumPropertyAccessor, PropertyAccessor, create_property_accessor,
 };
-use crate::mapping::property_value as pv;
 use crate::mapping::typed_field_mapper::{
     DefaultTypedFieldMapper, TypedFieldMapper, enum_exists, enum_values,
 };
+use crate::mapping::{mapping_exception, property_value as pv};
 use crate::object::EntityObject;
+use crate::query::SortDirection;
 
 pub const INHERITANCE_TYPE_NONE: i64 = 1;
 pub const INHERITANCE_TYPE_JOINED: i64 = 2;

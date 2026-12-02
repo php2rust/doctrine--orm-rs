@@ -12,10 +12,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `classesThatOverrideFieldNames()`.
 const CLASSES_THAT_OVERRIDE_FIELD_NAMES: [(&str, &str); 4] = [

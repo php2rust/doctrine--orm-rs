@@ -23,12 +23,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::dtos::*;
-use crate::orm;
-
 use std::fmt::Write as _;
 use std::sync::Arc;
 
+use orm::{
+    CMS_ADDRESS, CMS_MODELS, CMS_USER, add_phonenumber, cms_address, cms_email, cms_phonenumber,
+    cms_user, get, s, set, set_address, set_email,
+};
 use php_value::compare::loose_equals;
 use php_value::{Key, Object, Value};
 use php2rust_doctrine_orm::collection_object::downcast;
@@ -36,10 +37,8 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 
-use orm::{
-    CMS_ADDRESS, CMS_MODELS, CMS_USER, add_phonenumber, cms_address, cms_email, cms_phonenumber,
-    cms_user, get, s, set, set_address, set_email,
-};
+use crate::dtos::*;
+use crate::orm;
 
 const QUERY_EXCEPTION: &str = "Doctrine\\ORM\\Query\\QueryException";
 

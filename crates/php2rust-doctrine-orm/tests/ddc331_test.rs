@@ -10,12 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+
+use crate::{company, orm};
 
 async fn set_up() -> Arc<EntityManager> {
     company::register_listeners();

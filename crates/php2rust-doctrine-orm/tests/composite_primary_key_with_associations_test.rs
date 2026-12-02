@@ -12,14 +12,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{append, assert_loose_eq, get, new_object, s, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{append, assert_loose_eq, get, new_object, s, set};
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\Models\\GeoNames\\";
 

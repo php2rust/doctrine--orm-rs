@@ -11,16 +11,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-use crate::ticket;
-
+use orm::*;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterType;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, query_log, ticket};
 
 #[tokio::test]
 async fn testIssue() {

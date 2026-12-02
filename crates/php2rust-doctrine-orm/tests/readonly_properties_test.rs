@@ -10,15 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{assert_loose_eq, elements, get, get_object, list, obj, s};
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{assert_loose_eq, elements, get, get_object, list, obj, s};
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\Models\\ReadonlyProperties\\";
 

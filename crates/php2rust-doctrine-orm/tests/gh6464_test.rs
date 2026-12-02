@@ -13,13 +13,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php2rust_doctrine_orm::query::exec::SqlStatements;
-
 use orm::*;
+use php2rust_doctrine_orm::query::exec::SqlStatements;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `preg_match('/INNER JOIN \w+ \w+ INNER JOIN/', $sql)`.
 fn has_inner_join_without_on(sql: &str) -> bool {

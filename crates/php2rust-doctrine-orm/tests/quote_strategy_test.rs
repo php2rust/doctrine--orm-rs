@@ -9,17 +9,18 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, php_array};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
-use php2rust_doctrine_orm::mapping::{AssociationMapping, JoinColumnMapping};
-use php2rust_doctrine_orm::mapping::{DefaultQuoteStrategy, QuoteStrategy};
+use php2rust_doctrine_orm::mapping::{
+    AssociationMapping, DefaultQuoteStrategy, JoinColumnMapping, QuoteStrategy,
+};
 use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
+
+use crate::models;
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 const CMS_ADDRESS: &str = "Doctrine\\Tests\\Models\\CMS\\CmsAddress";

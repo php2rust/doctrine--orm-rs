@@ -14,19 +14,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::php_test;
-use crate::type_registry;
-
 use std::sync::Arc;
 
+use php_test::*;
 use php_value::{PhpArray, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
-use php_test::*;
+use crate::{orm, php_test, type_registry};
 
 /// The entity manager, on a database with the schema of `CmsAddress`, so
 /// that the query of its inverse one-to-one association finds no rows

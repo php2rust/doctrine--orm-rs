@@ -9,11 +9,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php2rust_doctrine_persistence::php_reflection;
 
-use orm::*;
+use crate::orm;
 
 const PET: &str = "Doctrine\\Tests\\Models\\OneToOneSingleTableInheritance\\Pet";
 const CAT: &str = "Doctrine\\Tests\\Models\\OneToOneSingleTableInheritance\\Cat";

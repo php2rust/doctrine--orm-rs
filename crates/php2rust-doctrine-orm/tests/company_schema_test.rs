@@ -11,12 +11,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
+use company::COMPANY_MODELS;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Schema};
 
-use company::COMPANY_MODELS;
+use crate::{company, orm};
 
 async fn generated_schema() -> Schema {
     let em = orm::set_up(&COMPANY_MODELS).await;

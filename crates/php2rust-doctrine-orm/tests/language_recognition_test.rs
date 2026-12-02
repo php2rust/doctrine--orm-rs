@@ -10,19 +10,18 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
-use php_value::Thrown;
-use php2rust_doctrine_orm::query::ParserResult;
-use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, Hint};
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::query::ast::functions::ConcatFunction;
-
 use dql::{ExpectDeprecation, NullSqlWalker, TestEntityManager, output_walker, thrown};
+use php_value::Thrown;
+use php2rust_doctrine_orm::query::ParserResult;
+use php2rust_doctrine_orm::query::ast::functions::ConcatFunction;
+use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, Hint};
+use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+
+use crate::dql;
 
 const QUERY_EXCEPTION: &str = "Doctrine\\ORM\\Query\\QueryException";
 

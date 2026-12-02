@@ -10,20 +10,19 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{
+    append, assert_results_are_the_same, contains, count_of, elements, get, get_object, list,
+    new_object, obj, s, set,
+};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
-use orm::{
-    append, assert_results_are_the_same, contains, count_of, elements, get, get_object, list,
-    new_object, obj, s, set,
-};
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\";
 

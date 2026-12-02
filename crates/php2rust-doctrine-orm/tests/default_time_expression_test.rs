@@ -16,16 +16,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object};
 use php2rust_doctrine_orm::deprecations;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::driver::xml_driver::{DEFAULT_FILE_EXTENSION, XmlDriver};
 
-use orm::{get, new_object};
+use crate::{models, orm};
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\";
 const ORM_DEPRECATION: &str = "https://github.com/doctrine/orm/issues/12252";

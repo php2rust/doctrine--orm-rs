@@ -11,10 +11,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -23,7 +22,7 @@ use php2rust_doctrine_orm::collection_object::{
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::*;
+use crate::orm;
 
 const DATE_TIME_MODEL: &str = "Doctrine\\Tests\\Models\\Generic\\DateTimeModel";
 const TWEET: &str = "Doctrine\\Tests\\Models\\Tweet\\Tweet";

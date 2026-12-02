@@ -14,13 +14,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
-use orm::*;
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH11149\\";
 

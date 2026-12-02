@@ -15,11 +15,12 @@
 
 #[path = "common/mapping_driver_test_case.rs"]
 mod mapping_driver_test_case;
-use crate::models;
-use crate::naming;
-
 use std::sync::Arc;
 
+use mapping_driver_test_case::{
+    configuration, create_class_metadata, create_class_metadata_factory,
+    create_class_metadata_with, model, ns, text,
+};
 use php_value::Value;
 use php_value::vectors::phpunit_equals;
 use php2rust_doctrine_orm::mapping::class_metadata::sort_direction;
@@ -33,10 +34,7 @@ use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, RuntimeReflectionService,
 };
 
-use mapping_driver_test_case::{
-    configuration, create_class_metadata, create_class_metadata_factory,
-    create_class_metadata_with, model, ns, text,
-};
+use crate::{models, naming};
 
 /// Uses the XML driver (`$this->loadDriver() instanceof XmlDriver`).
 pub const USES_XML_DRIVER: bool = true;

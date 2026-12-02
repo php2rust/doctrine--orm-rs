@@ -11,11 +11,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
+use company::*;
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
@@ -24,8 +23,7 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
 use php2rust_doctrine_persistence::php_reflection;
 
-use company::*;
-use orm::*;
+use crate::{company, orm};
 
 struct Fixture {
     em: Arc<EntityManager>,

@@ -10,17 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `setUp()` and the persisted manager's id.
 async fn set_up_with_manager() -> (Arc<EntityManager>, Value) {

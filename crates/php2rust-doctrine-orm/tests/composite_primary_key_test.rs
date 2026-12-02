@@ -12,16 +12,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, s, set};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::exception::{MISSING_IDENTIFIER_FIELD, UNRECOGNIZED_IDENTIFIER_FIELDS};
 
-use orm::{get, new_object, s, set};
+use crate::orm;
 
 const NAV_COUNTRY: &str = "Doctrine\\Tests\\Models\\Navigation\\NavCountry";
 const NAV_POINT_OF_INTEREST: &str = "Doctrine\\Tests\\Models\\Navigation\\NavPointOfInterest";

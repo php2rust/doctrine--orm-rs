@@ -13,13 +13,12 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
-use crate::entity_manager::EntityManager;
-use crate::exception;
-use crate::mapping::ClassMetadata;
-
 use super::hydrator::em_of;
 use super::query_cache::QueryCache;
 use super::{CacheFactory, CollectionCacheKey, EntityCacheKey, Region};
+use crate::entity_manager::EntityManager;
+use crate::exception;
+use crate::mapping::ClassMetadata;
 
 /// `Doctrine\ORM\Cache`: provides an API for querying/managing the
 /// second level cache regions.

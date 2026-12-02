@@ -12,17 +12,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::*;
+use crate::orm;
 
 struct Fixture {
     em: Arc<EntityManager>,

@@ -10,12 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::{new_object, s, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 
-use orm::{new_object, s, set};
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\Models\\EagerFetchedCompositeOneToMany\\";
 

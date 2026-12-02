@@ -12,16 +12,7 @@ use std::fmt::Debug;
 use std::sync::{Arc, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
-
 use php2rust_doctrine_collections::ArrayCollection;
-
-use crate::collection_object::ArrayCollectionObject;
-use crate::entity_manager::EntityManager;
-use crate::mapping::class_metadata::TO_ONE;
-use crate::persistent_collection::PersistentCollection;
-use crate::query::ResultSetMapping;
-use crate::query::context::{HINT_FORCE_PARTIAL_LOAD, HINT_PARTIAL};
-use crate::unit_of_work::Fut;
 
 use super::exception::{
     multiple_root_entities, non_cacheable_entity, non_select_statements, partial_entities,
@@ -34,6 +25,13 @@ use super::{
     AssociationCacheEntry, CacheEntry, CollectionCacheEntry, EntityCacheKey, MODE_GET, MODE_PUT,
     MODE_REFRESH, QueryCacheEntry, QueryCacheKey, QueryCacheValidator, Region,
 };
+use crate::collection_object::ArrayCollectionObject;
+use crate::entity_manager::EntityManager;
+use crate::mapping::class_metadata::TO_ONE;
+use crate::persistent_collection::PersistentCollection;
+use crate::query::ResultSetMapping;
+use crate::query::context::{HINT_FORCE_PARTIAL_LOAD, HINT_PARTIAL};
+use crate::unit_of_work::Fut;
 
 /// `Doctrine\ORM\Cache\QueryCache`: defines the contract for caches
 /// capable of storing query results.

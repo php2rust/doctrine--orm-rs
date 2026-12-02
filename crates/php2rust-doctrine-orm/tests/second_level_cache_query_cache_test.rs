@@ -8,10 +8,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-use crate::slc_functional;
-
 use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_orm::cache::exception::EXCEPTION_CACHE_EXCEPTION;
 use php2rust_doctrine_orm::cache::{
@@ -21,11 +17,12 @@ use php2rust_doctrine_orm::cache::{
 use php2rust_doctrine_orm::query::context::Hint;
 use php2rust_doctrine_orm::query::dql_query::{HINT_CACHE_EVICT, HINT_FORCE_PARTIAL_LOAD};
 use php2rust_doctrine_orm::query::{Query, ResultSetMapping};
-
 use slc_functional::{
     ATTRACTION, CITY, COUNTRY, Fixture, STATE, assert_instance_of, count, entities, get_at,
     get_one, id, name, set_up,
 };
+
+use crate::{orm, slc, slc_functional};
 
 const COUNTRY_DQL: &str = "SELECT c FROM Doctrine\\Tests\\Models\\Cache\\Country c";
 

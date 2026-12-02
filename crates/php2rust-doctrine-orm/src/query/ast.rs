@@ -18,11 +18,11 @@ pub mod functions;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+pub use functions::FunctionNode;
 use php_value::numeric::is_numeric;
 use php_value::{Key, Thrown};
 
 use super::query_exception;
-pub use functions::FunctionNode;
 
 /// A `PathExpression` the parser and the walkers share.
 pub type SharedPathExpression = Rc<RefCell<PathExpression>>;

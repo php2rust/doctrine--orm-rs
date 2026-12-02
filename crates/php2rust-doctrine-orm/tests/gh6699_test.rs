@@ -10,13 +10,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::query::Query;
 use php2rust_doctrine_orm::query_builder::QueryBuilder;
 
-use orm::*;
+use crate::orm;
 
 /// The query builder of both tests, before its parameters.
 fn query_builder(qb: &mut QueryBuilder) {

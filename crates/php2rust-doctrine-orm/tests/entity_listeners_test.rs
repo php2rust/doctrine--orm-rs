@@ -14,22 +14,19 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
 
+use company::{COMPANY_FIX_CONTRACT, company_contract, company_person};
+use orm::{get, same, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::event;
-use php2rust_doctrine_orm::events;
+use php2rust_doctrine_orm::{event, events};
 
-use company::{COMPANY_FIX_CONTRACT, company_contract, company_person};
-use orm::{get, same, set};
+use crate::{company, orm};
 
 const COMPANY_CONTRACT_LISTENER: &str = "Doctrine\\Tests\\Models\\Company\\CompanyContractListener";
 

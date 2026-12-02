@@ -10,11 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
-use orm::*;
+use crate::orm;
 
 #[tokio::test]
 async fn testFetchJoinInitializesPreviouslyUninitializedCollectionOfManagedEntity() {

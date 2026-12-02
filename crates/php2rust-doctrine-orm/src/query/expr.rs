@@ -26,8 +26,6 @@ mod orx;
 mod php;
 mod select;
 
-use php_value::{PhpArray, PhpString, Thrown, Value};
-
 pub use andx::Andx;
 pub use comparison::Comparison;
 pub use composite::Composite;
@@ -40,6 +38,7 @@ pub use math::Math;
 pub use order_by::{ORDER_DEPRECATION, Order, OrderBy};
 pub use orx::Orx;
 pub use php::{DqlExpression, to_string};
+use php_value::{PhpArray, PhpString, Thrown, Value};
 pub use select::Select;
 
 use crate::query::SortDirection;

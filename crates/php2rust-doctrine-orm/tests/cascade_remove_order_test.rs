@@ -10,15 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{append, get, new_object, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{append, get, new_object, set};
+use crate::orm;
 
 const ENTITY_O: &str = "Doctrine\\Tests\\ORM\\Functional\\CascadeRemoveOrderEntityO";
 const ENTITY_G: &str = "Doctrine\\Tests\\ORM\\Functional\\CascadeRemoveOrderEntityG";

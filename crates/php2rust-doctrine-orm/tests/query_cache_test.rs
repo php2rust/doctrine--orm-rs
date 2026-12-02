@@ -16,10 +16,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::{Arc, Mutex};
 
+use orm::CMS_MODELS;
 use php_value::{Thrown, Value};
 use php2rust_doctrine_orm::cache::pool::{
     ArrayAdapter, CacheItem, CacheItemPool, CachedParserResult, PoolValue,
@@ -30,7 +29,7 @@ use php2rust_doctrine_orm::query::context::{DqlQuery, Hint};
 use php2rust_doctrine_orm::query::dql_query::Query;
 use php2rust_doctrine_orm::query::exec::{ExecutorKind, SqlExecutor, SqlFinalizer, SqlStatements};
 
-use orm::CMS_MODELS;
+use crate::orm;
 
 const DQL: &str = "select ux from Doctrine\\Tests\\Models\\CMS\\CmsUser ux";
 

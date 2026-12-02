@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
-use php_value::Value;
-
 use orm::{get_object, new_object, s, set};
+use php_value::Value;
 use query_log::QueryLog;
+
+use crate::{orm, query_log};
 
 const NS: &str = "Doctrine\\Tests\\Models\\OneToOneInverseSideLoad\\";
 

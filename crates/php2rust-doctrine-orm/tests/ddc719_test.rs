@@ -10,9 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::ticket;
-
 use php2rust_doctrine_orm::query::exec::SqlStatements;
+
+use crate::ticket;
 
 #[tokio::test]
 async fn testIsEmptySqlGeneration() {

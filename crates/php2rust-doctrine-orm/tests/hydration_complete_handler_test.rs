@@ -12,8 +12,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::{Arc, Mutex};
 
 use php_value::{Object, Thrown};
@@ -22,6 +20,8 @@ use php2rust_doctrine_orm::event::{LifecycleEventArgs, ListenersInvoker};
 use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::internal::{HydrationCompleteHandler, PostLoadListenersInvoker};
 use php2rust_doctrine_orm::mapping::ClassMetadata;
+
+use crate::orm;
 
 /// An `invoke()` call: class, event name, entity, the event's object and
 /// object manager, the flag.

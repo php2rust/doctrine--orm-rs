@@ -10,14 +10,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
+use orm::same;
 use php2rust_doctrine_orm::mapping::entity_listener_resolver::{
     DefaultEntityListenerResolver, EntityListenerResolver,
 };
 
-use orm::same;
+use crate::{models, orm};
 
 const COMPANY_CONTRACT_LISTENER: &str = "Doctrine\\Tests\\Models\\Company\\CompanyContractListener";
 const COMPANY_FLEX_ULTRA_CONTRACT_LISTENER: &str =

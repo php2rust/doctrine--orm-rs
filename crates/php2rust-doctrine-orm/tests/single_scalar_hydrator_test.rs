@@ -7,15 +7,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::hydration;
-use crate::orm;
-
+use hydration::{entity_manager, hydrate_all, rows};
+use orm::{CMS_USER, s};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::{HYDRATE_SINGLE_SCALAR, NON_UNIQUE_RESULT_EXCEPTION};
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
-use hydration::{entity_manager, hydrate_all, rows};
-use orm::{CMS_USER, s};
+use crate::{hydration, orm};
 
 fn valid_result_set_provider() -> Vec<(Vec<PhpArray>, Value)> {
     vec![

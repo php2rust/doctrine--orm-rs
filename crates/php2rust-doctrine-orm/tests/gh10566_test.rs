@@ -13,13 +13,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php_value::{Object, Value};
-
 use orm::*;
+use php_value::{Object, Value};
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `provideEntityClasses()`.
 const ENTITY_CLASSES: [&str; 3] = ["GH10566A", "GH10566B", "GH10566C"];

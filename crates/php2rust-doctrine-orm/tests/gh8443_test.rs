@@ -11,19 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
-
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::query::context::{HINT_FORCE_PARTIAL_LOAD, Hint};
 
 use company::*;
 use orm::*;
+use php_value::{Object, Value};
+use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::query::context::{HINT_FORCE_PARTIAL_LOAD, Hint};
 use ticket::*;
+
+use crate::{company, orm, ticket};
 
 async fn set_up() -> Arc<EntityManager> {
     register_listeners();

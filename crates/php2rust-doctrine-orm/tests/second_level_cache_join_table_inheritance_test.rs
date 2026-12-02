@@ -8,17 +8,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-
 use std::sync::Arc;
 
 use php_value::Object;
-
 use slc_functional::{
     ATTRACTION, ATTRACTION_CONTACT_INFO, ATTRACTION_INFO, ATTRACTION_LOCATION_INFO, Fixture,
     assert_instance_of, count, entities, get_at, id, set_up,
 };
+
+use crate::{orm, slc_functional};
 
 const PERSISTENT_COLLECTION: &str = "Doctrine\\ORM\\PersistentCollection";
 

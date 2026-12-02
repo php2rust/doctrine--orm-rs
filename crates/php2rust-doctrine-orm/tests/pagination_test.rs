@@ -19,14 +19,12 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::company;
-use crate::custom_types;
-use crate::orm;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use custom_types::custom_id_object;
+use orm::{CMS_ARTICLE, CMS_GROUP, CMS_MODELS, cms_email, cms_group, cms_user_with, get, s, set};
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -43,8 +41,7 @@ use php2rust_doctrine_orm::query::{
 };
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
 
-use custom_types::custom_id_object;
-use orm::{CMS_ARTICLE, CMS_GROUP, CMS_MODELS, cms_email, cms_group, cms_user_with, get, s, set};
+use crate::{company, custom_types, orm};
 
 const COMPANY: &str = "Doctrine\\Tests\\Models\\Pagination\\Company";
 const DEPARTMENT: &str = "Doctrine\\Tests\\Models\\Pagination\\Department";

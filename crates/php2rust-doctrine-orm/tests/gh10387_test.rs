@@ -12,12 +12,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
-
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `classHierachies()`.
 const CLASS_HIERARCHIES: [(&str, [&str; 3]); 3] = [

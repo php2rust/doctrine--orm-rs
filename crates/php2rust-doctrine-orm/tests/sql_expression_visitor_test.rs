@@ -14,12 +14,11 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use php_value::{Object, Thrown, Value};
+use php2rust_doctrine_collections::expr::ExpressionVisitor;
 use php2rust_doctrine_collections::{Criteria, ExpressionBuilder as CriteriaBuilder};
 use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
 use php2rust_doctrine_orm::persisters::{EntityPersister, SqlExpressionVisitor};
 use php2rust_doctrine_orm::unit_of_work::Fut;
-
-use php2rust_doctrine_collections::expr::ExpressionVisitor;
 
 #[derive(Debug, Default)]
 struct PersisterMock {

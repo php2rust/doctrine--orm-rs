@@ -13,17 +13,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::{get, set};
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::{get, set};
 use ticket::{class, new};
+
+use crate::{orm, ticket};
 
 /// `class DateTime2 extends DateTime implements Stringable`.
 #[derive(Debug)]

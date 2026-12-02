@@ -16,19 +16,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::cache_region_mock;
-use crate::orm;
-use crate::slc;
-
 use std::sync::{Arc, Mutex};
 
+use cache_region_mock::{CacheRegionMock, Return, TimestampRegionMock};
 use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::cache::factory;
 use php2rust_doctrine_orm::cache::{
     Cache, CacheEntry, CacheFactory, CacheKey, CachedCollectionPersister, CachedEntityPersister,
     CollectionHydrator, DefaultCacheFactory, DefaultQueryCache, EntityCacheEntry, EntityHydrator,
     MODE_GET, MODE_NORMAL, MODE_PUT, MODE_REFRESH, QueryCache, QueryCacheEntry, QueryCacheKey,
-    Region, TimestampRegion,
+    Region, TimestampRegion, factory,
 };
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -39,7 +35,7 @@ use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 use php2rust_doctrine_orm::query::result_set_mapping_builder::ResultSetMappingBuilder;
 
-use cache_region_mock::{CacheRegionMock, Return, TimestampRegionMock};
+use crate::{cache_region_mock, orm, slc};
 
 const BOOLEAN_MODEL: &str = "Doctrine\\Tests\\Models\\Generic\\BooleanModel";
 

@@ -14,10 +14,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-use crate::query_log;
-
+use orm::*;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::abstract_query::{
     NO_RESULT_EXCEPTION, NON_UNIQUE_RESULT_EXCEPTION, UNEXPECTED_RESULT_EXCEPTION,
@@ -30,7 +27,7 @@ use php2rust_doctrine_orm::query::context::{
 };
 use php2rust_doctrine_persistence::php_reflection;
 
-use orm::*;
+use crate::{models, orm, query_log};
 
 const QUERY_EXCEPTION: &str = "Doctrine\\ORM\\Query\\QueryException";
 

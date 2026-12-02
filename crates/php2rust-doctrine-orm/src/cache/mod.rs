@@ -36,8 +36,7 @@ pub use factory::{CacheFactory, DefaultCacheFactory};
 pub use hydrator::{
     CollectionHydrator, DefaultCollectionHydrator, DefaultEntityHydrator, EntityHydrator,
 };
-pub use lock::Lock;
-pub use lock::uniqid;
+pub use lock::{Lock, uniqid};
 pub(crate) use persister::sha1_hex;
 pub use persister::{AbstractEntityPersister, CacheUsage, CachedEntityPersister, CachedPersister};
 pub use query_cache::{DefaultQueryCache, QueryCache};

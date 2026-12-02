@@ -11,11 +11,9 @@
 
 #[path = "common/mapping_driver_test_case.rs"]
 mod mapping_driver_test_case;
-use crate::models;
-use crate::naming;
-
 use std::sync::Arc;
 
+use mapping_driver_test_case::{assert_array, factory, model, ns};
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_orm::mapping::JoinColumnMapping;
@@ -23,7 +21,7 @@ use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use php2rust_doctrine_persistence::mapping::driver::{ClassNames, MappingDriver};
 
-use mapping_driver_test_case::{assert_array, factory, model, ns};
+use crate::{models, naming};
 
 /// `AttributeDriver`.
 fn attribute_driver() -> AttributeDriver {

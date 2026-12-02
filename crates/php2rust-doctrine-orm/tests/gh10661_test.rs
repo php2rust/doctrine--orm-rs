@@ -12,12 +12,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
+
+use crate::orm;
 
 const INVALID_ENTITY: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH10661\\InvalidEntity";
 const INVALID_CHILD_ENTITY: &str =

@@ -14,30 +14,26 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::cache_region_mock;
-use crate::concurrent_region_mock;
-use crate::slc_functional;
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use cache_region_mock::TimestampRegionMock;
+use concurrent_region_mock::ConcurrentRegionMock;
 use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::cache::factory;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::cache::{
     Cache, CacheFactory, CacheKey, CachedCollectionPersister, CachedEntityPersister,
     CollectionCacheKey, CollectionHydrator, DefaultCacheFactory, DefaultRegion, EntityCacheKey,
-    EntityHydrator, Lock, QueryCache, Region, TimestampRegion,
+    EntityHydrator, Lock, QueryCache, Region, TimestampRegion, factory,
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::class_metadata::CACHE_USAGE_NONSTRICT_READ_WRITE;
 use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
 use php2rust_doctrine_orm::persisters::EntityPersisterInterface;
 use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
-
-use cache_region_mock::TimestampRegionMock;
-use concurrent_region_mock::ConcurrentRegionMock;
 use slc_functional::{COUNTRY, Fixture, STATE, assert_instance_of, count, get_one, id, name};
+
+use crate::{cache_region_mock, concurrent_region_mock, slc_functional};
 
 /// `CacheFactorySecondLevelCacheConcurrentTest`.
 #[derive(Debug)]

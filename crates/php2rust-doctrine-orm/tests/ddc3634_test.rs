@@ -10,20 +10,19 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::{Arc, Mutex};
 
+use orm::get;
 use php_value::{PhpArray, PhpString, Value};
+use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
 use php2rust_doctrine_dbal::driver::{
-    self, BoxFuture, PlatformBox, Result as DriverResult, Statement, api::ExceptionConverter,
+    self, BoxFuture, PlatformBox, Result as DriverResult, Statement,
 };
 use php2rust_doctrine_dbal::{Connection, Exception, ServerVersionProvider};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::get;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `LastInsertIdMocker`.
 #[derive(Default)]

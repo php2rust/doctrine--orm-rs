@@ -10,8 +10,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::vectors::phpunit_equals;
@@ -27,6 +25,8 @@ use php2rust_doctrine_orm::mapping::{
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+
+use crate::models;
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 const CMS_GROUP: &str = "Doctrine\\Tests\\Models\\CMS\\CmsGroup";

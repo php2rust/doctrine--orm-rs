@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use php_value::{Key, Thrown};
 
+use super::{RowNumberOverFunction, root_alias, runtime_exception};
 use crate::mapping::ClassMetadata;
 use crate::mapping::quote_strategy::platform_is_a;
 use crate::query::ast::{
@@ -20,9 +21,6 @@ use crate::query::context::{DqlQuery, Hint, OutputWalkerClass, QueryComponents, 
 use crate::query::exec::{SingleSelectSqlFinalizer, SqlFinalizer};
 use crate::query::sql_walker::{SqlWalkerState, base, dbal_error};
 use crate::query::{OutputWalker, Parameter, ParserResult, Query, SqlWalker};
-
-use super::RowNumberOverFunction;
-use super::{root_alias, runtime_exception};
 
 /// The query of the walker with the limit and offset reset:
 /// `$cloneQuery->setFirstResult(0)->setMaxResults(null)`.

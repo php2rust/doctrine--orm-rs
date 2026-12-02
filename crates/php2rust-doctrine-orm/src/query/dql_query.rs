@@ -25,19 +25,19 @@ use crate::query::context::{
     DqlQuery, HINT_INTERNAL_ITERATION, HINT_LOCK_MODE, Hint, OutputWalkerClass, QueryComponents,
     QueryContext,
 };
-use crate::query::exec::{SqlExecutor, SqlStatements};
-use crate::query::{Parameter, ParameterTypeInferer, Parser, ParserResult, query_exception};
-
 pub use crate::query::context::{
     HINT_CACHE_ENABLED, HINT_CACHE_EVICT, HINT_CUSTOM_OUTPUT_WALKER, HINT_CUSTOM_TREE_WALKERS,
     HINT_FORCE_PARTIAL_LOAD, HINT_INCLUDE_META_COLUMNS, HINT_READ_ONLY, HINT_REFRESH,
     HINT_REFRESH_ENTITY,
 };
+use crate::query::exec::{SqlExecutor, SqlStatements};
+use crate::query::{Parameter, ParameterTypeInferer, Parser, ParserResult, query_exception};
 
 /// `md5($data)`.
 fn md5_hex(data: &[u8]) -> String {
-    use md5::Digest as _;
     use std::fmt::Write as _;
+
+    use md5::Digest as _;
     md5::Md5::digest(data)
         .iter()
         .fold(String::with_capacity(32), |mut hex, byte| {

@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php_value::Value;
-
 use orm::{assert_loose_eq, s, set};
+use php_value::Value;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// When using an embedded field in an inheritance, private properties should also be inherited.
 #[tokio::test]

@@ -19,8 +19,6 @@
 #![allow(non_snake_case)]
 #![allow(clippy::arc_with_non_send_sync, reason = "the test entity manager")]
 
-use crate::dql;
-
 use php_value::object::StdClass;
 use php_value::{PhpArray, PhpObject, PhpString, Value};
 use php2rust_doctrine_orm::deprecations;
@@ -29,6 +27,8 @@ use php2rust_doctrine_orm::query::expr::{
     Select,
 };
 use php2rust_doctrine_orm::query::{Expr, SortDirection};
+
+use crate::dql;
 
 fn set_up() -> Expr {
     Expr::new()

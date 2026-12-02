@@ -11,11 +11,6 @@ use std::rc::Rc;
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
-use crate::exception::from_dbal;
-use crate::query::Query;
-use crate::query::context::{HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_OBJECT, Hint};
-use crate::utility::get_type_of_field;
-
 use super::cursor_page::LocalBoxFuture;
 use super::cursor_walker::{CursorOrderByExpression, CursorOrderByItem, order_by_items_hint};
 use super::paginator_query::{PaginatorQuery, QueryOrBuilder, sum_of_first_columns};
@@ -23,6 +18,10 @@ use super::{
     Cursor, CursorPage, CursorWalker, InvalidCursor, LimitSubqueryOutputWalker,
     LimitSubqueryWalker, PaginatorInterface, WhereInWalker,
 };
+use crate::exception::from_dbal;
+use crate::query::Query;
+use crate::query::context::{HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_OBJECT, Hint};
+use crate::utility::get_type_of_field;
 
 /// The cursor paginator handles cursor-based pagination for DQL queries.
 ///

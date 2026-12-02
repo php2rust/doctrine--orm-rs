@@ -8,14 +8,13 @@ use std::rc::Rc;
 
 use php_value::Thrown;
 
+use super::{root_alias, runtime_exception};
 use crate::query::ast::{
     AggregateExpression, DeleteStatement, Node, PathExpression, SelectExpression, SelectStatement,
     TYPE_SINGLE_VALUED_ASSOCIATION, TYPE_STATE_FIELD, UpdateStatement,
 };
 use crate::query::context::{DqlQuery, QueryComponents, TreeWalkerClass};
 use crate::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
-
-use super::{root_alias, runtime_exception};
 
 /// Replaces the selectClause of the AST with a COUNT statement.
 pub struct CountWalker<'a> {

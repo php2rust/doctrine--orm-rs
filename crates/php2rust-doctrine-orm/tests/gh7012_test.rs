@@ -10,14 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::quote;
-use crate::ticket;
-
-use php_value::{PhpArray, Value};
-
 use orm::*;
+use php_value::{PhpArray, Value};
 use quote::*;
+
+use crate::{orm, quote, ticket};
 
 #[tokio::test]
 async fn testUpdateEntityWithIdentifierAssociationWithQuotedJoinColumn() {

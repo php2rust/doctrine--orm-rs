@@ -12,13 +12,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-use crate::slc_functional;
-
 use php_value::{Object, Value};
-
 use slc_functional::{Fixture, get_one};
+
+use crate::{orm, slc, slc_functional};
 
 const COUNTRY: &str = "Doctrine\\Tests\\Models\\GeoNames\\Country";
 const ADMIN1: &str = "Doctrine\\Tests\\Models\\GeoNames\\Admin1";

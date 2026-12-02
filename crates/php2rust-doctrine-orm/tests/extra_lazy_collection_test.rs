@@ -14,19 +14,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Key, Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-
-use orm::*;
 use query_log::QueryLog;
+
+use crate::{orm, query_log};
 
 struct Fixture {
     em: Arc<EntityManager>,

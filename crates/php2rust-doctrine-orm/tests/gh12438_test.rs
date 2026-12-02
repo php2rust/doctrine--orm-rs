@@ -14,10 +14,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::datetime::{DateTimeImmutable, Fields, TimeZone};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::collection_object as coll;
@@ -25,7 +24,7 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_orm::query::expr::Join;
 
-use orm::*;
+use crate::orm;
 
 const VERSIONABLE_ENTITY: &str = "Doctrine\\Tests\\Models\\GH12438\\VersionableEntity";
 const VERSION_ENTITY: &str = "Doctrine\\Tests\\Models\\GH12438\\VersionEntity";

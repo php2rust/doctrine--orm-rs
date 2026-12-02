@@ -11,15 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{CMS_MODELS, CMS_USER, s};
 use php_value::Value;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{CMS_MODELS, CMS_USER, s};
+use crate::orm;
 
 async fn set_up() -> (Arc<EntityManager>, Arc<ArrayAdapter>) {
     let query_cache = Arc::new(ArrayAdapter::new());

@@ -11,12 +11,11 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::custom_tree_walker_join;
-use crate::dql;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use custom_tree_walker_join::CustomTreeWalkerJoin;
+use dql::{TestEntityManager, output_walker, thrown};
 use php_value::Thrown;
 use php2rust_doctrine_orm::query::ast::{
     ComparisonExpression, ConditionalExpression, ConditionalFactor, ConditionalPrimary,
@@ -33,8 +32,7 @@ use php2rust_doctrine_orm::query::{
 };
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 
-use custom_tree_walker_join::CustomTreeWalkerJoin;
-use dql::{TestEntityManager, output_walker, thrown};
+use crate::{custom_tree_walker_join, dql};
 
 const CMS_USER: &str = r"Doctrine\Tests\Models\CMS\CmsUser";
 const QUERY_EXCEPTION: &str = r"Doctrine\ORM\Query\QueryException";

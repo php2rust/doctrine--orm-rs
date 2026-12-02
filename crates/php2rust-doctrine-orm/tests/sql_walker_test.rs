@@ -11,16 +11,15 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use dql::{TestEntityManager, TestQuery};
 use php2rust_doctrine_orm::query::context::QueryComponents;
 use php2rust_doctrine_orm::query::sql_walker::DefaultSqlWalker;
 use php2rust_doctrine_orm::query::{ParserResult, SqlWalker};
 
-use dql::{TestEntityManager, TestQuery};
+use crate::dql;
 
 /// `getTableNamesAndSqlAliases()`.
 const TABLE_NAMES_AND_SQL_ALIASES: [(&str, &str); 3] =

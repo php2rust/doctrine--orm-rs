@@ -11,15 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, obj, s, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{get, new_object, obj, s, set};
+use crate::orm;
 
 const MARKET: &str = "Doctrine\\Tests\\Models\\StockExchange\\Market";
 const STOCK: &str = "Doctrine\\Tests\\Models\\StockExchange\\Stock";

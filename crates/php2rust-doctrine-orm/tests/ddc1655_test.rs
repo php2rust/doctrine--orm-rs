@@ -11,16 +11,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::{Arc, Once};
 
+use orm::{assert_loose_eq, get, new_object, set};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::object::register_method;
 
-use orm::{assert_loose_eq, get, new_object, set};
+use crate::orm;
 
 const DDC1655_FOO: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1655Foo";
 const DDC1655_BAR: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1655Bar";

@@ -9,8 +9,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::vectors::phpunit_equals;
@@ -25,6 +23,8 @@ use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, RuntimeReflectionService,
 };
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+
+use crate::models;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Mapping\\";
 const DDC869: &str = "Doctrine\\Tests\\Models\\DDC869\\";

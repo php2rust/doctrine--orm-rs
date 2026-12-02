@@ -8,9 +8,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
+use orm::*;
 use php_value::compare::loose_equals as loose;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::collection_object as coll;
@@ -21,7 +19,7 @@ use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::query::context::{HINT_REFRESH, Hint};
 use php2rust_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW, STATE_REMOVED};
 
-use orm::*;
+use crate::{orm, query_log};
 
 #[tokio::test]
 async fn testBasicUnitsOfWorkWithOneToManyAssociation() {

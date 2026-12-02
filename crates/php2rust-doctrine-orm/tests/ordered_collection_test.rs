@@ -12,17 +12,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use orm::{append, assert_loose_eq, elements, get, get_object, new_object, obj, s, set};
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{append, assert_loose_eq, elements, get, get_object, new_object, obj, s, set};
+use crate::orm;
 
 const ROUTING_LEG: &str = "Doctrine\\Tests\\Models\\Routing\\RoutingLeg";
 const ROUTING_LOCATION: &str = "Doctrine\\Tests\\Models\\Routing\\RoutingLocation";

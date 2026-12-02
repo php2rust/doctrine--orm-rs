@@ -17,23 +17,19 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-use crate::orm;
-use crate::recording_connection;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::QueryBuilder;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::query::Query;
-use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_orm::query::context::{Hint, QueryContext};
+use php2rust_doctrine_orm::query::{Query, SortDirection};
 use php2rust_doctrine_orm::tools::pagination::{
     Cursor, CursorPage, CursorPaginator, InvalidCursor, PaginatorInterface,
 };
-
 use recording_connection::{SharedRecorder, recording_connection, row};
+
+use crate::{models, orm, recording_connection};
 
 const BLOG_POST_DQL: &str =
     r"SELECT p FROM Doctrine\Tests\ORM\Tools\Pagination\BlogPost p ORDER BY p.id ASC";

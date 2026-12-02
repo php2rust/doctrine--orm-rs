@@ -19,8 +19,6 @@ use std::sync::Arc;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::mapping::class_metadata::{
     self as cm, ClassMetadataInfo, sort_direction,
 };
@@ -31,6 +29,7 @@ use php2rust_doctrine_orm::mapping::{
     NamingStrategy, mapping_exception,
 };
 use php2rust_doctrine_orm::query::SortDirection;
+use php2rust_doctrine_orm::{deprecations, events};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, RuntimeReflectionService,

@@ -13,12 +13,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::any::Any;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use orm::*;
 use php_value::{Thrown, php_array};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError,
@@ -26,7 +25,7 @@ use php2rust_doctrine_event_manager::{
 use php2rust_doctrine_orm::event::ManagerEventArgs;
 use php2rust_doctrine_orm::events;
 
-use orm::*;
+use crate::orm;
 
 /// The anonymous `postFlush` listener.
 #[derive(Default)]

@@ -8,11 +8,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_dbal::LockMode;
@@ -24,7 +22,7 @@ use php2rust_doctrine_orm::exception::{
     UNRECOGNIZED_IDENTIFIER_FIELDS,
 };
 
-use orm::*;
+use crate::{orm, query_log};
 
 fn array<const N: usize>(pairs: [(&str, Value); N]) -> PhpArray {
     let mut array = PhpArray::new();

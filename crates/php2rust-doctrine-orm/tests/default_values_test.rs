@@ -9,11 +9,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::{assert_loose_eq, get, get_object, new_object, s, set};
 use php_value::Value;
 
-use orm::{assert_loose_eq, get, get_object, new_object, s, set};
+use crate::orm;
 
 const USER: &str = "Doctrine\\Tests\\ORM\\Functional\\DefaultValueUser";
 const ADDRESS: &str = "Doctrine\\Tests\\ORM\\Functional\\DefaultValueAddress";

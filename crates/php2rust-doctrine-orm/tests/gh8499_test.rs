@@ -11,19 +11,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
 use php2rust_doctrine_orm::collection_object::downcast;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 fn date_time(value: &Value) -> Arc<DateTime> {
     match value {

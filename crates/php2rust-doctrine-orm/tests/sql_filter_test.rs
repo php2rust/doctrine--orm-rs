@@ -17,11 +17,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{
+    CMS_ADDRESS, CMS_ARTICLE, CMS_GROUP, CMS_MODELS, CMS_USER, add_group, cms_address, cms_article,
+    cms_group, cms_user_with, get, set,
+};
 use php_value::{Thrown, Value, php_array};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
@@ -35,10 +36,7 @@ use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 use php2rust_doctrine_persistence::php_reflection::ReflectionClass;
 
-use orm::{
-    CMS_ADDRESS, CMS_ARTICLE, CMS_GROUP, CMS_MODELS, CMS_USER, add_group, cms_address, cms_article,
-    cms_group, cms_user_with, get, set,
-};
+use crate::{company, orm};
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\";
 const MY_SOFT_DELETE_FILTER: &str = "Doctrine\\Tests\\ORM\\Functional\\MySoftDeleteFilter";

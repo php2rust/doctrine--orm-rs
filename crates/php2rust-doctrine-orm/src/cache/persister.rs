@@ -25,6 +25,13 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::{Criteria, SortDirection};
 use php2rust_doctrine_dbal::LockMode;
 
+use super::exception::cannot_update_read_only_entity;
+use super::hydrator::{EntityHydrator, em_of};
+use super::logging::CacheLogger;
+use super::{
+    Cache, CacheEntry, CollectionCacheKey, EntityCacheKey, Lock, MODE_NORMAL, QueryCacheKey,
+    Region, TimestampCacheKey, TimestampRegion,
+};
 use crate::entity_manager::EntityManager;
 use crate::mapping::class_metadata::{
     CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_ONLY, CACHE_USAGE_READ_WRITE, FETCH_EAGER,
@@ -36,14 +43,6 @@ use crate::persisters::{
 };
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
-
-use super::exception::cannot_update_read_only_entity;
-use super::hydrator::{EntityHydrator, em_of};
-use super::logging::CacheLogger;
-use super::{
-    Cache, CacheEntry, CollectionCacheKey, EntityCacheKey, Lock, MODE_NORMAL, QueryCacheKey,
-    Region, TimestampCacheKey, TimestampRegion,
-};
 
 /// `Doctrine\ORM\Cache\Persister\CachedPersister`: interface for
 /// persister that support second level cache.
@@ -1051,8 +1050,9 @@ impl EntityPersisterInterface for AbstractEntityPersister {
 
 /// `sha1($data)`: the SHA-1 digest of a byte string, in lowercase hex.
 pub(crate) fn sha1_hex(data: &[u8]) -> String {
-    use sha1::Digest as _;
     use std::fmt::Write as _;
+
+    use sha1::Digest as _;
     sha1::Sha1::digest(data)
         .iter()
         .fold(String::with_capacity(40), |mut hex, byte| {

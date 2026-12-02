@@ -12,11 +12,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Value;
 
-use orm::*;
+use crate::orm;
 
 const ENTITY: &str = "Doctrine\\Tests\\Models\\GH10336\\GH10336Entity";
 const RELATION: &str = "Doctrine\\Tests\\Models\\GH10336\\GH10336Relation";

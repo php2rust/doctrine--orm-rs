@@ -9,10 +9,9 @@ mod topological_sort;
 pub mod unit_of_work;
 
 pub use hydration_complete_handler::{HydrationCompleteHandler, PostLoadListenersInvoker};
+use php_value::Object;
 pub use strongly_connected_components::StronglyConnectedComponents;
 pub use topological_sort::{CycleDetectedException, TopologicalSort};
-
-use php_value::Object;
 
 /// `spl_object_id($object)`: the identity of a shared object.
 pub fn object_id(object: &Object) -> usize {

@@ -10,13 +10,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::Thrown;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::tools::SchemaTool;
+
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\";
 

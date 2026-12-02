@@ -6,10 +6,9 @@ use std::sync::{Mutex, PoisonError};
 
 use php_value::{PhpArray, Thrown};
 
+use super::paginator_query::{PaginatorQuery, sum_of_first_columns};
 use crate::query::Query;
 use crate::query_builder::QueryBuilder;
-
-use super::paginator_query::{PaginatorQuery, sum_of_first_columns};
 
 /// The paginator can handle various complex scenarios with DQL.
 ///

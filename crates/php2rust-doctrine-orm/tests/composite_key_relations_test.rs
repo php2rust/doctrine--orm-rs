@@ -11,15 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, get_object};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{get, get_object};
+use crate::orm;
 
 const CUSTOMER_CLASS: &str = "Doctrine\\Tests\\Models\\CompositeKeyRelations\\CustomerClass";
 const INVOICE_CLASS: &str = "Doctrine\\Tests\\Models\\CompositeKeyRelations\\InvoiceClass";

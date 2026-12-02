@@ -10,9 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use orm::*;
+
+use crate::orm;
 
 #[tokio::test]
 async fn testGivenOrphanRemovalOneToOneWhenReplacingThenNoUniqueConstraintError() {

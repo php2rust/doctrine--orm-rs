@@ -10,11 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Value;
 
-use orm::*;
+use crate::orm;
 
 const USER: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1238User";
 

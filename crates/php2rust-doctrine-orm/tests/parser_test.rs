@@ -11,13 +11,12 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
+use dql::{TestEntityManager, TestQuery, thrown};
 use php2rust_doctrine_lexer::AbstractLexer;
 use php2rust_doctrine_orm::query::{Parser, TokenType};
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 
-use dql::{TestEntityManager, TestQuery, thrown};
+use crate::dql;
 
 const QUERY_EXCEPTION: &str = r"Doctrine\ORM\Query\QueryException";
 const CMS_USER: &str = r"Doctrine\Tests\Models\CMS\CmsUser";

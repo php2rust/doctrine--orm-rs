@@ -7,16 +7,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::hydration;
-use crate::orm;
-
+use hydration::{entity_manager, hydrate_all, rows};
+use orm::{CMS_USER, at, list, message, s};
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_SCALAR_COLUMN;
 use php2rust_doctrine_orm::internal::hydration::MULTIPLE_SELECTORS_FOUND;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
-use hydration::{entity_manager, hydrate_all, rows};
-use orm::{CMS_USER, at, list, message, s};
+use crate::{hydration, orm};
 
 /// `Select u.id from CmsUser u`
 #[tokio::test]

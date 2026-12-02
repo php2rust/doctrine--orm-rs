@@ -21,18 +21,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::stub_connection;
-
 use std::sync::Arc;
 
+use orm::CMS_USER;
 use php_value::object::GenericObject;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::exception::ENTITY_MANAGER_CLOSED;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
-use orm::CMS_USER;
+use crate::{orm, stub_connection};
 
 fn set_up() -> Arc<EntityManager> {
     orm::entity_manager(orm::connection(), None)

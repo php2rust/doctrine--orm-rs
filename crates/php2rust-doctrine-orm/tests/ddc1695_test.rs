@@ -10,12 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use php2rust_doctrine_orm::query::exec::SqlStatements;
-
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testIssue() {

@@ -22,12 +22,6 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
 
-use crate::entity_manager::EntityManager;
-use crate::mapping::{AssociationMapping, ClassMetadata};
-use crate::persistent_collection::PersistentCollection;
-use crate::persisters::collection::CollectionPersister;
-use crate::unit_of_work::Fut;
-
 use super::exception::cannot_update_read_only_collection;
 use super::hydrator::{CollectionHydrator, em_of};
 use super::logging::CacheLogger;
@@ -35,6 +29,11 @@ use super::persister::{
     CacheUsage, CachedPersister, no_cache_configuration, no_cache_factory, not_cached,
 };
 use super::{CacheEntry, CollectionCacheKey, Lock, Region};
+use crate::entity_manager::EntityManager;
+use crate::mapping::{AssociationMapping, ClassMetadata};
+use crate::persistent_collection::PersistentCollection;
+use crate::persisters::collection::CollectionPersister;
+use crate::unit_of_work::Fut;
 
 /// `Doctrine\ORM\Cache\Persister\Collection\CachedCollectionPersister`:
 /// interface for second level cache collection persisters.

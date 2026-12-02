@@ -17,12 +17,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::any::Any;
 use std::cell::Cell;
 use std::sync::{Arc, Once};
 
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry as _, ListenerError,
@@ -34,7 +33,7 @@ use php2rust_doctrine_orm::object::register_method;
 use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, HYDRATE_SIMPLEOBJECT};
 use php2rust_doctrine_orm::utility::to_text;
 
-use orm::*;
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\";
 

@@ -9,10 +9,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use php2rust_doctrine_orm::mapping::mapping_exception;
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+
+use crate::orm;
 
 #[tokio::test]
 async fn testManyToManyRelationWithJoinTableOnTheWrongSide() {

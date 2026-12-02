@@ -15,17 +15,15 @@
     reason = "PHPUnit's assertEqualsWithDelta() compares as floats"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::{assert_loose_eq, at, list, s, set};
 use php_value::datetime::{DateTimeImmutable, TimeZone};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::{assert_loose_eq, at, list, s, set};
 use ticket::{class, new};
+
+use crate::{orm, ticket};
 
 /// `self::PRODUCTS`: name, price and square root.
 const PRODUCTS: [(&str, &str, i64); 6] = [

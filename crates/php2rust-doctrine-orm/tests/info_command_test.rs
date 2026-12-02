@@ -14,11 +14,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::console;
-use crate::orm;
-use crate::slc;
-use crate::slc_functional;
-
 use std::sync::Arc;
 
 use php_value::Thrown;
@@ -29,6 +24,8 @@ use php2rust_doctrine_persistence::mapping::ClassMetadata;
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 use symfony_console::application::Application;
+
+use crate::{console, orm, slc, slc_functional};
 
 /// `$this->createStub(MappingDriver::class)` with `getAllClassNames()`.
 struct MappingDriverStub(Vec<String>);

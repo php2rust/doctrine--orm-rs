@@ -11,19 +11,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
+use company::{COMPANY_EMPLOYEE, COMPANY_MODELS, company_employee, set_spouse};
+use orm::{assert_loose_eq, get, obj, s};
 use php_value::Value;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
-use company::{COMPANY_EMPLOYEE, COMPANY_MODELS, company_employee, set_spouse};
-use orm::{assert_loose_eq, get, obj, s};
+use crate::{company, orm};
 
 async fn set_up() -> Arc<EntityManager> {
     company::register_listeners();

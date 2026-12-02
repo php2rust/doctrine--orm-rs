@@ -12,20 +12,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::{get, obj, s, set};
 use php_value::Value;
 use php2rust_doctrine_dbal::cache::ArrayAdapter;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::Query;
-
-use orm::{get, obj, s, set};
 use query_log::QueryLog;
 use ticket::{class, new};
+
+use crate::{orm, query_log, ticket};
 
 async fn set_up() -> (Arc<EntityManager>, Arc<QueryLog>) {
     let car = class("GH2947Car");

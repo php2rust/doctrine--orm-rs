@@ -11,14 +11,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::*;
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\Models\\CompositeKeyInheritance\\";
 const MODELS: [&str; 4] = [

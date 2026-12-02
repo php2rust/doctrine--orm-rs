@@ -8,12 +8,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::slc;
-use crate::slc_functional;
-
 use php_value::{Object, PhpArray};
-
 use slc_functional::{COUNTRY, STATE, assert_instance_of, get_one, id, name, set_up};
+
+use crate::{slc, slc_functional};
 
 /// `$entities[0]` and `$entities[1]` are states with countries.
 fn assert_states(entities: &[Object]) {

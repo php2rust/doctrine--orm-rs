@@ -10,13 +10,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{assert_loose_eq, get, new_object, s, set};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{assert_loose_eq, get, new_object, s, set};
+use crate::orm;
 
 const INSERTABLE: &str = "Doctrine\\Tests\\Models\\Upsertable\\Insertable";
 const UPDATABLE: &str = "Doctrine\\Tests\\Models\\Upsertable\\Updatable";

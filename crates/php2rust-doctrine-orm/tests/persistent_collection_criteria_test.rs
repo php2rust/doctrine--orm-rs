@@ -12,11 +12,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::rot13;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::{
@@ -24,7 +22,7 @@ use php2rust_doctrine_orm::collection_object::{
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::*;
+use crate::{orm, rot13};
 
 const TWEET: &str = "Doctrine\\Tests\\Models\\Tweet\\Tweet";
 const TWEET_USER: &str = "Doctrine\\Tests\\Models\\Tweet\\User";

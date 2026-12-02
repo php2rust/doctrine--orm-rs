@@ -10,17 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{Configuration, DriverManager, ParameterTypes};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::tools::SchemaTool;
-
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `getUpdateSchemaSqlForModels(...$classes)`.
 async fn get_update_schema_sql_for_models(em: &Arc<EntityManager>, shorts: &[&str]) -> Vec<String> {
