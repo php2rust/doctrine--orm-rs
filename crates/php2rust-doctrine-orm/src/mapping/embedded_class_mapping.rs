@@ -159,7 +159,7 @@ impl Sleep for EmbeddedClassMapping {
 }
 
 impl MappingProperties for EmbeddedClassMapping {
-    const CLASS: &'static str = EmbeddedClassMapping::CLASS;
+    const CLASS: &'static str = Self::CLASS;
 
     fn property(&self, name: &str) -> Option<Value> {
         Some(match name {
@@ -322,7 +322,7 @@ impl Sleep for DiscriminatorColumnMapping {
 }
 
 impl MappingProperties for DiscriminatorColumnMapping {
-    const CLASS: &'static str = DiscriminatorColumnMapping::CLASS;
+    const CLASS: &'static str = Self::CLASS;
 
     fn property(&self, name: &str) -> Option<Value> {
         Some(match name {

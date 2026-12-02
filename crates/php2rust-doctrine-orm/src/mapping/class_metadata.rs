@@ -2025,11 +2025,7 @@ impl ClassMetadataInfo {
     }
 
     /// `inlineEmbeddable()`: inlines the fields of the embeddable.
-    pub fn inline_embeddable(
-        &mut self,
-        property: &str,
-        embeddable: &ClassMetadataInfo,
-    ) -> Result<(), Thrown> {
+    pub fn inline_embeddable(&mut self, property: &str, embeddable: &Self) -> Result<(), Thrown> {
         for original_field_mapping in embeddable.field_mappings.values() {
             let mut field_mapping = original_field_mapping.to_array();
             if !pv::isset(&field_mapping, "originalClass") {

@@ -176,7 +176,7 @@ impl Sleep for JoinColumnMapping {
 }
 
 impl MappingProperties for JoinColumnMapping {
-    const CLASS: &'static str = JoinColumnMapping::CLASS;
+    const CLASS: &'static str = Self::CLASS;
 
     fn property(&self, name: &str) -> Option<Value> {
         Some(match name {
@@ -403,7 +403,7 @@ impl Sleep for JoinTableMapping {
 }
 
 impl MappingProperties for JoinTableMapping {
-    const CLASS: &'static str = JoinTableMapping::CLASS;
+    const CLASS: &'static str = Self::CLASS;
 
     fn property(&self, name: &str) -> Option<Value> {
         Some(match name {

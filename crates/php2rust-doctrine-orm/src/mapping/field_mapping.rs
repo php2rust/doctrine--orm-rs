@@ -294,7 +294,7 @@ impl Sleep for FieldMapping {
 }
 
 impl MappingProperties for FieldMapping {
-    const CLASS: &'static str = FieldMapping::CLASS;
+    const CLASS: &'static str = Self::CLASS;
 
     fn property(&self, name: &str) -> Option<Value> {
         Some(match name {

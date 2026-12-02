@@ -107,6 +107,6 @@ impl PhpObject for Window {
 
 impl From<Window> for Value {
     fn from(window: Window) -> Self {
-        Value::Object(Arc::new(window))
+        Self::Object(Arc::new(window))
     }
 }

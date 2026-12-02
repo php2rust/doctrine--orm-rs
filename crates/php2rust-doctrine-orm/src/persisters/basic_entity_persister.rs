@@ -2848,7 +2848,7 @@ impl BasicEntityPersister {
 
 impl super::EntityPersister for BasicEntityPersister {
     fn count_criteria<'a>(&'a self, criteria: &'a Criteria) -> crate::unit_of_work::Fut<'a, i64> {
-        Box::pin(BasicEntityPersister::count_criteria(self, criteria))
+        Box::pin(Self::count_criteria(self, criteria))
     }
 
     fn load_criteria<'a>(
@@ -2856,7 +2856,7 @@ impl super::EntityPersister for BasicEntityPersister {
         criteria: &'a Criteria,
     ) -> crate::unit_of_work::Fut<'a, Vec<Value>> {
         Box::pin(async move {
-            Ok(BasicEntityPersister::load_criteria(self, criteria)
+            Ok(Self::load_criteria(self, criteria)
                 .await?
                 .into_iter()
                 .map(Value::Object)
@@ -2869,7 +2869,7 @@ impl super::EntityPersister for BasicEntityPersister {
         entity: &'a Object,
         extra_conditions: Option<&'a Criteria>,
     ) -> crate::unit_of_work::Fut<'a, bool> {
-        Box::pin(BasicEntityPersister::exists(self, entity, extra_conditions))
+        Box::pin(Self::exists(self, entity, extra_conditions))
     }
 
     fn get_select_condition_statement_sql(
@@ -2880,27 +2880,25 @@ impl super::EntityPersister for BasicEntityPersister {
         comparison: Option<&str>,
     ) -> Result<String, Thrown> {
         let em = self.em()?;
-        BasicEntityPersister::get_select_condition_statement_sql(
-            self, &em, field, value, assoc, comparison,
-        )
+        Self::get_select_condition_statement_sql(self, &em, field, value, assoc, comparison)
     }
 }
 
 impl super::CommitPersister for BasicEntityPersister {
     fn add_insert(&self, entity: &Object) {
-        BasicEntityPersister::add_insert(self, entity);
+        Self::add_insert(self, entity);
     }
 
     fn execute_inserts(&self) -> crate::unit_of_work::Fut<'_, ()> {
-        Box::pin(BasicEntityPersister::execute_inserts(self))
+        Box::pin(Self::execute_inserts(self))
     }
 
     fn update<'a>(&'a self, entity: &'a Object) -> crate::unit_of_work::Fut<'a, ()> {
-        Box::pin(BasicEntityPersister::update(self, entity))
+        Box::pin(Self::update(self, entity))
     }
 
     fn delete<'a>(&'a self, entity: &'a Object) -> crate::unit_of_work::Fut<'a, bool> {
-        Box::pin(BasicEntityPersister::delete(self, entity))
+        Box::pin(Self::delete(self, entity))
     }
 
     fn exists<'a>(
@@ -2908,7 +2906,7 @@ impl super::CommitPersister for BasicEntityPersister {
         entity: &'a Object,
         extra_conditions: Option<&'a Criteria>,
     ) -> crate::unit_of_work::Fut<'a, bool> {
-        Box::pin(BasicEntityPersister::exists(self, entity, extra_conditions))
+        Box::pin(Self::exists(self, entity, extra_conditions))
     }
 }
 
@@ -2918,11 +2916,11 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
     }
 
     fn get_result_set_mapping(&self) -> ResultSetMapping {
-        BasicEntityPersister::get_result_set_mapping(self)
+        Self::get_result_set_mapping(self)
     }
 
     fn get_inserts(&self) -> Vec<Object> {
-        BasicEntityPersister::get_inserts(self)
+        Self::get_inserts(self)
     }
 
     fn get_select_sql(
@@ -2935,34 +2933,34 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         order_by: Option<&PhpArray>,
     ) -> Result<String, Thrown> {
         let em = self.em()?;
-        BasicEntityPersister::get_select_sql(
+        Self::get_select_sql(
             self, &em, criteria, assoc, lock_mode, limit, offset, order_by,
         )
     }
 
     fn get_count_sql(&self, criteria: PersisterCriteria<'_>) -> Result<String, Thrown> {
         let em = self.em()?;
-        BasicEntityPersister::get_count_sql(self, &em, criteria)
+        Self::get_count_sql(self, &em, criteria)
     }
 
     fn get_insert_sql(&self) -> Result<String, Thrown> {
         let em = self.em()?;
-        BasicEntityPersister::get_insert_sql(self, &em)
+        Self::get_insert_sql(self, &em)
     }
 
     fn expand_parameters(&self, criteria: &PhpArray) -> Result<Params, Thrown> {
         let em = self.em()?;
-        BasicEntityPersister::expand_parameters(self, &em, criteria)
+        Self::expand_parameters(self, &em, criteria)
     }
 
     fn expand_criteria_parameters(&self, criteria: &Criteria) -> Result<Params, Thrown> {
         let em = self.em()?;
-        BasicEntityPersister::expand_criteria_parameters(self, &em, criteria)
+        Self::expand_criteria_parameters(self, &em, criteria)
     }
 
     fn get_owning_table(&self, field_name: &str) -> Result<String, Thrown> {
         let em = self.em()?;
-        BasicEntityPersister::get_owning_table(self, &em, field_name)
+        Self::get_owning_table(self, &em, field_name)
     }
 
     fn load<'a>(
@@ -2975,7 +2973,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         limit: Option<i64>,
         order_by: Option<&'a PhpArray>,
     ) -> Fut<'a, Option<Object>> {
-        Box::pin(BasicEntityPersister::load(
+        Box::pin(Self::load(
             self, criteria, entity, assoc, hints, lock_mode, limit, order_by,
         ))
     }
@@ -2985,7 +2983,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         identifier: &'a PhpArray,
         entity: Option<&'a Object>,
     ) -> Fut<'a, Option<Object>> {
-        Box::pin(BasicEntityPersister::load_by_id(self, identifier, entity))
+        Box::pin(Self::load_by_id(self, identifier, entity))
     }
 
     fn load_all<'a>(
@@ -2995,9 +2993,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         limit: Option<i64>,
         offset: Option<i64>,
     ) -> Fut<'a, Vec<Object>> {
-        Box::pin(BasicEntityPersister::load_all(
-            self, criteria, order_by, limit, offset,
-        ))
+        Box::pin(Self::load_all(self, criteria, order_by, limit, offset))
     }
 
     fn load_one_to_one_entity<'a>(
@@ -3006,7 +3002,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         source_entity: &'a Object,
         identifier: Option<&'a PhpArray>,
     ) -> Fut<'a, Option<Object>> {
-        Box::pin(BasicEntityPersister::load_one_to_one_entity(
+        Box::pin(Self::load_one_to_one_entity(
             self,
             assoc,
             source_entity,
@@ -3020,15 +3016,15 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         entity: &'a Object,
         lock_mode: Option<LockMode>,
     ) -> Fut<'a, ()> {
-        Box::pin(BasicEntityPersister::refresh(self, id, entity, lock_mode))
+        Box::pin(Self::refresh(self, id, entity, lock_mode))
     }
 
     fn count<'a>(&'a self, criteria: &'a PhpArray) -> Fut<'a, i64> {
-        Box::pin(BasicEntityPersister::count(self, criteria))
+        Box::pin(Self::count(self, criteria))
     }
 
     fn lock<'a>(&'a self, criteria: &'a PhpArray, lock_mode: LockMode) -> Fut<'a, ()> {
-        Box::pin(BasicEntityPersister::lock(self, criteria, lock_mode))
+        Box::pin(Self::lock(self, criteria, lock_mode))
     }
 
     fn get_many_to_many_collection<'a>(
@@ -3038,7 +3034,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         offset: Option<i64>,
         limit: Option<i64>,
     ) -> Fut<'a, PhpArray> {
-        Box::pin(BasicEntityPersister::get_many_to_many_collection(
+        Box::pin(Self::get_many_to_many_collection(
             self,
             assoc,
             source_entity,
@@ -3053,7 +3049,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         source_entity: &'a Object,
         collection: &'a Arc<PersistentCollection>,
     ) -> Fut<'a, Vec<Object>> {
-        Box::pin(BasicEntityPersister::load_many_to_many_collection(
+        Box::pin(Self::load_many_to_many_collection(
             self,
             assoc,
             source_entity,
@@ -3068,7 +3064,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         offset: Option<i64>,
         limit: Option<i64>,
     ) -> Fut<'a, PhpArray> {
-        Box::pin(BasicEntityPersister::get_one_to_many_collection(
+        Box::pin(Self::get_one_to_many_collection(
             self,
             assoc,
             source_entity,
@@ -3083,7 +3079,7 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
         source_entity: &'a Object,
         collection: &'a Arc<PersistentCollection>,
     ) -> Fut<'a, Vec<Object>> {
-        Box::pin(BasicEntityPersister::load_one_to_many_collection(
+        Box::pin(Self::load_one_to_many_collection(
             self,
             assoc,
             source_entity,
