@@ -606,6 +606,127 @@ pub fn not_supported_for_persistence3(context: &str) -> Thrown {
     )
 }
 
+/// The exception classes: class, parent, interface, `final`.
+const CLASSES: [(&str, &str, Option<&str>, bool); 22] = [
+    (
+        ORM_INVALID_ARGUMENT_EXCEPTION,
+        "InvalidArgumentException",
+        None,
+        false,
+    ),
+    (
+        ENTITY_NOT_FOUND_EXCEPTION,
+        "RuntimeException",
+        Some(ORM_EXCEPTION),
+        false,
+    ),
+    (
+        ENTITY_MANAGER_CLOSED,
+        "RuntimeException",
+        Some(MANAGER_EXCEPTION),
+        true,
+    ),
+    (
+        MISSING_IDENTIFIER_FIELD,
+        "LogicException",
+        Some(MANAGER_EXCEPTION),
+        true,
+    ),
+    (
+        UNRECOGNIZED_IDENTIFIER_FIELDS,
+        "LogicException",
+        Some(MANAGER_EXCEPTION),
+        true,
+    ),
+    (
+        ENTITY_IDENTITY_COLLISION_EXCEPTION,
+        "Exception",
+        Some(ORM_EXCEPTION),
+        true,
+    ),
+    (
+        MISSING_MAPPING_DRIVER_IMPLEMENTATION,
+        "LogicException",
+        Some(MANAGER_EXCEPTION),
+        true,
+    ),
+    (
+        INVALID_ENTITY_REPOSITORY,
+        "LogicException",
+        Some(CONFIGURATION_EXCEPTION),
+        true,
+    ),
+    (
+        ENTITY_MISSING_ASSIGNED_ID,
+        "LogicException",
+        Some(ORM_EXCEPTION),
+        true,
+    ),
+    (NOT_SUPPORTED, "LogicException", Some(ORM_EXCEPTION), true),
+    (
+        INVALID_HYDRATION_MODE,
+        "LogicException",
+        Some(MANAGER_EXCEPTION),
+        true,
+    ),
+    (
+        PERSISTERS_PERSISTER_EXCEPTION,
+        "Exception",
+        Some(ORM_EXCEPTION),
+        false,
+    ),
+    (
+        PERSISTER_EXCEPTION,
+        PERSISTERS_PERSISTER_EXCEPTION,
+        None,
+        false,
+    ),
+    (
+        CANT_USE_IN_OPERATOR_ON_COMPOSITE_KEYS,
+        PERSISTER_EXCEPTION,
+        None,
+        false,
+    ),
+    (INVALID_ORIENTATION, PERSISTER_EXCEPTION, None, false),
+    (UNRECOGNIZED_FIELD, PERSISTER_EXCEPTION, None, true),
+    (
+        MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT,
+        PERSISTERS_PERSISTER_EXCEPTION,
+        None,
+        true,
+    ),
+    (
+        INVALID_FIND_BY_CALL,
+        "LogicException",
+        Some(REPOSITORY_EXCEPTION),
+        true,
+    ),
+    (
+        INVALID_MAGIC_METHOD_CALL,
+        "LogicException",
+        Some(REPOSITORY_EXCEPTION),
+        true,
+    ),
+    (
+        OPTIMISTIC_LOCK_EXCEPTION,
+        "Exception",
+        Some(ORM_EXCEPTION),
+        false,
+    ),
+    (
+        TRANSACTION_REQUIRED_EXCEPTION,
+        "LogicException",
+        Some(ORM_EXCEPTION),
+        false,
+    ),
+    (
+        PESSIMISTIC_LOCK_EXCEPTION,
+        "RuntimeException",
+        Some(ORM_EXCEPTION),
+        false,
+    ),
+];
+
 /// Declares the exception classes of this module in persistence's class
 /// registry, with upstream's parents and interfaces, so `instanceof`
 /// (`php_reflection::thrown_is_a`) answers as in PHP.
@@ -618,126 +739,7 @@ pub(crate) fn register_classes() {
     register_class(ClassInfo::interface(CONFIGURATION_EXCEPTION).implements(ORM_EXCEPTION));
     register_class(ClassInfo::interface(REPOSITORY_EXCEPTION).implements(ORM_EXCEPTION));
 
-    let classes: [(&str, &str, Option<&str>, bool); 22] = [
-        (
-            ORM_INVALID_ARGUMENT_EXCEPTION,
-            "InvalidArgumentException",
-            None,
-            false,
-        ),
-        (
-            ENTITY_NOT_FOUND_EXCEPTION,
-            "RuntimeException",
-            Some(ORM_EXCEPTION),
-            false,
-        ),
-        (
-            ENTITY_MANAGER_CLOSED,
-            "RuntimeException",
-            Some(MANAGER_EXCEPTION),
-            true,
-        ),
-        (
-            MISSING_IDENTIFIER_FIELD,
-            "LogicException",
-            Some(MANAGER_EXCEPTION),
-            true,
-        ),
-        (
-            UNRECOGNIZED_IDENTIFIER_FIELDS,
-            "LogicException",
-            Some(MANAGER_EXCEPTION),
-            true,
-        ),
-        (
-            ENTITY_IDENTITY_COLLISION_EXCEPTION,
-            "Exception",
-            Some(ORM_EXCEPTION),
-            true,
-        ),
-        (
-            MISSING_MAPPING_DRIVER_IMPLEMENTATION,
-            "LogicException",
-            Some(MANAGER_EXCEPTION),
-            true,
-        ),
-        (
-            INVALID_ENTITY_REPOSITORY,
-            "LogicException",
-            Some(CONFIGURATION_EXCEPTION),
-            true,
-        ),
-        (
-            ENTITY_MISSING_ASSIGNED_ID,
-            "LogicException",
-            Some(ORM_EXCEPTION),
-            true,
-        ),
-        (NOT_SUPPORTED, "LogicException", Some(ORM_EXCEPTION), true),
-        (
-            INVALID_HYDRATION_MODE,
-            "LogicException",
-            Some(MANAGER_EXCEPTION),
-            true,
-        ),
-        (
-            PERSISTERS_PERSISTER_EXCEPTION,
-            "Exception",
-            Some(ORM_EXCEPTION),
-            false,
-        ),
-        (
-            PERSISTER_EXCEPTION,
-            PERSISTERS_PERSISTER_EXCEPTION,
-            None,
-            false,
-        ),
-        (
-            CANT_USE_IN_OPERATOR_ON_COMPOSITE_KEYS,
-            PERSISTER_EXCEPTION,
-            None,
-            false,
-        ),
-        (INVALID_ORIENTATION, PERSISTER_EXCEPTION, None, false),
-        (UNRECOGNIZED_FIELD, PERSISTER_EXCEPTION, None, true),
-        (
-            MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT,
-            PERSISTERS_PERSISTER_EXCEPTION,
-            None,
-            true,
-        ),
-        (
-            INVALID_FIND_BY_CALL,
-            "LogicException",
-            Some(REPOSITORY_EXCEPTION),
-            true,
-        ),
-        (
-            INVALID_MAGIC_METHOD_CALL,
-            "LogicException",
-            Some(REPOSITORY_EXCEPTION),
-            true,
-        ),
-        (
-            OPTIMISTIC_LOCK_EXCEPTION,
-            "Exception",
-            Some(ORM_EXCEPTION),
-            false,
-        ),
-        (
-            TRANSACTION_REQUIRED_EXCEPTION,
-            "LogicException",
-            Some(ORM_EXCEPTION),
-            false,
-        ),
-        (
-            PESSIMISTIC_LOCK_EXCEPTION,
-            "RuntimeException",
-            Some(ORM_EXCEPTION),
-            false,
-        ),
-    ];
-    for (class, parent, interface, is_final) in classes {
+    for (class, parent, interface, is_final) in CLASSES {
         let mut info = ClassInfo::class(class).extends(parent);
         if let Some(interface) = interface {
             info = info.implements(interface);
