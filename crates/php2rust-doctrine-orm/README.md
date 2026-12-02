@@ -468,7 +468,10 @@ Persistence, not reproduced and so not claimed:
   through `PhpObject::call_method()`; `__toString()` gives
   `to_php_string()` and `is_stringable()`; `object::construct()` is
   `new $class(...$args)` with the constructor's body; `object::invoke()`
-  is `$object->$method(...)`, PHP's `Error` for an undefined method. A custom
+  is `$object->$method(...)`, PHP's `Error` for an undefined method.
+  A `readonly` property of an `EntityObject` takes one write: a second
+  write or an `unset()` (also through reflection) throws PHP's `Error`
+  (`Cannot modify readonly property C::$p`). A custom
   repository is an `EntityRepository` that reports its class name. Its
   translated custom methods are registered with `register_repository_method()`
   and dispatched by `EntityRepository::call()` before magic finders.

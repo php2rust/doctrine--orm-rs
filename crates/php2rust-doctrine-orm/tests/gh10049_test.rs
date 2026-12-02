@@ -25,8 +25,7 @@ const READ_ONLY_PROPERTY_INHERITOR: &str =
 #[tokio::test]
 async fn testInheritedReadOnlyPropertyValueCanBeSet() {
     let em = orm::set_up(&[READ_ONLY_PROPERTY_OWNER, READ_ONLY_PROPERTY_INHERITOR]).await;
-    let child = new_object(READ_ONLY_PROPERTY_INHERITOR);
-    set(&child, "id", Value::Int(10049));
+    let child = construct(READ_ONLY_PROPERTY_INHERITOR, &[Value::Int(10049)]);
     em.persist(&child).unwrap();
     em.flush().await.unwrap();
     em.clear().unwrap();

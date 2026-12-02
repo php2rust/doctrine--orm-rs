@@ -22,9 +22,10 @@ const LAZY_ENTITY_WITH_READONLY_ID: &str =
 #[tokio::test]
 async fn testProxyWithReadonlyIdIsNotInitializedImmediately() {
     let em = orm::set_up(&[LAZY_ENTITY_WITH_READONLY_ID]).await;
-    let entity = new_object(LAZY_ENTITY_WITH_READONLY_ID);
-    set(&entity, "id", Value::Int(123));
-    set(&entity, "name", s("Test Name"));
+    let entity = construct(
+        LAZY_ENTITY_WITH_READONLY_ID,
+        &[Value::Int(123), s("Test Name")],
+    );
     em.persist(&entity).unwrap();
     em.flush().await.unwrap();
     em.clear().unwrap();
@@ -41,7 +42,7 @@ async fn testProxyWithReadonlyIdIsNotInitializedImmediately() {
         "Proxy should remain uninitialized after creation"
     );
 
-    let id = get(&proxy, "id");
+    let id = call(&proxy, "getId", &[]);
     assert!(Value::Int(123).identical(&id));
     assert!(
         em.is_uninitialized_object(&Value::Object(proxy.clone())),
