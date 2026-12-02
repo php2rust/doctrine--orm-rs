@@ -4,6 +4,7 @@
 
 pub mod abstract_entity_manager_command;
 pub mod clear_cache;
+pub mod debug;
 pub mod generate_proxies_command;
 pub mod info_command;
 pub mod mapping_describe_command;

@@ -324,6 +324,16 @@ where
     }
 }
 
+/// `$manager instanceof EntityManagerInterface ? $manager : null` for a
+/// persistence `ObjectManager` (from a `ManagerRegistry`).
+pub fn entity_manager_of(manager: Arc<dyn ObjectManager>) -> Option<Arc<dyn EntityManagerInterface>> {
+    manager
+        .into_any()?
+        .downcast::<Arc<dyn EntityManagerInterface>>()
+        .ok()
+        .map(|em| *em)
+}
+
 /// Persistence's synchronous `ObjectManager` over the
 /// `EntityManagerInterface` methods of a type: the asynchronous ones run
 /// through [`crate::run_now::run_now`] (PLAN.md, D1).
@@ -419,6 +429,16 @@ macro_rules! object_manager_through_interface {
             fn contains(&self, object: &::php_value::Object) -> bool {
                 $crate::entity_manager_interface::EntityManagerInterface::contains(self, object)
                     .unwrap_or(false)
+            }
+
+            /// `$manager instanceof EntityManagerInterface`: the manager as
+            /// an `Arc<dyn EntityManagerInterface>` (see
+            /// `entity_manager_of()`).
+            fn into_any(
+                self: ::std::sync::Arc<Self>,
+            ) -> Option<Box<dyn ::std::any::Any + Send + Sync>> {
+                let em: ::std::sync::Arc<dyn $crate::entity_manager_interface::EntityManagerInterface> = self;
+                Some(Box::new(em))
             }
         }
     };
