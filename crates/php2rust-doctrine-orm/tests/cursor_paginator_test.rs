@@ -449,7 +449,8 @@ async fn testPaginateThrowsInvalidCursorForNonStringNonCursorNonNull() {
 
 #[test]
 fn testDefaultQueryProducesDuplicatesIsTrue() {
-    let paginator = CursorPaginator::new(10, true, None);
+    // new CursorPaginator(10): the default of $queryProducesDuplicates.
+    let paginator = CursorPaginator::with_limit(10);
 
     assert_eq!(10, paginator.get_limit());
     assert!(paginator.get_query_produces_duplicates());

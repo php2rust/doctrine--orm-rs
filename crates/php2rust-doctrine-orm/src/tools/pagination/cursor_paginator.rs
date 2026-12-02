@@ -85,6 +85,12 @@ impl CursorPaginator {
         }
     }
 
+    /// `new CursorPaginator($limit)`: the defaults of the other arguments
+    /// (`$queryProducesDuplicates = true`, `$useOutputWalkers = null`).
+    pub fn with_limit(limit: i64) -> Self {
+        Self::new(limit, true, None)
+    }
+
     /// Returns the maximum number of results per page.
     pub fn get_limit(&self) -> i64 {
         self.limit
