@@ -8,6 +8,8 @@
 //! registry are process-wide, as in PHP. So every test class has one
 //! definition, in `common/`: `models.rs` and `type_registry.rs` panic on
 //! a second, different one, as PHP refuses to redeclare a class.
+//!
+//! Upstream: none
 
 #![allow(
     clippy::unwrap_used,

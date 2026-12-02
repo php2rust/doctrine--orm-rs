@@ -2,6 +2,8 @@
 //! definition. All the tests share one process, and the DBAL type
 //! registry is process-wide, so a second Rust type for one type name or
 //! PHP class would make a test pass or fail by the order the tests run.
+//!
+//! Upstream: none
 
 #![allow(dead_code, reason = "each test binary uses a part of the helpers")]
 
