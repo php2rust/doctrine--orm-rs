@@ -1,8 +1,8 @@
 //! Locking/OptimisticTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite`. `#[Depends]` runs the test it depends on first and hands
 //! over its entity; the entity manager is cleared, as PHPUnit's next test
-//! has a new one on the same connection. `$e->getEntity()` is not kept by
-//! the port's `Thrown`: the failure tests check the exception's class.
+//! has a new one on the same connection. `$e->getEntity()` reads the
+//! exception's `entity` property (`exception::optimistic_lock_entity`).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Locking/OptimisticTest.php
 
@@ -21,6 +21,7 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
 use php2rust_doctrine_orm::collection_object::downcast;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rust_doctrine_orm::exception::optimistic_lock_entity;
 
 use crate::orm;
 
@@ -68,9 +69,11 @@ async fn single_by_id(em: &Arc<dyn EntityManagerInterface>, class: &str, id: Val
 }
 
 /// `try { flush } catch (OptimisticLockException $e) { ... }`.
-fn assert_optimistic_lock_failure(result: Result<(), Thrown>) {
+/// `try { flush } catch (OptimisticLockException $e) { assertSame($test, $e->getEntity()); }`
+fn assert_optimistic_lock_failure(result: Result<(), Thrown>, test: &Object) {
     if let Err(e) = result {
         assert_eq!(e.class, OPTIMISTIC_LOCK_EXCEPTION, "{e:?}");
+        assert_eq!(Value::Object(test.clone()), optimistic_lock_entity(&e));
     }
 }
 
@@ -123,7 +126,7 @@ async fn testJoinedChildFailureThrowsException() {
     // Now lets change a property and try and save it again
     set(&test, "whatever", s("ok"));
 
-    assert_optimistic_lock_failure(em.flush().await);
+    assert_optimistic_lock_failure(em.flush().await, &test);
 }
 
 async fn joined_parent_insert_sets_initial_version_value(
@@ -174,7 +177,7 @@ async fn testJoinedParentFailureThrowsException() {
     // Now lets change a property and try and save it again
     set(&test, "name", s("WHATT???"));
 
-    assert_optimistic_lock_failure(em.flush().await);
+    assert_optimistic_lock_failure(em.flush().await, &test);
 }
 
 #[tokio::test]
@@ -242,7 +245,7 @@ async fn testStandardFailureThrowsException() {
     // Now lets change a property and try and save it again
     set(&test, "name", s("WHATT???"));
 
-    assert_optimistic_lock_failure(em.flush().await);
+    assert_optimistic_lock_failure(em.flush().await, &test);
 }
 
 #[tokio::test]
@@ -327,6 +330,7 @@ async fn testOptimisticTimestampFailureThrowsException() {
 
     let e = caught_exception.expect("No OptimisticLockingException was thrown");
     assert_eq!(e.class, OPTIMISTIC_LOCK_EXCEPTION, "{e:?}");
+    assert_eq!(Value::Object(test.clone()), optimistic_lock_entity(&e));
 }
 
 #[tokio::test]
@@ -353,4 +357,5 @@ async fn testOptimisticTimestampLockFailureThrowsException() {
 
     let e = caught_exception.expect("No OptimisticLockingException was thrown");
     assert_eq!(e.class, OPTIMISTIC_LOCK_EXCEPTION, "{e:?}");
+    assert_eq!(Value::Object(test.clone()), optimistic_lock_entity(&e));
 }

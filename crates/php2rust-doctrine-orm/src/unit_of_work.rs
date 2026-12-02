@@ -3562,6 +3562,7 @@ impl UnitOfWork {
                     .get_field_value(entity, &version_field.unwrap_or_default())?;
                 if !php_value::compare::loose_equals(&entity_version, lock_version) {
                     return Err(exception::lock_failed_version_mismatch(
+                        entity,
                         &crate::utility::to_text(lock_version),
                         &crate::utility::to_text(&entity_version),
                     ));

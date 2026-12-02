@@ -22,7 +22,7 @@
 //! Upstream: doctrine/orm src/Exception/ConfigurationException.php src/Exception/RepositoryException.php
 //! Upstream: doctrine/orm src/Exception/SchemaToolException.php
 
-use php_value::{Object, Thrown};
+use php_value::{Object, Thrown, Value};
 
 use crate::internal::object_id;
 use crate::mapping::AssociationMapping;
@@ -434,21 +434,32 @@ pub fn invalid_find_by_call_from_inverse_side_usage(
 
 // OptimisticLockException
 
+/// The `entity` property of an `OptimisticLockException`, which
+/// `getEntity()` returns.
+const ENTITY: &str = "entity";
+
 pub fn optimistic_lock_failed(entity: &Object) -> Thrown {
-    let _ = entity;
     new(
         OPTIMISTIC_LOCK_EXCEPTION,
         "The optimistic lock on an entity failed.".to_owned(),
     )
+    .with_property(ENTITY, Value::Object(entity.clone()))
 }
 
-pub fn lock_failed_version_mismatch(expected: &str, actual: &str) -> Thrown {
+pub fn lock_failed_version_mismatch(entity: &Object, expected: &str, actual: &str) -> Thrown {
     new(
         OPTIMISTIC_LOCK_EXCEPTION,
         format!(
             "The optimistic lock failed, version {expected} was expected, but is actually {actual}"
         ),
     )
+    .with_property(ENTITY, Value::Object(entity.clone()))
+}
+
+/// `OptimisticLockException::getEntity()`: the entity that caused the
+/// exception, or `null`.
+pub fn optimistic_lock_entity(exception: &Thrown) -> Value {
+    exception.property(ENTITY).cloned().unwrap_or(Value::Null)
 }
 
 pub fn optimistic_lock_commit_failed() -> Thrown {
