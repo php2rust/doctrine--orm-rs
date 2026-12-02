@@ -242,7 +242,7 @@ impl Arg {
     }
 
     pub fn mapping(assoc: Option<&AssociationMapping>) -> Self {
-        Self::Text(assoc.map_or_else(String::new, |a| {
+        Self::Text(assoc.map_or_default(|a| {
             format!("{}::{}->{}", a.source_entity, a.field_name, a.target_entity)
         }))
     }
@@ -285,13 +285,13 @@ pub struct Recorder {
 impl Recorder {
     fn record(&self, method: &'static str, args: Vec<Arg>) -> Option<Ret> {
         self.calls.lock().unwrap().push((method, args));
-        if let Some(ret) = self
+        let ret = self
             .returns
             .lock()
             .unwrap()
             .get_mut(method)
-            .and_then(VecDeque::pop_front)
-        {
+            .and_then(VecDeque::pop_front);
+        if let Some(ret) = ret {
             return Some(ret);
         }
         self.always.lock().unwrap().get(method).cloned()
@@ -573,7 +573,7 @@ impl CommitPersister for EntityPersisterMock {
             "exists",
             vec![
                 Arg::object(entity),
-                Arg::Text(extra_conditions.map_or_else(String::new, |c| format!("{c:?}"))),
+                Arg::Text(extra_conditions.map_or_default(|c| format!("{c:?}"))),
             ],
         ));
         Box::pin(async move { Ok(ret) })

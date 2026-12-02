@@ -1,7 +1,9 @@
-//! The typed properties of the mapping value objects, as PHP assigns them
-//! under `declare(strict_types=1)`: a value of another type is a
-//! `TypeError` (`Cannot assign ... to property ... of type ...`), and the
-//! `__sleep()` serialization of an object of one of these classes.
+//! The typed properties of the mapping value objects, as PHP assigns them under
+//! `declare(strict_types=1)`.
+//!
+//! A value of another type is a `TypeError` (`Cannot assign ... to property ...
+//! of type ...`). The module also has the `__sleep()` serialization of an
+//! object of one of these classes.
 //!
 //! Upstream: none
 

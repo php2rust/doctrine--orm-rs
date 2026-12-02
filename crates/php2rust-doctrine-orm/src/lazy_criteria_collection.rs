@@ -1,7 +1,8 @@
 //! A lazy collection that allows a fast count when using criteria object.
-//! Once count gets executed once without collection being initialized,
-//! result is cached and returned on subsequent calls until collection
-//! gets initialized.
+//!
+//! Once count gets executed once without collection being initialized, result
+//! is cached and returned on subsequent calls until collection gets
+//! initialized.
 //!
 //! The methods that load the elements are `async` here (PHP loads them on
 //! the spot); `matching()` gives an `ArrayCollection` object.

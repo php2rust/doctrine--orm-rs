@@ -1,7 +1,8 @@
-//! The identifier generators `ClassMetadata::$idGenerator` holds. The ORM's
-//! `Doctrine\ORM\Id` classes generate values through the entity manager,
-//! which this port does not have yet: here they are the generator's class
-//! and its settings, as `ClassMetadataFactory` configures them.
+//! The identifier generators `ClassMetadata::$idGenerator` holds.
+//!
+//! The ORM's `Doctrine\ORM\Id` classes generate values through the entity
+//! manager, which this port does not have yet: here they are the generator's
+//! class and its settings, as `ClassMetadataFactory` configures them.
 //!
 //! `AssignedGenerator` generates through the unit of work;
 //! `SequenceGenerator` allocates its values from the connection. Its

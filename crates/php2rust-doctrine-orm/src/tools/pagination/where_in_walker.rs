@@ -74,14 +74,15 @@ impl<'a> TreeWalker<'a> for WhereInWalker<'a> {
         let root_class = self.adapter.get_metadata_for_dql_alias(&root_alias)?;
         let identifier_field_name = root_class.read().get_single_identifier_field_name()?;
 
-        let mut path_type = TYPE_STATE_FIELD;
-        if root_class
+        let path_type = if root_class
             .read()
             .association_mappings
             .contains_key(&identifier_field_name)
         {
-            path_type = TYPE_SINGLE_VALUED_ASSOCIATION;
-        }
+            TYPE_SINGLE_VALUED_ASSOCIATION
+        } else {
+            TYPE_STATE_FIELD
+        };
 
         let mut path_expression = PathExpression::new(
             TYPE_STATE_FIELD | TYPE_SINGLE_VALUED_ASSOCIATION,

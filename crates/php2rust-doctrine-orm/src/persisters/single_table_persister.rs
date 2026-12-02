@@ -136,7 +136,7 @@ impl BasicEntityPersister {
         &self,
         em: &Arc<EntityManager>,
     ) -> Result<String, Thrown> {
-        let (mut discriminator_values, discriminator_value, discr_column_name, class_name) = {
+        let (discriminator_values, discriminator_value, discr_column_name, class_name) = {
             let info = self.class.read();
             // array_flip(array_intersect($this->class->discriminatorMap, $this->class->subClasses))
             let values: Vec<String> = info
@@ -157,7 +157,7 @@ impl BasicEntityPersister {
             // discriminators can be 0
             values.push(QueryContext::quote(&**em, &to_text(&discriminator_value))?);
         }
-        for value in discriminator_values.drain(..) {
+        for value in discriminator_values {
             values.push(QueryContext::quote(&**em, &value)?);
         }
 

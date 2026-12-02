@@ -1202,7 +1202,8 @@ pub mod base {
             );
 
             let mut sql_parts = Vec::new();
-            for column_name in quote_strategy.get_identifier_column_names(&class.read(), platform) {
+            let column_names = quote_strategy.get_identifier_column_names(&class.read(), platform);
+            for column_name in column_names {
                 sql_parts.push(format!(
                     "{base_table_alias}.{column_name} = {table_alias}.{column_name}"
                 ));
@@ -1236,9 +1237,9 @@ pub mod base {
             );
 
             let mut sql_parts = Vec::new();
-            for column_name in
-                quote_strategy.get_identifier_column_names(&sub_class.read(), platform)
-            {
+            let column_names =
+                quote_strategy.get_identifier_column_names(&sub_class.read(), platform);
+            for column_name in column_names {
                 sql_parts.push(format!(
                     "{base_table_alias}.{column_name} = {table_alias}.{column_name}"
                 ));
@@ -1415,7 +1416,7 @@ pub mod base {
 
     /// Generates the filter SQL for a given entity and table alias.
     pub fn generate_filter_condition_sql(
-        w: &mut dyn SqlWalker<'_>,
+        w: &dyn SqlWalker<'_>,
         target_entity: &Arc<ClassMetadata>,
         target_table_alias: &str,
     ) -> Result<String, Thrown> {
@@ -1504,7 +1505,7 @@ pub mod base {
     }
 
     fn assert_optimistic_locking_has_all_classes_versioned(
-        w: &mut dyn SqlWalker<'_>,
+        w: &dyn SqlWalker<'_>,
     ) -> Result<(), Thrown> {
         if lock_mode_hint(w.get_query()) == Some(LockMode::Optimistic) {
             for selected_class in w.walker_state().selected_classes.values() {
@@ -1602,7 +1603,7 @@ pub mod base {
     /// declares it, for a single-valued association path: the column of
     /// its (single) join column.
     fn single_valued_association_column(
-        w: &mut dyn SqlWalker<'_>,
+        w: &dyn SqlWalker<'_>,
         path_expr: &PathExpression,
         class: Arc<ClassMetadata>,
     ) -> Result<(Arc<ClassMetadata>, String), Thrown> {
@@ -1956,12 +1957,12 @@ pub mod base {
         Ok(sql)
     }
 
-    pub fn walk_index_by(w: &mut dyn SqlWalker<'_>, index_by: &IndexBy) -> Result<(), Thrown> {
+    pub fn walk_index_by(w: &dyn SqlWalker<'_>, index_by: &IndexBy) -> Result<(), Thrown> {
         let path_expression = index_by.single_valued_path_expression.borrow().clone();
         let alias = path_expression.identification_variable.clone();
 
         let field = match path_expression.type_ {
-            Some(ast::TYPE_STATE_FIELD) => path_expression.field.clone().unwrap_or_default(),
+            Some(ast::TYPE_STATE_FIELD) => path_expression.field.unwrap_or_default(),
             Some(ast::TYPE_SINGLE_VALUED_ASSOCIATION) => {
                 // Just use the foreign key, i.e. u.group_id
                 let class = w.get_metadata_for_dql_alias(&alias)?;
@@ -3440,9 +3441,9 @@ pub mod base {
                 ));
             }
 
-            for target_column_name in
-                quote_strategy.get_identifier_column_names(&target_class.read(), platform)
-            {
+            let target_column_names =
+                quote_strategy.get_identifier_column_names(&target_class.read(), platform);
+            for target_column_name in target_column_names {
                 add_parameter_mapping(w);
 
                 sql_parts.push(format!(
@@ -3558,7 +3559,7 @@ pub mod base {
         Ok(sql)
     }
 
-    pub fn walk_literal(w: &mut dyn SqlWalker<'_>, literal: &Literal) -> Result<String, Thrown> {
+    pub fn walk_literal(w: &dyn SqlWalker<'_>, literal: &Literal) -> Result<String, Thrown> {
         let em = w.get_entity_manager();
         let value = literal.value.clone().unwrap_or_default();
         match literal.type_ {

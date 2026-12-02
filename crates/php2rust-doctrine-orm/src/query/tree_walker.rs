@@ -1,7 +1,8 @@
-//! `Doctrine\ORM\Query\TreeWalker`, `TreeWalkerAdapter` and
-//! `TreeWalkerChain`: walkers that may modify the AST before the output
-//! walker generates SQL. PHP's walkers receive the AST objects and change
-//! them in place; here they receive the statement as `&mut`.
+//! `Doctrine\ORM\Query\TreeWalker`, `TreeWalkerAdapter` and `TreeWalkerChain`:
+//! walkers that may modify the AST before the output walker generates SQL.
+//!
+//! PHP's walkers receive the AST objects and change them in place; here they
+//! receive the statement as `&mut`.
 //!
 //! Upstream: doctrine/orm src/Query/TreeWalker.php src/Query/TreeWalkerAdapter.php src/Query/TreeWalkerChain.php
 

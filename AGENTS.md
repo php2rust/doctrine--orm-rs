@@ -27,8 +27,11 @@ referenced as pinned Git dependencies.
 - SQL through sqlx with bound parameters only. No `unsafe`. No
   `unwrap`/`expect` on anything from a database, a file or the network.
 - Keep `publish = false` until the owner decides to publish.
-- Run `python scripts/dev_check.py full` before a push. There is no hosted
-  CI; do not add GitHub workflows. Tests must also build on Windows.
+- Run `python scripts/port_check.py` before a push: `cargo +nightly fmt
+  --check`, clippy `-D warnings` without and with `--all-features`, `cargo
+  test --workspace --all-features`, the script tests and the sources,
+  parity and classes checks (it reuses `dev_check.py full`). There is no
+  hosted CI; do not add GitHub workflows. Tests must also build on Windows.
 - Small commits named after the PHP file (`feat(Connection.php): ...`).
 - Keep the MIT licence and the Doctrine Project's copyright line. No
   wording that suggests Doctrine endorses this work.

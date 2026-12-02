@@ -1,8 +1,9 @@
 //! An object of a class declared in persistence's class registry
-//! (`php_reflection::register_class`), standing in for the instances of
-//! the PHP classes the ORM maps: its properties are those the class and
-//! its parents declare, initialized to their defaults (typed properties
-//! without a default stay uninitialized), as
+//! (`php_reflection::register_class`).
+//!
+//! It stands in for the instances of the PHP classes the ORM maps: its
+//! properties are those the class and its parents declare, initialized to their
+//! defaults (typed properties without a default stay uninitialized), as
 //! `Instantiator::instantiate()` creates an object without calling its
 //! constructor. Reflection reads and writes them through
 //! `php_reflection::ReflectionObject`.

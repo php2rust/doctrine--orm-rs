@@ -1,7 +1,9 @@
-//! The second-level cache's collection persisters: the
-//! `CachedCollectionPersister` interface, and `AbstractCollectionPersister`,
-//! which wraps a collection persister with a region under one of the
-//! three access strategies (`ReadOnlyCachedCollectionPersister`,
+//! The second-level cache's collection persisters.
+//!
+//! It holds the `CachedCollectionPersister` interface, and
+//! `AbstractCollectionPersister`, which wraps a collection persister with a
+//! region under one of the three access strategies
+//! (`ReadOnlyCachedCollectionPersister`,
 //! `NonStrictReadWriteCachedCollectionPersister`,
 //! `ReadWriteCachedCollectionPersister`; [`CacheUsage`] names which, and
 //! `get_class_name()` gives the upstream class).

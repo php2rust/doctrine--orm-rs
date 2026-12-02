@@ -1138,10 +1138,11 @@ impl FunctionNode for SubstringFunction {
     }
 
     fn get_sql(&self, sql_walker: &mut dyn SqlWalker<'_>) -> Result<String, Thrown> {
-        let mut optional_second = None;
-        if let Some(second) = &self.second_simple_arithmetic_expression {
-            optional_second = Some(sql_walker.walk_simple_arithmetic_expression(second)?);
-        }
+        let optional_second = self
+            .second_simple_arithmetic_expression
+            .as_ref()
+            .map(|second| sql_walker.walk_simple_arithmetic_expression(second))
+            .transpose()?;
         let primary = required(self.string_primary.as_ref(), self.class(), "stringPrimary")?;
         let first = required(
             self.first_simple_arithmetic_expression.as_ref(),

@@ -51,7 +51,7 @@ impl From<String> for Order {
     }
 }
 
-impl<T: Into<Order>> From<Option<T>> for Order {
+impl<T: Into<Self>> From<Option<T>> for Order {
     fn from(order: Option<T>) -> Self {
         order.map_or(Self::Null, Into::into)
     }

@@ -88,7 +88,7 @@ fn replace_path_expression(subject: &str, table_alias: &str, column: &str, with:
             i += 1;
         }
     }
-    String::from_utf8_lossy(&out).into_owned()
+    String::from_utf8_lossy_owned(out)
 }
 
 /// Wraps the query in order to select root entity IDs for pagination.
@@ -628,10 +628,7 @@ impl LimitSubqueryOutputWalker<'_> {
         SingleSelectSqlFinalizer::new(sql).finalize_sql(&WithoutLimits(self.get_query()))
     }
 
-    fn get_sql_identifier(
-        &mut self,
-        ast: &SelectStatement,
-    ) -> Result<Vec<(String, String)>, Thrown> {
+    fn get_sql_identifier(&self, ast: &SelectStatement) -> Result<Vec<(String, String)>, Thrown> {
         // Find out the SQL alias of the identifier column of the root entity.
         // It may be possible to make this work with multiple root entities but that
         // would probably require issuing multiple queries or doing a UNION SELECT.

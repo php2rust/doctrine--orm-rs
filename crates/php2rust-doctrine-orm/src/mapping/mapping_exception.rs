@@ -1,7 +1,9 @@
-//! `Doctrine\ORM\Mapping\MappingException`: something is wrong with the
-//! mapping setup. The exceptions are `php_value::Thrown`s of the class
-//! [`CLASS`], which is registered as a subclass of persistence's
-//! `MappingException` (so `is_mapping_exception()` holds for them).
+//! `Doctrine\ORM\Mapping\MappingException`: something is wrong with the mapping
+//! setup.
+//!
+//! The exceptions are `php_value::Thrown`s of the class [`CLASS`], which is
+//! registered as a subclass of persistence's `MappingException` (so
+//! `is_mapping_exception()` holds for them).
 //!
 //! Upstream: doctrine/orm src/Mapping/MappingException.php src/Mapping/Exception/InvalidCustomGenerator.php src/Mapping/Exception/UnknownGeneratorType.php
 

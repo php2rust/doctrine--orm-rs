@@ -188,7 +188,7 @@ impl PhpObject for Cursor {
 
 impl From<Cursor> for Value {
     fn from(cursor: Cursor) -> Self {
-        Value::Object(Arc::new(cursor))
+        Self::Object(Arc::new(cursor))
     }
 }
 

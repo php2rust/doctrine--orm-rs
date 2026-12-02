@@ -1,7 +1,8 @@
-//! Port of `Doctrine\ORM\Tools\Console\MetadataFilter`: the class
-//! metadata whose class name matches one of the filters, each a regex
-//! body (`/<filter>/`). The filter iterator itself is not ported; its
-//! `filter()` keeps the order of the metadata and drops the keys
+//! Port of `Doctrine\ORM\Tools\Console\MetadataFilter`.
+//!
+//! It keeps the class metadata whose class name matches one of the filters,
+//! each a regex body (`/<filter>/`). The filter iterator itself is not ported;
+//! its `filter()` keeps the order of the metadata and drops the keys
 //! (`iterator_to_array()` of a list).
 //!
 //! Upstream: doctrine/orm src/Tools/Console/MetadataFilter.php

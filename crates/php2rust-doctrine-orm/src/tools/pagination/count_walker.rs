@@ -71,21 +71,20 @@ impl<'a> TreeWalker<'a> for CountWalker<'a> {
             .get_hint(CountWalker::HINT_DISTINCT)
             .is_truthy();
 
-        let mut count_path_expression_or_literal = Node::str("*");
-
-        if distinct {
+        let count_path_expression_or_literal = if distinct {
             let root_alias = root_alias(from)?;
             let root_class = self.adapter.get_metadata_for_dql_alias(&root_alias)?;
             let identifier_field_name = root_class.read().get_single_identifier_field_name()?;
 
-            let mut path_type = TYPE_STATE_FIELD;
-            if root_class
+            let path_type = if root_class
                 .read()
                 .association_mappings
                 .contains_key(&identifier_field_name)
             {
-                path_type = TYPE_SINGLE_VALUED_ASSOCIATION;
-            }
+                TYPE_SINGLE_VALUED_ASSOCIATION
+            } else {
+                TYPE_STATE_FIELD
+            };
 
             let mut path_expression = PathExpression::new(
                 TYPE_STATE_FIELD | TYPE_SINGLE_VALUED_ASSOCIATION,
@@ -93,8 +92,10 @@ impl<'a> TreeWalker<'a> for CountWalker<'a> {
                 Some(&identifier_field_name),
             );
             path_expression.type_ = Some(path_type);
-            count_path_expression_or_literal = Node::path(path_expression);
-        }
+            Node::path(path_expression)
+        } else {
+            Node::str("*")
+        };
 
         select_statement.select_clause.select_expressions =
             vec![SharedSelectExpression::new(SelectExpression {

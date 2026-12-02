@@ -208,7 +208,7 @@ impl<'a> ObjectHydrator<'a> {
     }
 
     /// Take snapshots from all newly initialized collections.
-    pub fn finish_collections(&mut self) {
+    pub fn finish_collections(&self) {
         for (_, coll) in &self.initialized_collections {
             coll.take_snapshot();
         }

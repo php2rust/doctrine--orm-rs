@@ -72,11 +72,10 @@ fn testGetParameterMappings() {
 
     parser_result.add_parameter_mapping(Key::Int(1), 1);
     parser_result.add_parameter_mapping(Key::Int(1), 2);
-    let expected: PhpArray = [(
+    let expected: PhpArray = std::iter::once((
         1,
         Value::Array(PhpArray::list([Value::Int(1), Value::Int(2)])),
-    )]
-    .into_iter()
+    ))
     .collect();
     assert_eq!(&expected, parser_result.get_parameter_mappings());
 }

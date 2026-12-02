@@ -727,7 +727,7 @@ fn attributes_of(class: &str) -> Option<Arc<ClassAttributes>> {
 
 /// `ReflectionClass::getAttributes()` of a mapping class.
 pub fn class_attributes(class: &str) -> Vec<MappingAttribute> {
-    attributes_of(class).map_or_else(Vec::new, |a| a.class.clone())
+    attributes_of(class).map_or_default(|a| a.class.clone())
 }
 
 /// `ReflectionProperty::getAttributes()`, for the class that declares

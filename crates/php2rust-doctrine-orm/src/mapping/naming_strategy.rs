@@ -181,7 +181,7 @@ impl UnderscoreNamingStrategy {
             }
             out.push(byte);
         }
-        let string = String::from_utf8_lossy(&out).into_owned();
+        let string = String::from_utf8_lossy_owned(out);
         if self.get_case() == CASE_UPPER {
             string.to_ascii_uppercase()
         } else {

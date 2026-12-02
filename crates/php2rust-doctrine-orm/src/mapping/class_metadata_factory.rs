@@ -736,7 +736,7 @@ fn var_export_definition(definition: &PhpArray) -> String {
             Value::Null => "NULL".to_owned(),
             Value::Bool(b) => if *b { "true" } else { "false" }.to_owned(),
             Value::Int(i) => i.to_string(),
-            other => other.to_php_string().map_or_else(String::new, |s| {
+            other => other.to_php_string().map_or_default(|s| {
                 format!(
                     "'{}'",
                     pv::text(&s).replace('\\', "\\\\").replace('\'', "\\'")

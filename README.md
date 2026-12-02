@@ -48,8 +48,16 @@ There is no hosted CI. Run the checks locally:
 
 ```sh
 bash scripts/fetch-upstream.sh       # once: the pinned upstream sources
-python scripts/dev_check.py full     # fmt, clippy -D warnings, tests, parity
+python scripts/port_check.py         # every gate, from any directory
 ```
+
+`port_check.py` runs `cargo +nightly fmt --check` (rustfmt.toml has
+nightly-only options), clippy with `-D warnings` without and with
+`--all-features` (the `console` feature), `cargo test --workspace
+--all-features`, the script tests and the sources, parity and classes
+checks. It reuses `dev_check.py full`, which runs the same with the
+pinned toolchain's `cargo fmt`. Every check runs even after a failure;
+the failures are listed at the end.
 
 ## Licence
 

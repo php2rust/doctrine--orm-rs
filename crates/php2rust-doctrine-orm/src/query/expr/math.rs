@@ -56,7 +56,7 @@ impl Math {
             let text = php::to_string(expr)?;
             let is_math = expr
                 .as_object()
-                .is_some_and(|o| o.downcast_ref::<Math>().is_some());
+                .is_some_and(|o| o.downcast_ref::<Self>().is_some());
             Ok(if is_math {
                 [b"(", text.as_bytes(), b")"].concat()
             } else {

@@ -52,7 +52,7 @@ pub(crate) fn enum_backing_type(name: &str) -> Option<&'static str> {
 /// The backing values of an enum's cases
 /// (`array_column($enum::cases(), 'value')`).
 pub(crate) fn enum_values(name: &str) -> PhpArray {
-    php_reflection::class_info(name).map_or_else(PhpArray::new, |info| {
+    php_reflection::class_info(name).map_or_default(|info| {
         PhpArray::list(
             info.cases()
                 .iter()

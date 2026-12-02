@@ -50,16 +50,17 @@ async fn set_up_country_model(test: &str, cache_usage: i64) -> Test {
         return Test { f, tmp_dir: None };
     }
 
-    let mut tmp_dir = None;
-    if cache_usage == CACHE_USAGE_READ_WRITE {
+    let tmp_dir = if cache_usage == CACHE_USAGE_READ_WRITE {
         let dir = std::env::temp_dir().join(format!(
             "SecondLevelCacheCountQueriesTest-{test}-{}",
             std::process::id()
         ));
         f.factory
             .set_file_lock_region_directory(&dir.to_string_lossy());
-        tmp_dir = Some(dir);
-    }
+        Some(dir)
+    } else {
+        None
+    };
 
     let mut cache = PhpArray::new();
     cache.insert("usage", Value::Int(cache_usage));

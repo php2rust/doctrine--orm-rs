@@ -1,7 +1,8 @@
 //! Port of `Doctrine\ORM\Tools\Console\Command\GenerateProxiesCommand`.
-//! The port has only native lazy objects (PHP 8.4), so the command
-//! triggers the deprecation, warns and does nothing, as upstream does on
-//! PHP 8.4 with native lazy objects.
+//!
+//! The port has only native lazy objects (PHP 8.4), so the command triggers the
+//! deprecation, warns and does nothing, as upstream does on PHP 8.4 with native
+//! lazy objects.
 //!
 //! Upstream: doctrine/orm src/Tools/Console/Command/GenerateProxiesCommand.php
 

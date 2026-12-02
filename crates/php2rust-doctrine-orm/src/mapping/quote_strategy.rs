@@ -308,7 +308,7 @@ impl QuoteStrategy for DefaultQuoteStrategy {
         let schema = join_table
             .schema
             .as_ref()
-            .map_or_else(String::new, |schema| format!("{schema}."));
+            .map_or_default(|schema| format!("{schema}."));
         let table_name = if join_table.quoted.is_some() {
             platform.quote_single_identifier(&join_table.name)
         } else {

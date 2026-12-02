@@ -1,8 +1,9 @@
 //! Port of `Doctrine\ORM\Tools\Console\Command\SchemaTool\AbstractCommand`:
-//! what the schema tool commands share. `executeSchemaCommand()` is the
-//! closure `execute()` takes; it builds its own `SymfonyStyle`s on the
-//! output (PHP passes the one `execute()` made, which has written nothing
-//! by then).
+//! what the schema tool commands share.
+//!
+//! `executeSchemaCommand()` is the closure `execute()` takes; it builds its own
+//! `SymfonyStyle`s on the output (PHP passes the one `execute()` made, which
+//! has written nothing by then).
 //!
 //! Upstream: doctrine/orm src/Tools/Console/Command/SchemaTool/AbstractCommand.php
 

@@ -1,8 +1,10 @@
-//! The PSR-6 cache item pool where upstream's tests and
-//! `DefaultCacheFactory` take a `Psr\Cache\CacheItemPoolInterface` (the
-//! tests use `Symfony\Component\Cache\Adapter\ArrayAdapter`). The pool is
-//! DBAL's (`php2rust_doctrine_dbal::cache::pool`), which its result cache
-//! uses too; this module re-exports it.
+//! The PSR-6 cache item pool.
+//!
+//! Upstream's tests and `DefaultCacheFactory` take a
+//! `Psr\Cache\CacheItemPoolInterface` (the tests use
+//! `Symfony\Component\Cache\Adapter\ArrayAdapter`). The pool is DBAL's
+//! (`php2rust_doctrine_dbal::cache::pool`), which its result cache uses too;
+//! this module re-exports it.
 //!
 //! The ORM keeps its own objects in a pool as [`PoolValue::Object`]: a
 //! second-level cache entry ([`CacheEntry`](super::CacheEntry)) or a

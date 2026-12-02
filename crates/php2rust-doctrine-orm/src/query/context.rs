@@ -1,9 +1,10 @@
 //! What the DQL parser and the SQL walkers need from the `Query` and its
-//! `EntityManager`: PHP passes the `Query` object, here the parser takes a
-//! [`DqlQuery`] and reaches the entity manager through
-//! [`DqlQuery::get_entity_manager`], a [`QueryContext`]. The query
-//! components (`$queryComponents`, an array of arrays) are
-//! [`QueryComponent`]s, the query hints [`Hint`]s.
+//! `EntityManager`.
+//!
+//! PHP passes the `Query` object, here the parser takes a [`DqlQuery`] and
+//! reaches the entity manager through [`DqlQuery::get_entity_manager`], a
+//! [`QueryContext`]. The query components (`$queryComponents`, an array of
+//! arrays) are [`QueryComponent`]s, the query hints [`Hint`]s.
 //!
 //! Upstream: none
 
@@ -70,10 +71,12 @@ pub const FORCE_DBAL_TYPE_CONVERSION: &str =
 /// The query components: `$queryComponents`, keyed by DQL alias.
 pub type QueryComponents = OrderedMap<QueryComponent>;
 
-/// A query component: an entry of `$queryComponents`, the array PHP builds
-/// for an identification variable (`metadata`, `parent`, `relation`,
-/// `map`, `nestingLevel`, `token`) or a result variable
-/// (`resultVariable`, `nestingLevel`, `token`).
+/// A query component.
+///
+/// It is an entry of `$queryComponents`, the array PHP builds for an
+/// identification variable (`metadata`, `parent`, `relation`, `map`,
+/// `nestingLevel`, `token`) or a result variable (`resultVariable`,
+/// `nestingLevel`, `token`).
 #[derive(Debug, Clone, Default)]
 pub struct QueryComponent {
     /// `'metadata'`.
@@ -404,7 +407,7 @@ impl QueryContext for crate::entity_manager::EntityManager {
     }
 
     fn get_class_metadata(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
-        crate::entity_manager::EntityManager::get_class_metadata(self, class_name)
+        Self::get_class_metadata(self, class_name)
     }
 
     fn get_owning_side(&self, assoc: &AssociationMapping) -> Result<AssociationMapping, Thrown> {
@@ -447,7 +450,7 @@ impl QueryContext for crate::entity_manager::EntityManager {
     }
 
     fn has_filters(&self) -> bool {
-        crate::entity_manager::EntityManager::has_filters(self)
+        Self::has_filters(self)
     }
 
     fn get_enabled_filters(&self) -> Vec<Arc<dyn SqlFilterConstraint>> {

@@ -15,9 +15,9 @@ fn short_name(class_name: &str) -> &str {
 /// `ucfirst()`.
 fn ucfirst(s: &str) -> String {
     let mut chars = s.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_ascii_uppercase().to_string() + chars.as_str()
-    })
+    chars
+        .next()
+        .map_or_default(|first| first.to_ascii_uppercase().to_string() + chars.as_str())
 }
 
 /// `CustomPascalNamingStrategy`: a naming strategy implementing the
