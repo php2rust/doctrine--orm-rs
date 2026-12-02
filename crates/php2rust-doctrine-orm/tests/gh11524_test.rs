@@ -2,8 +2,8 @@
 //! on `SQLite` (the Models/GH11524 models).
 //!
 //! `GH11524Listener` is an `EventListener`; the proxy's first method call
-//! (`getTranslation()`) is `initialize_object()`, and the method is
-//! written out in the test.
+//! (`getTranslation()`) loads it through its property read, and the
+//! method is written out in the test.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/GH11524Test.php
 //! Upstream: doctrine/orm tests/Tests/Models/GH11524/GH11524Listener.php
@@ -28,7 +28,6 @@ use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::events;
 
@@ -59,8 +58,7 @@ impl EventListener for GH11524Listener {
 }
 
 /// `GH11524Relation::getTranslation()`.
-async fn get_translation(em: &EntityManager, relation: &Object) -> Result<Value, Thrown> {
-    em.initialize_object(relation).await?;
+fn get_translation(relation: &Object) -> Result<Value, Thrown> {
     if get(relation, "currentLocale").is_null() {
         return Err(Thrown::new(
             "LogicException",
@@ -104,9 +102,7 @@ async fn testPostLoadCalledOnProxy() {
 
     assert_eq!(
         s("fake"),
-        get_translation(&em, &obj(&reloaded_relation))
-            .await
-            .unwrap(),
+        get_translation(&obj(&reloaded_relation)).unwrap(),
         "The property set by the postLoad listener must get initialized on usage."
     );
 }

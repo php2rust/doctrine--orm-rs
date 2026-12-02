@@ -1,8 +1,7 @@
 //! DDC117Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` with the `ddc117` model set (composite keys made of
 //! associations). The models' constructors and methods are the functions
-//! below. Reading a property of a lazy proxy does not load it, so the
-//! tests call `initialize_object()` where PHP's property read would; the
+//! below. Reading a property of a lazy proxy loads it, as in PHP; the
 //! lazy collections load in the async collection functions
 //! (`count()`, `get()`, `get_values()`) where PHP's `count()`, `[0]` and
 //! `foreach` would.
@@ -452,7 +451,6 @@ async fn testOneToOneForeignObjectId() {
     assert_instance_of(DDC117_ARTICLE, &article);
     // $article->getText(): $this->details->getText()
     let details = get_object(&article, "details").unwrap();
-    t.em.initialize_object(&details).await.unwrap();
     assert_eq!(s("not so very long text!"), get(&details, "text"));
 }
 
@@ -498,7 +496,6 @@ async fn testReferencesToForeignKeyEntities() {
         .unwrap();
 
     let source = get_object(&reference, "source").unwrap();
-    t.em.initialize_object(&source).await.unwrap();
     let approve_changes = approve_changes(
         &get_object(&source, "details").unwrap(),
         &reference,

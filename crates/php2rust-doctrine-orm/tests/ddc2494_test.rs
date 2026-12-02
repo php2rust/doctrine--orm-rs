@@ -133,7 +133,6 @@ async fn testIssue() {
     assert!(is_uninitialized(&em, &item_currency));
     assert_eq!(0, log.queries().len());
 
-    em.initialize_object(&obj(&item_currency)).await.unwrap();
     assert!(matches!(get(&obj(&item_currency), "temp"), Value::Int(_)));
     assert_eq!(Some(3), calls("convertToPHPValue"));
     assert!(!is_uninitialized(&em, &item_currency));

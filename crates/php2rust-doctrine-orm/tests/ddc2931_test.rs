@@ -30,11 +30,10 @@ use orm::*;
 use ticket::*;
 
 /// `$user->getRank()`: `1 + ($this->parent ? $this->parent->getRank() : 0)`.
-async fn get_rank(em: &EntityManager, user: &Object) -> i64 {
+fn get_rank(user: &Object) -> i64 {
     let mut rank = 1;
     let mut current = get_object(user, "parent");
     while let Some(parent) = current {
-        em.initialize_object(&parent).await.unwrap();
         rank += 1;
         current = get_object(&parent, "parent");
     }
@@ -69,7 +68,7 @@ async fn testIssue() {
 
     let second = find(&em, "DDC2931User", get(&second, "id")).await.unwrap();
 
-    assert_eq!(2, get_rank(&em, &second).await);
+    assert_eq!(2, get_rank(&second));
 }
 
 #[tokio::test]

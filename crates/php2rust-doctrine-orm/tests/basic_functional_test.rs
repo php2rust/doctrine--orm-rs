@@ -899,7 +899,6 @@ async fn testSetToOneAssociationWithGetReference() {
 
     // Ugh! Initializes address 'cause of $address->setUser($user)! (PHP
     // initializes the ghost on the property write.)
-    em.initialize_object(&address_ref).await.unwrap();
     set_address(&user, &address_ref);
 
     em.flush().await.unwrap();

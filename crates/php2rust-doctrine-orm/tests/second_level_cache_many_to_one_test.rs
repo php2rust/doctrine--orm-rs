@@ -62,12 +62,8 @@ async fn testPutAndLoadManyToOneRelation() {
     let c2 = f.find(STATE, id(&f.states[1])).await.unwrap();
 
     //trigger lazy load
-    f.em.initialize_object(&get_one(&c1, "country"))
-        .await
-        .unwrap();
-    f.em.initialize_object(&get_one(&c2, "country"))
-        .await
-        .unwrap();
+    assert!(!name(&get_one(&c1, "country")).is_null());
+    assert!(!name(&get_one(&c2, "country")).is_null());
     assert!(!name(&get_one(&c1, "country")).is_null());
     assert!(!name(&get_one(&c2, "country")).is_null());
 
@@ -101,12 +97,8 @@ async fn testPutAndLoadManyToOneRelation() {
     f.assert_query_count(0);
 
     //trigger lazy load from cache
-    f.em.initialize_object(&get_one(&c3, "country"))
-        .await
-        .unwrap();
-    f.em.initialize_object(&get_one(&c4, "country"))
-        .await
-        .unwrap();
+    assert!(!name(&get_one(&c3, "country")).is_null());
+    assert!(!name(&get_one(&c4, "country")).is_null());
     assert!(!name(&get_one(&c3, "country")).is_null());
     assert!(!name(&get_one(&c4, "country")).is_null());
 
@@ -206,12 +198,8 @@ async fn testShouldNotReloadWhenAssociationIsMissing() {
 
     f.reset_query_log();
 
-    f.em.initialize_object(&get_one(&state1, "country"))
-        .await
-        .unwrap();
-    f.em.initialize_object(&get_one(&state2, "country"))
-        .await
-        .unwrap();
+    assert!(!name(&get_one(&state1, "country")).is_null());
+    assert!(!name(&get_one(&state2, "country")).is_null());
     assert!(!name(&get_one(&state1, "country")).is_null());
     assert!(!name(&get_one(&state2, "country")).is_null());
     assert_eq!(country_id1, id(&get_one(&state1, "country")));

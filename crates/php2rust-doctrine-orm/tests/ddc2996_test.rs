@@ -77,6 +77,5 @@ async fn testIssue() {
         .await
         .unwrap();
     let user = obj(&get(&pref, "user"));
-    em.initialize_object(&user).await.unwrap();
     assert_loose_eq(&Value::Int(1), &get(&user, "counter"));
 }

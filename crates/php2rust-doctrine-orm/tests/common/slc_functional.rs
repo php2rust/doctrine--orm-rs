@@ -665,16 +665,6 @@ pub fn client(name: &str) -> Object {
     client
 }
 
-impl Fixture {
-    /// `$entity->$field` of a to-one association, the lazy object
-    /// initialized (as a getter on it does).
-    pub async fn load_one(&self, entity: &Object, field: &str) -> Object {
-        let target = get_one(entity, field);
-        self.em.initialize_object(&target).await.unwrap();
-        target
-    }
-}
-
 /// `new Flight($leavingFrom, $goingTo)`.
 pub fn flight(leaving_from: &Object, going_to: &Object) -> Object {
     let flight = orm::new_object(FLIGHT);

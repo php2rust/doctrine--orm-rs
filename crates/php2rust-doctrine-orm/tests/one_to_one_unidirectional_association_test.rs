@@ -1,8 +1,7 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/OneToOneUnidirectionalAssociationTest.php
 //!
 //! On `SQLite` with the `ecommerce` model set (`tests/common/orm.rs`).
-//! Reading a property of a lazy proxy does not load it: the tests call
-//! `initialize_object()` where PHP's getter on the proxy would.
+//! Reading a property of a lazy proxy loads it, as PHP's getter does.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -143,7 +142,6 @@ async fn testLazyLoadsObjects() {
     let shipping = obj(&get(&product, "shipping"));
     assert!(shipping.instance_of(ECOMMERCE_SHIPPING));
     // $product->getShipping()->getDays()
-    t.em.initialize_object(&shipping).await.unwrap();
     assert_loose_eq(&Value::Int(1), &get(&shipping, "days"));
 }
 

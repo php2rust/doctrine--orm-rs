@@ -48,7 +48,7 @@ use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
 
 use cache_region_mock::TimestampRegionMock;
 use concurrent_region_mock::ConcurrentRegionMock;
-use slc_functional::{COUNTRY, Fixture, STATE, assert_instance_of, count, id, name};
+use slc_functional::{COUNTRY, Fixture, STATE, assert_instance_of, count, get_one, id, name};
 
 /// `CacheFactorySecondLevelCacheConcurrentTest`.
 #[derive(Debug)]
@@ -202,7 +202,7 @@ async fn testBasicConcurrentCollectionReadLock() {
     let state = f.find(STATE, state_id.clone()).await.unwrap();
 
     assert_instance_of(STATE, &state);
-    let country = f.load_one(&state, "country").await;
+    let country = get_one(&state, "country");
     assert_instance_of(COUNTRY, &country);
     assert!(!name(&country).is_null());
     assert_eq!(2, count(&state, "cities").await);

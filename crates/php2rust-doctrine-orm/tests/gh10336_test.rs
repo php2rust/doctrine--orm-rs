@@ -1,8 +1,7 @@
 //! Ticket/GH10336Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (the Models/GH10336 models).
 //!
-//! Reading `$entity->relation->value` on the detached proxy is
-//! `initialize_object()` then the read.
+//! Reading `$entity->relation->value` loads the detached proxy.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/GH10336Test.php
 
@@ -44,6 +43,5 @@ async fn testCanAccessRelationPropertyAfterClear() {
     em.clear().unwrap();
 
     let relation = obj(&get(&entity, "relation"));
-    em.initialize_object(&relation).await.unwrap();
     assert_eq!(s("foo"), get(&relation, "value"));
 }

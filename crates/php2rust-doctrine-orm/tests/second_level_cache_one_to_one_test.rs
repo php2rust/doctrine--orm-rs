@@ -118,7 +118,7 @@ async fn testPutAndLoadOneToOneUnidirectionalRelation() {
         assert_eq!(id(&get_one(entity, "profile")), id(&get_one(t, "profile")));
         assert_eq!(
             name(&get_one(entity, "profile")),
-            name(&f.load_one(t, "profile").await)
+            name(&get_one(t, "profile"))
         );
     }
 
@@ -151,11 +151,11 @@ async fn testPutAndLoadOneToOneUnidirectionalRelation() {
 
     assert_eq!(
         name(&get_one(&entity1, "profile")),
-        name(&f.load_one(&t3, "profile").await)
+        name(&get_one(&t3, "profile"))
     );
     assert_eq!(
         name(&get_one(&entity2, "profile")),
-        name(&f.load_one(&t4, "profile").await)
+        name(&get_one(&t4, "profile"))
     );
 
     f.assert_query_count(0);
@@ -189,7 +189,7 @@ async fn testPutAndLoadOneToOneBidirectionalRelation() {
         assert_eq!(id(&get_one(entity, "info")), id(&get_one(p, "info")));
         assert_eq!(
             orm::get(&get_one(entity, "info"), "description"),
-            orm::get(&f.load_one(p, "info").await, "description")
+            orm::get(&get_one(p, "info"), "description")
         );
     }
 
@@ -216,7 +216,7 @@ async fn testPutAndLoadOneToOneBidirectionalRelation() {
         assert_eq!(id(&get_one(entity, "info")), id(&get_one(p, "info")));
         assert_eq!(
             orm::get(&get_one(entity, "info"), "description"),
-            orm::get(&f.load_one(p, "info").await, "description")
+            orm::get(&get_one(p, "info"), "description")
         );
     }
 
@@ -313,7 +313,7 @@ async fn testPutAndLoadNonCacheableOneToOne() {
 
     assert_eq!(
         Value::string("FabioBatSilva"),
-        orm::get(&f.load_one(&entity, "client").await, "name")
+        orm::get(&get_one(&entity, "client"), "name")
     );
     f.assert_query_count(1);
 }

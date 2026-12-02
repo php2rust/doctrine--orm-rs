@@ -60,7 +60,6 @@ async fn testJoinRootEntityWithForcePartialLoad() {
     em.refresh(&manager).await.unwrap();
 
     let spouse = get_object(&manager, "spouse").unwrap();
-    em.initialize_object(&spouse).await.unwrap();
     assert_loose_eq(&s("John"), &get(&spouse, "name"));
 }
 
@@ -102,6 +101,5 @@ async fn testJoinRootEntityWithOnlyOneEntityInHierarchy() {
     assert_instance_of("GH8443Foo", &Value::Object(foo.clone()));
 
     let bar = get_object(&foo, "bar").unwrap();
-    em.initialize_object(&bar).await.unwrap();
     assert_loose_eq(&s("bar"), &get(&bar, "name"));
 }

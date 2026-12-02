@@ -382,6 +382,11 @@ impl UnitOfWork {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// The entity manager, without keeping it alive.
+    pub(crate) fn em_weak(&self) -> Weak<EntityManager> {
+        self.em.clone()
+    }
+
     fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
         self.em
             .upgrade()

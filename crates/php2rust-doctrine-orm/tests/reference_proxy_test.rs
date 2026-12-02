@@ -1,8 +1,7 @@
 //! ReferenceProxyTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` with the `ecommerce` and `company` model sets and native
-//! lazy objects. Reading a property of a lazy proxy does not load it, so
-//! the tests call `initialize_object()` where PHP's method call on the
-//! proxy would. `clone $entity` is `clone_entity()`: as PHP 8.4 does for a
+//! lazy objects. Reading a property of a lazy proxy loads it, as PHP's
+//! method call on the proxy does. `clone $entity` is `clone_entity()`: as PHP 8.4 does for a
 //! lazy object, it initializes the original, copies its properties into a
 //! new object and runs the class's `__clone()` (the bodies below).
 //! `testCommonPersistenceProxy` is n/a: upstream skips it with native
@@ -68,8 +67,7 @@ async fn reference(em: &Arc<EntityManager>, class: &str, id: Value) -> Object {
 }
 
 /// `$entity->getName()`: the proxy loads on the method call.
-async fn name(em: &Arc<EntityManager>, entity: &Object) -> Value {
-    em.initialize_object(entity).await.unwrap();
+fn name(entity: &Object) -> Value {
     get(entity, "name")
 }
 
@@ -125,7 +123,7 @@ async fn testLazyLoadsFieldValuesFromDatabase() {
     let mut criteria = PhpArray::new();
     criteria.insert("id", id);
     let product_proxy = reference(&em, ECOMMERCE_PRODUCT, Value::Array(criteria)).await;
-    assert_eq!(s("Doctrine Cookbook"), name(&em, &product_proxy).await);
+    assert_eq!(s("Doctrine Cookbook"), name(&product_proxy));
 }
 
 #[tokio::test]
@@ -148,7 +146,7 @@ async fn testReferenceFind() {
     let entity2 = em.find(ECOMMERCE_PRODUCT, id).await.unwrap().unwrap();
 
     assert!(same(&entity, &entity2));
-    assert_eq!(s("Doctrine Cookbook"), name(&em, &entity2).await);
+    assert_eq!(s("Doctrine Cookbook"), name(&entity2));
 }
 
 #[tokio::test]
@@ -161,7 +159,7 @@ async fn testCloneProxy() {
     let clone = clone_entity(&em, &entity).await;
 
     assert_eq!(id, get(&entity, "id"));
-    assert_eq!(s("Doctrine Cookbook"), name(&em, &entity).await);
+    assert_eq!(s("Doctrine Cookbook"), name(&entity));
 
     assert!(
         !em.contains(&clone).unwrap(),
@@ -193,7 +191,7 @@ async fn testCloneProxyWithResetId() {
     let clone = clone_entity(&em, &entity).await;
 
     assert_eq!(id, get(&entity, "id"));
-    assert_eq!(s("Doctrine Cookbook"), name(&em, &entity).await);
+    assert_eq!(s("Doctrine Cookbook"), name(&entity));
 
     assert!(!em.contains(&clone).unwrap());
     assert!(get(&clone, "id").is_null());
@@ -228,14 +226,13 @@ async fn testInitializeChangeAndFlushProxy() {
 
     let entity = reference(&em, ECOMMERCE_PRODUCT, id.clone()).await;
     // $entity->setName(): the proxy loads on the method call.
-    em.initialize_object(&entity).await.unwrap();
     set(&entity, "name", s("Doctrine 2 Cookbook"));
 
     em.flush().await.unwrap();
     em.clear().unwrap();
 
     let entity = reference(&em, ECOMMERCE_PRODUCT, id).await;
-    assert_eq!(s("Doctrine 2 Cookbook"), name(&em, &entity).await);
+    assert_eq!(s("Doctrine 2 Cookbook"), name(&entity));
 }
 
 #[tokio::test]
@@ -247,7 +244,6 @@ async fn testWakeupOnProxy() {
 
     assert_eq!(Value::Bool(false), get(&entity, "wakeUp"));
 
-    em.initialize_object(&entity).await.unwrap();
     set(&entity, "name", s("Doctrine 2 Cookbook"));
 
     // A native lazy object is not a CommonProxy.
@@ -343,7 +339,7 @@ async fn testInitializeProxyOnGettingSomethingOtherThanTheIdentifier() {
         is_uninitialized(&em, &entity),
         "Pre-Condition: Object is unitialized proxy."
     );
-    assert_eq!(s("Doctrine Cookbook"), name(&em, &entity).await);
+    assert_eq!(s("Doctrine Cookbook"), name(&entity));
     assert!(
         !is_uninitialized(&em, &entity),
         "Getting something other than the identifier initializes the proxy."

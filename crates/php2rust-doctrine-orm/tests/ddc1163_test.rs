@@ -1,8 +1,7 @@
 //! Ticket/DDC1163Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
 //!
-//! The property write on the lazy proxy is `initialize_object()` and
-//! then `set()`.
+//! The property write on the lazy proxy loads it first, as in PHP.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC1163Test.php
 
@@ -74,7 +73,6 @@ async fn testIssue() {
         &Value::Object(special_product.clone())
     ));
     // the property write initializes the lazy object first
-    em.initialize_object(&special_product).await.unwrap();
     set(&special_product, "subclassProperty", s("foobar"));
 
     // this screams violation of law of demeter ;)

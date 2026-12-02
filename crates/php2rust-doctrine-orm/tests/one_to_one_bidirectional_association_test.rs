@@ -94,9 +94,10 @@ fn remove_customer(cart: &Object) {
 
 /// `$customer->getCart()` or `$cart->getCustomer()`, through the entity
 /// manager for a lazy object.
-async fn get_one(em: &Arc<EntityManager>, entity: &Object, field: &str) -> Object {
+fn get_one(entity: &Object, field: &str) -> Object {
     let object = orm::obj(&get(entity, field));
-    em.initialize_object(&object).await.unwrap();
+    // the getter's read of the lazy object loads it
+    let _ = object.class();
     object
 }
 
@@ -178,7 +179,7 @@ async fn testEagerLoad() {
     let result = query.get_object_result().await.unwrap();
     let customer = orm::obj(&orm::at(&result, 0));
 
-    let cart = get_one(&f.em, &customer, "cart").await;
+    let cart = get_one(&customer, "cart");
     assert_eq!(ECOMMERCE_CART, cart.class());
     assert_eq!(s("paypal"), get(&cart, "payment"));
 }
@@ -194,7 +195,7 @@ async fn testLazyLoadsObjectsOnTheOwningSide() {
     let result = query.get_object_result().await.unwrap();
     let cart = orm::obj(&orm::at(&result, 0));
 
-    let customer = get_one(&f.em, &cart, "customer").await;
+    let customer = get_one(&cart, "customer");
     assert_eq!(ECOMMERCE_CUSTOMER, customer.class());
     assert_eq!(s("Giorgio"), get(&customer, "name"));
 }
@@ -246,7 +247,7 @@ async fn testUpdateWithProxyObject() {
     );
     query2.set_parameter(1, get(&cart, "id"), None);
     let cart3 = orm::obj(&query2.get_single_result(None).await.unwrap());
-    let customer = get_one(&f.em, &cart3, "customer").await;
+    let customer = get_one(&cart3, "customer");
     assert_eq!(ECOMMERCE_CUSTOMER, customer.class());
     assert_eq!(s("Roman"), get(&customer, "name"));
 }

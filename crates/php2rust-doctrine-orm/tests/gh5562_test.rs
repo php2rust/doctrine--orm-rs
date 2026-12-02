@@ -2,9 +2,8 @@
 //!
 //! `enableSecondLevelCache()`: the second-level cache fixture of
 //! `tests/common/slc_functional.rs` with the recorded models of the test
-//! file. `random_int(0, mt_getrandmax())` is a fixed integer. Reading a
-//! property of a lazy proxy does not load it: the test calls
-//! `initialize_object()` where PHP's property access on the proxy would.
+//! file. `random_int(0, mt_getrandmax())` is a fixed integer. Accessing a
+//! property of a lazy proxy loads it, as in PHP.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -63,7 +62,6 @@ async fn testCacheShouldBeUpdatedWhenAssociationChanges() {
 
     set(&merchant, "name", Value::Int(1_804_289_383));
     let manager = obj(&get(&merchant, "manager"));
-    f.em.initialize_object(&manager).await.unwrap();
     set(&manager, "username", s("usernameUPDATE"));
 
     f.em.flush().await.unwrap();
@@ -76,6 +74,5 @@ async fn testCacheShouldBeUpdatedWhenAssociationChanges() {
             .unwrap();
 
     let manager = obj(&get(&merchant, "manager"));
-    f.em.initialize_object(&manager).await.unwrap();
     assert_loose_eq(&s("usernameUPDATE"), &get(&manager, "username"));
 }

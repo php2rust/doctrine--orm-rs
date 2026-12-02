@@ -33,9 +33,11 @@ mod query_log;
 use std::sync::Arc;
 
 use php_value::{Object, PhpArray, Value, php_array};
+use php2rust_doctrine_orm::collection_object::downcast;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::exception::ENTITY_NOT_FOUND_EXCEPTION;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
+use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::proxy::ProxyFactory;
 
 use orm::{ECOMMERCE_FEATURE, ECOMMERCE_MODELS, get, new_object, set};
@@ -84,7 +86,7 @@ async fn testReferenceProxyDelegatesLoadingToThePersister() {
 
     t.log.reset_and_enable();
     // $proxy->getDescription()
-    t.em.initialize_object(&proxy).await.unwrap();
+    let _ = get(&proxy, "description");
 
     let entries = t.log.entries();
     assert_eq!(1, entries.len(), "{entries:#?}");
@@ -149,7 +151,7 @@ async fn testFailedProxyLoadingDoesNotMarkTheProxyAsInitialized() {
         .unwrap();
 
     // $proxy->getDescription()
-    let error = t.em.initialize_object(&proxy).await.unwrap_err();
+    let error = entity(&proxy).read("description").unwrap_err();
     assert_eq!(ENTITY_NOT_FOUND_EXCEPTION, error.class);
 
     assert_uninitialized_lazy_object(&t.em, &proxy);
@@ -165,7 +167,7 @@ async fn testFailedProxyCloningDoesNotMarkTheProxyAsInitialized() {
         .unwrap();
 
     // $cloned = clone $proxy; $cloned->__load();
-    let error = t.em.initialize_object(&proxy).await.unwrap_err();
+    let error = entity(&proxy).initialize().unwrap_err();
     assert_eq!(ENTITY_NOT_FOUND_EXCEPTION, error.class);
 
     assert_uninitialized_lazy_object(&t.em, &proxy);
@@ -197,4 +199,9 @@ fn testProxyFactoryThrowsIfLazyGhostsAreUnavailable() {
         String::from_utf8_lossy(e.message.as_bytes()),
         "Symfony LazyGhost is not available. Please install the \"symfony/var-exporter\" package version 6.4 or 7 to use this feature or enable PHP 8.4 native lazy objects."
     );
+}
+
+/// The proxy as the entity object it is.
+fn entity(proxy: &Object) -> Arc<EntityObject> {
+    downcast::<EntityObject>(proxy).expect("an entity object")
 }

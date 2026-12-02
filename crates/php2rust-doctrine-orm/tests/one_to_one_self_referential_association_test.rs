@@ -2,8 +2,7 @@
 //!
 //! On `SQLite` with the `ecommerce` model set (`tests/common/orm.rs`) and
 //! the recorded `MultiSelfReference` model of the test file. Reading a
-//! property of a lazy proxy does not load it: the tests call
-//! `initialize_object()` where PHP's getter on the proxy would.
+//! property of a lazy proxy loads it, as PHP's getter does.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -53,11 +52,10 @@ async fn set_up() -> Test {
 }
 
 impl Test {
-    async fn assert_loading_of_association(&self, customer: &Object) {
+    fn assert_loading_of_association(customer: &Object) {
         let mentor = obj(&get(customer, "mentor"));
         assert!(mentor.instance_of(ECOMMERCE_CUSTOMER));
         // $customer->getMentor()->getName()
-        self.em.initialize_object(&mentor).await.unwrap();
         assert_eq!(s("Obi-wan Kenobi"), get(&mentor, "name"));
     }
 
@@ -129,7 +127,7 @@ async fn testEagerLoadsAssociation() {
 
     let result = list(&query.get_result(HYDRATE_OBJECT).await.unwrap());
     let customer = obj(&result[0]);
-    t.assert_loading_of_association(&customer).await;
+    Test::assert_loading_of_association(&customer);
 }
 
 /// mine
@@ -151,7 +149,7 @@ async fn testLazyLoadsAssociation() {
     );
     let result = list(&query.get_result(HYDRATE_OBJECT).await.unwrap());
     let customer = obj(&result[0]);
-    t.assert_loading_of_association(&customer).await;
+    Test::assert_loading_of_association(&customer);
 }
 
 #[tokio::test]
@@ -180,8 +178,6 @@ async fn testMultiSelfReference() {
     assert!(other1.instance_of(MULTI_SELF_REFERENCE));
     assert!(other2.instance_of(MULTI_SELF_REFERENCE));
     // getOther1()->getOther1() on a proxy
-    t.em.initialize_object(&other1).await.unwrap();
-    t.em.initialize_object(&other2).await.unwrap();
     assert_eq!(Value::Null, get(&other1, "other1"));
     assert_eq!(Value::Null, get(&other1, "other2"));
     assert_eq!(Value::Null, get(&other2, "other1"));
