@@ -75,6 +75,10 @@ struct_excessive_bools = "warn"
 # #when-and-how-to-write-documentation: document panics.
 missing_panics_doc = "warn"
 
+# Nursery lints, enabled one at a time (each fixed in its own commit).
+# `std::iter::once(x)` instead of `[x].into_iter()`.
+iter_on_single_items = "warn"
+
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from
 # breaking changes; these crates are internal (publish = false).
