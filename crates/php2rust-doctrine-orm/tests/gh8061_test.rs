@@ -56,16 +56,12 @@ impl Type for GH8061Type {
     }
 }
 
-/// `/SELECT DatabaseFunction\(\w+\.field\) AS /`.
+/// `assertMatchesRegularExpression('/SELECT DatabaseFunction\(\w+\.field\) AS /', ...)`.
 fn matches(sql: &str) -> bool {
-    sql.match_indices("SELECT DatabaseFunction(")
-        .any(|(start, prefix)| {
-            let rest = &sql[start + prefix.len()..];
-            let word = rest
-                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-                .unwrap_or(rest.len());
-            word > 0 && rest[word..].starts_with(".field) AS ")
-        })
+    php_regex::Pcre::new(br"/SELECT DatabaseFunction\(\w+\.field\) AS /")
+        .unwrap()
+        .is_match(sql.as_bytes())
+        .unwrap()
 }
 
 #[tokio::test]

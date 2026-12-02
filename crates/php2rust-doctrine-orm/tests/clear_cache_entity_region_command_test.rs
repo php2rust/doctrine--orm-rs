@@ -72,9 +72,15 @@ async fn testClearCacheEntryName() {
         ],
     );
 
-    assert!(display.contains(
-        "Clearing second-level cache entry for entity \"Doctrine\\Tests\\Models\\Cache\\Country\" identified by \"1\""
-    ));
+    // trim(preg_replace('#\s+//\s#', ' ', $tester->getDisplay()))
+    let normalized = php_regex::Pcre::new(br"#\s+//\s#")
+        .unwrap()
+        .replace(display.as_bytes(), b" ")
+        .unwrap();
+    assert_eq!(
+        "Clearing second-level cache entry for entity \"Doctrine\\Tests\\Models\\Cache\\Country\" identified by \"1\"",
+        String::from_utf8(normalized).unwrap().trim()
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

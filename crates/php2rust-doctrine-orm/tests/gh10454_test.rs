@@ -43,9 +43,13 @@ async fn testProtectedPropertyMustNotBeInheritedAndReconfigured() {
             "{name}"
         );
         let message = orm::message(&error);
+        // expectExceptionMessageMatches
+        let pattern = php_regex::Pcre::new(
+            br#"/Property "field" .* was already declared, but it must be declared only once/"#,
+        )
+        .unwrap();
         assert!(
-            message.starts_with("Property \"field\" ")
-                && message.contains(" was already declared, but it must be declared only once"),
+            pattern.is_match(message.as_bytes()).unwrap(),
             "{name}: {message}"
         );
     }

@@ -25,24 +25,12 @@ use php2rust_doctrine_orm::query::exec::SqlStatements;
 use orm::*;
 use ticket::*;
 
-/// `\w+ ` at the start of `text`: the rest after the space.
-fn word_then_space(text: &str) -> Option<&str> {
-    let end = text
-        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-        .unwrap_or(text.len());
-    if end == 0 {
-        return None;
-    }
-    text[end..].strip_prefix(' ')
-}
-
 /// `preg_match('/INNER JOIN \w+ \w+ INNER JOIN/', $sql)`.
 fn has_inner_join_without_on(sql: &str) -> bool {
-    sql.match_indices("INNER JOIN ").any(|(at, needle)| {
-        word_then_space(&sql[at + needle.len()..])
-            .and_then(word_then_space)
-            .is_some_and(|rest| rest.starts_with("INNER JOIN"))
-    })
+    php_regex::Pcre::new(br"/INNER JOIN \w+ \w+ INNER JOIN/")
+        .unwrap()
+        .is_match(sql.as_bytes())
+        .unwrap()
 }
 
 /// Verifies that `SqlWalker` generates valid SQL for an INNER JOIN to CTI table

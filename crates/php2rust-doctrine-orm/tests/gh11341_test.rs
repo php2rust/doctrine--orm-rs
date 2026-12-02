@@ -57,14 +57,20 @@ const DQL_STATEMENTS: [(&str, &str); 9] = [
     ("StringBarEntity", "'2'"),
 ];
 
-/// `/WHERE [a-z]0_.type IN \(...\)$/`.
+/// `assertMatchesRegularExpression('/WHERE [a-z]0_.type IN \(...\)$/', $sql)`,
+/// with the provider's values quoted into the pattern.
 fn matches_discriminator_values(sql: &str, values: &str) -> bool {
-    let tail = format!("0_.type IN ({values})");
-    let Some(head) = sql.strip_suffix(&tail) else {
-        return false;
-    };
-    let mut chars = head.chars();
-    chars.next_back().is_some_and(|c| c.is_ascii_lowercase()) && chars.as_str().ends_with("WHERE ")
+    let pattern = format!(
+        r"/WHERE [a-z]0_.type IN \({}\)$/",
+        php_regex::preg_quote(values.as_bytes(), Some(b'/'))
+            .iter()
+            .map(|&b| char::from(b))
+            .collect::<String>()
+    );
+    php_regex::Pcre::new(pattern.as_bytes())
+        .unwrap()
+        .is_match(sql.as_bytes())
+        .unwrap()
 }
 
 #[tokio::test]
