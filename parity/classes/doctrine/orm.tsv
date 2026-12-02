@@ -109,7 +109,7 @@ src/Internal/Hydration/ScalarHydrator.php	ScalarHydrator	17	ported	crates/php2ru
 src/Internal/Hydration/SimpleObjectHydrator.php	SimpleObjectHydrator	134	ported	crates/php2rust-doctrine-orm/src/internal/hydration/mod.rs
 src/Internal/Hydration/SingleScalarHydrator.php	SingleScalarHydrator	26	ported	crates/php2rust-doctrine-orm/src/internal/hydration/mod.rs
 src/Internal/HydrationCompleteHandler.php	HydrationCompleteHandler	39	ported	crates/php2rust-doctrine-orm/src/internal/hydration_complete_handler.rs crates/php2rust-doctrine-orm/src/unit_of_work.rs
-src/Internal/NoUnknownNamedArguments.php	NoUnknownNamedArguments	34	pending	
+src/Internal/NoUnknownNamedArguments.php	NoUnknownNamedArguments	34	n/a: Rust representation (owner sign-off 2026-12-02): it rejects PHP named arguments to variadic methods; Rust has no named arguments	
 src/Internal/SQLResultCasing.php	SQLResultCasing	21	ported	crates/php2rust-doctrine-orm/src/mapping/quote_strategy.rs
 src/Internal/StronglyConnectedComponents.php	StronglyConnectedComponents	81	ported	crates/php2rust-doctrine-orm/src/internal/strongly_connected_components.rs
 src/Internal/TopologicalSort.php	TopologicalSort	71	ported	crates/php2rust-doctrine-orm/src/internal/topological_sort.rs
