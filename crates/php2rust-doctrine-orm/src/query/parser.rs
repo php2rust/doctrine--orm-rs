@@ -662,12 +662,11 @@ impl<'a> Parser<'a> {
             }
 
             // array_intersect($class->identifier, $expr->partialFieldSet) !== $class->identifier
-            let intersect: Vec<&String> = class
+            if !class
                 .identifier
                 .iter()
-                .filter(|id| expr.partial_field_set.contains(id))
-                .collect();
-            if intersect.len() != class.identifier.len() {
+                .all(|id| expr.partial_field_set.contains(id))
+            {
                 return Err(self.semantical_error(
                     &format!(
                         "The partial field selection of class {} must contain the identifier.",

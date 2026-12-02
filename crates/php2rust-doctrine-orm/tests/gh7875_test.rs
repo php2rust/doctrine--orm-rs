@@ -103,13 +103,13 @@ async fn testUpdateSchemaSqlWithSchemaAssetFilter() {
         .get_schema_assets_filter()
         .clone();
 
-    let sqls: Vec<String> = get_update_schema_sql_for_models(&em, &[class])
+    let sqls = get_update_schema_sql_for_models(&em, &[class])
         .await
         .into_iter()
         .filter(|sql| sql.contains(" gh7875_my_entity "))
-        .collect();
+        .count();
 
-    assert_eq!(0, sqls.len());
+    assert_eq!(0, sqls);
     assert!(Arc::ptr_eq(
         &previous_filter,
         em.get_connection()

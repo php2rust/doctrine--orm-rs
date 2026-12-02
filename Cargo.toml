@@ -80,6 +80,8 @@ missing_panics_doc = "warn"
 iter_on_single_items = "warn"
 # Consume a `Vec` with `into_iter()` instead of `drain(..)`.
 iter_with_drain = "warn"
+# No `collect()` just to count or check the items.
+needless_collect = "warn"
 
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from
