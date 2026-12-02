@@ -2,7 +2,11 @@
 //! expression, in the order `SqlExpressionVisitor` writes the
 //! placeholders.
 //!
-//! Upstream: doctrine/orm src/Persisters/SqlValueVisitor.php
+//! Upstream: doctrine/orm src/Persisters/SqlValueVisitor.php src/Persisters/SqlValueVisitorImplementation.php
+//!
+//! `SqlValueVisitorImplementation` is the collections-3 trait: `walkComparison()`
+//! and `walkCompositeExpression()` delegate to the visitor, `walkValue()`
+//! gives `null` (here `Ok(())`).
 
 use php_value::{PhpString, Thrown, Value};
 use php2rust_doctrine_collections::expr::{

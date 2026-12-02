@@ -50,6 +50,7 @@ mod entity_persister_test_case;
 mod hydration;
 #[path = "common/legacy.rs"]
 mod legacy;
+mod legacy_reflection_fields_test;
 #[path = "common/load_metadata.rs"]
 mod load_metadata;
 #[path = "common/model_methods.rs"]
@@ -562,6 +563,7 @@ mod read_write_cached_entity_persister_test;
 mod readonly_properties_test;
 mod reference_proxy_test;
 mod reflection_embedded_property_test;
+mod reflection_enum_property_test;
 mod reflection_readonly_property_test;
 mod resolve_target_entity_listener_test;
 mod result_cache_test;

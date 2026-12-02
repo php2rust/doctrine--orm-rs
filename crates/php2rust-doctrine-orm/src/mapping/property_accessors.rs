@@ -275,6 +275,51 @@ fn enum_value(case: &Value) -> Value {
     }
 }
 
+/// `$this->enumType::from($value)`: `strict` under `strict_types`
+/// (a single value), coercive from `array_map()`.
+pub(crate) fn enum_from(enum_type: &str, value: &Value, strict: bool) -> Result<Value, Thrown> {
+    let class = php_reflection::class_info(enum_type)
+        .filter(|c| c.kind() == php_reflection::ClassKind::Enum)
+        .ok_or_else(|| {
+            Thrown::new(
+                "Error",
+                format!("Class \"{enum_type}\" not found"),
+                0,
+            )
+        })?;
+    let cases = class.cases();
+    if strict {
+        let int_backed = cases
+            .first()
+            .is_some_and(|case| matches!(case.property(b"value"), Some(Value::Int(_))));
+        let (accepted, wanted) = if int_backed {
+            (matches!(value, Value::Int(_)), "int")
+        } else {
+            (matches!(value, Value::String(_)), "string")
+        };
+        if !accepted {
+            return Err(Thrown::new(
+                "TypeError",
+                format!(
+                    "{}::from(): Argument #1 ($value) must be of type {wanted}, {} given",
+                    class.name(),
+                    crate::mapping::property_value::value_name(value)
+                ),
+                0,
+            ));
+        }
+    }
+    match backed_enum_from(class.name(), cases, value) {
+        Some(Ok(case)) => Ok(Value::Object(case)),
+        Some(Err(error)) => Err(Thrown::new(error.class(), error.message(), 0)),
+        None => Err(Thrown::new(
+            "Error",
+            format!("Call to undefined method {}::from()", class.name()),
+            0,
+        )),
+    }
+}
+
 impl EnumPropertyAccessor {
     pub fn new(parent: Arc<dyn PropertyAccessor>, enum_type: impl Into<String>) -> Self {
         Self {
@@ -296,49 +341,8 @@ impl EnumPropertyAccessor {
         }
     }
 
-    /// `$this->enumType::from($value)`: `strict` under `strict_types`
-    /// (a single value), coercive from `array_map()`.
     fn from(&self, value: &Value, strict: bool) -> Result<Value, Thrown> {
-        let class = php_reflection::class_info(&self.enum_type)
-            .filter(|c| c.kind() == php_reflection::ClassKind::Enum)
-            .ok_or_else(|| {
-                Thrown::new(
-                    "Error",
-                    format!("Class \"{}\" not found", self.enum_type),
-                    0,
-                )
-            })?;
-        let cases = class.cases();
-        if strict {
-            let int_backed = cases
-                .first()
-                .is_some_and(|case| matches!(case.property(b"value"), Some(Value::Int(_))));
-            let (accepted, wanted) = if int_backed {
-                (matches!(value, Value::Int(_)), "int")
-            } else {
-                (matches!(value, Value::String(_)), "string")
-            };
-            if !accepted {
-                return Err(Thrown::new(
-                    "TypeError",
-                    format!(
-                        "{}::from(): Argument #1 ($value) must be of type {wanted}, {} given",
-                        class.name(),
-                        crate::mapping::property_value::value_name(value)
-                    ),
-                    0,
-                ));
-            }
-        }
-        match backed_enum_from(class.name(), cases, value) {
-            Some(Ok(case)) => Ok(Value::Object(case)),
-            Some(Err(error)) => Err(Thrown::new(error.class(), error.message(), 0)),
-            None => Err(Thrown::new(
-                "Error",
-                format!("Call to undefined method {}::from()", class.name()),
-                0,
-            )),
-        }
+        enum_from(&self.enum_type, value, strict)
     }
 
     fn to_enum(&self, value: Value) -> Result<Value, Thrown> {

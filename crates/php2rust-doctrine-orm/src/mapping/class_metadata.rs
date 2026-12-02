@@ -7,8 +7,11 @@
 //! behind its lock, has the public properties and the methods. Mapping
 //! arrays stay `PhpArray`s, as the drivers build them.
 //!
-//! Not ported: `getMetadataValue()` (a dynamic property read),
-//! and `LegacyReflectionFields` (the deprecated `$reflFields`).
+//! Not ported: `getMetadataValue()` (a dynamic property read).
+//!
+//! The deprecated `$reflFields` is a [`LegacyReflectionFields`] view of the
+//! shared metadata; its getters take the reflection service that
+//! `wakeupReflection()` gave PHP's object.
 //!
 //! Upstream: doctrine/orm src/Mapping/ClassMetadata.php src/Mapping/GetReflectionClassImplementation.php
 
@@ -24,6 +27,7 @@ use php2rust_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionC
 
 use crate::deprecations;
 use crate::id::IdGenerator;
+use crate::mapping::legacy_reflection_fields::{LegacyReflectionFields, LegacyReflectionProperty};
 use crate::mapping::association_mapping::{
     AssociationClass, AssociationKind, AssociationMapping, MANY_TO_MANY, MANY_TO_ONE, ONE_TO_MANY,
     ONE_TO_ONE,
@@ -297,6 +301,9 @@ pub struct ClassMetadataInfo {
     naming_strategy: Arc<dyn NamingStrategy>,
     /// The accessors of the mapped properties.
     pub property_accessors: OrderedMap<Arc<dyn PropertyAccessor>>,
+    /// The properties that `LegacyReflectionFields` (`$reflFields`) gave
+    /// or was given, by field.
+    pub(crate) refl_fields: OrderedMap<Option<LegacyReflectionProperty>>,
     typed_field_mapper: Arc<dyn TypedFieldMapper>,
 }
 
@@ -380,6 +387,7 @@ impl ClassMetadataInfo {
             naming_strategy: naming_strategy
                 .unwrap_or_else(|| Arc::new(DefaultNamingStrategy::new())),
             property_accessors: OrderedMap::new(),
+            refl_fields: OrderedMap::new(),
             typed_field_mapper: typed_field_mapper
                 .unwrap_or_else(|| Arc::new(DefaultTypedFieldMapper::default())),
         }
@@ -496,6 +504,8 @@ impl ClassMetadataInfo {
         refl_service: &dyn ReflectionService,
     ) -> Result<(), Thrown> {
         self.refl_class = Some(refl_service.get_class(&self.name)?);
+        // $this->reflFields = new LegacyReflectionFields($this, $reflService);
+        self.refl_fields = OrderedMap::new();
         let mut parent_accessors: OrderedMap<Arc<dyn PropertyAccessor>> = OrderedMap::new();
         let embedded: Vec<(String, EmbeddedClassMapping)> = self
             .embedded_classes
@@ -2600,5 +2610,41 @@ impl ClassMetadata {
             info.wake_value(&pv::key_name(key), value)?;
         }
         Ok(Self::from_info(info))
+    }
+}
+
+impl ClassMetadata {
+    /// `getReflectionProperties()` (deprecated: use
+    /// `getPropertyAccessors()`).
+    pub fn get_reflection_properties(
+        self: &Arc<Self>,
+        refl_service: Arc<dyn ReflectionService>,
+    ) -> LegacyReflectionFields {
+        LegacyReflectionFields::new(self.clone(), refl_service)
+    }
+
+    /// `getReflectionProperty()` (deprecated: use `getPropertyAccessor()`).
+    pub fn get_reflection_property(
+        self: &Arc<Self>,
+        refl_service: Arc<dyn ReflectionService>,
+        name: &str,
+    ) -> Result<LegacyReflectionProperty, Thrown> {
+        self.get_reflection_properties(refl_service).offset_get(name)
+    }
+
+    /// `getSingleIdReflectionProperty()` (deprecated: use
+    /// `getSingleIdPropertyAccessor()`).
+    pub fn get_single_id_reflection_property(
+        self: &Arc<Self>,
+        refl_service: Arc<dyn ReflectionService>,
+    ) -> Result<LegacyReflectionProperty, Thrown> {
+        let id = {
+            let info = self.read();
+            if info.is_identifier_composite {
+                return Err(info.composite_identifier());
+            }
+            info.identifier.first().cloned().unwrap_or_default()
+        };
+        self.get_reflection_property(refl_service, &id)
     }
 }

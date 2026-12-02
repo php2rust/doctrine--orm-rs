@@ -17,6 +17,7 @@ pub mod embedded_class_mapping;
 pub mod entity_listener_resolver;
 pub mod field_mapping;
 pub mod join_column_mapping;
+pub mod legacy_reflection_fields;
 pub mod mapping_exception;
 pub mod naming_strategy;
 pub mod ordered_map;
@@ -37,7 +38,9 @@ pub use join_column_mapping::{JoinColumnMapping, JoinTableMapping};
 pub use naming_strategy::{DefaultNamingStrategy, NamingStrategy, UnderscoreNamingStrategy};
 pub use property_value::{Sleep, serialize_object};
 pub use quote_strategy::{AnsiQuoteStrategy, DefaultQuoteStrategy, QuoteStrategy};
-pub use reflection_property::{ReflectionEmbeddedProperty, ReflectionReadonlyProperty};
+pub use reflection_property::{
+    ReflectionEmbeddedProperty, ReflectionEnumProperty, ReflectionReadonlyProperty,
+};
 
 /// Declares the ORM's own classes in persistence's class registry (the
 /// exception classes and the interfaces reflection asks about).

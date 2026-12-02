@@ -175,7 +175,7 @@ src/Mapping/JoinColumnProperties.php	JoinColumnProperties	18	ported	crates/php2r
 src/Mapping/JoinColumns.php	JoinColumns	9	ported	crates/php2rust-doctrine-orm/src/mapping/attributes.rs
 src/Mapping/JoinTable.php	JoinTable	23	ported	crates/php2rust-doctrine-orm/src/mapping/attributes.rs
 src/Mapping/JoinTableMapping.php	JoinTableMapping	83	ported	crates/php2rust-doctrine-orm/src/mapping/join_column_mapping.rs
-src/Mapping/LegacyReflectionFields.php	LegacyReflectionFields	116	pending	
+src/Mapping/LegacyReflectionFields.php	LegacyReflectionFields	116	ported	crates/php2rust-doctrine-orm/src/mapping/legacy_reflection_fields.rs
 src/Mapping/ManyToMany.php	ManyToMany	17	ported	crates/php2rust-doctrine-orm/src/mapping/attributes.rs
 src/Mapping/ManyToManyAssociationMapping.php	ManyToManyAssociationMapping	5	ported	crates/php2rust-doctrine-orm/src/mapping/association_mapping.rs
 src/Mapping/ManyToManyInverseSideMapping.php	ManyToManyInverseSideMapping	5	ported	crates/php2rust-doctrine-orm/src/mapping/association_mapping.rs
@@ -212,7 +212,7 @@ src/Mapping/PropertyAccessors/ReadonlyAccessor.php	ReadonlyAccessor	45	ported	cr
 src/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessor.php	TypedNoDefaultPropertyAccessor	52	ported	crates/php2rust-doctrine-orm/src/mapping/property_accessors.rs
 src/Mapping/QuoteStrategy.php	QuoteStrategy	27	ported	crates/php2rust-doctrine-orm/src/mapping/quote_strategy.rs
 src/Mapping/ReflectionEmbeddedProperty.php	ReflectionEmbeddedProperty	33	ported	crates/php2rust-doctrine-orm/src/mapping/reflection_property.rs
-src/Mapping/ReflectionEnumProperty.php	ReflectionEnumProperty	65	pending	
+src/Mapping/ReflectionEnumProperty.php	ReflectionEnumProperty	65	ported	crates/php2rust-doctrine-orm/src/mapping/reflection_property.rs
 src/Mapping/ReflectionReadonlyProperty.php	ReflectionReadonlyProperty	36	ported	crates/php2rust-doctrine-orm/src/mapping/reflection_property.rs
 src/Mapping/SequenceGenerator.php	SequenceGenerator	13	ported	crates/php2rust-doctrine-orm/src/mapping/attributes.rs
 src/Mapping/Table.php	Table	34	ported	crates/php2rust-doctrine-orm/src/mapping/attributes.rs
@@ -252,7 +252,7 @@ src/Persisters/MatchingAssociationFieldRequiresObject.php	MatchingAssociationFie
 src/Persisters/PersisterException.php	PersisterException	17	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Persisters/SqlExpressionVisitor.php	SqlExpressionVisitor	54	ported	crates/php2rust-doctrine-orm/src/persisters/sql_expression_visitor.rs
 src/Persisters/SqlValueVisitor.php	SqlValueVisitor	39	ported	crates/php2rust-doctrine-orm/src/persisters/sql_value_visitor.rs
-src/Persisters/SqlValueVisitorImplementation.php	SqlValueVisitorImplementation SqlValueVisitorImplementation	44	pending	
+src/Persisters/SqlValueVisitorImplementation.php	SqlValueVisitorImplementation SqlValueVisitorImplementation	44	ported	crates/php2rust-doctrine-orm/src/persisters/sql_value_visitor.rs
 src/PessimisticLockException.php	PessimisticLockException	11	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Proxy/Autoloader.php	Autoloader	63	ported	crates/php2rust-doctrine-orm/src/proxy.rs
 src/Proxy/DefaultProxyClassNameResolver.php	DefaultProxyClassNameResolver	39	ported	crates/php2rust-doctrine-orm/src/default_proxy_class_name_resolver.rs
