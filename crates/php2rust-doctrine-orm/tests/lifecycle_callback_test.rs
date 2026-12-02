@@ -64,6 +64,7 @@ static ENTITY_POST_LOAD_INVOKED: StaticFlag = StaticFlag(&ENTITY_POST_LOAD);
 /// `LifecycleCallbackCascader::$postLoadCallbackInvoked`.
 static CASCADER_POST_LOAD_INVOKED: StaticFlag = StaticFlag(&CASCADER_POST_LOAD);
 
+#[allow(clippy::too_many_lines, reason = "one body per model method")]
 fn register_callbacks() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {

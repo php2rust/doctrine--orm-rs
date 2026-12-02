@@ -96,6 +96,8 @@ No design decision needed; start immediately.
 1. Implement the dispatch model decided in D2 for constructors, getters, setters, string conversion, clone hooks and lifecycle callbacks, in compatibility-tools or persistence as appropriate. Repair the 42 `php-dispatch` findings so tests call entity methods instead of reading or writing fields.
 2. For each of the ten PHP-artifact pending tests, either port it under the D2 decision (PHP serialization vectors, proxy reattachment, autoloader, property hooks and raw values) or move it to `n/a` with the owner's recorded sign-off and the replacement behavior a ported application needs.
 
+**Progress (2026-12-02).** Entity methods dispatch through `PhpObject::call_method()` (`object::register_method()`, `invoke()`, `construct()`, `__toString()`); test models declare their bodies in `tests/common/model_methods.rs`. Resolved: F012, F025, F028, F033, F047, F055, F059, F075, F135, F143, F158 (39 tests). Open: F002, F006, F039, F046, F052, F053, F072, F091, F098, F118, F121, F148, F155, and the ten artifact tests.
+
 **Exit:** 42 partial tests become `ported`; all ten artifact tests are `ported` or carry a recorded `n/a` decision.
 
 ## Phase 5: Database platforms (D4; DBAL work can start in parallel)
