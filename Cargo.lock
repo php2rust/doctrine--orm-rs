@@ -234,10 +234,12 @@ source = "git+https://github.com/php2rust/doctrine--dbal-rs?rev=2f323032261d130f
 dependencies = [
  "libsqlite3-sys",
  "php2rust-regex",
+ "php2rust-symfony-console",
  "php2rust-value",
  "rusqlite",
  "sha1",
  "sha2",
+ "tokio",
 ]
 
 [[package]]

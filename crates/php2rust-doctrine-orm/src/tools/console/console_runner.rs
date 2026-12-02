@@ -45,7 +45,7 @@ pub fn create_application(
 ) -> Result<Application> {
     let mut cli = Application::new("Doctrine Command Line Interface", VERSION);
 
-    add_commands(&mut cli, entity_manager_provider)?;
+    add_commands(&mut cli, &entity_manager_provider)?;
     cli.add_commands(commands.into_iter().map(Into::into).collect())?;
 
     Ok(cli)
@@ -54,13 +54,13 @@ pub fn create_application(
 /// `ConsoleRunner::addCommands($cli, $entityManagerProvider)`.
 pub fn add_commands(
     cli: &mut Application,
-    entity_manager_provider: Arc<dyn EntityManagerProvider>,
+    entity_manager_provider: &Arc<dyn EntityManagerProvider>,
 ) -> Result<()> {
     let connection_provider = Arc::new(
-        ConnectionFromManagerProvider::new(Arc::clone(&entity_manager_provider)).map_err(thrown)?,
+        ConnectionFromManagerProvider::new(Arc::clone(entity_manager_provider)).map_err(thrown)?,
     );
 
-    let p = || Arc::clone(&entity_manager_provider);
+    let p = || Arc::clone(entity_manager_provider);
     cli.add_commands(
         [
             // DBAL Commands
