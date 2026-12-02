@@ -9,6 +9,7 @@
 //! `Serializable` methods are not ported.
 //!
 //! Upstream: doctrine/orm src/Id/AssignedGenerator.php src/Id/SequenceGenerator.php
+//! Upstream: doctrine/orm src/Id/AbstractIdGenerator.php src/Id/BigIntegerIdentityGenerator.php src/Id/IdentityGenerator.php
 
 use crate::poison::IgnorePoison;
 
@@ -75,6 +76,20 @@ impl IdGenerator {
     /// `isPostInsertGenerator()`.
     pub fn is_post_insert_generator(&self) -> bool {
         matches!(self, Self::Identity | Self::BigIntegerIdentity)
+    }
+
+    /// `generateId()` of a post-insert generator, from the connection's
+    /// `lastInsertId()`: `IdentityGenerator` gives `(int)`,
+    /// `BigIntegerIdentityGenerator` gives `(string)` (so ids beyond the
+    /// int range keep their digits). Other generators keep the value.
+    pub fn post_insert_id(&self, last_insert_id: &php_value::Value) -> php_value::Value {
+        match self {
+            Self::Identity => php_value::Value::Int(php_value::numeric::int_cast(last_insert_id)),
+            Self::BigIntegerIdentity => last_insert_id
+                .to_php_string()
+                .map_or_else(|| last_insert_id.clone(), php_value::Value::String),
+            _ => last_insert_id.clone(),
+        }
     }
 }
 

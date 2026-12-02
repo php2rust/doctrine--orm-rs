@@ -18,6 +18,7 @@ pub mod cache;
 pub mod collection_object;
 pub mod configuration;
 pub mod decorator;
+pub mod default_proxy_class_name_resolver;
 pub mod deprecations;
 pub mod entity_manager;
 pub mod entity_manager_interface;

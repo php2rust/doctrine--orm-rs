@@ -11,7 +11,7 @@
 //! A class and a parent that both declare a private property of the same
 //! name share one slot here (PHP keeps both).
 //!
-//! Upstream: none
+//! Upstream: doctrine/orm src/Proxy/InternalProxy.php
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, Weak};
