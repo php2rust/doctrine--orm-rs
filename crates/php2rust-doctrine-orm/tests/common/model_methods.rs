@@ -3,7 +3,7 @@
 //! `PhpObject::call_method()` and its lifecycle callbacks; tests call
 //! them as `$entity->method()`.
 //!
-//! Upstream: doctrine/orm tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
+//! Upstream: doctrine/orm tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/GH2947Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
 
 #![allow(dead_code, reason = "each test binary uses a part of the models")]
 
@@ -15,7 +15,9 @@ use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
-use php2rust_doctrine_orm::object::{Call, EntityObject, invoke, register_method, void_method};
+use php2rust_doctrine_orm::object::{
+    Call, EntityObject, invoke, method, register_method, void_method,
+};
 use php_value::PhpArray;
 use php_value::ops::to_int;
 
@@ -76,20 +78,20 @@ pub fn assign(this: &Object, name: &str, value: Value) -> Result<(), Thrown> {
     entity.assign(name, value).map(drop)
 }
 
-/// `public function $method() { return $this->$property; }`.
-pub fn getter(class: &str, method: &str, property: &'static str) {
+/// `public function $name() { return $this->$property; }`.
+pub fn getter(class: &str, name: &str, property: &'static str) {
     register_method(
         class,
-        method,
-        std::sync::Arc::new(move |this, _| prop(this, property)),
+        name,
+        method(move |this, _| prop(this, property)),
     );
 }
 
-/// `public function $method($value): void { $this->$property = $value; }`.
-pub fn setter(class: &str, method: &str, property: &'static str) {
+/// `public function $name($value): void { $this->$property = $value; }`.
+pub fn setter(class: &str, name: &str, property: &'static str) {
     register_method(
         class,
-        method,
+        name,
         void_method(move |this, call| assign(this, property, call.argument(0))),
     );
 }
@@ -105,7 +107,9 @@ pub fn register() {
     ONCE.call_once(|| {
         company();
         constructor_test();
+        custom_type();
         ddc1655();
+        gh2947();
         ddc1707();
         ddc2895();
         ddc2996();
@@ -189,7 +193,7 @@ fn company() {
     register_method(
         COMPANY_FLEX_CONTRACT,
         "calculatePrice",
-        std::sync::Arc::new(|this, _| {
+        method(|this, _| {
             let hours = to_int(&prop(this, "hoursWorked")?);
             let price = to_int(&prop(this, "pricePerHour")?);
             Ok(Value::Int(hours.wrapping_mul(price)))
@@ -211,7 +215,7 @@ fn company() {
     register_method(
         COMPANY_FLEX_ULTRA_CONTRACT,
         "calculatePrice",
-        std::sync::Arc::new(|this, _| {
+        method(|this, _| {
             let max_price = to_int(&prop(this, "maxPrice")?);
             let hours = to_int(&prop(this, "hoursWorked")?);
             let price = to_int(&prop(this, "pricePerHour")?);
@@ -220,6 +224,19 @@ fn company() {
     );
     getter(COMPANY_FLEX_ULTRA_CONTRACT, "getMaxPrice", "maxPrice");
     setter(COMPANY_FLEX_ULTRA_CONTRACT, "setMaxPrice", "maxPrice");
+}
+
+fn custom_type() {
+    // CustomIdObjectTypeParent::__construct(CustomIdObject $id):
+    // $this->id = $id; $this->children = new ArrayCollection();
+    register_method(
+        "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeParent",
+        "__construct",
+        void_method(|this, call| {
+            assign(this, "id", call.argument(0))?;
+            assign(this, "children", new_collection())
+        }),
+    );
 }
 
 fn constructor_test() {
@@ -258,6 +275,14 @@ fn ddc1655() {
     );
 }
 
+fn gh2947() {
+    let car = ticket("GH2947Car");
+    // public function __construct(public string $brand) {}
+    setter(&car, "__construct", "brand");
+    // public function __toString(): string { return $this->brand; }
+    getter(&car, "__toString", "brand");
+}
+
 fn ddc1707() {
     // DDC1707Base::onPostLoad(): $this->postLoad = true;
     register_method(
@@ -284,7 +309,7 @@ fn ddc2895() {
     register_method(
         &ticket("AbstractDDC2895"),
         "getLastModified",
-        std::sync::Arc::new(|this, _| Ok(get(this, "lastModified"))),
+        method(|this, _| Ok(get(this, "lastModified"))),
     );
     // AbstractDDC2895::setLastModifiedPreUpdate():
     // $this->setLastModified(new DateTime());

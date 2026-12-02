@@ -1061,12 +1061,9 @@ async fn testQueryWalkerIsKept() {
 #[tokio::test]
 async fn testCustomIdTypeWithoutOutputWalker() {
     let em = set_up().await;
-    let parent = orm::new_object(CUSTOM_ID_OBJECT_TYPE_PARENT);
-    set(&parent, "id", Value::Object(custom_id_object("foo")));
-    set(
-        &parent,
-        "children",
-        php2rust_doctrine_orm::collection_object::ArrayCollectionObject::value(PhpArray::new()),
+    let parent = orm::construct(
+        CUSTOM_ID_OBJECT_TYPE_PARENT,
+        &[Value::Object(custom_id_object("foo"))],
     );
     em.persist(&parent).unwrap();
     em.flush().await.unwrap();

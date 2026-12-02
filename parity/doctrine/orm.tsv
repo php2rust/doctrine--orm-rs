@@ -764,7 +764,7 @@ tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountSimpleWit
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountWithComplexScalarOrderBy	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCountWithComplexScalarOrderBy
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountWithCountSubqueryInWhereClauseWithOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCountWithCountSubqueryInWhereClauseWithOutputWalker
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountWithFetchJoin	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCountWithFetchJoin
-tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCustomIdTypeWithoutOutputWalker	partial	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCustomIdTypeWithoutOutputWalker
+tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCustomIdTypeWithoutOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCustomIdTypeWithoutOutputWalker
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testDetectOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testDetectOutputWalker
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testDifferentResultLengthsDoNotRequireExtraQueryCacheEntries	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testDifferentResultLengthsDoNotRequireExtraQueryCacheEntries
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testIterateComplexWithOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testIterateComplexWithOutputWalker
@@ -1496,7 +1496,7 @@ tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchAll	port
 tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchWithJoinCondition	ported	crates/php2rust-doctrine-orm/tests/gh12438_test.rs::testFetchWithJoinCondition
 tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchWithJoinConditionWithoutAssociation	ported	crates/php2rust-doctrine-orm/tests/gh12438_test.rs::testFetchWithJoinConditionWithoutAssociation
 tests/Tests/ORM/Functional/Ticket/GH12505/GH12505Test.php	GH12505Test::testHydrateManyToManyIndexedByInheritedIdAfterFilterChange	ported	crates/php2rust-doctrine-orm/tests/gh12505_test.rs::testHydrateManyToManyIndexedByInheritedIdAfterFilterChange
-tests/Tests/ORM/Functional/Ticket/GH2947Test.php	GH2947Test::testIssue	partial	crates/php2rust-doctrine-orm/tests/gh2947_test.rs::testIssue
+tests/Tests/ORM/Functional/Ticket/GH2947Test.php	GH2947Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/gh2947_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/GH5562Test.php	GH5562Test::testCacheShouldBeUpdatedWhenAssociationChanges	ported	crates/php2rust-doctrine-orm/tests/gh5562_test.rs::testCacheShouldBeUpdatedWhenAssociationChanges
 tests/Tests/ORM/Functional/Ticket/GH5742Test.php	GH5742Test::testManyToManyCollectionUpdateBeforeRemoval	ported	crates/php2rust-doctrine-orm/tests/gh5742_test.rs::testManyToManyCollectionUpdateBeforeRemoval
 tests/Tests/ORM/Functional/Ticket/GH5742Test.php	GH5742Test::testUpdateOneToOneToNewEntityBeforePreviousEntityCanBeRemoved	ported	crates/php2rust-doctrine-orm/tests/gh5742_test.rs::testUpdateOneToOneToNewEntityBeforePreviousEntityCanBeRemoved
@@ -1565,10 +1565,10 @@ tests/Tests/ORM/Functional/Ticket/GH7761Test.php	GH7761Test::testCollectionClear
 tests/Tests/ORM/Functional/Ticket/GH7761Test.php	GH7761Test::testCollectionClearDoesNotClearIfNotPersisted	ported	crates/php2rust-doctrine-orm/tests/gh7761_test.rs::testCollectionClearDoesNotClearIfNotPersisted
 tests/Tests/ORM/Functional/Ticket/GH7767Test.php	GH7767Test::testMatchingOverrulesCollectionOrdering	ported	crates/php2rust-doctrine-orm/tests/gh7767_test.rs::testMatchingOverrulesCollectionOrdering
 tests/Tests/ORM/Functional/Ticket/GH7767Test.php	GH7767Test::testMatchingRespectsCollectionOrdering	ported	crates/php2rust-doctrine-orm/tests/gh7767_test.rs::testMatchingRespectsCollectionOrdering
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorDoesNotForceCacheToUpdateEntries	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorDoesNotForceCacheToUpdateEntries
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorQueriesWillBeCached	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorQueriesWillBeCached
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginator	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginator
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginatorEvenWithCachedQueryParsing	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginatorEvenWithCachedQueryParsing
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorDoesNotForceCacheToUpdateEntries	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorDoesNotForceCacheToUpdateEntries
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorQueriesWillBeCached	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorQueriesWillBeCached
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginator	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginator
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginatorEvenWithCachedQueryParsing	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginatorEvenWithCachedQueryParsing
 tests/Tests/ORM/Functional/Ticket/GH7829Test.php	GH7829Test::testPaginatorWithLimitSubquery	ported	crates/php2rust-doctrine-orm/tests/gh7829_test.rs::testPaginatorWithLimitSubquery
 tests/Tests/ORM/Functional/Ticket/GH7829Test.php	GH7829Test::testPaginatorWithLimitSubquerySkipped	ported	crates/php2rust-doctrine-orm/tests/gh7829_test.rs::testPaginatorWithLimitSubquerySkipped
 tests/Tests/ORM/Functional/Ticket/GH7836Test.php	GH7836Test::testMatchingKeepsOrderOfCriteriaOrderingKeys	ported	crates/php2rust-doctrine-orm/tests/gh7836_test.rs::testMatchingKeepsOrderOfCriteriaOrderingKeys

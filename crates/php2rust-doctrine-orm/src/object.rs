@@ -328,6 +328,13 @@ impl<'a> Call<'a> {
 /// returns the method's return value (`null` for `void`).
 pub type MethodBody = Arc<dyn Fn(&Object, Call<'_>) -> Result<Value, Thrown> + Send + Sync>;
 
+/// A [`MethodBody`] from a closure.
+pub fn method(
+    body: impl Fn(&Object, Call<'_>) -> Result<Value, Thrown> + Send + Sync + 'static,
+) -> MethodBody {
+    Arc::new(body)
+}
+
 /// A [`MethodBody`] for a `void` method.
 pub fn void_method(
     body: impl Fn(&Object, Call<'_>) -> Result<(), Thrown> + Send + Sync + 'static,

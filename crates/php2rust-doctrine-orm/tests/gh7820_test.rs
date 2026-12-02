@@ -22,6 +22,7 @@ use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, StringType, Type};
 use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::object::{Call, invoke, method, register_method, void_method};
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 use ticket::*;
@@ -81,6 +82,35 @@ impl PhpObject for GH7820LineText {
         text.extend_from_slice(self.text.as_bytes());
         Some(PhpString::from(text))
     }
+
+    /// `getText()`.
+    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        name.eq_ignore_ascii_case("getText")
+            .then(|| Ok(Value::String(self.text.clone())))
+    }
+}
+
+/// `GH7820Line`'s methods (D2): its promoted-property constructor and
+/// `toString()`, `return $this->text->getText();`.
+fn register_methods() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let line = class("GH7820Line");
+        register_method(
+            &line,
+            "__construct",
+            void_method(|this, call| {
+                set(this, "text", call.argument(0));
+                set(this, "lineNumber", call.argument(1));
+                Ok(())
+            }),
+        );
+        register_method(
+            &line,
+            "toString",
+            method(|this, _| invoke(&obj(&get(this, "text")), "getText", Call::default())),
+        );
+    });
 }
 
 /// `GH7820LineTextType extends StringType`.
@@ -132,6 +162,7 @@ async fn set_up() -> Arc<EntityManager> {
         ticket::add_type(GH7820_LINE_TEXT_TYPE, Arc::new(GH7820LineTextType));
     }
 
+    register_methods();
     let em = ticket::set_up(&["GH7820Line"]).await;
     em.get_configuration()
         .set_query_cache(Arc::new(ArrayAdapter::new()));
@@ -142,12 +173,12 @@ async fn set_up() -> Arc<EntityManager> {
         .unwrap();
 
     for (index, line) in SONG.iter().enumerate() {
-        let entity = new("GH7820Line");
-        set(&entity, "text", GH7820LineText::from_text(*line));
-        set(
-            &entity,
-            "lineNumber",
-            Value::Int(i64::try_from(index).unwrap()),
+        let entity = construct(
+            &class("GH7820Line"),
+            &[
+                GH7820LineText::from_text(*line),
+                Value::Int(i64::try_from(index).unwrap()),
+            ],
         );
         em.persist(&entity).unwrap();
     }
@@ -171,10 +202,9 @@ async fn fetch_song_lines_with_paginator(em: &Arc<EntityManager>) -> Vec<Value> 
         .await
         .unwrap();
 
-    // `$line->toString()`: the text.
     page.get_items()
         .iter()
-        .map(|line| Value::String(GH7820LineText::get_text(&get(&obj(line), "text")).unwrap()))
+        .map(|line| call(&obj(line), "toString", &[]))
         .collect()
 }
 
