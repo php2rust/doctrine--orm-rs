@@ -76,14 +76,14 @@ src/Event/PrePersistEventArgs.php	PrePersistEventArgs	7	ported	crates/php2rust-d
 src/Event/PreRemoveEventArgs.php	PreRemoveEventArgs	7	ported	crates/php2rust-doctrine-orm/src/event/mod.rs
 src/Event/PreUpdateEventArgs.php	PreUpdateEventArgs	50	ported	crates/php2rust-doctrine-orm/src/event/mod.rs
 src/Events.php	Events	21	ported	crates/php2rust-doctrine-orm/src/events.rs
-src/Exception/ConfigurationException.php	ConfigurationException	5	pending	
+src/Exception/ConfigurationException.php	ConfigurationException	5	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/DuplicateFieldException.php	DuplicateFieldException	11	ported	crates/php2rust-doctrine-orm/src/query/query_exception.rs
 src/Exception/EntityIdentityCollisionException.php	EntityIdentityCollisionException	33	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/EntityManagerClosed.php	EntityManagerClosed	10	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/EntityMissingAssignedId.php	EntityMissingAssignedId	14	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/InvalidEntityRepository.php	InvalidEntityRepository	13	ported	crates/php2rust-doctrine-orm/src/exception.rs
-src/Exception/InvalidHydrationMode.php	InvalidHydrationMode	11	pending	
-src/Exception/ManagerException.php	ManagerException	6	pending	
+src/Exception/InvalidHydrationMode.php	InvalidHydrationMode	11	ported	crates/php2rust-doctrine-orm/src/exception.rs
+src/Exception/ManagerException.php	ManagerException	6	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/MissingIdentifierField.php	MissingIdentifierField	15	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/MissingMappingDriverImplementation.php	MissingMappingDriverImplementation	13	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/MultipleSelectorsFoundException.php	MultipleSelectorsFoundException	18	ported	crates/php2rust-doctrine-orm/src/internal/hydration/abstract_hydrator.rs
@@ -91,8 +91,8 @@ src/Exception/NoMatchingPropertyException.php	NoMatchingPropertyException	11	por
 src/Exception/NotSupported.php	NotSupported	35	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/ORMException.php	ORMException	6	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/PersisterException.php	PersisterException	6	ported	crates/php2rust-doctrine-orm/src/exception.rs
-src/Exception/RepositoryException.php	RepositoryException	5	pending	
-src/Exception/SchemaToolException.php	SchemaToolException	6	pending	
+src/Exception/RepositoryException.php	RepositoryException	5	ported	crates/php2rust-doctrine-orm/src/exception.rs
+src/Exception/SchemaToolException.php	SchemaToolException	6	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/UnexpectedAssociationValue.php	UnexpectedAssociationValue	21	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Exception/UnrecognizedIdentifierFields.php	UnrecognizedIdentifierFields	16	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Id/AbstractIdGenerator.php	AbstractIdGenerator	11	pending	
@@ -249,11 +249,11 @@ src/Persisters/Exception/CantUseInOperatorOnCompositeKeys.php	CantUseInOperatorO
 src/Persisters/Exception/InvalidOrientation.php	InvalidOrientation	10	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Persisters/Exception/UnrecognizedField.php	UnrecognizedField	15	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Persisters/MatchingAssociationFieldRequiresObject.php	MatchingAssociationFieldRequiresObject	16	ported	crates/php2rust-doctrine-orm/src/exception.rs
-src/Persisters/PersisterException.php	PersisterException	17	pending	
+src/Persisters/PersisterException.php	PersisterException	17	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Persisters/SqlExpressionVisitor.php	SqlExpressionVisitor	54	ported	crates/php2rust-doctrine-orm/src/persisters/sql_expression_visitor.rs
 src/Persisters/SqlValueVisitor.php	SqlValueVisitor	39	ported	crates/php2rust-doctrine-orm/src/persisters/sql_value_visitor.rs
 src/Persisters/SqlValueVisitorImplementation.php	SqlValueVisitorImplementation SqlValueVisitorImplementation	44	pending	
-src/PessimisticLockException.php	PessimisticLockException	11	pending	
+src/PessimisticLockException.php	PessimisticLockException	11	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Proxy/Autoloader.php	Autoloader	63	ported	crates/php2rust-doctrine-orm/src/proxy.rs
 src/Proxy/DefaultProxyClassNameResolver.php	DefaultProxyClassNameResolver	39	pending	
 src/Proxy/InternalProxy.php	InternalProxy	7	pending	
@@ -384,7 +384,7 @@ src/Query/Parameter.php	Parameter	41	ported	crates/php2rust-doctrine-orm/src/que
 src/Query/ParameterTypeInferer.php	ParameterTypeInferer	52	ported	crates/php2rust-doctrine-orm/src/query/parameter_type_inferer.rs
 src/Query/Parser.php	Parser	2140	ported	crates/php2rust-doctrine-orm/src/query/parser.rs
 src/Query/ParserResult.php	ParserResult	81	ported	crates/php2rust-doctrine-orm/src/query/parser_result.rs
-src/Query/Printer.php	Printer	26	pending	
+src/Query/Printer.php	Printer	26	ported	crates/php2rust-doctrine-orm/src/query/printer.rs
 src/Query/QueryException.php	QueryException	133	ported	crates/php2rust-doctrine-orm/src/query/query_exception.rs
 src/Query/QueryExpressionVisitor.php	QueryExpressionVisitor	124	ported	crates/php2rust-doctrine-orm/src/query/query_expression_visitor.rs
 src/Query/ResultSetMapping.php	ResultSetMapping	203	ported	crates/php2rust-doctrine-orm/src/query/result_set_mapping.rs
@@ -434,7 +434,7 @@ src/Tools/DebugUnitOfWorkListener.php	DebugUnitOfWorkListener	106	pending
 src/Tools/Event/GenerateSchemaEventArgs.php	GenerateSchemaEventArgs	33	ported	crates/php2rust-doctrine-orm/src/tools/event.rs
 src/Tools/Event/GenerateSchemaTableEventArgs.php	GenerateSchemaTableEventArgs	55	ported	crates/php2rust-doctrine-orm/src/tools/event.rs
 src/Tools/Exception/MissingColumnException.php	MissingColumnException	17	ported	crates/php2rust-doctrine-orm/src/tools/schema_tool.rs
-src/Tools/Exception/NotSupported.php	NotSupported	11	pending	
+src/Tools/Exception/NotSupported.php	NotSupported	11	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/Tools/Pagination/CountOutputWalker.php	CountOutputWalker	81	ported	crates/php2rust-doctrine-orm/src/tools/pagination/count_output_walker.rs
 src/Tools/Pagination/CountWalker.php	CountWalker	49	ported	crates/php2rust-doctrine-orm/src/tools/pagination/count_walker.rs
 src/Tools/Pagination/Cursor.php	Cursor	68	ported	crates/php2rust-doctrine-orm/src/tools/pagination/cursor.rs

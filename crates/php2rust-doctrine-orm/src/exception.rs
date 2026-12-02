@@ -16,7 +16,11 @@
 //! Upstream: doctrine/orm src/Repository/Exception/InvalidFindByCall.php src/OptimisticLockException.php
 //! Upstream: doctrine/orm src/TransactionRequiredException.php
 //! Upstream: doctrine/orm src/Repository/Exception/InvalidMagicMethodCall.php src/Persisters/MatchingAssociationFieldRequiresObject.php
-//! Upstream: doctrine/orm src/Exception/PersisterException.php
+//! Upstream: doctrine/orm src/Exception/PersisterException.php src/Persisters/PersisterException.php
+//! Upstream: doctrine/orm src/Exception/InvalidHydrationMode.php src/PessimisticLockException.php
+//! Upstream: doctrine/orm src/Tools/Exception/NotSupported.php src/Exception/ManagerException.php
+//! Upstream: doctrine/orm src/Exception/ConfigurationException.php src/Exception/RepositoryException.php
+//! Upstream: doctrine/orm src/Exception/SchemaToolException.php
 
 use php_value::{Object, Thrown};
 
@@ -527,4 +531,135 @@ pub fn invalid_hydration_mode(mode: &str) -> Thrown {
         INVALID_HYDRATION_MODE,
         format!("\"{mode}\" is an invalid hydration mode."),
     )
+}
+
+/// `ORMException::class`, the interface every ORM exception implements.
+pub const ORM_EXCEPTION: &str = "Doctrine\\ORM\\Exception\\ORMException";
+/// `ManagerException::class`.
+pub const MANAGER_EXCEPTION: &str = "Doctrine\\ORM\\Exception\\ManagerException";
+/// `ConfigurationException::class`.
+pub const CONFIGURATION_EXCEPTION: &str = "Doctrine\\ORM\\Exception\\ConfigurationException";
+/// `RepositoryException::class`.
+pub const REPOSITORY_EXCEPTION: &str = "Doctrine\\ORM\\Exception\\RepositoryException";
+/// `SchemaToolException::class`.
+pub const SCHEMA_TOOL_EXCEPTION: &str = "Doctrine\\ORM\\Exception\\SchemaToolException";
+/// `Doctrine\ORM\Persisters\PersisterException::class`.
+pub const PERSISTERS_PERSISTER_EXCEPTION: &str = "Doctrine\\ORM\\Persisters\\PersisterException";
+/// `Doctrine\ORM\Exception\PersisterException::class`.
+pub const PERSISTER_EXCEPTION: &str = "Doctrine\\ORM\\Exception\\PersisterException";
+/// `PessimisticLockException::class`.
+pub const PESSIMISTIC_LOCK_EXCEPTION: &str = "Doctrine\\ORM\\PessimisticLockException";
+/// `Doctrine\ORM\Tools\Exception\NotSupported::class`.
+pub const TOOLS_NOT_SUPPORTED: &str = "Doctrine\\ORM\\Tools\\Exception\\NotSupported";
+
+/// `PessimisticLockException::lockFailed()`.
+pub fn pessimistic_lock_failed() -> Thrown {
+    new(
+        PESSIMISTIC_LOCK_EXCEPTION,
+        "The pessimistic lock failed.".to_owned(),
+    )
+}
+
+/// `Doctrine\ORM\Persisters\PersisterException::matchingAssocationFieldRequiresObject()`
+/// (upstream's spelling). Upstream throws
+/// `MatchingAssociationFieldRequiresObject` instead
+/// ([`matching_association_field_requires_object`]); this one stays for
+/// callers of the old method.
+pub fn persister_matching_assocation_field_requires_object(
+    class: &str,
+    association_name: &str,
+) -> Thrown {
+    new(
+        PERSISTERS_PERSISTER_EXCEPTION,
+        format!(
+            "Cannot match on {class}::{association_name} with a non-object value. Matching objects by id is not compatible with matching on an in-memory collection, which compares objects by reference."
+        ),
+    )
+}
+
+/// `Doctrine\ORM\Tools\Exception\NotSupported::create()`.
+pub fn tools_not_supported() -> Thrown {
+    new(
+        TOOLS_NOT_SUPPORTED,
+        "This behaviour is (currently) not supported by Doctrine 2".to_owned(),
+    )
+}
+
+/// `Doctrine\ORM\Exception\NotSupported::createForDbal3($context)`.
+pub fn not_supported_for_dbal3(context: &str) -> Thrown {
+    new(
+        NOT_SUPPORTED,
+        format!(
+            "Context: {context}\nProblem: Feature was deprecated in doctrine/dbal 2.x and is not supported by installed doctrine/dbal:3.x\nSolution: See the doctrine/deprecations logs for new alternative approaches."
+        ),
+    )
+}
+
+/// `Doctrine\\ORM\\Exception\\NotSupported::createForPersistence3($context)`.
+pub fn not_supported_for_persistence3(context: &str) -> Thrown {
+    new(
+        NOT_SUPPORTED,
+        format!(
+            "Context: {context}\nProblem: Feature was deprecated in doctrine/persistence 2.x and is not supported by installed doctrine/persistence:3.x\nSolution: See the doctrine/deprecations logs for new alternative approaches."
+        ),
+    )
+}
+
+/// Declares the exception classes of this module in persistence's class
+/// registry, with upstream's parents and interfaces, so `instanceof`
+/// (`php_reflection::thrown_is_a`) answers as in PHP.
+pub(crate) fn register_classes() {
+    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+
+    register_class(ClassInfo::interface(ORM_EXCEPTION).implements("Throwable"));
+    register_class(ClassInfo::interface(MANAGER_EXCEPTION).implements("Throwable"));
+    register_class(ClassInfo::interface(SCHEMA_TOOL_EXCEPTION).implements("Throwable"));
+    register_class(ClassInfo::interface(CONFIGURATION_EXCEPTION).implements(ORM_EXCEPTION));
+    register_class(ClassInfo::interface(REPOSITORY_EXCEPTION).implements(ORM_EXCEPTION));
+
+    let classes: [(&str, &str, Option<&str>, bool); 22] = [
+        (ORM_INVALID_ARGUMENT_EXCEPTION, "InvalidArgumentException", None, false),
+        (ENTITY_NOT_FOUND_EXCEPTION, "RuntimeException", Some(ORM_EXCEPTION), false),
+        (ENTITY_MANAGER_CLOSED, "RuntimeException", Some(MANAGER_EXCEPTION), true),
+        (MISSING_IDENTIFIER_FIELD, "LogicException", Some(MANAGER_EXCEPTION), true),
+        (UNRECOGNIZED_IDENTIFIER_FIELDS, "LogicException", Some(MANAGER_EXCEPTION), true),
+        (ENTITY_IDENTITY_COLLISION_EXCEPTION, "Exception", Some(ORM_EXCEPTION), true),
+        (MISSING_MAPPING_DRIVER_IMPLEMENTATION, "LogicException", Some(MANAGER_EXCEPTION), true),
+        (INVALID_ENTITY_REPOSITORY, "LogicException", Some(CONFIGURATION_EXCEPTION), true),
+        (ENTITY_MISSING_ASSIGNED_ID, "LogicException", Some(ORM_EXCEPTION), true),
+        (NOT_SUPPORTED, "LogicException", Some(ORM_EXCEPTION), true),
+        (INVALID_HYDRATION_MODE, "LogicException", Some(MANAGER_EXCEPTION), true),
+        (PERSISTERS_PERSISTER_EXCEPTION, "Exception", Some(ORM_EXCEPTION), false),
+        (PERSISTER_EXCEPTION, PERSISTERS_PERSISTER_EXCEPTION, None, false),
+        (CANT_USE_IN_OPERATOR_ON_COMPOSITE_KEYS, PERSISTER_EXCEPTION, None, false),
+        (INVALID_ORIENTATION, PERSISTER_EXCEPTION, None, false),
+        (UNRECOGNIZED_FIELD, PERSISTER_EXCEPTION, None, true),
+        (MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT, PERSISTERS_PERSISTER_EXCEPTION, None, true),
+        (INVALID_FIND_BY_CALL, "LogicException", Some(REPOSITORY_EXCEPTION), true),
+        (INVALID_MAGIC_METHOD_CALL, "LogicException", Some(REPOSITORY_EXCEPTION), true),
+        (OPTIMISTIC_LOCK_EXCEPTION, "Exception", Some(ORM_EXCEPTION), false),
+        (TRANSACTION_REQUIRED_EXCEPTION, "LogicException", Some(ORM_EXCEPTION), false),
+        (PESSIMISTIC_LOCK_EXCEPTION, "RuntimeException", Some(ORM_EXCEPTION), false),
+    ];
+    for (class, parent, interface, is_final) in classes {
+        let mut info = ClassInfo::class(class).extends(parent);
+        if let Some(interface) = interface {
+            info = info.implements(interface);
+        }
+        if is_final {
+            info = info.final_class();
+        }
+        register_class(info);
+    }
+    register_class(
+        ClassInfo::class(TOOLS_NOT_SUPPORTED)
+            .extends("LogicException")
+            .implements(SCHEMA_TOOL_EXCEPTION)
+            .final_class(),
+    );
+    register_class(
+        ClassInfo::class(UNEXPECTED_ASSOCIATION_VALUE)
+            .extends(crate::cache::exception::CACHE_EXCEPTION)
+            .final_class(),
+    );
 }

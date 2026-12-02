@@ -97,6 +97,14 @@ crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/TransactionRequir
 crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Repository/Exception/InvalidMagicMethodCall.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Persisters/MatchingAssociationFieldRequiresObject.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Exception/PersisterException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Persisters/PersisterException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Exception/InvalidHydrationMode.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/PessimisticLockException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Tools/Exception/NotSupported.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Exception/ManagerException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Exception/ConfigurationException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Exception/RepositoryException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/exception.rs	doctrine/orm	src/Exception/SchemaToolException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/id.rs	doctrine/orm	src/Id/AssignedGenerator.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/id.rs	doctrine/orm	src/Id/SequenceGenerator.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/internal/hydration/abstract_hydrator.rs	doctrine/orm	src/Internal/Hydration/AbstractHydrator.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -369,6 +377,7 @@ crates/php2rust-doctrine-orm/src/query/parameter.rs	doctrine/orm	src/Query/Param
 crates/php2rust-doctrine-orm/src/query/parameter_type_inferer.rs	doctrine/orm	src/Query/ParameterTypeInferer.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/query/parser.rs	doctrine/orm	src/Query/Parser.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/query/parser_result.rs	doctrine/orm	src/Query/ParserResult.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/query/printer.rs	doctrine/orm	src/Query/Printer.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/query/query_exception.rs	doctrine/orm	src/Query/QueryException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/query/query_exception.rs	doctrine/orm	src/Query/AST/ASTException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/query/query_exception.rs	doctrine/orm	src/Exception/NoMatchingPropertyException.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa

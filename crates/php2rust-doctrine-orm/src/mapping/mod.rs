@@ -44,9 +44,7 @@ pub use reflection_property::{ReflectionEmbeddedProperty, ReflectionReadonlyProp
 pub fn register_orm_classes() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        register_class(
-            ClassInfo::interface("Doctrine\\ORM\\Exception\\ORMException").implements("Throwable"),
-        );
+        crate::exception::register_classes();
         register_class(
             ClassInfo::class(mapping_exception::CLASS)
                 .extends(php2rust_doctrine_persistence::mapping::mapping_exception::CLASS)
