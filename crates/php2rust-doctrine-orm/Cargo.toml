@@ -31,7 +31,7 @@ md-5 = "0.11"
 sha1 = "0.10"
 
 [features]
-console = ["dep:symfony-console", "dep:tokio"]
+console = ["dep:symfony-console", "dep:tokio", "php2rust-doctrine-dbal/console"]
 
 [dev-dependencies]
 php-value = { workspace = true, features = ["vectors"] }

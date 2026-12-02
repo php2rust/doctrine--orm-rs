@@ -423,9 +423,9 @@ src/Tools/Console/Command/SchemaTool/CreateCommand.php	CreateCommand	51	ported	c
 src/Tools/Console/Command/SchemaTool/DropCommand.php	DropCommand	87	ported	crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/drop_command.rs
 src/Tools/Console/Command/SchemaTool/UpdateCommand.php	UpdateCommand	115	ported	crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/update_command.rs
 src/Tools/Console/Command/ValidateSchemaCommand.php	ValidateSchemaCommand	67	ported	crates/php2rust-doctrine-orm/src/tools/console/command/validate_schema_command.rs
-src/Tools/Console/ConsoleRunner.php	ConsoleRunner	60	pending	
+src/Tools/Console/ConsoleRunner.php	ConsoleRunner	60	ported	crates/php2rust-doctrine-orm/src/tools/console/console_runner.rs
 src/Tools/Console/EntityManagerProvider.php	EntityManagerProvider	8	ported	crates/php2rust-doctrine-orm/src/tools/console/entity_manager_provider.rs
-src/Tools/Console/EntityManagerProvider/ConnectionFromManagerProvider.php	ConnectionFromManagerProvider	19	pending	
+src/Tools/Console/EntityManagerProvider/ConnectionFromManagerProvider.php	ConnectionFromManagerProvider	19	ported	crates/php2rust-doctrine-orm/src/tools/console/connection_from_manager_provider.rs
 src/Tools/Console/EntityManagerProvider/SingleManagerProvider.php	SingleManagerProvider	23	ported	crates/php2rust-doctrine-orm/src/tools/console/entity_manager_provider.rs
 src/Tools/Console/EntityManagerProvider/UnknownManagerException.php	UnknownManagerException	16	ported	crates/php2rust-doctrine-orm/src/tools/console/entity_manager_provider.rs
 src/Tools/Console/MetadataFilter.php	MetadataFilter	56	ported	crates/php2rust-doctrine-orm/src/tools/console/metadata_filter.rs
