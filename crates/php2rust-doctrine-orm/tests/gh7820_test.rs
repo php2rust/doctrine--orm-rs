@@ -21,12 +21,8 @@ use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, StringType, Type};
 use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
-<<<<<<< HEAD
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::object::{Call, invoke, method, register_method, void_method};
-=======
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
->>>>>>> origin/main
+use php2rust_doctrine_orm::object::{Call, invoke, method, register_method, void_method};
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 use ticket::*;

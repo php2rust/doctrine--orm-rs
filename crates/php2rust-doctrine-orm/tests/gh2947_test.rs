@@ -80,14 +80,8 @@ fn create_query(em: &Arc<dyn EntityManagerInterface>) -> Query {
     query
 }
 
-<<<<<<< HEAD
-async fn create_data(em: &Arc<EntityManager>) {
-    let car = construct(&class("GH2947Car"), &[s("BMW")]);
-=======
 async fn create_data(em: &Arc<dyn EntityManagerInterface>) {
-    let car = new("GH2947Car");
-    set(&car, "brand", s("BMW"));
->>>>>>> origin/main
+    let car = construct(&class("GH2947Car"), &[s("BMW")]);
     em.persist(&car).unwrap();
     em.flush().await.unwrap();
     em.clear().unwrap();

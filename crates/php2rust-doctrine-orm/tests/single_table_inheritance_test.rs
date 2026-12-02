@@ -190,7 +190,6 @@ async fn testPersistChildOfBaseClass() {
     f.em.flush().await.unwrap();
     f.em.clear().unwrap();
 
-<<<<<<< HEAD
     let contract = find(
         &f.em,
         COMPANY_FIX_CONTRACT,
@@ -198,11 +197,6 @@ async fn testPersistChildOfBaseClass() {
     )
     .await
     .unwrap();
-=======
-    let contract = find(&*f.em, COMPANY_FIX_CONTRACT, get(&fix_contract, "id"))
-        .await
-        .unwrap();
->>>>>>> origin/main
 
     assert_instance_of(COMPANY_FIX_CONTRACT, &contract);
     assert_loose_eq(&Value::Int(1000), &call(&contract, "getFixPrice", &[]));
@@ -248,11 +242,7 @@ async fn testPersistDeepChildOfBaseClass() {
 async fn testChildClassLifecycleUpdate() {
     let f = load_full_fixture().await;
 
-<<<<<<< HEAD
-    let fix = find(&f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
-=======
-    let fix = find(&*f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
->>>>>>> origin/main
+    let fix = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
     call(&fix, "setFixPrice", &[Value::Int(2500)]);
@@ -260,11 +250,7 @@ async fn testChildClassLifecycleUpdate() {
     f.em.flush().await.unwrap();
     f.em.clear().unwrap();
 
-<<<<<<< HEAD
-    let new_fix = find(&f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
-=======
-    let new_fix = find(&*f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
->>>>>>> origin/main
+    let new_fix = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
     assert_loose_eq(&Value::Int(2500), &call(&new_fix, "getFixPrice", &[]));
@@ -274,22 +260,14 @@ async fn testChildClassLifecycleUpdate() {
 async fn testChildClassLifecycleRemove() {
     let f = load_full_fixture().await;
 
-<<<<<<< HEAD
-    let fix = find(&f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
-=======
-    let fix = find(&*f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
->>>>>>> origin/main
+    let fix = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
     f.em.remove(&fix).await.unwrap();
     f.em.flush().await.unwrap();
 
     assert!(
-<<<<<<< HEAD
-        find(&f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
-=======
-        find(&*f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
->>>>>>> origin/main
+        find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
             .await
             .is_none()
     );
@@ -332,11 +310,7 @@ async fn testFindAllForChildClass() {
 async fn testFindForAbstractBaseClass() {
     let f = load_full_fixture().await;
 
-<<<<<<< HEAD
-    let contract = find(&f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
-=======
-    let contract = find(&*f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
->>>>>>> origin/main
+    let contract = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
 
@@ -451,17 +425,10 @@ async fn testUpdateChildClassWithCondition() {
 
     assert_loose_eq(&Value::Int(1), &affected);
 
-<<<<<<< HEAD
-    let flex_contract = find(&f.em, COMPANY_CONTRACT, call(f.flex(), "getId", &[]))
+    let flex_contract = find(&*f.em, COMPANY_CONTRACT, call(f.flex(), "getId", &[]))
         .await
         .unwrap();
-    let ultra_contract = find(&f.em, COMPANY_CONTRACT, call(f.ultra(), "getId", &[]))
-=======
-    let flex_contract = find(&*f.em, COMPANY_CONTRACT, get(f.flex(), "id"))
-        .await
-        .unwrap();
-    let ultra_contract = find(&*f.em, COMPANY_CONTRACT, get(f.ultra(), "id"))
->>>>>>> origin/main
+    let ultra_contract = find(&*f.em, COMPANY_CONTRACT, call(f.ultra(), "getId", &[]))
         .await
         .unwrap();
 
@@ -528,24 +495,16 @@ async fn testDeleteJoinTableRecords() {
 
     // remove managed copy of the fix contract
     let class = f.fix().class().to_owned();
-<<<<<<< HEAD
-    let fix = find(&f.em, &class, call(f.fix(), "getId", &[]))
+    let fix = find(&*f.em, &class, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
-=======
-    let fix = find(&*f.em, &class, get(f.fix(), "id")).await.unwrap();
->>>>>>> origin/main
     f.em.remove(&fix).await.unwrap();
     f.em.flush().await.unwrap();
 
     assert!(
-<<<<<<< HEAD
-        find(&f.em, &class, call(f.fix(), "getId", &[]))
+        find(&*f.em, &class, call(f.fix(), "getId", &[]))
             .await
             .is_none(),
-=======
-        find(&*f.em, &class, get(f.fix(), "id")).await.is_none(),
->>>>>>> origin/main
         "Contract should not be present in the database anymore."
     );
 }
