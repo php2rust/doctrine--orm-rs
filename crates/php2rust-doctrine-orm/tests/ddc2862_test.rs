@@ -2,8 +2,8 @@
 //!
 //! `enableSecondLevelCache()`: the second-level cache fixture of
 //! `tests/common/slc_functional.rs` with the recorded models of the test
-//! file. Reading a property of a lazy proxy does not load it: the tests
-//! call `initialize_object()` where PHP's getter on the proxy would.
+//! file. Reading a property of a lazy proxy loads it, as PHP's getter
+//! does.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -110,7 +110,6 @@ async fn testIssue() {
     assert!(driver3.instance_of(&class("DDC2862Driver")));
     let profile = user_profile(&driver3);
     assert_loose_eq(&s("Franta"), &get(&driver3, "name"));
-    f.em.initialize_object(&profile).await.unwrap();
     assert_loose_eq(&s("Foo"), &get(&profile, "name"));
 }
 
@@ -151,7 +150,6 @@ async fn testIssueReopened() {
     let profile = user_profile(&driver3);
     f.assert_query_count(0);
     // $driver3->getUserProfile()->getName()
-    f.em.initialize_object(&profile).await.unwrap();
     assert_loose_eq(&s("Foo"), &get(&profile, "name"));
     f.assert_query_count(1);
 
@@ -161,7 +159,6 @@ async fn testIssueReopened() {
     assert!(driver4.instance_of(&class("DDC2862Driver")));
     let profile = user_profile(&driver4);
     f.assert_query_count(0);
-    f.em.initialize_object(&profile).await.unwrap();
     assert_loose_eq(&s("Foo"), &get(&profile, "name"));
     f.assert_query_count(0);
 }

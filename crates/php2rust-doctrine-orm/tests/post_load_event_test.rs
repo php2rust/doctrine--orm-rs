@@ -1,8 +1,7 @@
 //! Functional/PostLoadEventTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (the cms models). The mocked `PostLoadListener` is an
 //! `EventListener` that counts its `postLoad()` calls, checked as the
-//! mock's `expects()`; a proxy's first property access is
-//! `initialize_object()`.
+//! mock's `expects()`; a proxy's first property access loads it.
 //!
 //! Pending: `testEventRaisedCorrectTimesWhenOtherEntityLoadedInEventHandler`
 //! (its listener initializes a lazy proxy inside `postLoad()`; a
@@ -175,7 +174,6 @@ async fn testLoadedProxyEntityShouldTriggerEvent() {
     f.add_listener(&mock_listener2);
 
     // $userProxy->getName()
-    f.em.initialize_object(&user_proxy).await.unwrap();
     get(&user_proxy, "name");
     assert_eq!(2, mock_listener2.calls());
     assert_eq!(0, mock_listener.calls());
@@ -210,7 +208,6 @@ async fn testLoadedProxyAssociationToOneShouldTriggerEvent() {
         panic!("an email proxy");
     };
     // $emailProxy->getEmail()
-    f.em.initialize_object(&email_proxy).await.unwrap();
     get(&email_proxy, "email");
     assert_eq!(1, mock_listener.calls());
 }

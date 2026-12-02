@@ -935,7 +935,6 @@ async fn testResolveAssociationCacheEntry() {
     let country1 = get_one(&state1, "country");
     f.assert_query_count(1);
     assert_instance_of(STATE, &state1);
-    f.em.initialize_object(&country1).await.unwrap();
     assert_eq!(country_name, name(&country1));
     assert_eq!(state_id, id(&state1));
 
@@ -947,7 +946,6 @@ async fn testResolveAssociationCacheEntry() {
     let country2 = get_one(&state2, "country");
     f.assert_query_count(0);
     assert_instance_of(STATE, &state2);
-    f.em.initialize_object(&country2).await.unwrap();
     assert_eq!(country_name, name(&country2));
     assert_eq!(state_id, id(&state2));
 }

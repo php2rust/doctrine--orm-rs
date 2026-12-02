@@ -1,7 +1,7 @@
 //! Ticket/DDC2084Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
 //!
-//! `initialize_object()` where PHP calls `getValue()` on a proxy.
+//! `getValue()` on a proxy is the property read, which loads it.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC2084Test.php
 
@@ -65,7 +65,6 @@ async fn testIssue() {
     let my_entity2 = get(&e, "entity2");
     assert!(matches!(&my_entity2, Value::Object(o) if o.instance_of(MY_ENTITY2)));
     let my_entity2 = obj(&my_entity2);
-    em.initialize_object(&my_entity2).await.unwrap();
     assert_eq!(s("Foo"), get(&my_entity2, "value"));
 }
 

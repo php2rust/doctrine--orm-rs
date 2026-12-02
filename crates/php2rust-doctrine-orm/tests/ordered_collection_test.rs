@@ -126,9 +126,8 @@ impl Test {
 }
 
 /// `$leg->fromLocation->getName()`.
-async fn from_location_name(em: &EntityManager, leg: &Object) -> Value {
+fn from_location_name(leg: &Object) -> Value {
     let location = get_object(leg, "fromLocation").unwrap();
-    em.initialize_object(&location).await.unwrap();
     get(&location, "name")
 }
 
@@ -146,8 +145,8 @@ async fn testLazyManyToManyCollectionIsRetrievedWithOrderByClause() {
 
     let legs = elements(&route, "legs").await;
     assert_eq!(2, legs.len());
-    assert_loose_eq(&s("Berlin"), &from_location_name(&test.em, &legs[0]).await);
-    assert_loose_eq(&s("Bonn"), &from_location_name(&test.em, &legs[1]).await);
+    assert_loose_eq(&s("Berlin"), &from_location_name(&legs[0]));
+    assert_loose_eq(&s("Bonn"), &from_location_name(&legs[1]));
 }
 
 #[tokio::test]
@@ -197,6 +196,6 @@ async fn testOrderedResultFromDqlQuery() {
 
     let legs = elements(&route, "legs").await;
     assert_eq!(2, legs.len());
-    assert_loose_eq(&s("Berlin"), &from_location_name(&test.em, &legs[0]).await);
-    assert_loose_eq(&s("Bonn"), &from_location_name(&test.em, &legs[1]).await);
+    assert_loose_eq(&s("Berlin"), &from_location_name(&legs[0]));
+    assert_loose_eq(&s("Bonn"), &from_location_name(&legs[1]));
 }

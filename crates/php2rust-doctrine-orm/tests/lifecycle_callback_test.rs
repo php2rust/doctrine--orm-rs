@@ -258,7 +258,7 @@ async fn testGetReferenceWithPostLoadEventIsDelayedUntilProxyTrigger() {
     assert!(em.is_uninitialized_object(&Value::Object(reference.clone())));
 
     // $reference->getValue(): trigger proxy load
-    em.initialize_object(&reference).await.unwrap();
+    let _ = get(&reference, "value");
     assert!(ENTITY_POST_LOAD_INVOKED.load());
 }
 

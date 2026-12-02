@@ -1,7 +1,7 @@
 //! Ticket/DDC1458Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
-//! A method call on a lazy proxy initializes it: the test calls
-//! `initialize_object()` where PHP calls `getBool()`.
+//! A method call on a lazy proxy initializes it: here, the property
+//! read `getBool()` makes.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC1458Test.php
 
@@ -54,7 +54,6 @@ async fn testIssue() {
     assert_loose_eq(&Value::Int(5), &get(&test, "value"));
 
     // $additional->getBool()
-    em.initialize_object(&additional).await.unwrap();
     let _ = get(&additional, "bool");
     assert_loose_eq(&Value::Int(5), &get(&test, "value"));
 }

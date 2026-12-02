@@ -118,10 +118,7 @@ fn assert_instance_of(class: &str, value: &Value) {
 /// `$object->getX()` of a lazy object: PHP initializes the object when a
 /// property is read; the port's reads do not query, so the
 /// initialization is explicit.
-async fn get_initialized(em: &EntityManager, object: &Object, name: &str) -> Value {
-    if em.is_uninitialized_object(&Value::Object(object.clone())) {
-        em.initialize_object(object).await.unwrap();
-    }
+fn get_initialized(object: &Object, name: &str) -> Value {
     get(object, name)
 }
 
@@ -197,7 +194,7 @@ async fn testLazyLoadsObjectsOnTheInverseSide() {
     let product = get(&obj(&at(&features, 0)), "product");
     assert_instance_of(ECOMMERCE_PRODUCT, &product);
     assert!(em.is_uninitialized_object(&product));
-    assert!(s("Doctrine Cookbook").identical(&get_initialized(em, &obj(&product), "name").await));
+    assert!(s("Doctrine Cookbook").identical(&get_initialized(&obj(&product), "name")));
     assert!(!em.is_uninitialized_object(&product));
 }
 

@@ -37,6 +37,7 @@ pub mod query;
 pub mod query_builder;
 pub mod query_type;
 pub mod repository;
+pub mod run_now;
 pub mod tools;
 pub mod unit_of_work;
 pub mod utility;

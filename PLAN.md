@@ -26,24 +26,38 @@ Four design questions block most of the remaining work. Each needs a short proto
 - **Evidence.** Run the 76 `lazy-access` findings' upstream operations and the lifecycle reentrancy tests in Phase 3 against each prototype on SQLite. Record deadlock, error-propagation and performance results.
 - **Unblocks.** Phase 3 (11 pending, 76 partial) and the synchronous console commands in Phase 6.
 - **Recommendation.** Prototype (a) and (b) first; (c) changes the ported application's code shape and should be chosen only if both fail.
+- **Decision (owner, 2026-12-02): (a).** (c) was ruled out because every sibling port that would call a lazy load is synchronous: persistence's `ObjectManager::find`, collections' `Collection`, compatibility-tools' `PhpObject` methods, the event manager's listeners and Twig's attribute reads. (b) was not prototyped.
+- **What (a) is.** DBAL's `pdo_sqlite` runs on rusqlite and finishes every call when its future is first polled. It keeps the async API, and an async caller blocks its thread for each query, as PHP does. A lazy ghost gets an initializer from `EntityManager::get_proxy()` that runs `initialize_object()` through `run_now()`. `run_now()` polls once with `Waker::noop()` and throws a `LogicException` if the call suspended, which happens on an asynchronous driver. `EntityObject::read()` (`$o->p`), `assign()` (`$o->p = v`) and `Proxy::load()` (`__load()`) start the initializer for a lazy property. PHP marks the object non-lazy while its initializer runs, so reads and writes inside the initializer do not start it again. Approaches compared: maybe-async (it builds the sync API or the async one, never both), and a second synchronous connection (it cannot see the open transaction or a `:memory:` database).
+- **Still open under (a).** Lazy collections load only through their async methods. Cloning an uninitialized proxy is not ported (F001, F008, F030, F043, F056). If an initializer fails, properties it already wrote are not reverted. `pdo_mysql` (sqlx) and `pdo_pgsql` (tokio) suspend, so a lazy load on them throws `run_now`'s `LogicException`. D4 has to give MySQL a driver that finishes at the first poll too, such as the `mysql` crate.
 
 ### D2: What an entity is in a ported application
 
 - **Question.** Do ported applications keep PHP-shaped entities whose getters, setters, constructors and callbacks the ORM must call, or are entities Rust types produced by the converter, with the ORM reproducing Doctrine's behavior rather than PHP's runtime?
 - **Why it matters.** 42 `php-dispatch` findings exist because tests replace PHP methods with Rust helpers. Ten pending tests exercise PHP runtime artifacts: generated proxy class loading (`AutoloaderTest`), PHP serialization formats (four `ParserResultSerializationTest` cases, `DDC381Test`), and PHP 8.4 property hooks and raw property values (`PropertyHooksTest::testMapPropertyHooks`, `testMappingVirtualPropertyIsNotSupported`, two `RawValuePropertyAccessorTest` cases).
 - **Recommendation.** Entities are converter-generated Rust types; the ORM calls their methods through a defined dispatch trait so callbacks, getters and constructors run as ported code. Under that decision, the PHP-artifact tests above become candidates for `n/a: Rust representation`, each with the owner's sign-off and a note of the behavior a ported application still needs (for example, a stable query-cache format).
+- **Decision (owner, 2026-12-02): the recommendation.** Entities are converter-generated Rust types. The ORM calls their methods through a dispatch trait. The 42 `php-dispatch` findings are fixed by calling entity methods. Each PHP-artifact test is either ported or recorded `n/a: Rust representation` with the owner's sign-off. Under D1, a generated getter reads its property through `EntityObject::read()`, so the getter loads a lazy ghost as PHP's does.
 
 ### D3: Manager abstraction and mutable configuration
 
 - **Question.** Upstream code programs against `EntityManagerInterface`, wraps managers in `EntityManagerDecorator`, and changes configuration on a live manager. The Rust `UnitOfWork` and queries hold the concrete `EntityManager`, and configuration is fixed at construction.
 - **Decide.** A shared manager trait that `UnitOfWork`, queries, repositories, paginators and listeners use, with decorator substitution and preserved object identity; and which configuration settings may change after construction, with what effect on existing queries and clones.
 - **Unblocks.** Phase 2 (1 pending, 63 partial).
+- **Decision (owner, 2026-12-02).**
+  - **The interface.** A trait-object `EntityManagerInterface` that extends persistence's `ObjectManager`. Its async methods return a `BoxFuture`. `EntityManager` implements the synchronous `ObjectManager` methods through `run_now` (D1).
+  - **Who holds it.** `UnitOfWork`, queries, repositories, paginators and listener arguments hold `Arc<dyn EntityManagerInterface>`, or `Weak` for back-references. `get_entity_manager()` returns the manager upstream would return, so a decorator keeps its identity and its overrides run.
+  - **The decorator.** `EntityManagerDecorator` forwards every method to the manager it wraps.
+  - **Configuration.** One `Arc` with a single lock inside, shared the way PHP's object is. Settings are read where they are used, so a change made after construction applies to later queries, clones, filters, hydration modes, custom functions and listeners. Settings that upstream locks after use keep upstream's exceptions.
+  - **Limits on `Arc`.** It is used only where PHP shares a handle. Helpers take `&dyn EntityManagerInterface` and do not clone the `Arc`. See "Future work: fewer `Arc`s".
 
 ### D4: Database platform order
 
 - **Question.** Only SQLite works today. Most PHP applications run on MySQL or MariaDB, then PostgreSQL. Which DBAL drivers come first, and do they run alongside Phases 1 to 3 in the DBAL repository?
 - **Why it matters.** 31 n/a tests are platform or driver specific, and no ported MySQL application can run without a driver.
 - **Recommendation.** MySQL/MariaDB first, in the DBAL repository, in parallel with Phases 1 to 3.
+- **Decision (owner, 2026-12-02): the recommendation, with D1's constraint.**
+  - **MySQL and MariaDB first.** `pdo_mysql` moves from sqlx to the `mysql` crate (rust-mysql-simple). It is synchronous and pure Rust, and no vendor publishes an official Rust crate; MariaDB's Rust guide recommends this one and MariaDB has contributed to it. Each call finishes when first polled, as `pdo_sqlite` does, so lazy loads work on it. The work is in the DBAL repository, in parallel with the ORM phases. It is checked against MySQL 8.4 and MariaDB in Docker, with answers recorded from PHP's `pdo_mysql`.
+  - **PostgreSQL second.** The libpq port moves from tokio sockets to blocking `std::net` sockets; its `postgres-protocol` code stays.
+  - **Then** pin DBAL in the ORM and port the platform-specific `n/a` tests.
 
 ### Phase 0 housekeeping
 
@@ -100,6 +114,20 @@ No design decision needed; start immediately.
 4. Port DBAL `ConnectionProvider`, `RunSqlCommand` and `ReservedWordsCommand` in DBAL, then complete `ConsoleRunner.php` and its two tests.
 
 **Exit:** 13 pending tests become `ported`.
+
+## Future work: fewer `Arc`s
+
+The owner wants less `Arc` in the port. D3 keeps it at the handles PHP shares. These plans can reduce it further once the port is complete:
+
+1. **One owner per request.** The application owns the `EntityManager` by value, as PHP owns one per request. The manager owns its `UnitOfWork`, `Configuration`, metadata factory and event manager by value, and `Configuration` changes through `get_configuration()`.
+2. **Borrowing types.** `Query<'em>`, `QueryBuilder<'em>`, `EntityRepository<'em>` and `Paginator<'em>` hold `&'em dyn EntityManagerInterface`. The converter emits these lifetimes in ported code: a service that keeps a repository becomes `Service<'em>`, or it gets the repository each time it uses it.
+3. **Passing the manager as a parameter.** `UnitOfWork` drops its back-pointer to the manager, and each method takes `&dyn EntityManagerInterface`. The outermost decorator passes itself, so its overrides run without the manager holding a shared handle to itself.
+4. **A decorator that owns what it wraps.** `EntityManagerDecorator<M>` owns `M` (or a `Box<dyn EntityManagerInterface>`).
+5. **One `Arc` for lazy ghosts.** Only the manager's loading core stays shared. Ghosts hold a `Weak` to it, because a proxy is read after the call that made it has returned.
+6. **Entity handles (a decision across repositories).** `php_value::Object` (`Arc<dyn PhpObject>`) gives every port PHP's object identity. Alternatives such as generational arena handles (slotmap-style), with `===` as a handle comparison, need a compatibility-tools decision and a migration of every port.
+7. **Smaller cleanups.** Prefer `&T` to cloning an `Arc` inside functions. Merge per-field `Arc<Mutex<_>>` into one lock per object. Replace an `Arc` that has a single owner with a value or a `Box`.
+
+Costs to weigh: lifetimes in converted code, no `tokio::spawn` of work that borrows the manager (PHP has no equivalent), and a refactor of most ORM signatures.
 
 ## Phase 7: Completion
 

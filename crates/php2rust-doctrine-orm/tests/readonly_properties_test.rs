@@ -76,7 +76,6 @@ async fn testEntityWithLazyManyToOne() {
     assert!(s("Pride and Prejudice").identical(&get(&book, "title")));
     assert_loose_eq(&book_id, &get(&book, "id"));
     let author = get_object(&book, "author").unwrap();
-    em.initialize_object(&author).await.unwrap();
     assert!(s("Jane Austen").identical(&get(&author, "name")));
 }
 

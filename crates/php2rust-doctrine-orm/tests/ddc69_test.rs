@@ -1,7 +1,7 @@
 //! Ticket/DDC69Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
 //!
-//! `initialize_object()` where PHP calls `getType()` on a proxy.
+//! `getType()` on a proxy is the property read, which loads it.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC69Test.php
 
@@ -107,7 +107,6 @@ async fn testIssue() {
     for relation in elements(&lemma, "relations").await {
         assert_instance_of("Relation", &Value::Object(relation.clone()));
         let relation_type = obj(&get(&relation, "type"));
-        em.initialize_object(&relation_type).await.unwrap();
         assert_ne!(s(""), get(&relation_type, "type"));
     }
 

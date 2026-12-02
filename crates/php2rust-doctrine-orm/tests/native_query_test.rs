@@ -344,14 +344,13 @@ INNER JOIN cms_addresses a ON u.id = a.user_id
 }
 
 /// The assertions on the user with its joined address.
-async fn assert_user_with_address(em: &Arc<EntityManager>, users: &[Object]) {
+fn assert_user_with_address(users: &[Object]) {
     assert_eq!(users.len(), 1);
     assert_eq!(users[0].class(), CMS_USER);
     assert_loose_eq(&s("Roman"), &get(&users[0], "name"));
     assert!(!collection(&users[0], "phonenumbers").is_initialized());
     let address = get_object(&users[0], "address").expect("an address");
     assert_eq!(address.class(), CMS_ADDRESS);
-    em.initialize_object(&address).await.unwrap();
     assert!(same_value(&get(&address, "user"), &users[0]));
     assert_loose_eq(&s("germany"), &get(&address, "country"));
     assert_loose_eq(&Value::Int(10827), &get(&address, "zip"));
@@ -391,7 +390,7 @@ async fn testJoinedOneToOneNativeQuery() {
 
     let users = objects(&query.get_object_result().await.unwrap());
 
-    assert_user_with_address(&em, &users).await;
+    assert_user_with_address(&users);
 }
 
 #[tokio::test]
@@ -454,7 +453,6 @@ async fn testJoinedOneToManyNativeQueryWithRSMBuilder() {
     let phone = as_object(&query.get_single_result(None).await.unwrap());
 
     let phone_user = get_object(&phone, "user").expect("a user");
-    em.initialize_object(&phone_user).await.unwrap();
     assert_loose_eq(&get(&user, "name"), &get(&phone_user, "name"));
 }
 
@@ -493,7 +491,7 @@ async fn testJoinedOneToOneNativeQueryWithRSMBuilder() {
 
     let users = objects(&query.get_object_result().await.unwrap());
 
-    assert_user_with_address(&em, &users).await;
+    assert_user_with_address(&users);
 
     em.clear().unwrap();
 
@@ -510,7 +508,6 @@ async fn testJoinedOneToOneNativeQueryWithRSMBuilder() {
     let address = as_object(&query.get_single_result(None).await.unwrap());
 
     let address_user = get_object(&address, "user").expect("a user");
-    em.initialize_object(&address_user).await.unwrap();
     assert_loose_eq(&get(&user, "name"), &get(&address_user, "name"));
 }
 

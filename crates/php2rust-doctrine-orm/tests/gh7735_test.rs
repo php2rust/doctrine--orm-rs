@@ -2,8 +2,8 @@
 //!
 //! `enableSecondLevelCache()`: the second-level cache fixture of
 //! `tests/common/slc_functional.rs` with the recorded models of the test
-//! file. Reading a property of a lazy proxy does not load it: the test
-//! calls `initialize_object()` where PHP's getter on the proxy would.
+//! file. Reading a property of a lazy proxy loads it, as PHP's getter
+//! does.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -73,7 +73,6 @@ async fn findByReturnsCachedEntity() {
     assert!(car.instance_of(&class("GH7735Car")));
 
     let engine = obj(&get(&car, "engine"));
-    f.em.initialize_object(&engine).await.unwrap();
     assert!(s("turbo").identical(&get(&engine, "model")));
     let power = obj(&get(&engine, "power"));
     assert!(Value::Int(1).identical(&get(&power, "id")));

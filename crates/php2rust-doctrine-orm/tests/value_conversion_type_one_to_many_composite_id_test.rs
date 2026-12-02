@@ -2,8 +2,7 @@
 //! The entities all use a custom type that converts the value as
 //! identifier(s) (`common/rot13.rs`). Each test has its own database, so
 //! `tearDownAfterClass()` has nothing to drop.
-//! A lazy proxy does not load on a property read here, so the proxy tests
-//! call `initialize_object()` where PHP's property read would.
+//! A property read loads a lazy proxy, as in PHP.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/ValueConversionType/OneToManyCompositeIdTest.php
 
@@ -129,7 +128,6 @@ async fn testThatTheProxyFromOwningToInversedIsLoaded() {
 
     let inversed_proxy = orm::get_object(&own, "associatedEntity").unwrap();
 
-    em.initialize_object(&inversed_proxy).await.unwrap();
     assert_field("some value to be loaded", &inversed_proxy, "someProperty");
 }
 

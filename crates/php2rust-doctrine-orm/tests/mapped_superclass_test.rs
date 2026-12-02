@@ -67,7 +67,6 @@ async fn testCRUD() {
     assert_loose_eq(&get(&directory, "id"), &get(&obj(&parent), "id"));
     // $cleanFile->getParent()->getParent(): PHP initializes the lazy
     // object when the property is read; the port's reads do not query.
-    em.initialize_object(&obj(&parent)).await.unwrap();
     let grand_parent = get_object(&obj(&parent), "parentDirectory").unwrap();
     assert!(php_reflection::is_a(grand_parent.class(), DIRECTORY));
     assert_loose_eq(&get(&root, "id"), &get(&grand_parent, "id"));

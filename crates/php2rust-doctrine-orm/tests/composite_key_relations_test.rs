@@ -1,7 +1,6 @@
 //! Port of `CompositeKeyRelationsTest`, on `SQLite` with the
-//! `compositekeyrelations` model set. The test calls
-//! `initialize_object()` where PHP's property read of the lazy customer
-//! initializes it.
+//! `compositekeyrelations` model set. Reading the lazy customer's
+//! property loads it, as in PHP.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/CompositeKeyRelationsTest.php
 
@@ -77,7 +76,6 @@ async fn testFindEntityWithNotNullRelation() {
     let customer = get_object(&entity, "customer").unwrap();
     assert!(customer.instance_of(CUSTOMER_CLASS));
     // `$entity->customer->name` initializes the lazy object
-    em.initialize_object(&customer).await.unwrap();
     assert_eq!(Value::from("Customer 1"), get(&customer, "name"));
 }
 

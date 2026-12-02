@@ -1,7 +1,7 @@
 //! Ticket/DDC837Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
 //!
-//! `initialize_object()` where PHP calls `getSysname()` on a proxy.
+//! `getSysname()` on a proxy is the property read, which loads it.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC837Test.php
 
@@ -75,7 +75,6 @@ async fn testIssue() {
     assert_eq!(s("Foo"), get(&e1, "description"));
     assert_instance_of("DDC837Aggregate", &get(&e1, "aggregate"));
     let aggregate = obj(&get(&e1, "aggregate"));
-    em.initialize_object(&aggregate).await.unwrap();
     assert_eq!(s("test1"), get(&aggregate, "sysname"));
 
     // Test Class 2
@@ -87,7 +86,6 @@ async fn testIssue() {
     assert_eq!(s("Bar"), get(&e2, "text"));
     assert_instance_of("DDC837Aggregate", &get(&e2, "aggregate"));
     let aggregate = obj(&get(&e2, "aggregate"));
-    em.initialize_object(&aggregate).await.unwrap();
     assert_eq!(s("test2"), get(&aggregate, "sysname"));
 
     let all = find_all(&em, "DDC837Super").await;

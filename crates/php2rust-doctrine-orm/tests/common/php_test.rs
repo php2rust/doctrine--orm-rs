@@ -145,7 +145,11 @@ pub fn prop(value: &Value, name: &str) -> Value {
         panic!("property {name} of {value:?}");
     };
     let entity = downcast::<EntityObject>(object).expect("an entity object");
-    entity.get(name).unwrap_or(Value::Null)
+    // `$value->$name` loads a lazy ghost first, as in PHP.
+    entity
+        .read(name)
+        .expect("the lazy object loads")
+        .unwrap_or(Value::Null)
 }
 
 /// `$value->$method(...$args)` for the collection and entity methods the

@@ -25,7 +25,7 @@ mod slc_functional;
 
 use php_value::{Object, Value};
 
-use slc_functional::Fixture;
+use slc_functional::{Fixture, get_one};
 
 const COUNTRY: &str = "Doctrine\\Tests\\Models\\GeoNames\\Country";
 const ADMIN1: &str = "Doctrine\\Tests\\Models\\GeoNames\\Admin1";
@@ -102,7 +102,7 @@ async fn testFindByReturnsCachedEntity() {
         .unwrap()
         .unwrap();
 
-    let country = f.load_one(&admin1_rome, "country").await;
+    let country = get_one(&admin1_rome, "country");
     assert_eq!(Value::string("Italy"), orm::get(&country, "name"));
     assert_eq!(2, slc_functional::count(&admin1_rome, "names").await);
     f.assert_query_count(3);
@@ -117,7 +117,7 @@ async fn testFindByReturnsCachedEntity() {
         .unwrap()
         .unwrap();
 
-    let country = f.load_one(&admin1_rome, "country").await;
+    let country = get_one(&admin1_rome, "country");
     assert_eq!(Value::string("Italy"), orm::get(&country, "name"));
     assert_eq!(2, slc_functional::count(&admin1_rome, "names").await);
     f.assert_query_count(0);

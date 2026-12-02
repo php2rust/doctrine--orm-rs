@@ -64,7 +64,6 @@ async fn testWithAbstractFetchEager() {
         .expect("the user");
 
     let remote_control = get_object(&user, "remoteControl").unwrap();
-    em.initialize_object(&remote_control).await.unwrap();
     assert_loose_eq(&s("smart"), &get(&remote_control, "name"));
     assert!(orm::contains(&remote_control, "users", &user).await);
 }

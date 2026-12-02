@@ -169,7 +169,11 @@ pub fn new_object(class: &str) -> Object {
 /// `$object->$name`.
 pub fn get(object: &Object, name: &str) -> Value {
     let entity = downcast::<EntityObject>(object).expect("an entity object");
-    entity.get(name).unwrap_or(Value::Null)
+    // `$object->$name` loads a lazy ghost first, as in PHP.
+    entity
+        .read(name)
+        .expect("the lazy object loads")
+        .unwrap_or(Value::Null)
 }
 
 /// `$object->$name` as an object.
@@ -183,7 +187,12 @@ pub fn get_object(object: &Object, name: &str) -> Option<Object> {
 /// `$object->$name = $value`.
 pub fn set(object: &Object, name: &str, value: impl Into<Value>) {
     let entity = downcast::<EntityObject>(object).expect("an entity object");
-    assert!(entity.set(name, value.into()), "no property {name}");
+    assert!(
+        entity
+            .assign(name, value.into())
+            .expect("the lazy object loads"),
+        "no property {name}"
+    );
 }
 
 pub fn s(text: &str) -> Value {

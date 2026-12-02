@@ -1,7 +1,7 @@
 //! Port of `ProxiesLikeEntitiesTest`, on `SQLite`: test that Doctrine ORM
 //! correctly works with proxy instances exactly like with ordinary
 //! Entities. A write to an uninitialized ghost's property initializes it
-//! first in PHP: `initialize_object()` is called before it here.
+//! first, as in PHP.
 //! `tearDown()`'s `DELETE` is not
 //! needed, as each test has its own database.
 //!
@@ -68,7 +68,6 @@ async fn testPersistUpdate() {
 
     set(&proxy, "id", Value::Null);
     // The write to `username` initializes the ghost first.
-    em.initialize_object(&proxy).await.unwrap();
     set(&proxy, "username", s("ocra"));
     set(&proxy, "name", s("Marco"));
     em.persist(&proxy).unwrap();

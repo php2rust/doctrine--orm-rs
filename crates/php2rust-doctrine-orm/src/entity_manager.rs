@@ -525,6 +525,16 @@ impl EntityManager {
             for field in &info.identifier {
                 ghost.skip_lazy_property(field);
             }
+            // The proxy factory's initializer: the entity manager loads
+            // the ghost where code reads it (PLAN.md, D1).
+            let em = self.unit_of_work.em_weak();
+            let object = Arc::downgrade(&proxy);
+            ghost.set_initializer(Arc::new(move || {
+                let (Some(em), Some(object)) = (em.upgrade(), object.upgrade()) else {
+                    return Ok(());
+                };
+                crate::run_now::run_now(em.initialize_object(&object))
+            }));
         }
         Ok(proxy)
     }

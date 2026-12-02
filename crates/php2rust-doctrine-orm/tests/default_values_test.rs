@@ -57,7 +57,6 @@ async fn testSimpleDetachMerge() {
     let a2 = em.find(ADDRESS, get(&a, "id")).await.unwrap().unwrap();
     let a2_user = get_object(&a2, "user").expect("a DefaultValueUser");
     assert_eq!(a2_user.class(), USER);
-    em.initialize_object(&a2_user).await.unwrap();
     assert_loose_eq(&user_id, &get(&a2_user, "id"));
     assert_loose_eq(&s("Poweruser"), &get(&a2_user, "type"));
 }

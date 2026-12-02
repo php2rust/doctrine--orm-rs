@@ -12,6 +12,7 @@
 //!
 //! Upstream: none
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
 
 use php_value::lazy_properties::LazyProperties;
@@ -31,8 +32,11 @@ struct ProxyState {
     set_initialized_calls: u64,
 }
 
+/// A lazy ghost's initializer (`newLazyGhost($initializer)`): loads the
+/// object's state.
+pub type Initializer = Arc<dyn Fn() -> Result<(), Thrown> + Send + Sync>;
+
 /// An instance of a registered class.
-#[derive(Debug)]
 pub struct EntityObject {
     class: String,
     /// The declared properties; `None` is an uninitialized typed
@@ -42,6 +46,22 @@ pub struct EntityObject {
     /// PHP 8.4's lazy ghost state (`ReflectionClass::newLazyGhost()`):
     /// `true` while the object is an uninitialized lazy object.
     lazy: RwLock<LazyProperties>,
+    /// What loads the object while it is a lazy ghost.
+    initializer: RwLock<Option<Initializer>>,
+    /// The initializer is running: PHP marks the object non-lazy while it
+    /// runs, so its own reads and writes do not start it again.
+    initializing: AtomicBool,
+}
+
+impl std::fmt::Debug for EntityObject {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EntityObject")
+            .field("class", &self.class)
+            .field("properties", &self.properties)
+            .field("proxy", &self.proxy)
+            .field("lazy", &self.lazy)
+            .finish_non_exhaustive()
+    }
 }
 
 /// `Doctrine\ORM\Proxy\InternalProxy`.
@@ -87,6 +107,8 @@ impl EntityObject {
             properties: RwLock::new(properties),
             proxy,
             lazy: RwLock::new(LazyProperties::default()),
+            initializer: RwLock::new(None),
+            initializing: AtomicBool::new(false),
         }))
     }
 
@@ -103,6 +125,76 @@ impl EntityObject {
             .iter()
             .find(|(known, _)| known == name)
             .and_then(|(_, value)| value.clone())
+    }
+
+    /// `$object->name`: the value of a property, after the lazy ghost's
+    /// initializer ran when the property is lazy (`None` for an
+    /// uninitialized or undeclared property). Fails with the initializer's
+    /// error; the object stays lazy then.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer throws.
+    pub fn read(&self, name: &str) -> Result<Option<Value>, Thrown> {
+        self.initialize_for(name)?;
+        Ok(self.get(name))
+    }
+
+    /// `$object->name = $value` on a lazy ghost: the initializer runs first
+    /// when the property is lazy. `false` when the class declares no such
+    /// property.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer throws.
+    pub fn assign(&self, name: &str, value: Value) -> Result<bool, Thrown> {
+        self.initialize_for(name)?;
+        Ok(self.set(name, value))
+    }
+
+    /// Sets the initializer of a lazy ghost.
+    pub fn set_initializer(&self, initializer: Initializer) {
+        *self
+            .initializer
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(initializer);
+    }
+
+    /// Runs the initializer when `name` is a lazy property and it is not
+    /// already running.
+    fn initialize_for(&self, name: &str) -> Result<(), Thrown> {
+        let lazy = self
+            .lazy
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_lazy(name);
+        if lazy {
+            self.initialize()?;
+        }
+        Ok(())
+    }
+
+    /// Initializes the lazy ghost (`initializeLazyObject()`): runs its
+    /// initializer once, unless the object is not lazy, has none, or is
+    /// being initialized.
+    pub fn initialize(&self) -> Result<(), Thrown> {
+        if !self.is_uninitialized_lazy_object() {
+            return Ok(());
+        }
+        let Some(initializer) = self
+            .initializer
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+        else {
+            return Ok(());
+        };
+        if self.initializing.swap(true, Ordering::AcqRel) {
+            return Ok(());
+        }
+        let result = initializer();
+        self.initializing.store(false, Ordering::Release);
+        result
     }
 
     /// Writes a declared property (`$object->name = $value`): `false` when
@@ -289,8 +381,9 @@ impl ReflectionObject for EntityObject {
 }
 
 impl Proxy for EntityObject {
+    /// `__load()`: initializes the lazy ghost.
     fn load(&self) -> Result<(), Thrown> {
-        Ok(())
+        self.initialize()
     }
 
     fn is_initialized(&self) -> bool {

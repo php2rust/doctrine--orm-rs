@@ -75,7 +75,6 @@ async fn testInlineEmbeddableProxyInitialization() {
 
     // Reading `->embedded` initializes the proxy.
     let proxy = get_object(&second_entity_with_lazy_parameter, "lazyLoaded").unwrap();
-    em.initialize_object(&proxy).await.unwrap();
     assert_loose_eq(&get(&proxy, "embedded"), &get(&entity, "embedded"));
     assert!(!is_uninitialized(&em, &lazy_loaded));
 }
