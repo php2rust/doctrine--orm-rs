@@ -40,12 +40,12 @@ pub const VERSION: &str = "3.7.5.0";
 /// creates a console application with the given commands after the
 /// ORM's.
 pub fn create_application(
-    entity_manager_provider: Arc<dyn EntityManagerProvider>,
+    entity_manager_provider: &Arc<dyn EntityManagerProvider>,
     commands: Vec<Command>,
 ) -> Result<Application> {
     let mut cli = Application::new("Doctrine Command Line Interface", VERSION);
 
-    add_commands(&mut cli, &entity_manager_provider)?;
+    add_commands(&mut cli, entity_manager_provider)?;
     cli.add_commands(commands.into_iter().map(Into::into).collect())?;
 
     Ok(cli)

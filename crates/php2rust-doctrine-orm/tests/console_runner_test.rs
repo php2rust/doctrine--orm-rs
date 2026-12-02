@@ -28,7 +28,7 @@ fn provider() -> Arc<dyn EntityManagerProvider> {
 
 #[test]
 fn testCreateApplicationShouldReturnAnApplicationWithTheCorrectCommands() {
-    let mut app = create_application(provider(), Vec::new()).unwrap();
+    let mut app = create_application(&provider(), Vec::new()).unwrap();
 
     assert_eq!(VERSION, app.get_version());
 
