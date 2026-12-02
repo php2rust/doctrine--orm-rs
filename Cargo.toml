@@ -136,7 +136,7 @@ while_float = "warn"
 # clippy::single_option_map  # nursery, not enabled: 1 hit / `type_of`/`value_of` port PHP's `$token?->type`/`$token?->value`
 # clippy::redundant_pub_crate  # nursery, not enabled: 32 hits / noise in private modules
 # clippy::option_if_let_else  # nursery, not enabled: 42 hits / `map_or_else` chains read worse than the PHP-shaped `match`
-# clippy::future_not_send  # nursery, not enabled: 44 hits / the async API is not Send (non-Sync platform trait objects, RefCell AST nodes)
+# clippy::future_not_send  # nursery, not enabled: 44 hits / the async API is not Send (non-Sync DBAL platform and `QueryContext` trait objects, OnceCell caches)
 # clippy::significant_drop_tightening  # nursery, not enabled: 102 hits / mostly false positives on short lock scopes
 # clippy::missing_const_for_fn  # nursery, not enabled: 200 hits / little gain, and `const` would freeze PHP-shaped methods that may need runtime state
 
