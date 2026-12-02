@@ -22,6 +22,13 @@ fn array(value: Option<&Value>) -> PhpArray {
     }
 }
 
+/// A `ParserResult` the parser, the query and the walkers share.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the parser, the query and the walkers share one ParserResult, as PHP shares the object"
+)]
+pub type SharedParserResult = std::rc::Rc<std::cell::RefCell<ParserResult>>;
+
 /// `ParserResult`. A clone shares the finalizer (PHP's query cache
 /// keeps a copy of the whole result).
 #[derive(Clone)]

@@ -11,9 +11,6 @@
 )]
 #![allow(non_snake_case)]
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use custom_tree_walker_join::CustomTreeWalkerJoin;
 use dql::{TestEntityManager, output_walker, thrown};
 use php_value::Thrown;
@@ -28,7 +25,7 @@ use php2rust_doctrine_orm::query::context::{
 };
 use php2rust_doctrine_orm::query::sql_walker::{SqlWalkerState, base};
 use php2rust_doctrine_orm::query::{
-    OutputWalker, ParserResult, SqlWalker, TreeWalker, TreeWalkerAdapter,
+    OutputWalker, SharedParserResult, SqlWalker, TreeWalker, TreeWalkerAdapter,
 };
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 
@@ -129,7 +126,7 @@ impl AddUnknownQueryComponentWalker<'_> {
 
 fn construct_add_unknown<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn SqlWalker<'a> + 'a> {
     Box::new(AddUnknownQueryComponentWalker {
@@ -185,7 +182,7 @@ impl CustomTreeWalker<'_> {
 
 fn construct_custom<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(CustomTreeWalker {

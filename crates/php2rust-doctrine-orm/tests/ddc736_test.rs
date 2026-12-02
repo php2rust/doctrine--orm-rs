@@ -10,8 +10,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use orm::*;
@@ -22,7 +20,7 @@ use php2rust_doctrine_orm::query::ast::{DeleteStatement, Node, SelectStatement, 
 use php2rust_doctrine_orm::query::context::{
     DqlQuery, HINT_CUSTOM_TREE_WALKERS, Hint, QueryComponents, TreeWalkerClass,
 };
-use php2rust_doctrine_orm::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
+use php2rust_doctrine_orm::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 use crate::orm;
 
@@ -109,7 +107,7 @@ impl DisableFetchJoinTreeWalker<'_> {
 
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(DisableFetchJoinTreeWalker {

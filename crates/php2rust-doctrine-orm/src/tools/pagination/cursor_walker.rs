@@ -9,8 +9,6 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/CursorWalker.php src/Tools/Pagination/OrderDirection.php src/Tools/Pagination/CursorOrderByItem.php
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
@@ -22,7 +20,7 @@ use crate::query::ast::{
     UpdateStatement, WhereClause,
 };
 use crate::query::context::{DqlQuery, Hint, QueryComponents, TreeWalkerClass};
-use crate::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
+use crate::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 /// `OrderDirection` (`@internal`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,7 +152,7 @@ impl CursorWalker<'_> {
 
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(CursorWalker {

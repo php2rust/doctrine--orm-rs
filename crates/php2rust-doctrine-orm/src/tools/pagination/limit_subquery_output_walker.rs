@@ -4,9 +4,7 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/LimitSubqueryOutputWalker.php
 
-use std::cell::RefCell;
 use std::collections::HashMap;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::{Key, Thrown};
@@ -15,12 +13,13 @@ use super::{RowNumberOverFunction, root_alias, runtime_exception};
 use crate::mapping::ClassMetadata;
 use crate::mapping::quote_strategy::platform_is_a;
 use crate::query::ast::{
-    Node, OrderByClause, PathExpression, SelectExpression, SelectStatement, Statement, Subselect,
+    Node, OrderByClause, PathExpression, SelectExpression, SelectStatement, SharedSelectExpression,
+    Statement, Subselect,
 };
 use crate::query::context::{DqlQuery, Hint, OutputWalkerClass, QueryComponents, QueryContext};
 use crate::query::exec::{SingleSelectSqlFinalizer, SqlFinalizer};
 use crate::query::sql_walker::{SqlWalkerState, base, dbal_error};
-use crate::query::{OutputWalker, Parameter, ParserResult, Query, SqlWalker};
+use crate::query::{OutputWalker, Parameter, Query, SharedParserResult, SqlWalker};
 
 /// The query of the walker with the limit and offset reset:
 /// `$cloneQuery->setFirstResult(0)->setMaxResults(null)`.
@@ -108,7 +107,11 @@ pub struct LimitSubqueryOutputWalker<'a> {
     /// `$cloneQuery`: the clone of a `Query` with its parameters, hints and
     /// no second-level cache. The walk reads the query it was given
     /// through a view without limit and offset.
-    clone_query: Option<Rc<Query>>,
+    #[expect(
+        clippy::disallowed_types,
+        reason = "a clone of the walker shares the cloned query, as PHP shares the object"
+    )]
+    clone_query: Option<std::rc::Rc<Query>>,
     /// We don't want to add path expressions from sub-selects into the select clause of the containing query.
     /// This state flag simply keeps track on whether we are walking on a subquery or not
     in_sub_select: bool,
@@ -130,7 +133,7 @@ impl LimitSubqueryOutputWalker<'_> {
 /// accessors.
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn SqlWalker<'a> + 'a> {
     Box::new(LimitSubqueryOutputWalker::new(
@@ -144,7 +147,7 @@ impl<'a> LimitSubqueryOutputWalker<'a> {
     /// `new LimitSubqueryOutputWalker($query, $parserResult, $queryComponents)`.
     pub fn new(
         query: &'a dyn DqlQuery,
-        parser_result: Rc<RefCell<ParserResult>>,
+        parser_result: SharedParserResult,
         query_components: QueryComponents,
     ) -> Self {
         let clone_query = query.as_query().map(|query| {
@@ -159,7 +162,7 @@ impl<'a> LimitSubqueryOutputWalker<'a> {
 
             // Reset limit and offset
             clone_query.set_first_result(0).set_max_results(None);
-            Rc::new(clone_query)
+            clone_query.into()
         });
 
         Self {
@@ -223,8 +226,8 @@ impl LimitSubqueryOutputWalker<'_> {
         func.order_by_clause = Some(order_by_clause);
         ast.select_clause
             .select_expressions
-            .push(Rc::new(SelectExpression {
-                expression: Node::Function(Rc::new(func)),
+            .push(SharedSelectExpression::new(SelectExpression {
+                expression: Node::function(func),
                 field_identification_variable: Some("dctrn_rownum".to_owned()),
                 hidden_alias_result_variable: true,
             }));
@@ -439,7 +442,7 @@ impl LimitSubqueryOutputWalker<'_> {
         for (id_var, _) in selects {
             ast.select_clause
                 .select_expressions
-                .push(Rc::new(SelectExpression {
+                .push(SharedSelectExpression::new(SelectExpression {
                     expression: Node::Str(id_var),
                     field_identification_variable: None,
                     hidden_alias_result_variable: true,
@@ -612,7 +615,7 @@ impl LimitSubqueryOutputWalker<'_> {
         let mut visible = ast.clone();
         for expr in &mut visible.select_clause.select_expressions {
             if expr.hidden_alias_result_variable {
-                *expr = Rc::new(SelectExpression {
+                *expr = SharedSelectExpression::new(SelectExpression {
                     hidden_alias_result_variable: false,
                     ..(**expr).clone()
                 });

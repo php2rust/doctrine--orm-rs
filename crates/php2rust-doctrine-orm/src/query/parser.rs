@@ -11,7 +11,6 @@
 
 use std::cell::RefCell;
 use std::fmt::Write as _;
-use std::rc::Rc;
 
 use php_value::{Key, PhpString, Thrown, Value};
 use php2rust_doctrine_lexer::{AbstractLexer, Token};
@@ -30,10 +29,11 @@ use crate::query::ast::{
     JoinAssociationPathExpression, LikeExpression, Literal, NewObjectExpression, Node,
     NullComparisonExpression, NullIfExpression, OrderByClause, OrderByItem, ParenthesisExpression,
     PartialObjectExpression, PathExpression, QuantifiedExpression, RangeVariableDeclaration,
-    SelectClause, SelectExpression, SelectStatement, SharedNewObjectExpression,
-    SharedPathExpression, SimpleArithmeticExpression, SimpleCaseExpression, SimpleSelectClause,
-    SimpleSelectExpression, SimpleWhenClause, Statement, Subselect, SubselectFromClause,
-    UpdateClause, UpdateItem, UpdateStatement, WhenClause, WhereClause, functions,
+    SelectClause, SelectExpression, SelectStatement, SharedFunctionNode, SharedNewObjectExpression,
+    SharedPathExpression, SharedSelectExpression, SimpleArithmeticExpression, SimpleCaseExpression,
+    SimpleSelectClause, SimpleSelectExpression, SimpleWhenClause, Statement, Subselect,
+    SubselectFromClause, UpdateClause, UpdateItem, UpdateStatement, WhenClause, WhereClause,
+    functions,
 };
 use crate::query::context::{
     DqlQuery, DqlToken, HINT_CUSTOM_OUTPUT_WALKER, HINT_CUSTOM_TREE_WALKERS, Hint,
@@ -42,10 +42,10 @@ use crate::query::context::{
 };
 use crate::query::lexer::Lexer;
 use crate::query::parser_result::ParserResult;
-use crate::query::query_exception;
 use crate::query::sql_walker::SqlOutputWalker;
 use crate::query::token_type::TokenType;
 use crate::query::tree_walker::{TreeWalker, TreeWalkerChain};
+use crate::query::{SharedParserResult, query_exception};
 
 /// An item the parser checks after parsing (`$deferred*[]`).
 #[derive(Debug, Clone)]
@@ -102,7 +102,7 @@ pub struct Parser<'a> {
     query: &'a dyn DqlQuery,
     em: &'a dyn QueryContext,
     lexer: Lexer,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     deferred_identification_variables: Vec<Deferred<String>>,
     deferred_partial_object_expressions: Vec<Deferred<PartialObjectExpression>>,
     deferred_path_expressions: Vec<Deferred<SharedPathExpression>>,
@@ -119,7 +119,7 @@ pub struct Parser<'a> {
     /// The custom last tree walker, if any, that is responsible for
     /// producing the output.
     custom_output_walker: Option<OutputWalkerClass>,
-    ident_variable_expressions: OrderedMap<Rc<SelectExpression>>,
+    ident_variable_expressions: OrderedMap<SharedSelectExpression>,
 }
 
 impl<'a> Parser<'a> {
@@ -131,7 +131,7 @@ impl<'a> Parser<'a> {
             query,
             em: query.get_entity_manager(),
             lexer,
-            parser_result: Rc::new(RefCell::new(ParserResult::new())),
+            parser_result: SharedParserResult::new(RefCell::new(ParserResult::new())),
             deferred_identification_variables: Vec::new(),
             deferred_partial_object_expressions: Vec::new(),
             deferred_path_expressions: Vec::new(),
@@ -168,7 +168,7 @@ impl<'a> Parser<'a> {
 
     /// Gets the `ParserResult` that is being filled with information during
     /// parsing.
-    pub fn get_parser_result(&self) -> Rc<RefCell<ParserResult>> {
+    pub fn get_parser_result(&self) -> SharedParserResult {
         self.parser_result.clone()
     }
 
@@ -304,7 +304,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Parses a query string.
-    pub fn parse(&mut self) -> Result<Rc<RefCell<ParserResult>>, Thrown> {
+    pub fn parse(&mut self) -> Result<SharedParserResult, Thrown> {
         let mut ast = self.get_ast()?;
 
         if let Hint::TreeWalkers(custom_walkers) = self.query.get_hint(HINT_CUSTOM_TREE_WALKERS) {
@@ -384,7 +384,7 @@ impl<'a> Parser<'a> {
             let expressions = &mut ast.select_clause.select_expressions;
             let key = expressions
                 .iter()
-                .position(|e| Rc::ptr_eq(e, expr))
+                .position(|e| SharedSelectExpression::ptr_eq(e, expr))
                 .unwrap_or(0);
             if key < expressions.len() {
                 expressions.remove(key);
@@ -1073,7 +1073,7 @@ impl<'a> Parser<'a> {
         }
 
         // Creating AST node
-        let path_expr = Rc::new(RefCell::new(PathExpression::new(
+        let path_expr = SharedPathExpression::new(RefCell::new(PathExpression::new(
             expected_types,
             &ident_variable,
             field.as_deref(),
@@ -1842,7 +1842,8 @@ impl<'a> Parser<'a> {
 
         self.match_token(TokenType::T_CLOSE_PARENTHESIS)?;
 
-        let expression = Rc::new(RefCell::new(NewObjectExpression { class_name, args }));
+        let expression =
+            SharedNewObjectExpression::new(RefCell::new(NewObjectExpression { class_name, args }));
 
         // Defer NewObjectExpression validation
         self.deferred_new_object_expressions.push(Deferred {
@@ -2238,7 +2239,7 @@ impl<'a> Parser<'a> {
     ///     PartialObjectExpression | "(" Subselect ")" | CaseExpression | NewObjectExpression
     /// ) [["AS"] ["HIDDEN"] AliasResultVariable]
     /// ```
-    pub fn select_expression(&mut self) -> Result<Rc<SelectExpression>, Thrown> {
+    pub fn select_expression(&mut self) -> Result<SharedSelectExpression, Thrown> {
         let mut ident_variable = None;
         let peek = self.lexer.glimpse();
         let lookahead_type = self.lookahead_type();
@@ -2342,7 +2343,7 @@ impl<'a> Parser<'a> {
         }
 
         // AST
-        let expr = Rc::new(SelectExpression {
+        let expr = SharedSelectExpression::new(SelectExpression {
             expression,
             field_identification_variable: alias_result_variable,
             hidden_alias_result_variable,
@@ -3544,7 +3545,7 @@ impl<'a> Parser<'a> {
 
     fn parse_function(&mut self, mut function: Box<dyn FunctionNode>) -> Result<Node, Thrown> {
         function.parse(self)?;
-        Ok(Node::Function(Rc::from(function)))
+        Ok(Node::Function(SharedFunctionNode::from(function)))
     }
 
     /// ```text

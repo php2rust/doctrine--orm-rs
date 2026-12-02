@@ -6,6 +6,10 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/CursorPaginator.php
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the page query is shared by the total-count and cursor callbacks the page keeps, and by their futures"
+)]
 use std::rc::Rc;
 
 use php_value::{PhpArray, Thrown, Value};
@@ -223,6 +227,10 @@ impl PaginatorInterface for CursorPaginator {
     /// null/empty string for the first page. Any other type (e.g. an
     /// array) throws InvalidCursor.
     #[allow(clippy::too_many_lines, reason = "paginate(), in its order")]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the page query is shared by the total-count and cursor callbacks the page keeps, and by their futures"
+    )]
     async fn paginate(
         &self,
         query: QueryOrBuilder<'_>,

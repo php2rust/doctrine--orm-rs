@@ -7,8 +7,6 @@
 //!
 //! Upstream: none
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::{Thrown, Value};
@@ -18,12 +16,11 @@ use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::{AssociationMapping, ClassMetadata, ClassMetadataInfo, QuoteStrategy};
 use crate::poison::IgnorePoison;
-use crate::query::Parameter;
 use crate::query::ast::{FunctionNode, Node};
-use crate::query::parser_result::ParserResult;
 use crate::query::sql_walker::SqlWalker;
 use crate::query::token_type::TokenType;
 use crate::query::tree_walker::TreeWalker;
+use crate::query::{Parameter, SharedParserResult};
 
 /// A DQL token (`Doctrine\Common\Lexer\Token<TokenType, string>`).
 pub type DqlToken = php2rust_doctrine_lexer::Token<TokenType, php_value::PhpString>;
@@ -235,7 +232,7 @@ pub trait QueryContext {
 /// walker class.
 pub type TreeWalkerConstructor = for<'a> fn(
     &'a dyn DqlQuery,
-    Rc<RefCell<ParserResult>>,
+    SharedParserResult,
     QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a>;
 
@@ -243,7 +240,7 @@ pub type TreeWalkerConstructor = for<'a> fn(
 /// an output walker class.
 pub type OutputWalkerConstructor = for<'a> fn(
     &'a dyn DqlQuery,
-    Rc<RefCell<ParserResult>>,
+    SharedParserResult,
     QueryComponents,
 ) -> Box<dyn SqlWalker<'a> + 'a>;
 

@@ -4,7 +4,6 @@
 //! Upstream: doctrine/orm src/Tools/Pagination/LimitSubqueryWalker.php
 
 use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::{PhpArray, PhpObject, Thrown, Value};
@@ -14,12 +13,12 @@ use super::{HINT_ENABLE_DISTINCT, root_alias, runtime_exception};
 use crate::mapping::AssociationMapping;
 use crate::query::ast::functions::IdentityFunction;
 use crate::query::ast::{
-    DeleteStatement, Node, PathExpression, SelectExpression, SelectStatement,
-    TYPE_SINGLE_VALUED_ASSOCIATION, TYPE_STATE_FIELD, UpdateStatement,
+    DeleteStatement, Node, PathExpression, SelectExpression, SelectStatement, SharedPathExpression,
+    SharedSelectExpression, TYPE_SINGLE_VALUED_ASSOCIATION, TYPE_STATE_FIELD, UpdateStatement,
 };
 use crate::query::context::{DqlQuery, Hint, QueryComponents, TreeWalkerClass};
 use crate::query::sql_walker::dbal_error;
-use crate::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
+use crate::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 /// Replaces the selectClause of the AST with a SELECT DISTINCT root.id equivalent.
 pub struct LimitSubqueryWalker<'a> {
@@ -58,7 +57,7 @@ impl LimitSubqueryWalker<'_> {
 
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(LimitSubqueryWalker {
@@ -108,9 +107,11 @@ impl LimitSubqueryWalker<'_> {
     fn create_select_expression_item(path_expression: &PathExpression) -> Node {
         if path_expression.type_ == Some(TYPE_SINGLE_VALUED_ASSOCIATION) {
             let mut identity = IdentityFunction::new("identity");
-            identity.path_expression = Some(Rc::new(RefCell::new(path_expression.clone())));
+            identity.path_expression = Some(SharedPathExpression::new(RefCell::new(
+                path_expression.clone(),
+            )));
 
-            return Node::Function(Rc::new(identity));
+            return Node::function(identity);
         }
 
         Node::path(path_expression.clone())
@@ -120,8 +121,8 @@ impl LimitSubqueryWalker<'_> {
 fn select_expression(
     expression: Node,
     field_identification_variable: &str,
-) -> Rc<SelectExpression> {
-    Rc::new(SelectExpression {
+) -> SharedSelectExpression {
+    SharedSelectExpression::new(SelectExpression {
         expression,
         field_identification_variable: Some(field_identification_variable.to_owned()),
         hidden_alias_result_variable: false,

@@ -19,8 +19,6 @@
 )]
 #![allow(non_snake_case)]
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use custom_types::custom_id_object;
@@ -37,7 +35,7 @@ use php2rust_doctrine_orm::query::context::{
     TreeWalkerClass,
 };
 use php2rust_doctrine_orm::query::{
-    ParserResult, Query, SqlOutputWalker, TreeWalker, TreeWalkerAdapter,
+    Query, SharedParserResult, SqlOutputWalker, TreeWalker, TreeWalkerAdapter,
 };
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
 
@@ -1195,7 +1193,7 @@ impl CustomPaginationTestTreeWalker<'_> {
 
 fn construct_custom_pagination_test_tree_walker<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(CustomPaginationTestTreeWalker {

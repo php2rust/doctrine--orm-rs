@@ -32,7 +32,7 @@ pub use lexer::Lexer;
 pub use parameter::{Parameter, ParameterName};
 pub use parameter_type_inferer::ParameterTypeInferer;
 pub use parser::Parser;
-pub use parser_result::ParserResult;
+pub use parser_result::{ParserResult, SharedParserResult};
 pub use query_expression_visitor::QueryExpressionVisitor;
 pub use result_set_mapping::ResultSetMapping;
 pub use result_set_mapping_builder::ResultSetMappingBuilder;

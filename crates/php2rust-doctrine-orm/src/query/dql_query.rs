@@ -11,7 +11,6 @@
 //! Upstream: doctrine/orm src/Query.php
 
 use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, PhpArray, Thrown, Value};
@@ -32,7 +31,9 @@ pub use crate::query::context::{
     HINT_REFRESH_ENTITY,
 };
 use crate::query::exec::{SqlExecutor, SqlStatements};
-use crate::query::{Parameter, ParameterTypeInferer, Parser, ParserResult, query_exception};
+use crate::query::{
+    Parameter, ParameterTypeInferer, Parser, ParserResult, SharedParserResult, query_exception,
+};
 
 /// `md5($data)`.
 fn md5_hex(data: &[u8]) -> String {
@@ -282,7 +283,7 @@ impl Query {
     fn parse_dql(&self) -> Result<Arc<ParserResult>, Thrown> {
         let parser_result = Parser::new(self)?.parse()?;
         let parser_result = Arc::new(
-            Rc::try_unwrap(parser_result)
+            SharedParserResult::try_unwrap(parser_result)
                 .map_or_else(|shared| shared.borrow().clone(), RefCell::into_inner),
         );
         self.dst().parser_result = Some(parser_result.clone());
@@ -338,7 +339,7 @@ impl Query {
     fn is_output_walker(&self, output_walker_class: OutputWalkerClass) -> bool {
         let mut walker = (output_walker_class.construct)(
             self,
-            Rc::new(RefCell::new(ParserResult::new())),
+            SharedParserResult::new(RefCell::new(ParserResult::new())),
             QueryComponents::default(),
         );
         walker.as_output_walker().is_some()

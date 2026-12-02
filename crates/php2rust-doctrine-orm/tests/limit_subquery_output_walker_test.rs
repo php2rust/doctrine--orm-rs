@@ -17,7 +17,6 @@
 #![allow(non_snake_case)]
 
 use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use dql::{TestEntityManager, TestQuery};
@@ -26,10 +25,10 @@ use php2rust_doctrine_dbal::platforms::{
     AbstractPlatform, MySQLPlatform, OraclePlatform, PostgreSQLPlatform,
 };
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::query::ParserResult;
 use php2rust_doctrine_orm::query::context::{
     HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_ARRAY, Hint, QueryComponents, QueryContext,
 };
+use php2rust_doctrine_orm::query::{ParserResult, SharedParserResult};
 use php2rust_doctrine_orm::tools::pagination::LimitSubqueryOutputWalker;
 
 use crate::{dql, orm};
@@ -93,7 +92,7 @@ fn testSubqueryClonedCompletely() {
 
     let walker = LimitSubqueryOutputWalker::new(
         &query,
-        Rc::new(RefCell::new(ParserResult::new())),
+        SharedParserResult::new(RefCell::new(ParserResult::new())),
         QueryComponents::new(),
     );
     let clone = walker.get_clone_query().expect("a Query");
