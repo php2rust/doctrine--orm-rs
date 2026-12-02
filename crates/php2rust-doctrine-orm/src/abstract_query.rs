@@ -81,11 +81,6 @@ pub(crate) fn register_classes() {
     for class in [NO_RESULT_EXCEPTION, NON_UNIQUE_RESULT_EXCEPTION] {
         register_class(ClassInfo::class(class).extends(UNEXPECTED_RESULT_EXCEPTION));
     }
-    register_class(
-        ClassInfo::class(crate::exception::INVALID_HYDRATION_MODE)
-            .extends("LogicException")
-            .implements("Doctrine\\ORM\\Exception\\ManagerException"),
-    );
     hydration::register_classes();
 }
 
