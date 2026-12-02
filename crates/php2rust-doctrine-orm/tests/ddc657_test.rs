@@ -89,13 +89,13 @@ fn assert_date_time(value: &Value) {
     assert_eq!("DateTime", obj(value).class(), "{value:?}");
 }
 
-/// `self::assertStringContainsString($needle, $value)`.
+/// `self::assertStringContainsString($needle, $value)`: `$value` must
+/// already be a string (the parameter is typed `string`).
 fn assert_contains(needle: &str, value: &Value) {
-    let haystack = value
-        .to_php_string()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
+    let Value::String(haystack) = value else {
+        panic!("not a string: {value:?}");
+    };
+    let haystack = haystack.to_string_lossy().into_owned();
     assert!(
         haystack.contains(needle),
         "{haystack:?} does not contain {needle:?}"
