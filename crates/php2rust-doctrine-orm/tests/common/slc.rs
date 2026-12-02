@@ -285,13 +285,13 @@ pub struct Recorder {
 impl Recorder {
     fn record(&self, method: &'static str, args: Vec<Arg>) -> Option<Ret> {
         self.calls.lock().unwrap().push((method, args));
-        if let Some(ret) = self
+        let ret = self
             .returns
             .lock()
             .unwrap()
             .get_mut(method)
-            .and_then(VecDeque::pop_front)
-        {
+            .and_then(VecDeque::pop_front);
+        if let Some(ret) = ret {
             return Some(ret);
         }
         self.always.lock().unwrap().get(method).cloned()

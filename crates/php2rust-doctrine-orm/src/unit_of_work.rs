@@ -3652,12 +3652,12 @@ impl UnitOfWork {
             return Ok(false);
         }
         let identifier = |entity: &Object| -> Result<PhpArray, Thrown> {
-            if let Some(id) = self
+            let id = self
                 .st()
                 .entity_identifiers
                 .get(&object_id(entity))
-                .cloned()
-            {
+                .cloned();
+            if let Some(id) = id {
                 return Ok(id);
             }
             let info = class.read();

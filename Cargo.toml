@@ -86,6 +86,8 @@ needless_collect = "warn"
 derive_partial_eq_without_eq = "warn"
 # Build `unwrap_or`/`map_or`/`or` defaults only when they are needed.
 or_fun_call = "warn"
+# A lock guard in a `for`/`if let`/`match` scrutinee lives to the end of it.
+significant_drop_in_scrutinee = "warn"
 
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from

@@ -1202,7 +1202,8 @@ pub mod base {
             );
 
             let mut sql_parts = Vec::new();
-            for column_name in quote_strategy.get_identifier_column_names(&class.read(), platform) {
+            let column_names = quote_strategy.get_identifier_column_names(&class.read(), platform);
+            for column_name in column_names {
                 sql_parts.push(format!(
                     "{base_table_alias}.{column_name} = {table_alias}.{column_name}"
                 ));
@@ -1236,9 +1237,9 @@ pub mod base {
             );
 
             let mut sql_parts = Vec::new();
-            for column_name in
-                quote_strategy.get_identifier_column_names(&sub_class.read(), platform)
-            {
+            let column_names =
+                quote_strategy.get_identifier_column_names(&sub_class.read(), platform);
+            for column_name in column_names {
                 sql_parts.push(format!(
                     "{base_table_alias}.{column_name} = {table_alias}.{column_name}"
                 ));
@@ -3440,9 +3441,9 @@ pub mod base {
                 ));
             }
 
-            for target_column_name in
-                quote_strategy.get_identifier_column_names(&target_class.read(), platform)
-            {
+            let target_column_names =
+                quote_strategy.get_identifier_column_names(&target_class.read(), platform);
+            for target_column_name in target_column_names {
                 add_parameter_mapping(w);
 
                 sql_parts.push(format!(
