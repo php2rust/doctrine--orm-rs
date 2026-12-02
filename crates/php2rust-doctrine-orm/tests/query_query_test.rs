@@ -349,7 +349,7 @@ async fn testExplicitCollectionParameters() {
 struct YieldFrom(PhpArray);
 
 impl php_value::PhpObject for YieldFrom {
-    fn class(&self) -> &str {
+    fn class(&self) -> &'static str {
         "Generator"
     }
 

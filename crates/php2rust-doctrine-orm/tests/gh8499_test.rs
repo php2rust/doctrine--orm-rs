@@ -43,12 +43,11 @@ async fn optimistic_timestamp_sets_default_value(em: &Arc<dyn EntityManagerInter
     call(
         &entity,
         "setDescription",
-        &[s("Entity to test optimistic lock fix with DateTimeInterface objects")],
+        &[s(
+            "Entity to test optimistic lock fix with DateTimeInterface objects",
+        )],
     );
-    assert!(
-        call(&entity, "getRevision", &[]).is_null(),
-        "Pre-Condition"
-    );
+    assert!(call(&entity, "getRevision", &[]).is_null(), "Pre-Condition");
 
     em.persist(&entity).unwrap();
     em.flush().await.unwrap();
@@ -106,7 +105,10 @@ async fn testOptimisticLockWithDateTimeForVersion() {
 
     assert_loose_eq(&s("Test Entity Locked"), &call(&test, "getName", &[]));
     assert!(
-        date_time(&call(&test, "getRevision", &[])).get().timestamp() > modified.timestamp(),
+        date_time(&call(&test, "getRevision", &[]))
+            .get()
+            .timestamp()
+            > modified.timestamp(),
         "Current version timestamp is not greater than previous one."
     );
 }
@@ -120,17 +122,15 @@ async fn testOptimisticLockWithDateTimeForVersionThrowsException() {
     call(
         &entity,
         "setDescription",
-        &[s("Entity to test optimistic lock fix with DateTimeInterface objects")],
+        &[s(
+            "Entity to test optimistic lock fix with DateTimeInterface objects",
+        )],
     );
     em.persist(&entity).unwrap();
     em.flush().await.unwrap();
 
     // new DateTime('2020-07-15 18:04:00')
-    let version = DateTime::object(
-        date_create(b"2020-07-15 18:04:00", None)
-            .unwrap()
-            .unwrap(),
-    );
+    let version = DateTime::object(date_create(b"2020-07-15 18:04:00", None).unwrap().unwrap());
     let e = em
         .lock(&entity, LockMode::Optimistic, Some(&version))
         .await
