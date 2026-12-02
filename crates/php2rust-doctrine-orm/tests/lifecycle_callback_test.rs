@@ -491,10 +491,11 @@ WHERE
 
     let query = em.create_query(&dql);
 
-    let mut iterable_result = query.to_iterable(None, HYDRATE_OBJECT).await.unwrap();
+    // iterator_to_array($query->toIterable()): every row is hydrated before
+    // the first is checked.
+    let iterable_result = query.to_iterable_array(None, HYDRATE_OBJECT).await.unwrap();
 
-    if let Some(entity) = iterable_result.next().await {
-        let entity = &entity.unwrap();
+    if let Some(entity) = iterable_result.values().next() {
         assert!(ENTITY_POST_LOAD_INVOKED.load());
         assert_eq!(
             Value::Bool(false),
@@ -514,10 +515,13 @@ async fn testCascadedEntitiesNotLoadedInPostLoadDuringIterationWithSimpleObjectH
     ENTITY_POST_LOAD_INVOKED.store(false); // Reset the tracking of the postLoad invocation
 
     let query = em.create_query(&format!("SELECT e FROM {TEST_ENTITY_DQL} AS e"));
-    let mut result = query.to_iterable(None, HYDRATE_SIMPLEOBJECT).await.unwrap();
+    // iterator_to_array($query->toIterable([], HYDRATE_SIMPLEOBJECT))
+    let result = query
+        .to_iterable_array(None, HYDRATE_SIMPLEOBJECT)
+        .await
+        .unwrap();
 
-    if let Some(entity) = result.next().await {
-        let entity = &entity.unwrap();
+    if let Some(entity) = result.values().next() {
         assert!(ENTITY_POST_LOAD_INVOKED.load());
         assert_eq!(
             Value::Bool(false),
