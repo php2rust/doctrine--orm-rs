@@ -19,9 +19,8 @@ use crate::query::ast::{
     SelectStatement, UpdateStatement,
 };
 use crate::query::context::{DqlQuery, lock_mode_hint};
-use crate::query::query_exception;
 use crate::query::sql_walker::{SqlWalker, dbal_error};
-use crate::query::utility;
+use crate::query::{query_exception, utility};
 
 /// `AbstractSqlExecutor::$sqlStatements` (`array|string`).
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -10,18 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::Object;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::internal::CycleDetectedException;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, query_log, ticket};
 
 async fn set_up() -> (Arc<EntityManager>, Arc<query_log::QueryLog>) {
     let classes = [class("GH10913Entity")];

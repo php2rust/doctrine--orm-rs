@@ -10,9 +10,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-
 use std::sync::Arc;
 
 use php_value::{Key, PhpArray, Value};
@@ -23,6 +20,8 @@ use php2rust_doctrine_orm::cache::{
 };
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW};
+
+use crate::{orm, slc};
 
 fn set_up() -> (slc::Slc, DefaultCollectionHydrator) {
     let slc = slc::slc_entity_manager();

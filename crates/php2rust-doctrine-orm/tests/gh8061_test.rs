@@ -11,17 +11,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, PhpString};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::Type;
 use php2rust_doctrine_orm::query::exec::SqlStatements;
-
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `GH8061Type extends Type`.
 #[derive(Debug)]

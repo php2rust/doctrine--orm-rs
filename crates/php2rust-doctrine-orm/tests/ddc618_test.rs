@@ -13,19 +13,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::context::HYDRATE_ARRAY;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `new DDC618Author()`.
 fn author() -> Object {

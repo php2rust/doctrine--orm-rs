@@ -8,13 +8,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::*;
+use crate::orm;
 
 async fn count(em: &EntityManager, first: Value, second: Value) -> usize {
     count_foreign_keys(

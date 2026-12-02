@@ -32,6 +32,7 @@ pub mod object;
 pub mod orm_setup;
 pub mod persistent_collection;
 pub mod persisters;
+mod poison;
 pub mod proxy;
 pub mod query;
 pub mod query_builder;

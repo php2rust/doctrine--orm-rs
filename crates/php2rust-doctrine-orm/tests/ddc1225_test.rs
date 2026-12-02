@@ -10,12 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::query::exec::SqlStatements;
 
-use orm::*;
+use crate::orm;
 
 const ENTITY1: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1225TestEntity1";
 const ENTITY2: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1225TestEntity2";

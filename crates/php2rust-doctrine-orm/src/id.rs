@@ -9,6 +9,8 @@
 //!
 //! Upstream: doctrine/orm src/Id/AssignedGenerator.php src/Id/SequenceGenerator.php
 
+use crate::poison::IgnorePoison;
+
 /// A registered custom generator's `generateId()` implementation.
 pub type CustomIdGenerator = fn(
     &crate::entity_manager::EntityManager,
@@ -27,14 +29,14 @@ fn custom_generators()
 pub fn register_custom_generator(class_name: &str, generator: CustomIdGenerator) {
     custom_generators()
         .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .ignore_poison()
         .insert(class_name.trim_start_matches('\\').to_owned(), generator);
 }
 
 pub(crate) fn custom_generator(class_name: &str) -> Option<CustomIdGenerator> {
     custom_generators()
         .read()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .ignore_poison()
         .get(class_name.trim_start_matches('\\'))
         .copied()
 }
@@ -86,8 +88,12 @@ impl AssignedGenerator {
     }
 
     /// Returns the identifier assigned to the given entity.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn generate_id(
-        &self,
+        self,
         em: &crate::entity_manager::EntityManager,
         entity: &php_value::Object,
     ) -> Result<php_value::PhpArray, php_value::Thrown> {
@@ -115,9 +121,7 @@ impl SequenceGenerator {
     }
 
     fn values(&self) -> std::sync::MutexGuard<'_, (i64, Option<i64>)> {
-        self.values
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        self.values.lock().ignore_poison()
     }
 
     /// `generateId($em, $entity)`.

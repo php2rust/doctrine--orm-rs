@@ -11,18 +11,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
-
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::mapping::class_metadata::{FETCH_EAGER, FETCH_LAZY};
 
 use orm::{
     ECOMMERCE_CART, ECOMMERCE_CUSTOMER, ECOMMERCE_MODELS, ecommerce_cart, get, new_object, s, same,
     same_value, set,
 };
+use php_value::{Object, Value};
+use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::mapping::class_metadata::{FETCH_EAGER, FETCH_LAZY};
+
+use crate::orm;
 
 struct Fixture {
     em: Arc<EntityManager>,

@@ -13,13 +13,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::fmt::Write as _;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use orm::{append, list, new_object, s, set};
 use php_value::{Object, PhpArray, PhpObject, PhpString, Value, php_array};
 use php2rust_doctrine_dbal::ParameterType;
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
@@ -33,7 +31,7 @@ use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
 
-use orm::{append, list, new_object, s, set};
+use crate::{orm, ticket};
 
 const CATEGORY: &str = "Doctrine\\Tests\\Models\\BinaryPrimaryKey\\Category";
 const BINARY_ID: &str = "Doctrine\\Tests\\Models\\BinaryPrimaryKey\\BinaryId";

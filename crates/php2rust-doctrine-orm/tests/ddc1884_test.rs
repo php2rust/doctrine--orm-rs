@@ -10,16 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::taxi;
-
 use std::sync::Arc;
 
+use orm::{list, s};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::{list, s};
 use taxi::*;
+
+use crate::{orm, taxi};
 
 async fn set_up() -> Arc<EntityManager> {
     let em = orm::set_up(&TAXI_MODELS).await;

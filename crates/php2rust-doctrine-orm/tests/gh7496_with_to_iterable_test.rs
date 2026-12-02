@@ -10,14 +10,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `new $short($id, $name)`.
 fn named(short: &str, id: i64, name: &str) -> Object {
@@ -58,7 +56,7 @@ async fn testNonUniqueObjectHydrationDuringIteration() {
         .to_iterable(None, HYDRATE_OBJECT)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 
@@ -72,7 +70,7 @@ async fn testNonUniqueObjectHydrationDuringIteration() {
         .to_iterable(None, HYDRATE_ARRAY)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 

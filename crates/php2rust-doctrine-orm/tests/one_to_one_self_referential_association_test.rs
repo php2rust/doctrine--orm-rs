@@ -11,19 +11,18 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
-
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use orm::{
     ECOMMERCE_CUSTOMER, ECOMMERCE_MODELS, assert_loose_eq, fetch_one_with, get, list, new_object,
     obj, s, set, set_obj,
 };
+use php_value::{Object, Value};
+use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY;
+use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
+
+use crate::orm;
 
 const MULTI_SELF_REFERENCE: &str = "Doctrine\\Tests\\ORM\\Functional\\MultiSelfReference";
 

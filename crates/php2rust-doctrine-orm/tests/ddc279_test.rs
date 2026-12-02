@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-
 use orm::*;
+use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testDDC279() {

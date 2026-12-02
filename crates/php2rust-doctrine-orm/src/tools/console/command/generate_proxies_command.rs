@@ -8,6 +8,7 @@
 use std::sync::Arc;
 
 use php_value::Value;
+use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::exception::Result;
 use symfony_console::input::SuggestedValues;
@@ -22,7 +23,6 @@ use super::abstract_entity_manager_command::{
 };
 use crate::tools::console::entity_manager_provider::EntityManagerProvider;
 use crate::tools::console::metadata_filter;
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 /// `GenerateProxiesCommand::class`.
 pub const CLASS: &str = "Doctrine\\ORM\\Tools\\Console\\Command\\GenerateProxiesCommand";

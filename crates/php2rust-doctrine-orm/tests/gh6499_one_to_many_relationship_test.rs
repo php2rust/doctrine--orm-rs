@@ -11,14 +11,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::{Object, PhpArray};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `new $short()` with its `applicationPeople` collection.
 fn with_application_people(short: &str) -> Object {

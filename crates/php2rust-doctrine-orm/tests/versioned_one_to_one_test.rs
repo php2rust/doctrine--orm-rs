@@ -9,11 +9,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::{get_object, new_object, s, same, set};
 use php_value::{PhpArray, Value};
 
-use orm::{get_object, new_object, s, same, set};
+use crate::orm;
 
 const FIRST: &str = "Doctrine\\Tests\\Models\\VersionedOneToOne\\FirstRelatedEntity";
 const SECOND: &str = "Doctrine\\Tests\\Models\\VersionedOneToOne\\SecondRelatedEntity";

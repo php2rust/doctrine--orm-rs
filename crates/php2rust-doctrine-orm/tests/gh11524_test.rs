@@ -16,11 +16,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::any::Any;
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
@@ -28,7 +27,7 @@ use php2rust_doctrine_event_manager::{
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::events;
 
-use orm::*;
+use crate::orm;
 
 const GH11524_ENTITY: &str = "Doctrine\\Tests\\Models\\GH11524\\GH11524Entity";
 const GH11524_RELATION: &str = "Doctrine\\Tests\\Models\\GH11524\\GH11524Relation";

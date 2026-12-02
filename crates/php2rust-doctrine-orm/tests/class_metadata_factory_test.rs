@@ -13,10 +13,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-use crate::orm;
-use crate::platform;
-
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -36,6 +32,8 @@ use php2rust_doctrine_persistence::mapping::{
 };
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 use platform::TestPlatform;
+
+use crate::{models, orm, platform};
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Mapping\\";
 const INVALID_CUSTOM_GENERATOR: &str = "Doctrine\\ORM\\Mapping\\Exception\\InvalidCustomGenerator";

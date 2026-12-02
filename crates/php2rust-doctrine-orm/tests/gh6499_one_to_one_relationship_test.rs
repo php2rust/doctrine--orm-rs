@@ -11,11 +11,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// Test for the bug described in issue #6499.
 #[tokio::test]

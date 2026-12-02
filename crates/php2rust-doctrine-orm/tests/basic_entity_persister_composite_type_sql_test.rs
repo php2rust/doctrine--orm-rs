@@ -11,8 +11,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
@@ -22,6 +20,8 @@ use php2rust_doctrine_orm::exception::CANT_USE_IN_OPERATOR_ON_COMPOSITE_KEYS;
 use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
 use php2rust_doctrine_orm::persisters::BasicEntityPersister;
+
+use crate::orm;
 
 const ADMIN1_ALTERNATE_NAME: &str = "Doctrine\\Tests\\Models\\GeoNames\\Admin1AlternateName";
 

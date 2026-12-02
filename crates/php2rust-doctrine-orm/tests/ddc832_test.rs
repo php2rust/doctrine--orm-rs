@@ -11,15 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, s, set};
 use php_value::compare::loose_equals;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{get, new_object, s, set};
+use crate::orm;
 
 const DDC832_JOINED_INDEX: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC832JoinedIndex";
 const DDC832_JOINED_TREE_INDEX: &str =

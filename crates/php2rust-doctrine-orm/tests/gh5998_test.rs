@@ -10,17 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::LockMode;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// Verifies that `MappedSuperclasses` work within an inheritance hierarchy.
 #[tokio::test]

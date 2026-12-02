@@ -17,7 +17,7 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 
 use php_value::{Key, PhpArray, Thrown, Value};
@@ -31,6 +31,7 @@ use super::object_hydrator::ObjectHydrator;
 use super::{HydrationHints, hydrate_all};
 use crate::entity_manager::EntityManager;
 use crate::events;
+use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::Hints;
 
@@ -58,6 +59,10 @@ impl EventListener for OnClearListener {
 /// `cleanup()`'s part that does not wait: the listener is removed (and,
 /// for the object hydrators, `hydrationComplete()` runs) also when the
 /// generator is dropped before its end.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct CleanupGuard {
     em: Arc<EntityManager>,
     listener: Arc<dyn EventListener>,
@@ -112,7 +117,7 @@ struct Yielder {
 
 impl Yielder {
     async fn emit(&self, key: Key, value: Value) {
-        *self.slot.lock().unwrap_or_else(PoisonError::into_inner) = Some((key, value));
+        *self.slot.lock().ignore_poison() = Some((key, value));
         Yield(false).await;
     }
 
@@ -228,11 +233,7 @@ impl Iterable {
                     Poll::Ready(Some(Err(e)))
                 }
                 Poll::Pending => {
-                    let yielded = self
-                        .slot
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .take();
+                    let yielded = self.slot.lock().ignore_poison().take();
                     match yielded {
                         Some(yielded) => Poll::Ready(Some(Ok(yielded))),
                         None => Poll::Pending,
@@ -255,7 +256,7 @@ impl Iterable {
     }
 
     /// `iterator_to_array($iterable, false)`.
-    pub async fn to_vec(mut self) -> Result<Vec<Value>, Thrown> {
+    pub async fn into_vec(mut self) -> Result<Vec<Value>, Thrown> {
         let mut values = Vec::new();
         while let Some(value) = self.next().await {
             values.push(value?);
@@ -264,7 +265,7 @@ impl Iterable {
     }
 
     /// The yielded values with their keys, to the end.
-    pub async fn to_vec_with_keys(mut self) -> Result<Vec<(Key, Value)>, Thrown> {
+    pub async fn into_vec_with_keys(mut self) -> Result<Vec<(Key, Value)>, Thrown> {
         let mut values = Vec::new();
         while let Some(value) = self.next_with_key().await {
             values.push(value?);
@@ -273,9 +274,9 @@ impl Iterable {
     }
 
     /// `iterator_to_array($iterable, true)`.
-    pub async fn to_array(self) -> Result<PhpArray, Thrown> {
+    pub async fn into_array(self) -> Result<PhpArray, Thrown> {
         let mut array = PhpArray::new();
-        for (key, value) in self.to_vec_with_keys().await? {
+        for (key, value) in self.into_vec_with_keys().await? {
             array.insert(key, value);
         }
         Ok(array)

@@ -10,24 +10,22 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+
+use crate::{company, orm};
 
 async fn set_up() -> Arc<EntityManager> {
     company::register_listeners();
     orm::set_up(&company::COMPANY_MODELS).await
 }
 
+use company::{COMPANY_FLEX_CONTRACT, company_contract, company_manager, mark_completed};
+use orm::{append, get};
 use php_value::Value;
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object as coll;
-
-use company::{COMPANY_FLEX_CONTRACT, company_contract, company_manager, mark_completed};
-use orm::{append, get};
 
 #[tokio::test]
 async fn testCriteriaOnNotOwningSide() {

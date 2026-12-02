@@ -15,12 +15,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::Value;
 
-use orm::*;
+use crate::{orm, ticket};
 
 const GH11386_ENTITY_CART: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH11386\\GH11386EntityCart";

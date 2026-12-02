@@ -16,11 +16,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::stub_connection;
+use std::sync::{Arc, Mutex, Weak};
 
-use std::sync::{Arc, Mutex, PoisonError, Weak};
-
+use orm::*;
 use php_value::object::StdClass;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -34,13 +32,13 @@ use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::mapping::class_metadata::GENERATOR_TYPE_IDENTITY;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::persisters::CommitPersister;
-use php2rust_doctrine_orm::unit_of_work::Fut;
 use php2rust_doctrine_orm::unit_of_work::{
-    STATE_DETACHED, STATE_MANAGED, STATE_NEW, STATE_REMOVED, UnitOfWork,
+    Fut, STATE_DETACHED, STATE_MANAGED, STATE_NEW, STATE_REMOVED, UnitOfWork,
 };
-
-use orm::*;
 use stub_connection::{Failures, stub_connection};
+
+use crate::poison::IgnorePoison;
+use crate::{orm, stub_connection};
 
 const FORUM_USER: &str = "Doctrine\\Tests\\Models\\Forum\\ForumUser";
 const ORM_NS: &str = "Doctrine\\Tests\\ORM\\";
@@ -375,6 +373,10 @@ async fn testItThrowsWhenApplicationProvidedIdsCollide() {
 
 /// The recorded calls of an `EntityPersisterMock`.
 #[derive(Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the test double's state"
+)]
 struct MockState {
     count_of_execute_insert_calls: usize,
     inserts: Vec<Object>,
@@ -418,7 +420,7 @@ impl EntityPersisterMock {
     }
 
     fn st(&self) -> std::sync::MutexGuard<'_, MockState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     fn set_mock_id_generator_type(&self, gen_type: i64) {

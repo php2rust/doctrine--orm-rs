@@ -10,17 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testIssueCollectionOrderWithPaginator() {

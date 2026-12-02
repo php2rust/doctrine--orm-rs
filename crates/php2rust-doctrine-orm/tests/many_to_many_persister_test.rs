@@ -12,15 +12,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
+use orm::{append, get, new_object, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::persisters::collection;
 
-use orm::{append, get, new_object, set};
+use crate::{orm, query_log};
 
 const NS: &str = "Doctrine\\Tests\\Models\\ManyToManyPersister\\";
 

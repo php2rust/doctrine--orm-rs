@@ -15,13 +15,14 @@
 //! Upstream: doctrine/orm src/Internal/Hydration/AbstractHydrator.php src/Internal/Hydration/HydrationException.php src/Exception/MultipleSelectorsFoundException.php
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, OnceLock, PoisonError, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::types::{self, Type};
 
 use crate::entity_manager::EntityManager;
 use crate::mapping::ClassMetadata;
+use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
 use crate::utility::{key_text, to_text};
 
@@ -131,9 +132,7 @@ fn new_object_classes() -> &'static RwLock<HashMap<String, NewObjectConstructor>
 /// Registers the constructor of a class a DQL `NEW` expression names: Rust
 /// has no classes to instantiate by name (`ReflectionClass::newInstanceArgs()`).
 pub fn register_new_object_class(class_name: &str, constructor: NewObjectConstructor) {
-    let mut classes = new_object_classes()
-        .write()
-        .unwrap_or_else(PoisonError::into_inner);
+    let mut classes = new_object_classes().write().ignore_poison();
     classes.insert(class_name.trim_start_matches('\\').to_owned(), constructor);
 }
 
@@ -154,16 +153,14 @@ pub fn register_new_object_class_with_arguments(
     class_name: &str,
     constructor: NewObjectArgsConstructor,
 ) {
-    let mut classes = new_object_args_classes()
-        .write()
-        .unwrap_or_else(PoisonError::into_inner);
+    let mut classes = new_object_args_classes().write().ignore_poison();
     classes.insert(class_name.trim_start_matches('\\').to_owned(), constructor);
 }
 
 fn new_instance_args(class_name: &str, args: &PhpArray) -> Result<Value, Thrown> {
     let with_arguments = new_object_args_classes()
         .read()
-        .unwrap_or_else(PoisonError::into_inner)
+        .ignore_poison()
         .get(class_name.trim_start_matches('\\'))
         .cloned();
     if let Some(constructor) = with_arguments {
@@ -171,7 +168,7 @@ fn new_instance_args(class_name: &str, args: &PhpArray) -> Result<Value, Thrown>
     }
     let constructor = new_object_classes()
         .read()
-        .unwrap_or_else(PoisonError::into_inner)
+        .ignore_poison()
         .get(class_name.trim_start_matches('\\'))
         .cloned();
     match constructor {
@@ -298,6 +295,10 @@ fn get_type(name: &str) -> Result<Arc<dyn Type>, Thrown> {
 
 /// The state every hydrator keeps: the entity manager, the result set
 /// mapping, and the caches of column information and class metadata.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub(crate) struct Columns<'a> {
     pub em: &'a Arc<EntityManager>,
     pub rsm: &'a ResultSetMapping,
@@ -544,7 +545,7 @@ impl<'a> Columns<'a> {
                 ColumnKind::NewObjectParameter => {
                     let value = Self::enum_value(&info, self.convert(info.ty.as_ref(), value)?)?;
                     let obj_index = info.obj_index.clone().unwrap_or(Key::Int(0));
-                    let arg_index = info.arg_index.clone().unwrap_or(Key::Int(0));
+                    let arg_index = info.arg_index.unwrap_or(Key::Int(0));
                     if let Some((_, args)) =
                         new_object_args.iter_mut().find(|(k, _)| *k == obj_index)
                     {
@@ -560,7 +561,7 @@ impl<'a> Columns<'a> {
                     row_data
                         .scalars
                         .get_or_insert_with(PhpArray::new)
-                        .insert(info.field_name.clone(), value);
+                        .insert(info.field_name, value);
                 }
                 ColumnKind::Field | ColumnKind::MetaColumn | ColumnKind::ForcedScalar => {
                     let dql_alias = info.dql_alias.clone();

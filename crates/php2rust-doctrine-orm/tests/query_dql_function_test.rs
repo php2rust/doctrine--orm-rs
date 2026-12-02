@@ -21,12 +21,10 @@
     reason = "PHP's (float) casts and its float assertEquals() of rounded values"
 )]
 
-use crate::company;
-use crate::no_op;
-use crate::orm;
-
 use std::sync::Arc;
 
+use company::{COMPANY_EMPLOYEE, COMPANY_MANAGER, COMPANY_MODELS};
+use orm::{assert_loose_eq, at, list, s};
 use php_value::Value;
 use php_value::date_create::date_create;
 use php_value::dateparse::strtotime;
@@ -34,8 +32,7 @@ use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::context::register_function_class;
 
-use company::{COMPANY_EMPLOYEE, COMPANY_MANAGER, COMPANY_MODELS};
-use orm::{assert_loose_eq, at, list, s};
+use crate::{company, no_op, orm};
 
 /// `generateFixture()`.
 async fn generate_fixture(em: &Arc<EntityManager>) {

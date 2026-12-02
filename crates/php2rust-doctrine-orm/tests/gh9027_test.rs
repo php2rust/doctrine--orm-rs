@@ -10,17 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
 use php2rust_doctrine_orm::unit_of_work::{Hints, UnitOfWork};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testUnitOfWorkHandlesNullRelations() {

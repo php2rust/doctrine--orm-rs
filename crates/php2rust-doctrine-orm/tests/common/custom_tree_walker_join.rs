@@ -3,19 +3,16 @@
 //!
 //! Upstream: doctrine/orm tests/Tests/Mocks/CustomTreeWalkerJoin.php
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use php_value::Thrown;
 use php2rust_doctrine_orm::query::ast::{
     DeleteStatement, IdentificationVariableDeclaration, JOIN_TYPE_LEFT, Join,
     JoinAssociationDeclaration, JoinAssociationPathExpression, Node, SelectExpression,
-    SelectStatement, UpdateStatement,
+    SelectStatement, SharedSelectExpression, UpdateStatement,
 };
 use php2rust_doctrine_orm::query::context::{
     DqlQuery, QueryComponent, QueryComponents, TreeWalkerClass,
 };
-use php2rust_doctrine_orm::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
+use php2rust_doctrine_orm::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 const CMS_USER: &str = r"Doctrine\Tests\Models\CMS\CmsUser";
 const CMS_ADDRESS: &str = r"Doctrine\Tests\Models\CMS\CmsAddress";
@@ -32,7 +29,7 @@ impl CustomTreeWalkerJoin<'_> {
 
     fn modify_select_statement(
         &mut self,
-        select_expressions: &mut Vec<Rc<SelectExpression>>,
+        select_expressions: &mut Vec<SharedSelectExpression>,
         identification_variable_decl: &mut IdentificationVariableDeclaration,
     ) -> Result<(), Thrown> {
         let alias = identification_variable_decl
@@ -61,7 +58,7 @@ impl CustomTreeWalkerJoin<'_> {
         };
 
         identification_variable_decl.joins.push(join);
-        select_expressions.push(Rc::new(select_expression));
+        select_expressions.push(SharedSelectExpression::new(select_expression));
 
         let entity_manager = self.adapter.get_query().get_entity_manager();
         let user_metadata = entity_manager.get_class_metadata(CMS_USER)?;
@@ -87,7 +84,7 @@ impl CustomTreeWalkerJoin<'_> {
 
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(CustomTreeWalkerJoin {

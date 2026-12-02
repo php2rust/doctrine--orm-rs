@@ -11,16 +11,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-use crate::ticket;
-
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use php_value::{Object, PhpArray};
-
 use orm::{get, obj, s, set, set_obj};
+use php_value::{Object, PhpArray};
 use ticket::{class, new};
+
+use crate::{orm, slc_functional, ticket};
 
 /// `new GH6217AssociatedEntity()`.
 fn associated_entity() -> Object {

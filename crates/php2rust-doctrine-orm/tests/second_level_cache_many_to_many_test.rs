@@ -8,17 +8,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-
 use php2rust_doctrine_orm::cache::exception::EXCEPTION_CACHE_EXCEPTION;
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_persistence::php_reflection;
-
 use slc_functional::{
     CITY, STATE, TRAVEL, TRAVELER, add_visited_city, assert_instance_of, count, get_at, id, name,
     set_up, travel, traveler,
 };
+
+use crate::{orm, slc_functional};
 
 /// The fixtures of the tests: countries, states, cities, travelers and
 /// travels.

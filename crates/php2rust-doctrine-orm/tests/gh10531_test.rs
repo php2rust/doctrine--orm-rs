@@ -13,13 +13,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php_value::Value;
-
 use orm::*;
+use php_value::Value;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
     ticket::set_up(&["GH10531A", "GH10531B"]).await

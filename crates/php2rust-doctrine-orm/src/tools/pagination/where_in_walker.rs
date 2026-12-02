@@ -3,11 +3,9 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/WhereInWalker.php
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use php_value::Thrown;
 
+use super::{root_alias, runtime_exception};
 use crate::query::ast::{
     ArithmeticExpression, ConditionalExpression, ConditionalPrimary, ConditionalTerm,
     DeleteStatement, InListExpression, InputParameter, Node, NullComparisonExpression,
@@ -15,9 +13,7 @@ use crate::query::ast::{
     TYPE_STATE_FIELD, UpdateStatement, WhereClause,
 };
 use crate::query::context::{DqlQuery, QueryComponents, TreeWalkerClass};
-use crate::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
-
-use super::{root_alias, runtime_exception};
+use crate::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 /// Appends a condition equivalent to "WHERE IN (:dpid_1, :dpid_2, ...)" to the whereClause of the AST.
 ///
@@ -46,7 +42,7 @@ impl WhereInWalker<'_> {
 
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(WhereInWalker {

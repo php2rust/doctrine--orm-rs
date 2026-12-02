@@ -11,17 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{new_object, s, set, set_obj};
 use php_value::{Object, Value, php_array};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_dbal::WrapperParameterType;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persisters::BasicEntityPersister;
 
-use orm::{new_object, s, set, set_obj};
+use crate::orm;
 
 const COUNTRY: &str = "Doctrine\\Tests\\Models\\GeoNames\\Country";
 const ADMIN1: &str = "Doctrine\\Tests\\Models\\GeoNames\\Admin1";

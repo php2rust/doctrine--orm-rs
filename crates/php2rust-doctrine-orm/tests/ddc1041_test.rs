@@ -10,22 +10,20 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+
+use crate::{company, orm};
 
 async fn set_up() -> Arc<EntityManager> {
     company::register_listeners();
     orm::set_up(&company::COMPANY_MODELS).await
 }
 
-use php_value::Value;
-
 use company::{COMPANY_FIX_CONTRACT, COMPANY_FLEX_CONTRACT, company_contract};
 use orm::{get, set};
+use php_value::Value;
 
 #[tokio::test]
 async fn testGrabWrongSubtypeReturnsNull() {

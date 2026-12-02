@@ -10,17 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `DDC3192CurrencyCode extends Type`.
 #[derive(Debug)]

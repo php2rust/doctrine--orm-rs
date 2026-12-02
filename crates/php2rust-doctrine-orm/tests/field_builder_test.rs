@@ -8,14 +8,14 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Value, php_array};
 use php2rust_doctrine_orm::mapping::builder::ClassMetadataBuilder;
 use php2rust_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadata};
+
+use crate::models;
 
 #[test]
 fn testCustomIdGeneratorCanBeSet() {

@@ -12,10 +12,8 @@
 //!
 //! Upstream: doctrine/orm src/Query/SqlWalker.php src/Query/OutputWalker.php src/Query/SqlOutputWalker.php
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::numeric::is_numeric;
@@ -49,11 +47,9 @@ use crate::query::context::{
 use crate::query::exec::{
     PreparedExecutorFinalizer, SingleSelectSqlFinalizer, SqlExecutor, SqlFinalizer,
 };
-use crate::query::parser_result::ParserResult;
-use crate::query::query_exception;
 use crate::query::result_set_mapping::ResultSetMapping;
 use crate::query::sort_direction::SortDirection;
-use crate::query::utility;
+use crate::query::{SharedParserResult, query_exception, utility};
 
 /// `Doctrine\ORM\Query\SqlWalker`.
 pub const SQL_WALKER_CLASS: &str = "Doctrine\\ORM\\Query\\SqlWalker";
@@ -145,7 +141,7 @@ pub struct SelectedClass {
 /// The private state of PHP's `SqlWalker`.
 pub struct SqlWalkerState<'a> {
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
     em: &'a dyn QueryContext,
     alias_counter: i64,
@@ -173,7 +169,7 @@ pub struct SqlWalkerState<'a> {
 impl<'a> SqlWalkerState<'a> {
     pub fn new(
         query: &'a dyn DqlQuery,
-        parser_result: Rc<RefCell<ParserResult>>,
+        parser_result: SharedParserResult,
         query_components: QueryComponents,
     ) -> Self {
         Self {
@@ -197,7 +193,7 @@ impl<'a> SqlWalkerState<'a> {
     }
 
     /// `$this->parserResult`.
-    pub fn parser_result(&self) -> &Rc<RefCell<ParserResult>> {
+    pub fn parser_result(&self) -> &SharedParserResult {
         &self.parser_result
     }
 
@@ -346,7 +342,7 @@ pub trait SqlWalker<'a> {
     }
 
     /// Gets the parser result of the query (`$this->parserResult`).
-    fn get_parser_result(&self) -> Rc<RefCell<ParserResult>> {
+    fn get_parser_result(&self) -> SharedParserResult {
         self.walker_state().parser_result.clone()
     }
 
@@ -2621,10 +2617,9 @@ pub mod base {
                             &field_mapping.r#type,
                         );
                     });
-                    w.walker_state_mut().scalar_fields.insert(
-                        (dql_alias.to_owned(), field_name.clone()),
-                        column_alias.clone(),
-                    );
+                    w.walker_state_mut()
+                        .scalar_fields
+                        .insert((dql_alias.to_owned(), field_name), column_alias.clone());
 
                     if let Some(enum_type) =
                         field_mapping.enum_type.as_deref().filter(|e| truthy(e))
@@ -3419,7 +3414,7 @@ pub mod base {
                 quote_strategy.get_table_name(&target_class.read(), platform)
             );
 
-            let mapped_by = assoc.mapped_by.clone().unwrap_or_default();
+            let mapped_by = assoc.mapped_by.unwrap_or_default();
             let owning_assoc = target_class
                 .read()
                 .association_mappings
@@ -3752,7 +3747,7 @@ impl<'a> DefaultSqlWalker<'a> {
 
     pub fn new(
         query: &'a dyn DqlQuery,
-        parser_result: Rc<RefCell<ParserResult>>,
+        parser_result: SharedParserResult,
         query_components: QueryComponents,
     ) -> Self {
         Self {
@@ -3763,7 +3758,7 @@ impl<'a> DefaultSqlWalker<'a> {
 
 fn construct_default<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn SqlWalker<'a> + 'a> {
     Box::new(DefaultSqlWalker::new(
@@ -3800,7 +3795,7 @@ impl<'a> SqlOutputWalker<'a> {
 
     pub fn new(
         query: &'a dyn DqlQuery,
-        parser_result: Rc<RefCell<ParserResult>>,
+        parser_result: SharedParserResult,
         query_components: QueryComponents,
     ) -> Self {
         Self {
@@ -3811,7 +3806,7 @@ impl<'a> SqlOutputWalker<'a> {
 
 fn construct_output<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn SqlWalker<'a> + 'a> {
     Box::new(SqlOutputWalker::new(query, parser_result, query_components))
@@ -3847,7 +3842,7 @@ impl Clone for SqlWalkerState<'_> {
     fn clone(&self) -> Self {
         Self {
             query: self.query,
-            parser_result: Rc::clone(&self.parser_result),
+            parser_result: SharedParserResult::clone(&self.parser_result),
             query_components: self.query_components.clone(),
             em: self.em,
             alias_counter: self.alias_counter,

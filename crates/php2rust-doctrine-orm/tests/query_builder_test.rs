@@ -19,17 +19,13 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-use crate::models;
-
 use std::sync::Arc;
 
+use dql::{ExpectDeprecation, thrown};
 use php_value::compare::loose_equals;
 use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_collections::SortDirection as CriteriaSortDirection;
-use php2rust_doctrine_dbal::DriverManager;
-use php2rust_doctrine_dbal::WrapperParameterType;
+use php2rust_doctrine_collections::{Criteria, SortDirection as CriteriaSortDirection};
+use php2rust_doctrine_dbal::{DriverManager, WrapperParameterType};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
@@ -39,7 +35,7 @@ use php2rust_doctrine_orm::query::expr::{self, Andx, Join, ORDER_DEPRECATION, Or
 use php2rust_doctrine_orm::query::{Parameter, ParameterTypeInferer, Query, SortDirection};
 use php2rust_doctrine_orm::{QueryBuilder, QueryType};
 
-use dql::{ExpectDeprecation, thrown};
+use crate::{dql, models};
 
 const CMS_USER: &str = r"Doctrine\Tests\Models\CMS\CmsUser";
 const CMS_ARTICLE: &str = r"Doctrine\Tests\Models\CMS\CmsArticle";

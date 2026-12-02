@@ -47,6 +47,10 @@ impl From {
     }
 
     /// `__toString()`.
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "the same signature as the other expression classes' __toString(), whose conversions can throw"
+    )]
     pub fn try_to_string(&self) -> Result<PhpString, Thrown> {
         let mut out = format!("{} {}", self.from, self.alias);
         if let Some(index_by) = self

@@ -9,9 +9,8 @@
 
 use php_value::PhpArray;
 
-use crate::utility::implode_values;
-
 use super::MODE_NORMAL;
+use crate::utility::implode_values;
 
 /// `str_replace('\\', '.', strtolower($class))`.
 fn class_hash(class: &str) -> String {

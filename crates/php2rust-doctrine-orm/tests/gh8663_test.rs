@@ -10,12 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::ticket;
-
 use php_value::Value;
 use php2rust_doctrine_dbal::LockMode;
-
 use ticket::*;
+
+use crate::ticket;
 
 #[tokio::test]
 async fn testDeletedEntity() {

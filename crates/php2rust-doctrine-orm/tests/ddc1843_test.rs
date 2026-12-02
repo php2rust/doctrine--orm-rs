@@ -10,11 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::quote;
-
 use orm::*;
 use quote::*;
+
+use crate::{orm, quote};
 
 #[tokio::test]
 async fn testCreateRetrieveUpdateDelete() {

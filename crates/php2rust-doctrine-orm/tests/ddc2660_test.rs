@@ -12,17 +12,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_orm::query::ResultSetMappingBuilder;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 async fn set_up() -> Arc<EntityManager> {
     let em = ticket::set_up(&["DDC2660Product", "DDC2660Customer", "DDC2660CustomerOrder"]).await;

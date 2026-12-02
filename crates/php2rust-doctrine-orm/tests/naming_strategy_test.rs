@@ -2,13 +2,13 @@
 
 #![allow(non_snake_case)]
 
-use crate::naming;
-
 use naming::{CustomPascalNamingStrategy, JoinColumnClassNamingStrategy};
 use php2rust_doctrine_orm::mapping::naming_strategy::{CASE_LOWER, CASE_UPPER};
 use php2rust_doctrine_orm::mapping::{
     DefaultNamingStrategy, NamingStrategy, UnderscoreNamingStrategy,
 };
+
+use crate::naming;
 
 type Strategy = Box<dyn NamingStrategy>;
 

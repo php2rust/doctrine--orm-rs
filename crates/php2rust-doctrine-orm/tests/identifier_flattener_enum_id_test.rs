@@ -10,16 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, set};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_persistence::php_reflection;
 
-use orm::{get, new_object, set};
+use crate::{models, orm};
 
 const TYPED_CARD_ENUM_ID: &str = "Doctrine\\Tests\\Models\\Enums\\TypedCardEnumId";
 const TYPED_CARD_ENUM_COMPOSITE_ID: &str =

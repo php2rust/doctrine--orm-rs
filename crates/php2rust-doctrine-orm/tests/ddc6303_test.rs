@@ -10,16 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, s, set};
 use php_value::compare::loose_equals;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
-use orm::{get, new_object, s, set};
+use crate::orm;
 
 /// `[...]`.
 fn list(values: Vec<Value>) -> Value {

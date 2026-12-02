@@ -24,11 +24,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-use crate::slc;
-use crate::slc_functional;
-
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -39,9 +34,10 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
-
 use query_log::{QueryLog, logging_connection};
 use slc_functional::{CACHE_MODELS, COUNTRY, FunctionalModelsLocator, STATE, id};
+
+use crate::{orm, query_log, slc, slc_functional};
 
 /// `setUp()` with `useModelSet('cache')`; `enableSecondLevelCache(false)`
 /// when `second_level_cache`.

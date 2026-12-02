@@ -10,11 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::{get, new_object, s, set};
 use php_value::Object;
 
-use orm::{get, new_object, s, set};
+use crate::orm;
 
 /// `new ConstructorTestEntity1($username)`.
 fn constructor_test_entity1(username: Option<&str>) -> Object {

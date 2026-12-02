@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php_value::{Key, PhpArray};
-
 use orm::*;
+use php_value::{Key, PhpArray};
 use ticket::*;
+
+use crate::{orm, ticket};
 
 fn keys(array: &PhpArray) -> Vec<Key> {
     array.keys().cloned().collect()

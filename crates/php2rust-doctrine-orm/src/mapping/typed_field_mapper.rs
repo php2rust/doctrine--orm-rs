@@ -10,8 +10,7 @@ use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionProperty};
 
-use crate::mapping::mapping_exception;
-use crate::mapping::property_value as pv;
+use crate::mapping::{mapping_exception, property_value as pv};
 
 /// `Doctrine\ORM\Mapping\TypedFieldMapper`.
 pub trait TypedFieldMapper: Send + Sync + fmt::Debug {

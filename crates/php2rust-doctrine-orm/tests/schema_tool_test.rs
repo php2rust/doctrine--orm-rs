@@ -19,12 +19,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::any::Any;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use orm::CMS_USER;
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::deprecations as dbal_deprecations;
 use php2rust_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema, Table};
@@ -32,8 +31,9 @@ use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
-use php2rust_doctrine_orm::mapping::class_metadata::INHERITANCE_TYPE_SINGLE_TABLE;
+use php2rust_doctrine_orm::mapping::class_metadata::{
+    ClassMetadataInfo, INHERITANCE_TYPE_SINGLE_TABLE,
+};
 use php2rust_doctrine_orm::mapping::naming_strategy::CASE_LOWER;
 use php2rust_doctrine_orm::mapping::{ClassMetadata, UnderscoreNamingStrategy};
 use php2rust_doctrine_orm::tools::event::{GenerateSchemaEventArgs, GenerateSchemaTableEventArgs};
@@ -41,7 +41,7 @@ use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
 use php2rust_doctrine_orm::tools::tool_events;
 use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
 
-use orm::CMS_USER;
+use crate::orm;
 
 const CMS_ADDRESS: &str = "Doctrine\\Tests\\Models\\CMS\\CmsAddress";
 const CMS_ARTICLE: &str = "Doctrine\\Tests\\Models\\CMS\\CmsArticle";

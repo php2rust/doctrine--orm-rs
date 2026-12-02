@@ -11,11 +11,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use orm::{get_object, new_object, s, set};
 use php_value::{Object, Value};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError, undefined_method,
@@ -23,7 +22,7 @@ use php2rust_doctrine_event_manager::{
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::events;
 
-use orm::{get_object, new_object, s, set};
+use crate::orm;
 
 const UNMAPPED: &str = "Doctrine\\Tests\\ORM\\Functional\\EntityWithUnmappedEntity";
 const CASCADE: &str = "Doctrine\\Tests\\ORM\\Functional\\EntityWithCascadeAssociation";

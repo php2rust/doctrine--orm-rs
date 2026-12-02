@@ -6,11 +6,10 @@
 use php_value::{Thrown, Value};
 use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType, types};
 
-use crate::entity_manager::EntityManager;
-use crate::mapping::ClassMetadataInfo;
-
 use super::identifier_flattener::backed_value;
 use super::to_text;
+use crate::entity_manager::EntityManager;
+use crate::mapping::ClassMetadataInfo;
 
 /// A parameter type: a DBAL type name, or a binding type.
 pub type ParamType = WrapperParameterType;

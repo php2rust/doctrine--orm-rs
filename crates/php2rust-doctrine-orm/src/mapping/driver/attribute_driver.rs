@@ -21,8 +21,7 @@ use crate::mapping::attributes::{
 };
 use crate::mapping::class_metadata::{self as cm, ClassMetadata, ClassMetadataInfo};
 use crate::mapping::driver::attribute_reader::AttributeReader;
-use crate::mapping::mapping_exception;
-use crate::mapping::property_value as pv;
+use crate::mapping::{mapping_exception, property_value as pv};
 
 /// `Doctrine\ORM\Mapping\Driver\AttributeDriver`.
 pub const CLASS: &str = "Doctrine\\ORM\\Mapping\\Driver\\AttributeDriver";

@@ -7,9 +7,10 @@
 //! Upstream: doctrine/orm src/Cache/Logging/StatisticsCacheLogger.php
 
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use super::{CollectionCacheKey, EntityCacheKey, QueryCacheKey};
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\Cache\Logging\CacheLogger`.
 pub trait CacheLogger: Debug + Send + Sync {
@@ -48,7 +49,7 @@ impl CacheLoggerChain {
     }
 
     fn loggers(&self) -> MutexGuard<'_, NamedLoggers> {
-        self.loggers.lock().unwrap_or_else(PoisonError::into_inner)
+        self.loggers.lock().ignore_poison()
     }
 
     pub fn set_logger(&self, name: &str, logger: Arc<dyn CacheLogger>) {
@@ -161,7 +162,7 @@ impl StatisticsCacheLogger {
     }
 
     fn counts(&self) -> MutexGuard<'_, Counts> {
-        self.counts.lock().unwrap_or_else(PoisonError::into_inner)
+        self.counts.lock().ignore_poison()
     }
 
     fn miss(&self, region_name: &str) {

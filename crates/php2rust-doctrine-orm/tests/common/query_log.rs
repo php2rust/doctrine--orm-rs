@@ -12,7 +12,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
@@ -21,6 +21,8 @@ use php2rust_doctrine_dbal::driver::{
     Statement, pdo_sqlite,
 };
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionProvider};
+
+use crate::poison::IgnorePoison;
 
 /// The recorded statements, and whether recording is on.
 #[derive(Debug, Default)]
@@ -33,16 +35,13 @@ pub struct QueryLog {
 impl QueryLog {
     /// `reset()->enable()`.
     pub fn reset_and_enable(&self) {
-        *self.queries.lock().unwrap_or_else(PoisonError::into_inner) = (true, Vec::new());
-        self.types
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clear();
+        *self.queries.lock().ignore_poison() = (true, Vec::new());
+        self.types.lock().ignore_poison().clear();
     }
 
     /// Records a statement: its position in the log.
     fn log(&self, sql: &str) -> Option<usize> {
-        let mut queries = self.queries.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queries = self.queries.lock().ignore_poison();
         if queries.0 {
             queries.1.push((sql.to_owned(), PhpArray::new()));
             return Some(queries.1.len() - 1);
@@ -53,23 +52,17 @@ impl QueryLog {
     fn bind_type(&self, position: usize, param: &Key, r#type: ParameterType) {
         self.types
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .push((position, param.clone(), r#type));
     }
 
     /// `getLastLoggedQuery()['types']`: the types bound to the last
     /// statement, in binding order.
     pub fn last_types(&self) -> Vec<(Key, ParameterType)> {
-        let last = self
-            .queries
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .1
-            .len()
-            .checked_sub(1);
+        let last = self.queries.lock().ignore_poison().1.len().checked_sub(1);
         self.types
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .iter()
             .filter(|(position, _, _)| Some(*position) == last)
             .map(|(_, key, r#type)| (key.clone(), *r#type))
@@ -77,7 +70,7 @@ impl QueryLog {
     }
 
     fn bind(&self, position: usize, param: &Key, value: &Value) {
-        let mut queries = self.queries.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queries = self.queries.lock().ignore_poison();
         if let Some((_, params)) = queries.1.get_mut(position) {
             params.insert(param.clone(), value.clone());
         }
@@ -88,7 +81,7 @@ impl QueryLog {
     pub fn last_params(&self) -> PhpArray {
         self.queries
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .1
             .last()
             .map_or_default(|(_, params)| params.clone())
@@ -97,10 +90,10 @@ impl QueryLog {
     /// The statements recorded since `reset_and_enable()`, with their
     /// bound values and types, in binding order.
     pub fn entries(&self) -> Vec<(String, PhpArray, Vec<ParameterType>)> {
-        let types = self.types.lock().unwrap_or_else(PoisonError::into_inner);
+        let types = self.types.lock().ignore_poison();
         self.queries
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .1
             .iter()
             .enumerate()
@@ -119,7 +112,7 @@ impl QueryLog {
     pub fn queries(&self) -> Vec<String> {
         self.queries
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .1
             .iter()
             .map(|(sql, _)| sql.clone())

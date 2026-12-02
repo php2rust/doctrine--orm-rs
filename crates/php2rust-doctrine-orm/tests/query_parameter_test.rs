@@ -9,17 +9,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{CMS_MODELS, CMS_USER, cms_user, get, s, set};
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query_builder::QueryBuilder;
 
-use orm::{CMS_MODELS, CMS_USER, cms_user, get, s, set};
+use crate::orm;
 
 struct Fixture {
     em: Arc<EntityManager>,

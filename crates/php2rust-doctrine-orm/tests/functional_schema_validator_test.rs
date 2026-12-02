@@ -14,11 +14,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::custom_types;
-use crate::orm;
-use crate::rot13;
-
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
+
+use crate::{custom_types, orm, rot13};
 
 /// `setUp()` (and `OrmFunctionalTestCase::setUp()`'s `rot13` type).
 fn set_up() {

@@ -10,18 +10,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
-
-use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use orm::{
     CMS_ARTICLE, CMS_MODELS, CMS_USER, assert_results_are_the_same, cms_address, cms_article,
     cms_user_with, get, obj, s, set,
 };
+use php_value::Value;
+use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
+
+use crate::orm;
 
 async fn set_up() -> Arc<EntityManager> {
     orm::set_up(&CMS_MODELS).await

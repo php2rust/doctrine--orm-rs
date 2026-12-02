@@ -13,9 +13,8 @@
 //! Upstream: doctrine/orm src/Mapping/ClassMetadata.php src/Mapping/GetReflectionClassImplementation.php
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use crate::query::SortDirection;
 use php_value::object::{EnumCase, GenericObject};
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::mapping::{
@@ -33,17 +32,18 @@ use crate::mapping::embedded_class_mapping::{
     ColumnPrefix, DiscriminatorColumnMapping, EmbeddedClassMapping,
 };
 use crate::mapping::field_mapping::FieldMapping;
-use crate::mapping::mapping_exception;
 use crate::mapping::naming_strategy::{DefaultNamingStrategy, NamingStrategy};
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::property_accessors::{
     EmbeddablePropertyAccessor, EnumPropertyAccessor, PropertyAccessor, create_property_accessor,
 };
-use crate::mapping::property_value as pv;
 use crate::mapping::typed_field_mapper::{
     DefaultTypedFieldMapper, TypedFieldMapper, enum_exists, enum_values,
 };
+use crate::mapping::{mapping_exception, property_value as pv};
 use crate::object::EntityObject;
+use crate::poison::IgnorePoison;
+use crate::query::SortDirection;
 
 pub const INHERITANCE_TYPE_NONE: i64 = 1;
 pub const INHERITANCE_TYPE_JOINED: i64 = 2;
@@ -119,11 +119,11 @@ impl ClassMetadata {
     }
 
     pub fn read(&self) -> RwLockReadGuard<'_, ClassMetadataInfo> {
-        self.inner.read().unwrap_or_else(PoisonError::into_inner)
+        self.inner.read().ignore_poison()
     }
 
     pub fn write(&self) -> RwLockWriteGuard<'_, ClassMetadataInfo> {
-        self.inner.write().unwrap_or_else(PoisonError::into_inner)
+        self.inner.write().ignore_poison()
     }
 
     /// `__toString()`: the class and the object's id.
@@ -580,6 +580,10 @@ impl ClassMetadataInfo {
 
     /// `initializeReflection()`: initializes a new `ClassMetadata`
     /// instance from the reflection service.
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "keeps the fallible signature its callers propagate, as PHP's method may throw"
+    )]
     pub fn initialize_reflection(
         &mut self,
         refl_service: &dyn ReflectionService,
@@ -1977,6 +1981,10 @@ impl ClassMetadataInfo {
     }
 
     /// `fullyQualifiedClassName(null)`: deprecated, gives null.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn fully_qualified_null_class_name(&self) -> Option<String> {
         deprecations::trigger(NULL_CLASS_NAME_DEPRECATION, || {
             format!(

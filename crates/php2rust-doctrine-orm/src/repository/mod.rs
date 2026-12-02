@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::fmt;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use php_value::Thrown;
 use php2rust_doctrine_persistence::php_reflection;
@@ -18,6 +18,7 @@ use php2rust_doctrine_persistence::php_reflection;
 use crate::configuration::ENTITY_REPOSITORY_CLASS;
 use crate::entity_manager::EntityManager;
 use crate::entity_repository::EntityRepository;
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\Repository\RepositoryFactory`.
 pub trait RepositoryFactory: Send + Sync {
@@ -104,7 +105,7 @@ impl RepositoryFactory for DefaultRepositoryFactory {
         if let Some(repository) = self
             .repository_list
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .get(&repository_hash)
             && repository.is_bound()
         {
@@ -113,7 +114,7 @@ impl RepositoryFactory for DefaultRepositoryFactory {
         let repository = Arc::new(Self::create_repository(entity_manager, entity_name)?);
         self.repository_list
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .insert(repository_hash, repository.clone());
         Ok(repository)
     }

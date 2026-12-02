@@ -6,6 +6,10 @@
 use php_value::numeric::int_cast;
 use php_value::{Key, PhpArray, Thrown, Value};
 
+use super::{
+    CountOutputWalker, CountWalker, LimitSubqueryOutputWalker, LimitSubqueryWalker, RootTypeWalker,
+    WhereInWalker,
+};
 use crate::exception::from_dbal;
 use crate::mapping::quote_strategy::sql_result_casing;
 use crate::query::context::{
@@ -15,11 +19,6 @@ use crate::query::exec::SqlStatements;
 use crate::query::result_set_mapping::ResultSetMapping;
 use crate::query::{Parser, Query};
 use crate::query_builder::QueryBuilder;
-
-use super::{
-    CountOutputWalker, CountWalker, LimitSubqueryOutputWalker, LimitSubqueryWalker, RootTypeWalker,
-    WhereInWalker,
-};
 
 /// `Query|QueryBuilder $query`.
 #[derive(Clone, Copy)]
@@ -99,7 +98,7 @@ impl PaginatorQuery {
     }
 
     /// Determines whether to use an output walker for the query.
-    pub fn use_output_walker(&self, query: &Query) -> bool {
+    pub fn use_output_walker(self, query: &Query) -> bool {
         match self.use_output_walkers {
             None => !query.get_hint(HINT_CUSTOM_OUTPUT_WALKER).is_truthy(),
             Some(use_output_walkers) => use_output_walkers,
@@ -162,7 +161,7 @@ impl PaginatorQuery {
     }
 
     /// `getCountQuery($query)`.
-    pub fn get_count_query(&self, query: &Query) -> Result<Query, Thrown> {
+    pub fn get_count_query(self, query: &Query) -> Result<Query, Thrown> {
         // As opposed to using self::cloneQuery, the following code does not transfer
         // a potentially existing result set mapping (either set directly by the user,
         // or taken from the parser result from a previous invocation of Query::parse())

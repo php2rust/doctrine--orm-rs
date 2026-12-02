@@ -11,17 +11,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
+use company::*;
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use company::*;
-use orm::*;
+use crate::{company, orm};
 
 async fn set_up() -> Arc<EntityManager> {
     register_listeners();

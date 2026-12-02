@@ -27,8 +27,6 @@ use php2rust_doctrine_dbal::schema::{
 use php2rust_doctrine_event_manager::EventDispatcher;
 
 use crate::entity_manager::EntityManager;
-use crate::event;
-use crate::exception;
 use crate::mapping::{
     AssociationMapping, ClassMetadata, ClassMetadataInfo, FieldMapping, JoinColumnMapping,
     QuoteStrategy,
@@ -36,6 +34,7 @@ use crate::mapping::{
 use crate::tools::event::{GenerateSchemaEventArgs, GenerateSchemaTableEventArgs};
 use crate::tools::tool_events;
 use crate::utility::{key_text, to_text};
+use crate::{event, exception};
 
 const KNOWN_COLUMN_OPTIONS: [&str; 5] = ["comment", "unsigned", "fixed", "default", "values"];
 

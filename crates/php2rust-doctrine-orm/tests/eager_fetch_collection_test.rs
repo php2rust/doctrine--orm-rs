@@ -10,10 +10,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
 use php_value::{Object, PhpArray, Value};
@@ -23,8 +19,9 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::class_metadata as cm;
 use php2rust_doctrine_orm::query::exec::SqlStatements;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
-
 use query_log::QueryLog;
+
+use crate::{models, orm, query_log};
 
 const OWNER: &str = "Doctrine\\Tests\\ORM\\Functional\\EagerFetchOwner";
 const CHILD: &str = "Doctrine\\Tests\\ORM\\Functional\\EagerFetchChild";

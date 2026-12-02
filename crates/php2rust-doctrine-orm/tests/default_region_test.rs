@@ -10,15 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::cache;
-
 use std::sync::Arc;
 
+use cache::{array, entry_mock, key_mock};
 use php_value::{Key, Value};
 use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool, PoolValue};
 use php2rust_doctrine_orm::cache::{CacheEntry, CollectionCacheEntry, DefaultRegion, Region};
 
-use cache::{array, entry_mock, key_mock};
+use crate::cache;
 
 fn set_up() -> (Arc<dyn CacheItemPool>, DefaultRegion) {
     let pool: Arc<dyn CacheItemPool> = Arc::new(ArrayAdapter::new());

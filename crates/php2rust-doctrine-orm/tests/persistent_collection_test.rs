@@ -19,17 +19,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, ecommerce_product};
 use php_value::object::StdClass;
 use php_value::{Key, Object, PhpArray, Value};
 use php2rust_doctrine_collections::ArrayCollection;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
-use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, ecommerce_product};
+use crate::orm;
 
 struct Test {
     em: Arc<EntityManager>,

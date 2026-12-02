@@ -17,12 +17,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::custom_types;
-use crate::dtos::{self, CMS_USER_DTO};
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::ArrayParameterType;
 use php2rust_doctrine_orm::collection_object as coll;
@@ -31,7 +28,8 @@ use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::query::{ResultSetMapping, ResultSetMappingBuilder};
 
-use orm::*;
+use crate::dtos::{self, CMS_USER_DTO};
+use crate::{custom_types, orm};
 
 const COMPANY_CONTRACT: &str = "Doctrine\\Tests\\Models\\Company\\CompanyContract";
 const COMPANY_FIX_CONTRACT: &str = "Doctrine\\Tests\\Models\\Company\\CompanyFixContract";

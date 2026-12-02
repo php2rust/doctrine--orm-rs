@@ -13,11 +13,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::ticket;
-
 use php2rust_doctrine_orm::query::exec::SqlStatements;
-
 use ticket::*;
+
+use crate::ticket;
 
 /// `dqlStatements()`: the DQL and the end (`true`) or a part (`false`)
 /// of its SQL.

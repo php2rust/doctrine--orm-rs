@@ -3,19 +3,15 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/CountWalker.php
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use php_value::Thrown;
 
+use super::{root_alias, runtime_exception};
 use crate::query::ast::{
     AggregateExpression, DeleteStatement, Node, PathExpression, SelectExpression, SelectStatement,
-    TYPE_SINGLE_VALUED_ASSOCIATION, TYPE_STATE_FIELD, UpdateStatement,
+    SharedSelectExpression, TYPE_SINGLE_VALUED_ASSOCIATION, TYPE_STATE_FIELD, UpdateStatement,
 };
 use crate::query::context::{DqlQuery, QueryComponents, TreeWalkerClass};
-use crate::query::{ParserResult, TreeWalker, TreeWalkerAdapter};
-
-use super::{root_alias, runtime_exception};
+use crate::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 /// Replaces the selectClause of the AST with a COUNT statement.
 pub struct CountWalker<'a> {
@@ -35,7 +31,7 @@ impl CountWalker<'_> {
 
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn TreeWalker<'a> + 'a> {
     Box::new(CountWalker {
@@ -100,15 +96,16 @@ impl<'a> TreeWalker<'a> for CountWalker<'a> {
             count_path_expression_or_literal = Node::path(path_expression);
         }
 
-        select_statement.select_clause.select_expressions = vec![Rc::new(SelectExpression {
-            expression: Node::AggregateExpression(Box::new(AggregateExpression {
-                function_name: "count".to_owned(),
-                path_expression: count_path_expression_or_literal,
-                is_distinct: distinct,
-            })),
-            field_identification_variable: None,
-            hidden_alias_result_variable: false,
-        })];
+        select_statement.select_clause.select_expressions =
+            vec![SharedSelectExpression::new(SelectExpression {
+                expression: Node::AggregateExpression(Box::new(AggregateExpression {
+                    function_name: "count".to_owned(),
+                    path_expression: count_path_expression_or_literal,
+                    is_distinct: distinct,
+                })),
+                field_identification_variable: None,
+                hidden_alias_result_variable: false,
+            })];
 
         // ORDER BY is not needed, only increases query execution through unnecessary sorting.
         select_statement.order_by_clause = None;

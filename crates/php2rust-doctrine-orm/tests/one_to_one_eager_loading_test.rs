@@ -12,18 +12,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, s, same_value, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::{get, new_object, s, same_value, set};
 use query_log::QueryLog;
+
+use crate::{orm, query_log};
 
 const TRAIN: &str = "Doctrine\\Tests\\ORM\\Functional\\Train";
 const TRAIN_DRIVER: &str = "Doctrine\\Tests\\ORM\\Functional\\TrainDriver";

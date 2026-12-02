@@ -10,15 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
-use php_value::Value;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-
 use orm::{
     CMS_MODELS, CMS_USER, cms_address, cms_email, cms_user, get, list, s, set, set_address,
     set_email,
 };
+use php_value::Value;
+use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+
+use crate::orm;
 
 #[tokio::test]
 async fn testOrphanRemoval() {

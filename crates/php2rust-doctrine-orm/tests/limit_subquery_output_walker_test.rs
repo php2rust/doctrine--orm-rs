@@ -16,25 +16,22 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-use crate::orm;
-
 use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
+use dql::{TestEntityManager, TestQuery};
 use php_value::Value;
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::query::ParserResult;
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_ARRAY, Hint};
-use php2rust_doctrine_orm::query::context::{QueryComponents, QueryContext};
-use php2rust_doctrine_orm::tools::pagination::LimitSubqueryOutputWalker;
-
 use php2rust_doctrine_dbal::platforms::{
     AbstractPlatform, MySQLPlatform, OraclePlatform, PostgreSQLPlatform,
 };
+use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rust_doctrine_orm::query::context::{
+    HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_ARRAY, Hint, QueryComponents, QueryContext,
+};
+use php2rust_doctrine_orm::query::{ParserResult, SharedParserResult};
+use php2rust_doctrine_orm::tools::pagination::LimitSubqueryOutputWalker;
 
-use dql::{TestEntityManager, TestQuery};
+use crate::{dql, orm};
 
 fn create_query<'em>(entity_manager: &'em TestEntityManager, dql: &str) -> TestQuery<'em> {
     let query = entity_manager.create_query(dql);
@@ -95,7 +92,7 @@ fn testSubqueryClonedCompletely() {
 
     let walker = LimitSubqueryOutputWalker::new(
         &query,
-        Rc::new(RefCell::new(ParserResult::new())),
+        SharedParserResult::new(RefCell::new(ParserResult::new())),
         QueryComponents::new(),
     );
     let clone = walker.get_clone_query().expect("a Query");

@@ -10,14 +10,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{append, count_of, new_object, s, set, set_obj};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{append, count_of, new_object, s, set, set_obj};
+use crate::orm;
 
 const AUTHOR: &str = "Doctrine\\Tests\\Models\\DDC3346\\DDC3346Author";
 const ARTICLE: &str = "Doctrine\\Tests\\Models\\DDC3346\\DDC3346Article";

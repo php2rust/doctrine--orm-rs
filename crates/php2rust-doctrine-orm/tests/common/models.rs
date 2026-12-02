@@ -10,7 +10,7 @@
 #![allow(dead_code, reason = "each test binary uses a part of the models")]
 
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex, Once, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, Once};
 
 use php_value::{Object, PhpArray, Value, vectors};
 use php2rust_doctrine_orm::mapping::attributes::{
@@ -21,6 +21,8 @@ use php2rust_doctrine_persistence::php_reflection::{
     ClassInfo, LoadMetadataFn, MethodInfo, PropertyInfo, Visibility, class_info, register_class,
 };
 use serde_json::Value as Json;
+
+use crate::poison::IgnorePoison;
 
 const MODELS: &str = include_str!("../data/models.json");
 const QUERY_MODELS: &str = include_str!("../data/query_models.json");
@@ -80,7 +82,7 @@ fn visibility(json: &Json) -> Visibility {
 fn declare_with(class: &Json, loaders: &HashMap<String, LoadMetadataFn>) {
     let name = text(&class["name"]);
     let key = name.to_ascii_lowercase();
-    let mut declared = DECLARED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut declared = DECLARED.lock().ignore_poison();
     if class_info(&name).is_some() {
         assert!(
             declared.contains(&key),

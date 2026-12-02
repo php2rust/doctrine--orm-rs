@@ -10,10 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::ticket;
-
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager as _;
 use ticket::*;
+
+use crate::ticket;
 
 #[tokio::test]
 async fn testSchemaCreation() {

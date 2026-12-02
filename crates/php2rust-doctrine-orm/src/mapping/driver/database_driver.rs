@@ -9,7 +9,7 @@
 //! Upstream: doctrine/orm src/Mapping/Driver/DatabaseDriver.php
 
 use std::collections::HashMap;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use php_value::{Key, PhpArray, Thrown, Value, php_array};
 use php2rust_doctrine_dbal::schema::{
@@ -23,6 +23,7 @@ use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use crate::exception::from_dbal;
 use crate::mapping::class_metadata::{self as cm, ClassMetadataInfo};
 use crate::mapping::{ClassMetadata, mapping_exception};
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\Mapping\Driver\DatabaseDriver`.
 pub const CLASS: &str = "Doctrine\\ORM\\Mapping\\Driver\\DatabaseDriver";
@@ -90,7 +91,7 @@ impl DatabaseDriver {
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     /// Set the namespace for the generated entities.

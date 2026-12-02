@@ -12,11 +12,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::object::StdClass;
 use php_value::{Object, Value};
@@ -24,7 +22,7 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_persistence::mapping::driver::MappingDriverChain;
 
-use orm::*;
+use crate::{orm, ticket};
 
 /// `setUp()`.
 async fn set_up() -> Arc<EntityManager> {

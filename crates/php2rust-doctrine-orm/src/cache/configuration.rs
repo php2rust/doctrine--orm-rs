@@ -10,15 +10,16 @@
 
 use std::collections::HashMap;
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::Thrown;
 
 use super::logging::CacheLogger;
 use super::{CacheEntry, CacheFactory, CacheKey, QueryCacheEntry, QueryCacheKey, TimestampRegion};
+use crate::poison::IgnorePoison;
 
 fn guard<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+    mutex.lock().ignore_poison()
 }
 
 /// `Doctrine\ORM\Cache\QueryCacheValidator`: cache query validator

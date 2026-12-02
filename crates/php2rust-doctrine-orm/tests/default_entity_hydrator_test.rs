@@ -10,8 +10,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::{Key, PhpArray, Value};
@@ -20,6 +18,8 @@ use php2rust_doctrine_orm::cache::{
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::unit_of_work::STATE_MANAGED;
+
+use crate::orm;
 
 const COUNTRY: &str = "Doctrine\\Tests\\Models\\Cache\\Country";
 const STATE: &str = "Doctrine\\Tests\\Models\\Cache\\State";

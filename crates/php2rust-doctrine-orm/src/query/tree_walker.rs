@@ -5,8 +5,6 @@
 //!
 //! Upstream: doctrine/orm src/Query/TreeWalker.php src/Query/TreeWalkerAdapter.php src/Query/TreeWalkerChain.php
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::Thrown;
@@ -16,8 +14,7 @@ use crate::query::ast::{DeleteStatement, SelectStatement, UpdateStatement};
 use crate::query::context::{
     DqlQuery, QueryComponent, QueryComponents, TreeWalkerClass, metadata_for_dql_alias,
 };
-use crate::query::parser_result::ParserResult;
-use crate::query::query_exception;
+use crate::query::{SharedParserResult, query_exception};
 
 /// `Doctrine\ORM\Query\TreeWalker`: interface for walkers of DQL ASTs
 /// (abstract syntax trees).
@@ -49,14 +46,14 @@ pub trait TreeWalker<'a> {
 /// methods of the adapter do nothing).
 pub struct TreeWalkerAdapter<'a> {
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 }
 
 impl<'a> TreeWalkerAdapter<'a> {
     pub fn new(
         query: &'a dyn DqlQuery,
-        parser_result: Rc<RefCell<ParserResult>>,
+        parser_result: SharedParserResult,
         query_components: QueryComponents,
     ) -> Self {
         Self {
@@ -90,7 +87,7 @@ impl<'a> TreeWalkerAdapter<'a> {
     }
 
     /// `_getParserResult()`.
-    pub fn get_parser_result(&self) -> &Rc<RefCell<ParserResult>> {
+    pub fn get_parser_result(&self) -> &SharedParserResult {
         &self.parser_result
     }
 
@@ -107,7 +104,7 @@ impl<'a> TreeWalkerAdapter<'a> {
 /// previous walkers can modify the AST to influence the final output.
 pub struct TreeWalkerChain<'a> {
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
     /// The tree walkers.
     walkers: Vec<TreeWalkerClass>,
@@ -116,7 +113,7 @@ pub struct TreeWalkerChain<'a> {
 impl<'a> TreeWalkerChain<'a> {
     pub fn new(
         query: &'a dyn DqlQuery,
-        parser_result: Rc<RefCell<ParserResult>>,
+        parser_result: SharedParserResult,
         query_components: QueryComponents,
     ) -> Self {
         Self {

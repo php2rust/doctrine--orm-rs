@@ -10,9 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::ticket;
-
 use ticket::*;
+
+use crate::ticket;
 
 #[tokio::test]
 async fn testCanRemoveEntityWithReadonlyId() {

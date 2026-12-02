@@ -19,14 +19,14 @@ mod object_hydrator;
 use std::sync::Arc;
 
 use abstract_hydrator::Columns;
-pub use abstract_hydrator::build_enum;
 pub(crate) use abstract_hydrator::register_classes;
 pub use abstract_hydrator::{
     HYDRATION_EXCEPTION, MULTIPLE_SELECTORS_FOUND, NewObjectArgsConstructor, NewObjectConstructor,
-    empty_discriminator_value, invalid_discriminator_value, missing_discriminator_column,
-    missing_discriminator_meta_mapping_column, multiple_selectors_found, non_unique_result,
-    parent_object_of_relation_not_found, partial_object_hydration_disallowed,
-    register_new_object_class, register_new_object_class_with_arguments,
+    build_enum, empty_discriminator_value, invalid_discriminator_value,
+    missing_discriminator_column, missing_discriminator_meta_mapping_column,
+    multiple_selectors_found, non_unique_result, parent_object_of_relation_not_found,
+    partial_object_hydration_disallowed, register_new_object_class,
+    register_new_object_class_with_arguments,
 };
 use array_hydrator::ArrayHydrator;
 pub(crate) use custom_hydrator::new_hydrator_of_class;
@@ -36,14 +36,12 @@ pub use custom_hydrator::{
 };
 pub use iterable::Iterable;
 use object_hydrator::ObjectHydrator;
-
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 
 use crate::entity_manager::EntityManager;
 use crate::persistent_collection::PersistentCollection;
 use crate::query::ResultSetMapping;
-use crate::unit_of_work::Fut;
-use crate::unit_of_work::Hints;
+use crate::unit_of_work::{Fut, Hints};
 use crate::utility::{key_text, to_text};
 
 /// Where the hydrated entities go besides the result: the collection
@@ -451,7 +449,7 @@ pub async fn to_iterable(
         hints.clone(),
         extra,
     )
-    .to_vec()
+    .into_vec()
     .await
 }
 
@@ -474,6 +472,6 @@ pub async fn to_iterable_with_keys(
         hints.clone(),
         extra,
     )
-    .to_vec_with_keys()
+    .into_vec_with_keys()
     .await
 }

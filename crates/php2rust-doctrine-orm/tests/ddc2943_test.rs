@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::slc;
-use crate::slc_functional;
-
 use php2rust_doctrine_orm::cache::DEFAULT_QUERY_REGION_NAME;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
-
 use slc_functional::{COUNTRY, Fixture};
+
+use crate::{slc, slc_functional};
 
 async fn load_fixtures(f: &Fixture) {
     for name in ["Brazil", "Canada", "Germany", "France"] {

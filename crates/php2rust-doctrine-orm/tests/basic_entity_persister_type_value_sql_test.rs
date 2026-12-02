@@ -16,12 +16,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::custom_types;
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use custom_types::{CUSTOM_TYPE_CHILD, CUSTOM_TYPE_PARENT, add_my_friend, custom_type_parent};
+use orm::{new_object, set};
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
@@ -30,10 +28,9 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
 use php2rust_doctrine_orm::persisters::{BasicEntityPersister, PersisterCriteria};
-
-use custom_types::{CUSTOM_TYPE_CHILD, CUSTOM_TYPE_PARENT, add_my_friend, custom_type_parent};
-use orm::{new_object, set};
 use query_log::QueryLog;
+
+use crate::{custom_types, orm, query_log};
 
 const NON_ALPHA_COLUMNS_ENTITY: &str = "Doctrine\\Tests\\Models\\Generic\\NonAlphaColumnsEntity";
 

@@ -18,6 +18,7 @@ pub use php2rust_doctrine_dbal::cache::pool::{
     PoolObject, PoolValue, RESERVED_CHARACTERS, validate_key,
 };
 
+use crate::poison::IgnorePoison;
 use crate::query::ParserResult;
 
 /// A `ParserResult` in a pool. PHP stores a serialized copy; the parser
@@ -66,31 +67,21 @@ struct PersistenceItem {
 
 impl php2rust_doctrine_persistence::cache::CacheItem for PersistenceItem {
     fn get_key(&self) -> String {
-        self.item
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get_key()
-            .to_owned()
+        self.item.lock().ignore_poison().get_key().to_owned()
     }
     fn get(&self) -> Option<php2rust_doctrine_persistence::cache::CacheValue> {
         self.item
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .ignore_poison()
             .get()
             .and_then(|value| value.downcast_ref::<MetadataCacheValue>())
             .map(|value| copy_metadata(value.0.clone()))
     }
     fn is_hit(&self) -> bool {
-        self.item
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .is_hit()
+        self.item.lock().ignore_poison().is_hit()
     }
     fn set(&self, value: Option<php2rust_doctrine_persistence::cache::CacheValue>) {
-        let mut item = self
-            .item
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut item = self.item.lock().ignore_poison();
         let replacement = CacheItem::new(item.get_key(), None);
         *item = match value {
             Some(value) => replacement.set(PoolValue::object(MetadataCacheValue(value))),

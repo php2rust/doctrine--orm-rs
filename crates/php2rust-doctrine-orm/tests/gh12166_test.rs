@@ -11,11 +11,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Value;
 
-use orm::*;
+use crate::orm;
 
 const LAZY_ENTITY_WITH_READONLY_ID: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH12166\\LazyEntityWithReadonlyId";

@@ -11,16 +11,14 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
 use std::cell::RefCell;
-use std::rc::Rc;
-
-use php2rust_doctrine_orm::query::context::QueryComponents;
-use php2rust_doctrine_orm::query::sql_walker::DefaultSqlWalker;
-use php2rust_doctrine_orm::query::{ParserResult, SqlWalker};
 
 use dql::{TestEntityManager, TestQuery};
+use php2rust_doctrine_orm::query::context::QueryComponents;
+use php2rust_doctrine_orm::query::sql_walker::DefaultSqlWalker;
+use php2rust_doctrine_orm::query::{ParserResult, SharedParserResult, SqlWalker};
+
+use crate::dql;
 
 /// `getTableNamesAndSqlAliases()`.
 const TABLE_NAMES_AND_SQL_ALIASES: [(&str, &str); 3] =
@@ -35,7 +33,7 @@ fn with_sql_walker(f: impl FnOnce(&mut DefaultSqlWalker<'_>)) {
     let query = TestQuery::new(&entity_manager, "");
     let mut sql_walker = DefaultSqlWalker::new(
         &query,
-        Rc::new(RefCell::new(ParserResult::new())),
+        SharedParserResult::new(RefCell::new(ParserResult::new())),
         QueryComponents::new(),
     );
     f(&mut sql_walker);

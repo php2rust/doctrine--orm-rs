@@ -470,6 +470,10 @@ impl<'a> FieldBuilder<'a> {
 
     /// Sets field versioned.
     #[must_use]
+    #[expect(
+        clippy::wrong_self_convention,
+        reason = "the name mirrors the PHP method"
+    )]
     pub fn is_version_field(mut self) -> Self {
         self.version = true;
         self
@@ -668,6 +672,10 @@ impl<'a> AssociationBuilder<'a> {
     /// Add Join Columns (PHP's defaults: `true`, `false`, `null`,
     /// `null`).
     #[must_use]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of the PHP method"
+    )]
     pub fn add_join_column(
         mut self,
         column_name: &str,
@@ -797,6 +805,10 @@ impl<'a> OneToManyAssociationBuilder<'a> {
 
     /// `addJoinColumn()`, as `AssociationBuilder` has it.
     #[must_use]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of the PHP method"
+    )]
     pub fn add_join_column(
         mut self,
         column_name: &str,
@@ -925,6 +937,10 @@ impl<'a> ManyToManyAssociationBuilder<'a> {
     /// Adds Join Columns (PHP's defaults: `true`, `false`, `null`,
     /// `null`); `$nullable` is not used.
     #[must_use]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of the PHP method"
+    )]
     pub fn add_join_column(
         mut self,
         column_name: &str,
@@ -947,6 +963,10 @@ impl<'a> ManyToManyAssociationBuilder<'a> {
     /// Adds Inverse Join Columns (PHP's defaults: `true`, `false`,
     /// `null`, `null`); `$nullable` is not used.
     #[must_use]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of the PHP method"
+    )]
     pub fn add_inverse_join_column(
         mut self,
         column_name: &str,

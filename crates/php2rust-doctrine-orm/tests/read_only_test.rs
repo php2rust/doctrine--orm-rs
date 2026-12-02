@@ -10,15 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, new_object, s, set};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::context::{HINT_READ_ONLY, Hint};
 
-use orm::{get, new_object, s, set};
+use crate::orm;
 
 const READ_ONLY_ENTITY: &str = "Doctrine\\Tests\\ORM\\Functional\\ReadOnlyEntity";
 

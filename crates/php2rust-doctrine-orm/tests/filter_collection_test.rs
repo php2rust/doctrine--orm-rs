@@ -13,14 +13,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::Thrown;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
+
+use crate::orm;
 
 const MY_FILTER: &str = "Doctrine\\Tests\\ORM\\Query\\MyFilter";
 

@@ -10,9 +10,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-use crate::platform;
-
 use std::sync::Arc;
 
 use php_value::php_array;
@@ -24,6 +21,8 @@ use php2rust_doctrine_orm::mapping::{
 };
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use platform::TestPlatform;
+
+use crate::{models, platform};
 
 #[test]
 fn testGetJoinTableName() {

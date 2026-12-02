@@ -10,16 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `new DDC881PhoneNumber()`, `setUser($user)`, `setId($id)` and
 /// `setPhoneNumber($number)`.

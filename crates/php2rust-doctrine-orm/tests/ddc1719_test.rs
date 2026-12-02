@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php_value::Object;
-
 use orm::*;
+use php_value::Object;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `new DDC1719SimpleEntity($value)`.
 fn simple_entity(value: &str) -> Object {

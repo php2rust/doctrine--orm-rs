@@ -18,7 +18,7 @@
 //! Upstream: doctrine/orm src/Persisters/Entity/EntityPersister.php
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -26,6 +26,8 @@ use php2rust_doctrine_collections::expr::{Comparison, ExpressionVisitor};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes, types};
 
+use super::sql_expression_visitor::SqlExpressionVisitor;
+use super::sql_value_visitor::SqlValueVisitor;
 use crate::entity_manager::EntityManager;
 use crate::exception;
 use crate::id::IdGenerator;
@@ -35,11 +37,9 @@ use crate::mapping::{
     AssociationMapping, ClassMetadata, JoinColumnMapping, QuoteStrategy, class_metadata,
 };
 use crate::persistent_collection::PersistentCollection;
+use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
-
-use super::sql_expression_visitor::SqlExpressionVisitor;
-use super::sql_value_visitor::SqlValueVisitor;
 use crate::utility::{
     ParamType, convert_to_parameter_value, flatten_identifier, get_type_of_column,
     get_type_of_field, infer_parameter_types, key_text, to_text,
@@ -274,7 +274,7 @@ impl BasicEntityPersister {
     }
 
     pub(super) fn st(&self) -> MutexGuard<'_, PersisterState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     pub(super) fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
@@ -2091,12 +2091,11 @@ impl BasicEntityPersister {
                 .get_join_table_name(&association, &info, platform);
         let join_table = association
             .join_table
-            .clone()
             .unwrap_or_else(|| crate::mapping::JoinTableMapping::new(""));
         let join_columns: Vec<JoinColumnMapping> = if many_to_many.is_owning_side() {
-            join_table.inverse_join_columns.clone()
+            join_table.inverse_join_columns
         } else {
-            join_table.join_columns.clone()
+            join_table.join_columns
         };
         for join_column in &join_columns {
             let quoted_source_column =
@@ -2448,7 +2447,6 @@ impl BasicEntityPersister {
                         .get_join_table_name(&association, &info, platform);
                 let join_table = association
                     .join_table
-                    .clone()
                     .unwrap_or_else(|| crate::mapping::JoinTableMapping::new(""));
                 let join_columns = if assoc.is_owning_side() {
                     join_table.join_columns

@@ -12,13 +12,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::stub_connection;
-
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php2rust_doctrine_dbal::WrapperParameterType;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
+
+use crate::{orm, stub_connection};
 
 #[tokio::test]
 async fn testValuesAreNotBeingResolvedForSpecifiedParameterTypes() {

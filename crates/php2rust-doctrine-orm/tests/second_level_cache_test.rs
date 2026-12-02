@@ -10,10 +10,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-use crate::slc_functional;
-
 use std::sync::Arc;
 
 use php_value::{Thrown, Value};
@@ -21,8 +17,9 @@ use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry as _, ListenerError,
 };
 use php2rust_doctrine_orm::events;
-
 use slc_functional::{COUNTRY, STATE, id, name, set_up};
+
+use crate::{orm, slc, slc_functional};
 
 /// `ListenerSecondLevelCacheTest`: a listener that throws for its events.
 struct ListenerSecondLevelCacheTest {

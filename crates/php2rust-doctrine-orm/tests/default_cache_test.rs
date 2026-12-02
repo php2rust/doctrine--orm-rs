@@ -13,9 +13,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
@@ -24,6 +21,8 @@ use php2rust_doctrine_orm::cache::{
     EntityCacheKey, QueryCache, Region,
 };
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+
+use crate::{orm, slc};
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 

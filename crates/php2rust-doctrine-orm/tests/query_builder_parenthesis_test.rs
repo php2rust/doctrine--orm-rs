@@ -10,15 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::s;
 use php_value::Value;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
-use orm::s;
+use crate::orm;
 
 const ENTITY: &str = "Doctrine\\Tests\\ORM\\Functional\\QueryBuilderParenthesisEntity";
 

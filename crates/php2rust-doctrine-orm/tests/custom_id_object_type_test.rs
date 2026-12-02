@@ -12,16 +12,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::custom_types::{self, custom_id_object};
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{get, list, new_object, same_value, set, set_obj};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{get, list, new_object, same_value, set, set_obj};
+use crate::custom_types::{self, custom_id_object};
+use crate::orm;
 
 const PARENT: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeParent";
 const CHILD: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeChild";

@@ -9,8 +9,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::{Object, Value};
@@ -18,6 +16,8 @@ use php2rust_doctrine_orm::mapping::property_accessors::{
     PropertyAccessor, create_property_accessor,
 };
 use php2rust_doctrine_orm::object::EntityObject;
+
+use crate::models;
 
 const READ_ONLY_CLASS: &str = "Doctrine\\Tests\\ORM\\Mapping\\PropertyAccessors\\ReadOnlyClass";
 const READONLY_ACCESSOR: &str = "Doctrine\\ORM\\Mapping\\PropertyAccessors\\ReadonlyAccessor";

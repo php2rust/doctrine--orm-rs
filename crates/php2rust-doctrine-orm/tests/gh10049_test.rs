@@ -12,11 +12,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::Value;
 
-use orm::*;
+use crate::orm;
 
 const READ_ONLY_PROPERTY_OWNER: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH10049\\ReadOnlyPropertyOwner";

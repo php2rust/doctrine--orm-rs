@@ -996,7 +996,7 @@ impl FunctionNode for SizeFunction {
             .clone();
         let entity_manager = sql_walker.get_entity_manager();
         let dql_alias = path.identification_variable.clone();
-        let assoc_field = path.field.clone().unwrap_or_default();
+        let assoc_field = path.field.unwrap_or_default();
         let class = sql_walker.get_metadata_for_dql_alias(&dql_alias)?;
         let assoc = class
             .read()
@@ -1025,7 +1025,7 @@ impl FunctionNode for SizeFunction {
                 "{} {target_table_alias} WHERE ",
                 quote_strategy.get_table_name(&target_class.read(), platform)
             );
-            let mapped_by = assoc.mapped_by.clone().unwrap_or_default();
+            let mapped_by = assoc.mapped_by.unwrap_or_default();
             let owning_assoc = target_class
                 .read()
                 .association_mappings
@@ -1171,6 +1171,10 @@ impl FunctionNode for SubstringFunction {
 
 /// `TRIM()`.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct TrimFunction {
     pub name: String,
     pub leading: bool,

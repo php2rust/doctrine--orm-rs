@@ -11,18 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::s;
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::query::dql_query::Query;
 
-use orm::s;
+use crate::{orm, ticket};
 
 /// `DDC2224Type extends Type`.
 #[derive(Debug)]

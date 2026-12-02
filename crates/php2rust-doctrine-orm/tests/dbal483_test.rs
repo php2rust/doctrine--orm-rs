@@ -10,9 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use php2rust_doctrine_orm::tools::SchemaTool;
+
+use crate::orm;
 
 const DBAL483_DEFAULT: &str = "Doctrine\\Tests\\ORM\\Functional\\SchemaTool\\DBAL483Default";
 

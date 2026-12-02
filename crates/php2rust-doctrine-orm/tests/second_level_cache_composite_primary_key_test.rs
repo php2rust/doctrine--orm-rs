@@ -8,15 +8,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-use crate::slc_functional;
-
 use php_value::{Object, Value};
-
 use slc_functional::{
     CITY, FLIGHT, Fixture, assert_instance_of, flight, get_one, id, now, set_up, tomorrow,
 };
+
+use crate::{orm, slc, slc_functional};
 
 /// The fixtures, then a new flight from the first city to the second:
 /// the flight, its id and the cities' ids.

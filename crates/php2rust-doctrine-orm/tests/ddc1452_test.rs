@@ -10,16 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::*;
+use crate::orm;
 
 const ENTITY_A: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1452EntityA";
 const ENTITY_B: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1452EntityB";

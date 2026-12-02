@@ -10,10 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_SINGLE_SCALAR;
+
+use crate::orm;
 
 #[tokio::test]
 async fn testSingleScalarOneOrNullResult() {

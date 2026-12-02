@@ -10,19 +10,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
+use orm::*;
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventManager, EventSubscriber, EventSubscriberRegistry, ListenerError,
 };
 use php2rust_doctrine_orm::events;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// The anonymous `EventSubscriber` of `preFlush`.
 #[derive(Default)]

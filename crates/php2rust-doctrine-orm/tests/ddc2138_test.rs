@@ -13,13 +13,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use php2rust_doctrine_dbal::schema::Table as DbalTable;
 use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
-
 use ticket::*;
+
+use crate::{orm, ticket};
 
 fn column_is_indexed(table: &DbalTable, column: &str) -> bool {
     table

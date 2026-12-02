@@ -2,14 +2,18 @@
 //! definition. All the tests share one process, and the DBAL type
 //! registry is process-wide, so a second Rust type for one type name or
 //! PHP class would make a test pass or fail by the order the tests run.
+//!
+//! Upstream: none
 
 #![allow(dead_code, reason = "each test binary uses a part of the helpers")]
 
 use std::any::TypeId;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use php2rust_doctrine_dbal::types::{Type, TypeArgument, add_type, has_type, override_type};
+
+use crate::poison::IgnorePoison;
 
 /// The Rust type behind each registered type name and PHP class.
 static DEFINITIONS: Mutex<Option<HashMap<String, TypeId>>> = Mutex::new(None);
@@ -27,7 +31,7 @@ static DEFINITIONS: Mutex<Option<HashMap<String, TypeId>>> = Mutex::new(None);
 )]
 pub fn register<T: Type + 'static>(name: &str, type_: Arc<T>) {
     let id = TypeId::of::<T>();
-    let mut guard = DEFINITIONS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut guard = DEFINITIONS.lock().ignore_poison();
     let definitions = guard.get_or_insert_with(HashMap::new);
     for key in [
         format!("type name {name}"),

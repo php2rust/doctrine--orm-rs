@@ -12,8 +12,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::{Arc, Mutex};
 
 use php_value::{Object, Thrown};
@@ -22,6 +20,8 @@ use php2rust_doctrine_orm::event::{LifecycleEventArgs, ListenersInvoker};
 use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::internal::{HydrationCompleteHandler, PostLoadListenersInvoker};
 use php2rust_doctrine_orm::mapping::ClassMetadata;
+
+use crate::orm;
 
 /// An `invoke()` call: class, event name, entity, the event's object and
 /// object manager, the flag.
@@ -155,7 +155,7 @@ async fn testDefersPostLoadOfEntityOnlyOnce() {
 
         let listeners_invoker = MockListenersInvoker::new(&[&metadata], listeners_flag);
 
-        handler.defer_post_load_invoking(&listeners_invoker, metadata.clone(), entity);
+        handler.defer_post_load_invoking(&listeners_invoker, metadata, entity);
 
         handler
             .hydration_complete(&listeners_invoker, &entity_manager)

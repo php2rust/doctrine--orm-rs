@@ -11,18 +11,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::any::Any;
 use std::sync::Arc;
 
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::event::ManagerEventArgs;
 use php2rust_doctrine_orm::object::register_method;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testIssue() {

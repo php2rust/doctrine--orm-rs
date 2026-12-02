@@ -16,19 +16,40 @@
 pub mod functions;
 
 use std::cell::RefCell;
-use std::rc::Rc;
 
+pub use functions::FunctionNode;
 use php_value::numeric::is_numeric;
 use php_value::{Key, Thrown};
 
 use super::query_exception;
-pub use functions::FunctionNode;
 
 /// A `PathExpression` the parser and the walkers share.
-pub type SharedPathExpression = Rc<RefCell<PathExpression>>;
+#[expect(
+    clippy::disallowed_types,
+    reason = "the parser, the AST and the walkers share these nodes, as PHP shares the objects"
+)]
+pub type SharedPathExpression = std::rc::Rc<RefCell<PathExpression>>;
 
 /// A `NewObjectExpression` the parser completes after parsing.
-pub type SharedNewObjectExpression = Rc<RefCell<NewObjectExpression>>;
+#[expect(
+    clippy::disallowed_types,
+    reason = "the parser, the AST and the walkers share these nodes, as PHP shares the objects"
+)]
+pub type SharedNewObjectExpression = std::rc::Rc<RefCell<NewObjectExpression>>;
+
+/// A `SelectExpression` the parser and the walkers share.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the parser, the AST and the walkers share these nodes, as PHP shares the objects"
+)]
+pub type SharedSelectExpression = std::rc::Rc<SelectExpression>;
+
+/// A function node the parser and the walkers share.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the parser, the AST and the walkers share these nodes, as PHP shares the objects"
+)]
+pub type SharedFunctionNode = std::rc::Rc<dyn FunctionNode>;
 
 /// A node, or a string where PHP's property is `Node|string` or `mixed`.
 #[derive(Debug, Clone)]
@@ -54,7 +75,7 @@ pub enum Node {
     EntityAsDtoArgumentExpression(Box<EntityAsDtoArgumentExpression>),
     ExistsExpression(Box<ExistsExpression>),
     FromClause(Box<FromClause>),
-    Function(Rc<dyn FunctionNode>),
+    Function(SharedFunctionNode),
     GeneralCaseExpression(Box<GeneralCaseExpression>),
     GroupByClause(Box<GroupByClause>),
     HavingClause(Box<HavingClause>),
@@ -82,7 +103,7 @@ pub enum Node {
     QuantifiedExpression(Box<QuantifiedExpression>),
     RangeVariableDeclaration(Box<RangeVariableDeclaration>),
     SelectClause(Box<SelectClause>),
-    SelectExpression(Rc<SelectExpression>),
+    SelectExpression(SharedSelectExpression),
     SelectStatement(Box<SelectStatement>),
     SimpleArithmeticExpression(Box<SimpleArithmeticExpression>),
     SimpleCaseExpression(Box<SimpleCaseExpression>),
@@ -106,7 +127,16 @@ impl Node {
 
     /// A path expression node.
     pub fn path(path: PathExpression) -> Self {
-        Self::PathExpression(Rc::new(RefCell::new(path)))
+        Self::PathExpression(SharedPathExpression::new(RefCell::new(path)))
+    }
+
+    /// A function node.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the parser, the AST and the walkers share these nodes, as PHP shares the objects"
+    )]
+    pub fn function(function: impl FunctionNode + 'static) -> Self {
+        Self::Function(std::rc::Rc::new(function))
     }
 
     /// The string, for [`Node::Str`] (`is_string()`).
@@ -258,6 +288,10 @@ pub struct ArithmeticTerm {
 }
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct BetweenExpression {
     pub expression: ArithmeticExpression,
     pub left_between_expression: ArithmeticExpression,
@@ -455,6 +489,10 @@ pub const JOIN_TYPE_LEFTOUTER: i64 = 2;
 pub const JOIN_TYPE_INNER: i64 = 3;
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct Join {
     pub join_type: i64,
     /// A `RangeVariableDeclaration` or a `JoinAssociationDeclaration`.
@@ -639,7 +677,7 @@ impl RangeVariableDeclaration {
 
 #[derive(Debug, Clone)]
 pub struct SelectClause {
-    pub select_expressions: Vec<Rc<SelectExpression>>,
+    pub select_expressions: Vec<SharedSelectExpression>,
     pub is_distinct: bool,
 }
 
@@ -651,6 +689,10 @@ pub struct SelectExpression {
 }
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct SelectStatement {
     pub select_clause: SelectClause,
     pub from_clause: FromClause,
@@ -692,6 +734,10 @@ pub struct SimpleWhenClause {
 }
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct Subselect {
     pub simple_select_clause: SimpleSelectClause,
     pub subselect_from_clause: SubselectFromClause,

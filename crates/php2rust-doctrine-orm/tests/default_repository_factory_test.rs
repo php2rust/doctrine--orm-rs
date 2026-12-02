@@ -15,14 +15,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
 use php2rust_doctrine_orm::repository::{DefaultRepositoryFactory, RepositoryFactory};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+
+use crate::orm;
 
 /// `self::class`.
 const SELF: &str = "Doctrine\\Tests\\ORM\\Repository\\DefaultRepositoryFactoryTest";

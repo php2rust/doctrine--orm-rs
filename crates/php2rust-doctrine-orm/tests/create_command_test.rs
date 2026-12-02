@@ -11,9 +11,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::console;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
@@ -24,6 +21,8 @@ use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_orm::tools::console::command::schema_tool::CreateCommand;
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
+
+use crate::{console, orm};
 
 const KEYBOARD: &str =
     "Doctrine\\Tests\\ORM\\Tools\\Console\\Command\\SchemaTool\\Models\\Keyboard";

@@ -12,14 +12,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-use crate::ticket;
-
-use php_value::Value;
-
 use orm::{assert_loose_eq, get, obj, s, set, set_obj};
+use php_value::Value;
 use ticket::{class, new};
+
+use crate::{orm, slc_functional, ticket};
 
 /// GH-5562
 #[tokio::test]

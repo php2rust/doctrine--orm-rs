@@ -16,11 +16,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{CMS_USER, s};
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::{ArrayParameterType, LockMode, ParameterType, WrapperParameterType};
@@ -32,7 +30,7 @@ use php2rust_doctrine_orm::query::{Parameter, Query};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriverChain;
 use php2rust_doctrine_persistence::php_reflection;
 
-use orm::{CMS_USER, s};
+use crate::{models, orm};
 
 const QUERY_EXCEPTION: &str = "Doctrine\\ORM\\Query\\QueryException";
 const DATE_TIME_MODEL: &str = "Doctrine\\Tests\\Models\\Generic\\DateTimeModel";

@@ -17,17 +17,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
+use company::*;
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
-use company::*;
-use orm::*;
+use crate::{company, orm};
 
 const ECOMMERCE_PRODUCT2: &str = "Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct2";
 

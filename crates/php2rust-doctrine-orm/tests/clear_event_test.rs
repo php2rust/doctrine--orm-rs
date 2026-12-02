@@ -11,8 +11,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -20,6 +18,8 @@ use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError, undefined_method,
 };
 use php2rust_doctrine_orm::events;
+
+use crate::orm;
 
 /// `OnClearListener`.
 #[derive(Default)]

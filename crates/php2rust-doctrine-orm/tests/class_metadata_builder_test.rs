@@ -10,8 +10,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::vectors::phpunit_equals;
@@ -27,6 +25,8 @@ use php2rust_doctrine_orm::mapping::{
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+
+use crate::models;
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 const CMS_GROUP: &str = "Doctrine\\Tests\\Models\\CMS\\CmsGroup";
@@ -448,6 +448,10 @@ fn cascade_all() -> PhpArray {
     php_array! { 0 => "remove", 1 => "persist", 2 => "refresh", 3 => "detach" }
 }
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of the upstream test helper"
+)]
 fn group_join_column(nullable: bool, unique: bool) -> PhpArray {
     php_array! {
         0 => php_array! {

@@ -16,11 +16,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::no_op::{self};
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{CMS_MODELS, cms_user, s, same_value, set};
 use php_value::{Thrown, Value};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -29,7 +27,8 @@ use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, register_function_class};
 use php2rust_doctrine_orm::query::{Parser, SqlWalker};
 
-use orm::{CMS_MODELS, cms_user, s, same_value, set};
+use crate::no_op::{self};
+use crate::orm;
 
 const CUSTOM_COUNT: &str = "Doctrine\\Tests\\ORM\\Functional\\CustomCount";
 

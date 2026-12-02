@@ -12,14 +12,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc_functional;
-use crate::ticket;
-
-use php_value::Value;
-
 use orm::{get, obj, s, set, set_obj};
+use php_value::Value;
 use ticket::{class, new};
+
+use crate::{orm, slc_functional, ticket};
 
 async fn set_up() -> slc_functional::Fixture {
     let f = slc_functional::set_up_with(&[

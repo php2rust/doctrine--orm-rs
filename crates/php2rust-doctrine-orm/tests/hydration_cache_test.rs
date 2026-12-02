@@ -10,17 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use orm::{CMS_MODELS, cms_user_with};
 use php_value::Value;
 use php2rust_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
-use orm::{CMS_MODELS, cms_user_with};
 use query_log::QueryLog;
+
+use crate::{orm, query_log};
 
 async fn set_up() -> (Arc<EntityManager>, Arc<QueryLog>) {
     let (em, log) = query_log::set_up_logged(&CMS_MODELS).await;

@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::hash::Hash;
 use std::pin::Pin;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Handle, Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::ArrayCollection;
@@ -32,8 +32,6 @@ use crate::entity_manager::EntityManager;
 use crate::event::{
     self, LifecycleEventArgs, ListenersInvoker, ManagerEventArgs, PreUpdateEventArgs,
 };
-use crate::events;
-use crate::exception;
 use crate::id::IdGenerator;
 use crate::internal::unit_of_work::InsertBatch;
 use crate::internal::{
@@ -45,6 +43,8 @@ use crate::object::EntityObject;
 use crate::persistent_collection::PersistentCollection;
 use crate::persisters::collection::{CollectionPersister, DefaultCollectionPersister};
 use crate::persisters::{BasicEntityPersister, CommitPersister, EntityPersisterInterface};
+use crate::poison::IgnorePoison;
+use crate::{events, exception};
 
 /// `$collectionPersisters`: each role's persister, and the persister as a
 /// `CachedCollectionPersister` when it is cached.
@@ -379,7 +379,7 @@ impl UnitOfWork {
     }
 
     fn st(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     /// The entity manager, without keeping it alive.
@@ -3254,7 +3254,7 @@ impl UnitOfWork {
     pub fn set_entity_persister(&self, entity_name: &str, persister: Arc<dyn CommitPersister>) {
         self.commit_persisters
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .insert(entity_name.to_owned(), persister);
     }
 
@@ -3264,7 +3264,7 @@ impl UnitOfWork {
         if let Some(persister) = self
             .commit_persisters
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .get(entity_name)
         {
             return Ok(persister.clone());
@@ -3285,7 +3285,7 @@ impl UnitOfWork {
         if let Some(persister) = self
             .cached_persisters
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .get(entity_name)
         {
             return Ok(Some(persister.clone()));
@@ -3313,7 +3313,7 @@ impl UnitOfWork {
         let persister = factory.build_cached_entity_persister(&em, basic, class)?;
         self.cached_persisters
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .insert(entity_name.to_owned(), persister.clone());
         Ok(Some(persister))
     }
@@ -3406,9 +3406,7 @@ impl UnitOfWork {
     }
 
     fn collection_persisters(&self) -> MutexGuard<'_, CollectionPersisters> {
-        self.collection_persisters
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.collection_persisters.lock().ignore_poison()
     }
 
     fn cached_collection_persisters(&self) -> Vec<Arc<dyn CachedCollectionPersister>> {
@@ -3421,7 +3419,7 @@ impl UnitOfWork {
     fn cached_persisters(&self) -> Vec<Arc<dyn CachedEntityPersister>> {
         self.cached_persisters
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .values()
             .cloned()
             .collect()
@@ -3452,12 +3450,7 @@ impl UnitOfWork {
         &self,
         entity_name: &str,
     ) -> Result<Arc<BasicEntityPersister>, Thrown> {
-        if let Some(persister) = self
-            .persisters
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(entity_name)
-        {
+        if let Some(persister) = self.persisters.lock().ignore_poison().get(entity_name) {
             return Ok(persister.clone());
         }
         let em = self.em()?;
@@ -3465,7 +3458,7 @@ impl UnitOfWork {
         let persister = Arc::new(BasicEntityPersister::new(&em, class));
         self.persisters
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .insert(entity_name.to_owned(), persister.clone());
         Ok(persister)
     }
@@ -3620,6 +3613,10 @@ impl UnitOfWork {
 
     /// Helper method to show if an object is an uninitialized lazy object
     /// (a proxy).
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn is_uninitialized_object(&self, obj: &Value) -> bool {
         let Value::Object(object) = obj else {
             return false;

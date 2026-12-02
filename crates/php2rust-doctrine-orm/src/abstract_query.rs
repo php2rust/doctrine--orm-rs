@@ -17,7 +17,7 @@
 //!
 //! Upstream: doctrine/orm src/AbstractQuery.php src/NoResultException.php src/NonUniqueResultException.php src/UnexpectedResultException.php
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::WrapperParameterType;
@@ -27,18 +27,18 @@ use crate::collection_object::ArrayCollectionObject;
 use crate::entity_manager::EntityManager;
 use crate::internal::hydration::{self, HydrationHints};
 use crate::persistent_collection::PersistentCollection;
+use crate::poison::IgnorePoison;
 use crate::query::context::{
     FORCE_DBAL_TYPE_CONVERSION, HINT_INTERNAL_ITERATION, HINT_READ_ONLY, HINT_REFRESH,
     HINT_REFRESH_ENTITY, Hint,
 };
-use crate::query::{Parameter, ParameterName, ResultSetMapping};
-use crate::unit_of_work::{HINT_DEFEREAGERLOAD, Hints};
-use crate::utility::{key_text, to_text};
-
 pub use crate::query::context::{
     HYDRATE_ARRAY, HYDRATE_OBJECT, HYDRATE_SCALAR, HYDRATE_SCALAR_COLUMN, HYDRATE_SIMPLEOBJECT,
     HYDRATE_SINGLE_SCALAR,
 };
+use crate::query::{Parameter, ParameterName, ResultSetMapping};
+use crate::unit_of_work::{HINT_DEFEREAGERLOAD, Hints};
+use crate::utility::{key_text, to_text};
 
 /// `NoResultException::class`.
 pub const NO_RESULT_EXCEPTION: &str = "Doctrine\\ORM\\NoResultException";
@@ -132,6 +132,10 @@ pub enum Executed {
 }
 
 #[derive(Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct Inner {
     parameters: Vec<Parameter>,
     hints: Vec<(String, Hint)>,
@@ -195,7 +199,7 @@ impl QueryState {
     }
 
     fn st(&self) -> MutexGuard<'_, Inner> {
-        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+        self.inner.lock().ignore_poison()
     }
 
     /// `__clone()`: the clone has no parameters and the default hints.

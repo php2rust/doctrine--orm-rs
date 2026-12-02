@@ -10,15 +10,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::query::context::Hint;
 use php2rust_doctrine_orm::unit_of_work::HINT_DEFEREAGERLOAD;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testDQLDeferredEagerLoad() {

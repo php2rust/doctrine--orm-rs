@@ -2,14 +2,14 @@
 #![allow(non_snake_case)]
 #![allow(clippy::unwrap_used, reason = "test helpers")]
 
-use crate::orm;
-use crate::ticket;
+use std::sync::Arc;
 
 use php_value::{Object, PhpArray, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-use std::sync::Arc;
+
+use crate::{orm, ticket};
 
 #[derive(Debug)]
 struct GH5804Type;

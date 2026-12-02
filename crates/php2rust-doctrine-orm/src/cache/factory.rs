@@ -6,16 +6,9 @@
 use std::collections::HashMap;
 use std::fmt::Debug;
 use std::path::MAIN_SEPARATOR;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, PhpArray, Thrown, Value};
-
-use crate::entity_manager::EntityManager;
-use crate::mapping::class_metadata::{CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE};
-use crate::mapping::{AssociationMapping, ClassMetadata};
-use crate::persisters::EntityPersisterInterface;
-use crate::persisters::collection::CollectionPersister;
-use crate::utility::to_text;
 
 use super::collection_persister::{AbstractCollectionPersister, CachedCollectionPersister};
 use super::default_cache::{Cache, DefaultCache};
@@ -30,6 +23,13 @@ use super::{
     DEFAULT_QUERY_REGION_NAME, DEFAULT_TIMESTAMP_REGION_NAME, DefaultRegion, FileLockRegion,
     Region, RegionsConfiguration, TimestampRegion, UpdateTimestampCache,
 };
+use crate::entity_manager::EntityManager;
+use crate::mapping::class_metadata::{CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE};
+use crate::mapping::{AssociationMapping, ClassMetadata};
+use crate::persisters::EntityPersisterInterface;
+use crate::persisters::collection::CollectionPersister;
+use crate::poison::IgnorePoison;
+use crate::utility::to_text;
 
 /// `Doctrine\ORM\Cache\CacheFactory`: contract for building second
 /// level cache regions components.
@@ -200,7 +200,7 @@ impl DefaultCacheFactory {
     }
 
     fn state(&self) -> MutexGuard<'_, FactoryState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     pub fn set_file_lock_region_directory(&self, file_lock_region_directory: &str) {

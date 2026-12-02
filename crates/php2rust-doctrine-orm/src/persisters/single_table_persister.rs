@@ -14,12 +14,11 @@ use std::sync::Arc;
 
 use php_value::Thrown;
 
+use super::basic_entity_persister::BasicEntityPersister;
 use crate::entity_manager::EntityManager;
 use crate::mapping::quote_strategy::get_sql_result_casing;
 use crate::query::context::QueryContext;
 use crate::utility::{get_type_of_column, to_text};
-
-use super::basic_entity_persister::BasicEntityPersister;
 
 impl BasicEntityPersister {
     /// `SingleTablePersister::getSelectColumnsSQL()`.

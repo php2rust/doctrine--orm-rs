@@ -8,13 +8,14 @@
 //!
 //! Upstream: doctrine/orm src/LazyCriteriaCollection.php
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::{ArrayCollection, Criteria};
 
 use crate::collection_object::ArrayCollectionObject;
 use crate::persisters::EntityPersister;
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\LazyCriteriaCollection`.
 pub const CLASS: &str = "Doctrine\\ORM\\LazyCriteriaCollection";
@@ -43,7 +44,7 @@ impl LazyCriteriaCollection {
     }
 
     fn st(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     /// The collection as a value.

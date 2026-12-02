@@ -10,13 +10,12 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
+use dql::{TestEntityManager, TestQuery, thrown};
 use php_value::Value;
 use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
 use php2rust_doctrine_orm::tools::pagination::CountWalker;
 
-use dql::{TestEntityManager, TestQuery, thrown};
+use crate::dql;
 
 fn count_query<'em>(
     em: &'em TestEntityManager,

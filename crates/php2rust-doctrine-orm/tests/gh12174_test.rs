@@ -10,15 +10,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
 use php_value::PhpArray;
 use php2rust_doctrine_orm::deprecations;
 use php2rust_doctrine_orm::tools::ResolveTargetEntityListener;
+
+use crate::{models, orm, ticket};
 
 /// `https://github.com/doctrine/orm/pull/10431`.
 const DEPRECATION: &str = "https://github.com/doctrine/orm/pull/10431";

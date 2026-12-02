@@ -10,14 +10,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `new $class()` with its `fooBars` collection.
 fn with_foo_bars(short: &str, title_field: &str, title: &str) -> Object {

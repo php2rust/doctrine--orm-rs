@@ -3,18 +3,14 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/CountOutputWalker.php
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use php_value::Thrown;
 
+use super::{root_alias, runtime_exception};
 use crate::mapping::quote_strategy::platform_is_a;
 use crate::query::ast::SelectStatement;
 use crate::query::context::{DqlQuery, OutputWalkerClass, QueryComponents};
 use crate::query::sql_walker::{SqlWalkerState, base};
-use crate::query::{OutputWalker, ParserResult, SqlWalker};
-
-use super::{root_alias, runtime_exception};
+use crate::query::{OutputWalker, SharedParserResult, SqlWalker};
 
 /// Wraps the query in order to accurately count the root objects.
 ///
@@ -44,7 +40,7 @@ impl CountOutputWalker<'_> {
 
 fn construct<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn SqlWalker<'a> + 'a> {
     Box::new(CountOutputWalker {

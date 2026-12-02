@@ -14,14 +14,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::{CMS, CMS_USER, assert_loose_eq, cms_user, get, obj, s, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{CMS, CMS_USER, assert_loose_eq, cms_user, get, obj, s, set};
+use crate::orm;
 
 /// `setUp()`: the schema and a persisted user.
 async fn set_up() -> (Arc<EntityManager>, Object) {

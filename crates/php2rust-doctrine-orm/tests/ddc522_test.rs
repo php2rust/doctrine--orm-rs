@@ -12,14 +12,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
     ticket::set_up(&["DDC522Customer", "DDC522Cart", "DDC522ForeignKeyTest"]).await

@@ -11,13 +11,11 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::custom_tree_walker_join;
-use crate::dql;
-
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
-
 use custom_tree_walker_join::CustomTreeWalkerJoin;
 use dql::TestEntityManager;
+use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
+
+use crate::{custom_tree_walker_join, dql};
 
 fn assert_sql_generation(dql_to_be_tested: &str, sql_to_be_confirmed: &str) {
     let entity_manager = TestEntityManager::new();

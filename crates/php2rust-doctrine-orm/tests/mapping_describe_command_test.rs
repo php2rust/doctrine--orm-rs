@@ -12,9 +12,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::console;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::{Thrown, Value};
@@ -27,6 +24,8 @@ use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::tester::command_completion_tester::CommandCompletionTester;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
+
+use crate::{console, orm};
 
 const ATTRACTION_INFO: &str = "Doctrine\\Tests\\Models\\Cache\\AttractionInfo";
 

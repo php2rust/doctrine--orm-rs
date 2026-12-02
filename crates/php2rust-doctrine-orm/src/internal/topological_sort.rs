@@ -76,6 +76,10 @@ impl CycleDetectedException {
     }
 
     /// The exception as a PHP `RuntimeException` subclass.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn to_thrown(&self) -> Thrown {
         Thrown::new(Self::CLASS, Self::MESSAGE, 0)
     }

@@ -10,9 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use orm::*;
+
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\";
 

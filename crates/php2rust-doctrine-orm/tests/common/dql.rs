@@ -14,7 +14,6 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::{Thrown, Value};
@@ -36,7 +35,7 @@ use php2rust_doctrine_orm::query::exec::{
     ExecutorKind, PreparedExecutorFinalizer, SqlExecutor, SqlFinalizer, SqlStatements,
 };
 use php2rust_doctrine_orm::query::sql_walker::{OutputWalker, SqlWalkerState};
-use php2rust_doctrine_orm::query::{Parameter, Parser, ParserResult, SqlWalker};
+use php2rust_doctrine_orm::query::{Parameter, Parser, SharedParserResult, SqlWalker};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use super::models;
@@ -217,7 +216,7 @@ impl<'em> TestQuery<'em> {
     }
 
     /// `$this->parse()`: a new parser's result.
-    pub fn parse(&self) -> Result<Rc<RefCell<ParserResult>>, Thrown> {
+    pub fn parse(&self) -> Result<SharedParserResult, Thrown> {
         Parser::new(self)?.parse()
     }
 
@@ -302,7 +301,7 @@ impl NullSqlWalker<'_> {
 
 fn construct_null_walker<'a>(
     query: &'a dyn DqlQuery,
-    parser_result: Rc<RefCell<ParserResult>>,
+    parser_result: SharedParserResult,
     query_components: QueryComponents,
 ) -> Box<dyn SqlWalker<'a> + 'a> {
     Box::new(NullSqlWalker {

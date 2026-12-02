@@ -1,10 +1,11 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/GH12403Test.php
 #![allow(non_snake_case, clippy::unwrap_used, clippy::expect_used)]
-use crate::orm;
 use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::collection_object::downcast;
 use php2rust_doctrine_orm::object::EntityObject;
+
+use crate::orm;
 
 const ENTITY: &str = "Doctrine\\Tests\\Models\\GH12403\\GH12403ScalarEntity";
 

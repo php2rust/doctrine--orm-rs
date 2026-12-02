@@ -10,11 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testNumericDescriminatorColumn() {

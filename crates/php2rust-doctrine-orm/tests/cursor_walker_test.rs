@@ -12,14 +12,13 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-use crate::orm;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::query::Query;
 use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
 use php2rust_doctrine_orm::query::exec::SqlStatements;
 use php2rust_doctrine_orm::tools::pagination::CursorWalker;
+
+use crate::{models, orm};
 
 fn create_query(dql: &str) -> Query {
     models::register_query_models();

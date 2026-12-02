@@ -11,18 +11,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::custom_types;
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
-
-use orm::*;
 use ticket::*;
+
+use crate::{custom_types, orm, ticket};
 
 const GH5988_CUSTOM_ID_OBJECT_HASH_TYPE: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH5988CustomIdObjectHashType";

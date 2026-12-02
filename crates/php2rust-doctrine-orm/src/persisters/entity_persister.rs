@@ -19,12 +19,11 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_dbal::LockMode;
 
+use super::{Params, PersisterCriteria};
 use crate::mapping::{AssociationMapping, ClassMetadata};
 use crate::persistent_collection::PersistentCollection;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
-
-use super::{Params, PersisterCriteria};
 
 /// The criteria methods of `Doctrine\ORM\Persisters\Entity\EntityPersister`.
 pub trait EntityPersister: Debug + Send + Sync {

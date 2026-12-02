@@ -10,16 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::*;
+use crate::orm;
 
 const OJTIC_PET: &str = "Doctrine\\Tests\\ORM\\Functional\\OJTICPet";
 const OJTIC_CAT: &str = "Doctrine\\Tests\\ORM\\Functional\\OJTICCat";

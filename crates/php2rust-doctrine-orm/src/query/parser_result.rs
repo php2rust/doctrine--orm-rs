@@ -9,10 +9,9 @@ use std::sync::Arc;
 use php_value::{Key, PhpArray, Thrown, Value};
 
 use crate::deprecations;
-use crate::query::ResultSetMapping;
 use crate::query::context::DqlQuery;
 use crate::query::exec::{SqlExecutor, SqlFinalizer};
-use crate::query::query_exception;
+use crate::query::{ResultSetMapping, query_exception};
 
 const SQL_EXECUTOR_DEPRECATION: &str = "https://github.com/doctrine/orm/pull/11188";
 
@@ -22,6 +21,13 @@ fn array(value: Option<&Value>) -> PhpArray {
         _ => PhpArray::new(),
     }
 }
+
+/// A `ParserResult` the parser, the query and the walkers share.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the parser, the query and the walkers share one ParserResult, as PHP shares the object"
+)]
+pub type SharedParserResult = std::rc::Rc<std::cell::RefCell<ParserResult>>;
 
 /// `ParserResult`. A clone shares the finalizer (PHP's query cache
 /// keeps a copy of the whole result).

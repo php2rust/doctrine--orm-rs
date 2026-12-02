@@ -11,10 +11,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::{Arc, Mutex};
 
+use orm::{CMS_MODELS, CMS_USER, create_schema, new_object, s, set};
 use php_value::Object;
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError, undefined_method,
@@ -23,7 +22,7 @@ use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::event::ManagerEventArgs;
 use php2rust_doctrine_orm::events;
 
-use orm::{CMS_MODELS, CMS_USER, create_schema, new_object, s, set};
+use crate::orm;
 
 /// `PostFlushListener`: `wasNotified` and `receivedArgs` (the entity
 /// manager the arguments give).

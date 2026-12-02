@@ -12,16 +12,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::slc;
-use crate::slc_functional;
-
 use php_value::Value;
-
 use slc_functional::{
     ACTION, COMPLEX_ACTION, COUNTRY, STATE, TOKEN, action, add_complex_token, add_token,
     assert_instance_of, complex_action, get_one, id, name, set_up, token,
 };
+
+use crate::{orm, slc, slc_functional};
 
 #[tokio::test]
 async fn testPutOnPersist() {

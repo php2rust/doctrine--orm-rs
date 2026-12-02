@@ -10,13 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::taxi;
-
-use php_value::{PhpArray, Value};
-
 use orm::{get, same};
+use php_value::{PhpArray, Value};
 use taxi::*;
+
+use crate::{orm, taxi};
 
 #[tokio::test]
 async fn testFindUsingAnArrayOfObjectAsPrimaryKey() {

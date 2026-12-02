@@ -10,12 +10,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-use crate::ticket;
-
 use orm::*;
 use ticket::*;
+
+use crate::{orm, query_log, ticket};
 
 #[tokio::test]
 async fn testProcessShouldBeUpdated() {

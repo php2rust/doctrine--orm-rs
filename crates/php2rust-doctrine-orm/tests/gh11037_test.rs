@@ -15,9 +15,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
+
+use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH11037\\";
 

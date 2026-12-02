@@ -11,10 +11,9 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
 use std::sync::Arc;
 
+use dql::{ExpectDeprecation, TestEntityManager};
 use php_value::Thrown;
 use php2rust_doctrine_dbal::types::{Type, get_type};
 use php2rust_doctrine_orm::deprecations;
@@ -22,7 +21,7 @@ use php2rust_doctrine_orm::query::ast::Node;
 use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
 
-use dql::{ExpectDeprecation, TestEntityManager};
+use crate::dql;
 
 const CMS_PHONENUMBER: &str = r"Doctrine\Tests\Models\CMS\CmsPhonenumber";
 const DEPRECATION: &str = "https://github.com/doctrine/orm/pull/12543";

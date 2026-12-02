@@ -8,16 +8,17 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Event/GenerateSchemaTableEventArgs.php src/Tools/Event/GenerateSchemaEventArgs.php
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php2rust_doctrine_dbal::schema::{Schema, Table};
 use php2rust_doctrine_event_manager::EventArgs;
 
 use crate::entity_manager::EntityManager;
 use crate::mapping::ClassMetadata;
+use crate::poison::IgnorePoison;
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+    mutex.lock().ignore_poison()
 }
 
 /// Event Args used for the `Events::postGenerateSchemaTable` event.
@@ -92,12 +93,8 @@ impl GenerateSchemaTableEventArgs {
     /// The schema, and the class table when `setClassTable()` replaced it.
     pub fn into_parts(self) -> (Schema, Option<Table>) {
         (
-            self.schema
-                .into_inner()
-                .unwrap_or_else(PoisonError::into_inner),
-            self.class_table
-                .into_inner()
-                .unwrap_or_else(PoisonError::into_inner),
+            self.schema.into_inner().ignore_poison(),
+            self.class_table.into_inner().ignore_poison(),
         )
     }
 }
@@ -142,9 +139,7 @@ impl GenerateSchemaEventArgs {
 
     /// The schema.
     pub fn into_schema(self) -> Schema {
-        self.schema
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.schema.into_inner().ignore_poison()
     }
 }
 

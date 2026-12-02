@@ -19,12 +19,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use orm::{get, message, new_object, obj, s, set};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
@@ -38,7 +36,7 @@ use php2rust_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 use php2rust_doctrine_orm::query::expr::Func;
 use php2rust_doctrine_persistence::php_reflection;
 
-use orm::{get, message, new_object, obj, s, set};
+use crate::{models, orm};
 
 const CARD: &str = "Doctrine\\Tests\\Models\\Enums\\Card";
 const TYPED_CARD: &str = "Doctrine\\Tests\\Models\\Enums\\TypedCard";

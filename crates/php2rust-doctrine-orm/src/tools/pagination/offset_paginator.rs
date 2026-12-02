@@ -63,7 +63,7 @@ impl OffsetPaginator {
     }
 
     /// Returns whether the query joins a collection.
-    pub fn get_fetch_join_collection(&self) -> bool {
+    pub fn get_fetch_join_collection(self) -> bool {
         self.fetch_join_collection
     }
 
@@ -74,7 +74,7 @@ impl OffsetPaginator {
 
     /// `getCountQuery($query)` (private upstream).
     pub fn get_count_query(
-        &self,
+        self,
         query: &crate::query::Query,
     ) -> Result<crate::query::Query, Thrown> {
         self.shared.get_count_query(query)

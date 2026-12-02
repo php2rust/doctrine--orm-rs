@@ -9,14 +9,14 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php_value::php_array;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::{ClassMetadataFactory, FactoryConfiguration};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+
+use crate::models;
 
 #[test]
 fn testEvent() {

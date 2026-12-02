@@ -14,8 +14,7 @@ use std::sync::Arc;
 use php_value::{Object, Thrown};
 
 use crate::entity_manager::EntityManager;
-use crate::event::ListenersInvoker;
-use crate::event::{LifecycleEventArgs, POST_LOAD_EVENT_ARGS};
+use crate::event::{LifecycleEventArgs, ListenersInvoker, POST_LOAD_EVENT_ARGS};
 use crate::events;
 
 /// What the handler asks of the `ListenersInvoker`, for class metadata

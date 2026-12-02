@@ -10,15 +10,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
-
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `setUp()`, then `$this->_em = $this->getEntityManager()` on the same
 /// connection.

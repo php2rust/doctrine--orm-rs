@@ -12,11 +12,10 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::orm;
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use orm::s;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::{self as coll, CollectionRef};
@@ -25,7 +24,7 @@ use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::persisters::EntityPersister;
 use php2rust_doctrine_orm::unit_of_work::Fut;
 
-use orm::s;
+use crate::orm;
 
 const TEST_OBJECT: &str = "Doctrine\\Tests\\ORM\\LazyCriteriaCollectionTestObject";
 

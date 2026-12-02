@@ -16,18 +16,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-
 use std::sync::Arc;
 
+use orm::{CMS_ARTICLE, CMS_MODELS, CMS_USER, cms_article, get, new_object, s, same, set};
 use php_value::{Object, Value};
 use php2rust_doctrine_dbal::LockMode;
 use php2rust_doctrine_orm::deprecations;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::context::{HINT_LOCK_MODE, Hint};
 
-use orm::{CMS_ARTICLE, CMS_MODELS, CMS_USER, cms_article, get, new_object, s, same, set};
+use crate::{orm, query_log};
 
 const OPTIMISTIC_LOCK_EXCEPTION: &str = "Doctrine\\ORM\\OptimisticLockException";
 const TRANSACTION_REQUIRED_EXCEPTION: &str = "Doctrine\\ORM\\TransactionRequiredException";

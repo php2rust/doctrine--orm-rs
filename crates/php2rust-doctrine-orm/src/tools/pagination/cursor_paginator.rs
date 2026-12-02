@@ -6,15 +6,14 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/CursorPaginator.php
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the page query is shared by the total-count and cursor callbacks the page keeps, and by their futures"
+)]
 use std::rc::Rc;
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
-
-use crate::exception::from_dbal;
-use crate::query::Query;
-use crate::query::context::{HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_OBJECT, Hint};
-use crate::utility::get_type_of_field;
 
 use super::cursor_page::LocalBoxFuture;
 use super::cursor_walker::{CursorOrderByExpression, CursorOrderByItem, order_by_items_hint};
@@ -23,6 +22,10 @@ use super::{
     Cursor, CursorPage, CursorWalker, InvalidCursor, LimitSubqueryOutputWalker,
     LimitSubqueryWalker, PaginatorInterface, WhereInWalker,
 };
+use crate::exception::from_dbal;
+use crate::query::Query;
+use crate::query::context::{HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_OBJECT, Hint};
+use crate::utility::get_type_of_field;
 
 /// The cursor paginator handles cursor-based pagination for DQL queries.
 ///
@@ -224,6 +227,10 @@ impl PaginatorInterface for CursorPaginator {
     /// null/empty string for the first page. Any other type (e.g. an
     /// array) throws InvalidCursor.
     #[allow(clippy::too_many_lines, reason = "paginate(), in its order")]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the page query is shared by the total-count and cursor callbacks the page keeps, and by their futures"
+    )]
     async fn paginate(
         &self,
         query: QueryOrBuilder<'_>,

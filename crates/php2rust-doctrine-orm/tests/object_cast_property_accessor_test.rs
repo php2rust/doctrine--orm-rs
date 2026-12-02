@@ -10,13 +10,13 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::mapping::property_accessors::{
     ObjectCastPropertyAccessor, PropertyAccessor,
 };
 use php2rust_doctrine_orm::object::EntityObject;
+
+use crate::models;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Mapping\\PropertyAccessors\\";
 

@@ -11,15 +11,14 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
+use dql::TestEntityManager;
 use php_value::{Key, Value};
 use php2rust_doctrine_orm::query::Parser;
 use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
 use php2rust_doctrine_orm::query::exec::SqlStatements;
 use php2rust_doctrine_orm::tools::pagination::WhereInWalker;
 
-use dql::TestEntityManager;
+use crate::dql;
 
 fn example_queries() -> Vec<(&'static str, &'static str, &'static str)> {
     vec![

@@ -12,13 +12,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
-use php_value::Value;
-
 use orm::*;
+use php_value::Value;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 #[tokio::test]
 async fn testIssue() {

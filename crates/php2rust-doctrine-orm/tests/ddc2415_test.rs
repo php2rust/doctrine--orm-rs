@@ -2,14 +2,15 @@
 #![allow(non_snake_case)]
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test helpers")]
 
-use crate::{models, orm, ticket};
+use std::fmt::Write as _;
+use std::sync::Arc;
 
 use md5::{Digest, Md5};
 use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_persistence::mapping::driver::{StaticPHPDriver, StaticPHPDriverPaths};
-use std::fmt::Write as _;
-use std::sync::Arc;
+
+use crate::{models, orm, ticket};
 
 #[allow(
     clippy::unnecessary_wraps,

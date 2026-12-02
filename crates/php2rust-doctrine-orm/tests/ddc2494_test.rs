@@ -13,19 +13,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::query_log;
-use crate::ticket;
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use orm::*;
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, query_log, ticket};
 
 /// `DDC2494TinyIntType::$calls`: the returned values by method.
 static CALLS: Mutex<Option<HashMap<&'static str, Vec<Value>>>> = Mutex::new(None);

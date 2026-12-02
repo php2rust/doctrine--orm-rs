@@ -10,11 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-use crate::ticket;
-
 use std::sync::Arc;
 
+use orm::*;
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -23,9 +21,9 @@ use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::register_function_class;
 use php2rust_doctrine_orm::query::sql_walker::dispatch;
 use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
-
-use orm::*;
 use ticket::*;
+
+use crate::{orm, ticket};
 
 /// `GH7286CustomConcat extends FunctionNode`. `getSql()` reads the
 /// platform from the walker's entity manager (the port's walker has no

@@ -10,9 +10,9 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::dql;
-
 use dql::TestEntityManager;
+
+use crate::dql;
 
 fn assert_sql_generation(dql_to_be_tested: &str, sql_to_be_confirmed: &str) {
     dql::register_negative_to_positive_type();

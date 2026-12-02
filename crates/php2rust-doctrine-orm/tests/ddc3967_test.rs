@@ -9,12 +9,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::slc_functional;
-
 use php_value::Value;
 use php2rust_doctrine_orm::utility::to_text;
-
 use slc_functional::{COUNTRY, Fixture, assert_instance_of, id};
+
+use crate::slc_functional;
 
 async fn set_up() -> Fixture {
     let mut f = slc_functional::set_up().await;

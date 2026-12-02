@@ -11,8 +11,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::events;
@@ -23,6 +21,8 @@ use php2rust_doctrine_orm::mapping::{
 use php2rust_doctrine_orm::tools::AttachEntityListenersListener;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+
+use crate::models;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Tools\\";
 
@@ -91,7 +91,7 @@ fn testAttachEntityListeners() {
 
     // Can reattach entity listeners even class metadata factory recreated.
     let factory2 = ClassMetadataFactory::new();
-    factory2.set_entity_manager(test.configuration.clone());
+    factory2.set_entity_manager(test.configuration);
 
     let metadata2 = factory2
         .get_metadata_for(&class("AttachEntityListenersListenerTestFooEntity"))

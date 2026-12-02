@@ -10,15 +10,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use orm::{new_object, s, set};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 
-use orm::{new_object, s, set};
+use crate::orm;
 
 const APPLICATION_GENERATED_ID: &str =
     "Doctrine\\Tests\\ORM\\Functional\\GH7877ApplicationGeneratedIdEntity";

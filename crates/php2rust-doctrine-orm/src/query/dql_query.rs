@@ -11,8 +11,7 @@
 //! Upstream: doctrine/orm src/Query.php
 
 use std::cell::RefCell;
-use std::rc::Rc;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes, WrapperParameterType};
@@ -21,23 +20,26 @@ use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
 use crate::cache::pool::{CacheItemPool, CachedParserResult, PoolValue};
 use crate::entity_manager::EntityManager;
 use crate::internal::hydration::Iterable;
+use crate::poison::IgnorePoison;
 use crate::query::context::{
     DqlQuery, HINT_INTERNAL_ITERATION, HINT_LOCK_MODE, Hint, OutputWalkerClass, QueryComponents,
     QueryContext,
 };
-use crate::query::exec::{SqlExecutor, SqlStatements};
-use crate::query::{Parameter, ParameterTypeInferer, Parser, ParserResult, query_exception};
-
 pub use crate::query::context::{
     HINT_CACHE_ENABLED, HINT_CACHE_EVICT, HINT_CUSTOM_OUTPUT_WALKER, HINT_CUSTOM_TREE_WALKERS,
     HINT_FORCE_PARTIAL_LOAD, HINT_INCLUDE_META_COLUMNS, HINT_READ_ONLY, HINT_REFRESH,
     HINT_REFRESH_ENTITY,
 };
+use crate::query::exec::{SqlExecutor, SqlStatements};
+use crate::query::{
+    Parameter, ParameterTypeInferer, Parser, ParserResult, SharedParserResult, query_exception,
+};
 
 /// `md5($data)`.
 fn md5_hex(data: &[u8]) -> String {
-    use md5::Digest as _;
     use std::fmt::Write as _;
+
+    use md5::Digest as _;
     md5::Md5::digest(data)
         .iter()
         .fold(String::with_capacity(32), |mut hex, byte| {
@@ -51,6 +53,10 @@ pub const STATE_CLEAN: i64 = 1;
 /// `Query::STATE_DIRTY`.
 pub const STATE_DIRTY: i64 = 2;
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct DqlState {
     dql: Option<String>,
     first_result: i64,
@@ -115,7 +121,7 @@ impl Query {
     }
 
     fn dst(&self) -> MutexGuard<'_, DqlState> {
-        self.dql.lock().unwrap_or_else(PoisonError::into_inner)
+        self.dql.lock().ignore_poison()
     }
 
     /// The `AbstractQuery` state.
@@ -281,7 +287,7 @@ impl Query {
     fn parse_dql(&self) -> Result<Arc<ParserResult>, Thrown> {
         let parser_result = Parser::new(self)?.parse()?;
         let parser_result = Arc::new(
-            Rc::try_unwrap(parser_result)
+            SharedParserResult::try_unwrap(parser_result)
                 .map_or_else(|shared| shared.borrow().clone(), RefCell::into_inner),
         );
         self.dst().parser_result = Some(parser_result.clone());
@@ -337,7 +343,7 @@ impl Query {
     fn is_output_walker(&self, output_walker_class: OutputWalkerClass) -> bool {
         let mut walker = (output_walker_class.construct)(
             self,
-            Rc::new(RefCell::new(ParserResult::new())),
+            SharedParserResult::new(RefCell::new(ParserResult::new())),
             QueryComponents::default(),
         );
         walker.as_output_walker().is_some()
@@ -521,7 +527,7 @@ impl Query {
     ) -> Result<PhpArray, Thrown> {
         self.to_iterable(parameters, hydration_mode)
             .await?
-            .to_array()
+            .into_array()
             .await
     }
 

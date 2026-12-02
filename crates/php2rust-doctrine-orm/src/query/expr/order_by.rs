@@ -2,12 +2,13 @@
 //!
 //! Upstream: doctrine/orm src/Query/Expr/OrderBy.php
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use php_value::{PhpArray, PhpString, Thrown, Value};
 
 use super::php::expression_object;
 use crate::deprecations;
+use crate::poison::IgnorePoison;
 use crate::query::SortDirection;
 
 /// The deprecation of an `$order` that is not a `SortDirection`.
@@ -115,24 +116,18 @@ impl OrderBy {
         };
         self.parts
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .push(format!("{sort} {order}"));
     }
 
     /// `count()`.
     pub fn count(&self) -> usize {
-        self.parts
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .len()
+        self.parts.lock().ignore_poison().len()
     }
 
     /// `getParts()`.
     pub fn get_parts(&self) -> Vec<String> {
-        self.parts
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        self.parts.lock().ignore_poison().clone()
     }
 
     fn properties_in_order(&self) -> Vec<(&'static str, Value)> {
@@ -151,6 +146,10 @@ impl OrderBy {
     }
 
     /// `__toString()`.
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "the same signature as the other expression classes' __toString(), whose conversions can throw"
+    )]
     pub fn try_to_string(&self) -> Result<PhpString, Thrown> {
         Ok(PhpString::from(format!(
             "{}{}{}",

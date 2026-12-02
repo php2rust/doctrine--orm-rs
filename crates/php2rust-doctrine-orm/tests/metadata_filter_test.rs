@@ -11,14 +11,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataFactory, FactoryConfiguration};
 use php2rust_doctrine_orm::tools::console::metadata_filter::filter;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+
+use crate::models;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Tools\\Console\\";
 

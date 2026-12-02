@@ -12,19 +12,17 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::company;
-use crate::orm;
-
 use std::sync::Arc;
 
+use company::*;
+use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
 use php2rust_doctrine_orm::query::Parameter;
 
-use company::*;
-use orm::*;
+use crate::{company, orm};
 
 fn date_time(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64) -> Value {
     DateTime::object(DateTimeImmutable::from_fields(

@@ -11,12 +11,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
 use std::sync::Arc;
 
 use php2rust_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
+
+use crate::orm;
 
 #[test]
 fn testEventArgsMutability() {

@@ -9,8 +9,6 @@
 )]
 #![allow(non_snake_case)]
 
-use crate::models;
-
 use php_value::object::EnumCase;
 use php_value::vectors::phpunit_equals;
 use php_value::{Object, Value, php_array};
@@ -18,6 +16,8 @@ use php2rust_doctrine_orm::mapping::property_accessors::{
     EnumPropertyAccessor, PropertyAccessor, create_property_accessor,
 };
 use php2rust_doctrine_orm::object::EntityObject;
+
+use crate::models;
 
 const ENUM_CLASS: &str = "Doctrine\\Tests\\ORM\\Mapping\\PropertyAccessors\\EnumClass";
 const ENUM_TYPE: &str = "Doctrine\\Tests\\ORM\\Mapping\\PropertyAccessors\\EnumType";

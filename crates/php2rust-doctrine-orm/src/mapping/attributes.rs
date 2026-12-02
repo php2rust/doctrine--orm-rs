@@ -31,11 +31,12 @@
 //! Upstream: doctrine/orm src/Mapping/MappingAttribute.php src/Mapping/Entity.php src/Mapping/MappedSuperclass.php src/Mapping/Embeddable.php src/Mapping/Table.php src/Mapping/Index.php src/Mapping/UniqueConstraint.php src/Mapping/Column.php src/Mapping/Id.php src/Mapping/GeneratedValue.php src/Mapping/SequenceGenerator.php src/Mapping/CustomIdGenerator.php src/Mapping/Version.php src/Mapping/OneToOne.php src/Mapping/ManyToOne.php src/Mapping/OneToMany.php src/Mapping/ManyToMany.php src/Mapping/JoinColumnProperties.php src/Mapping/JoinColumn.php src/Mapping/InverseJoinColumn.php src/Mapping/JoinTable.php src/Mapping/OrderBy.php src/Mapping/Embedded.php src/Mapping/InheritanceType.php src/Mapping/DiscriminatorColumn.php src/Mapping/DiscriminatorMap.php src/Mapping/ChangeTrackingPolicy.php src/Mapping/Cache.php src/Mapping/EntityListeners.php src/Mapping/HasLifecycleCallbacks.php src/Mapping/AssociationOverride.php src/Mapping/AssociationOverrides.php src/Mapping/AttributeOverride.php src/Mapping/AttributeOverrides.php src/Mapping/PrePersist.php src/Mapping/PostPersist.php src/Mapping/PreUpdate.php src/Mapping/PostUpdate.php src/Mapping/PreRemove.php src/Mapping/PostRemove.php src/Mapping/PostLoad.php src/Mapping/PreFlush.php
 
 use std::collections::HashMap;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, RwLock};
 
 use php_value::{PhpArray, Value};
 
 use crate::deprecations;
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\Mapping\MappingAttribute`.
 pub const MAPPING_ATTRIBUTE: &str = "Doctrine\\ORM\\Mapping\\MappingAttribute";
@@ -228,6 +229,10 @@ pub struct UniqueConstraint {
     clippy::struct_excessive_bools,
     reason = "the attribute's constructor parameters"
 )]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct Column {
     pub name: Option<String>,
     pub r#type: Option<String>,
@@ -417,6 +422,10 @@ impl ManyToMany {
 /// The properties of `JoinColumnProperties`, which `JoinColumn` and
 /// `InverseJoinColumn` use.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct JoinColumnProperties {
     pub name: Option<String>,
     pub referenced_column_name: Option<String>,
@@ -704,14 +713,14 @@ fn registry() -> &'static RwLock<Registry> {
 pub fn register_attributes(attributes: ClassAttributes) {
     registry()
         .write()
-        .unwrap_or_else(PoisonError::into_inner)
+        .ignore_poison()
         .insert(attributes.name.to_ascii_lowercase(), Arc::new(attributes));
 }
 
 fn attributes_of(class: &str) -> Option<Arc<ClassAttributes>> {
     registry()
         .read()
-        .unwrap_or_else(PoisonError::into_inner)
+        .ignore_poison()
         .get(&class.to_ascii_lowercase())
         .cloned()
 }

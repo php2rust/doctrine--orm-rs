@@ -8,14 +8,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::orm;
-
+use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 
-use orm::*;
+use crate::orm;
 
 const ROUTING: &str = "Doctrine\\Tests\\Models\\Routing\\";
 

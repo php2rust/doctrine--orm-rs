@@ -11,15 +11,12 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::hydration;
-use crate::orm;
-use crate::ticket;
-
+use orm::*;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::query::ResultSetMapping;
-
-use orm::*;
 use ticket::*;
+
+use crate::{hydration, orm, ticket};
 
 /// SELECT a as base, b, c, d
 /// FROM Start a

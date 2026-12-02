@@ -13,9 +13,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use crate::models;
-use crate::orm;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
@@ -28,6 +25,8 @@ use php2rust_doctrine_orm::internal::hydration::{
 use php2rust_doctrine_orm::query::ResultSetMapping;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 use php2rust_doctrine_persistence::php_reflection;
+
+use crate::{models, orm};
 
 const ACCESS_LEVEL: &str = "Doctrine\\Tests\\Models\\Enums\\AccessLevel";
 const USER_STATUS: &str = "Doctrine\\Tests\\Models\\Enums\\UserStatus";
@@ -94,6 +93,10 @@ fn testEnumCastsIntegerBackedEnumArrayValues() {
 
 /// `DummyHydrator`.
 #[derive(Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the test double's state"
+)]
 struct DummyHydrator {
     throw_exception: bool,
     has_listener: bool,
