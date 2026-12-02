@@ -61,7 +61,7 @@ async fn testRefreshRefreshesBothLazyAndEagerCollections() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let user = find(&em, "LazyEagerCollectionUser", get(&user, "id"))
+    let user = find(&*em, "LazyEagerCollectionUser", get(&user, "id"))
         .await
         .unwrap();
     let ph = obj(&coll::get(&get(&user, "phones"), 0).await.unwrap());

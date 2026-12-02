@@ -25,13 +25,13 @@ use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, e
 use php_value::object::StdClass;
 use php_value::{Key, Object, PhpArray, Value};
 use php2rust_doctrine_collections::ArrayCollection;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::orm;
 
 struct Test {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     collection: Arc<PersistentCollection>,
     /// The collection's owner (the collection holds it weakly).
     _owner: Object,
@@ -50,7 +50,7 @@ async fn set_up() -> Test {
 
 /// `setUpPersistentCollection()`, owned by `$owner`.
 fn set_up_persistent_collection(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     owner: &Object,
 ) -> Arc<PersistentCollection> {
     let class_meta_data = em.get_class_metadata(ECOMMERCE_CART).unwrap();
@@ -85,7 +85,7 @@ async fn assert_same_elements(expected: &[&Object], collection: &Arc<PersistentC
 /// The cart of the collection, persisted with the products the mocked
 /// `loadCollection()` adds, and the collection of that managed cart.
 async fn persisted_cart(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     products: &[&Object],
 ) -> (Object, Arc<PersistentCollection>) {
     let cart = ecommerce_cart("");

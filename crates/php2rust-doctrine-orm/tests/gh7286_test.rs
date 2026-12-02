@@ -14,8 +14,7 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ast::Node;
 use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::register_function_class;
@@ -67,8 +66,8 @@ impl FunctionNode for GH7286CustomConcat {
 }
 
 /// `setUp()`.
-async fn set_up(configure: impl FnOnce(&mut Configuration)) -> Arc<EntityManager> {
-    let em = orm::entity_manager_with(orm::connection(), configure);
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
+    let em = orm::entity_manager_with(orm::connection(), |_| {});
     orm::create_schema(&em, &[&class("GH7286Entity")]).await;
 
     for (r#type, version) in [
@@ -96,7 +95,7 @@ fn pair(pair: &str) -> Value {
 
 #[tokio::test]
 async fn testAggregateExpressionInFunction() {
-    let em = set_up(|_| {}).await;
+    let em = set_up().await;
     let query = em.create_query(&format!(
         "SELECT CONCAT(e.type, MIN(e.version)) pair FROM {} e WHERE e.type IS NOT NULL GROUP BY e.type ORDER BY e.type",
         class("GH7286Entity")
@@ -121,15 +120,11 @@ async fn testAggregateFunctionInCustomFunction() {
             })
         }),
     );
-    // The entity manager takes the configuration by value: the function is
-    // added before it is created.
-    let em = set_up(|config| {
-        config.add_custom_string_function(
-            "CC",
-            "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH7286CustomConcat",
-        );
-    })
-    .await;
+    let em = set_up().await;
+    em.get_configuration().add_custom_string_function(
+        "CC",
+        "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH7286CustomConcat",
+    );
 
     let query = em.create_query(&format!(
         "SELECT CC(e.type, MIN(e.version)) pair FROM {} e WHERE e.type IS NOT NULL AND e.type != :type GROUP BY e.type",

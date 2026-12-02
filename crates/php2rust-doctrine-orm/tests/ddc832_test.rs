@@ -16,7 +16,7 @@ use std::sync::Arc;
 use orm::{get, new_object, s, set};
 use php_value::compare::loose_equals;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -25,7 +25,7 @@ const DDC832_JOINED_TREE_INDEX: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC832JoinedTreeIndex";
 const DDC832_LIKE: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC832Like";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[DDC832_JOINED_INDEX, DDC832_JOINED_TREE_INDEX, DDC832_LIKE]).await
 }
 
@@ -53,7 +53,7 @@ fn joined_tree_index(name: &str, lft: i64, rgt: i64) -> Object {
 }
 
 /// `self::assertEquals($entity, $this->_em->find($class, $entity->id))`.
-async fn assert_found_equals(em: &EntityManager, class: &str, entity: &Object) {
+async fn assert_found_equals(em: &dyn EntityManagerInterface, class: &str, entity: &Object) {
     let found = em
         .find(class, get(entity, "id"))
         .await
@@ -68,7 +68,7 @@ async fn assert_found_equals(em: &EntityManager, class: &str, entity: &Object) {
     );
 }
 
-async fn assert_not_found(em: &EntityManager, class: &str, id: Value) {
+async fn assert_not_found(em: &dyn EntityManagerInterface, class: &str, id: Value) {
     assert!(em.find(class, id).await.unwrap().is_none());
 }
 
@@ -83,7 +83,7 @@ async fn testQuotedTableBasicUpdate() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    assert_found_equals(&em, DDC832_LIKE, &like).await;
+    assert_found_equals(&*em, DDC832_LIKE, &like).await;
 }
 
 #[tokio::test]
@@ -99,7 +99,7 @@ async fn testQuotedTableBasicRemove() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    assert_not_found(&em, DDC832_LIKE, id_to_be_removed).await;
+    assert_not_found(&*em, DDC832_LIKE, id_to_be_removed).await;
 }
 
 #[tokio::test]
@@ -113,7 +113,7 @@ async fn testQuotedTableJoinedUpdate() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    assert_found_equals(&em, DDC832_JOINED_INDEX, &index).await;
+    assert_found_equals(&*em, DDC832_JOINED_INDEX, &index).await;
 }
 
 #[tokio::test]
@@ -129,7 +129,7 @@ async fn testQuotedTableJoinedRemove() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    assert_not_found(&em, DDC832_JOINED_INDEX, id_to_be_removed).await;
+    assert_not_found(&*em, DDC832_JOINED_INDEX, id_to_be_removed).await;
 }
 
 #[tokio::test]
@@ -143,7 +143,7 @@ async fn testQuotedTableJoinedChildUpdate() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    assert_found_equals(&em, DDC832_JOINED_TREE_INDEX, &index).await;
+    assert_found_equals(&*em, DDC832_JOINED_TREE_INDEX, &index).await;
 }
 
 #[tokio::test]
@@ -159,5 +159,5 @@ async fn testQuotedTableJoinedChildRemove() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    assert_not_found(&em, DDC832_JOINED_TREE_INDEX, id_to_be_removed).await;
+    assert_not_found(&*em, DDC832_JOINED_TREE_INDEX, id_to_be_removed).await;
 }

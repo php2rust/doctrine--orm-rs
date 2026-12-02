@@ -49,8 +49,8 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let person_from_database = find(&em, "Person", get(&person, "id")).await.unwrap();
-    let application_from_database = find(&em, "Application", get(&application, "id"))
+    let person_from_database = find(&*em, "Person", get(&person, "id")).await.unwrap();
+    let application_from_database = find(&*em, "Application", get(&application, "id"))
         .await
         .unwrap();
 

@@ -40,7 +40,7 @@ async fn testIssue() {
         )],
     );
 
-    let metadatas = convert_to_class_metadata(&em, vec![table1, table2], vec![]).await;
+    let metadatas = convert_to_class_metadata(&*em, vec![table1, table2], vec![]).await;
     let metadata = metadata(&metadatas, "Gh7684IdentityTestAssocTable");
 
     assert!(

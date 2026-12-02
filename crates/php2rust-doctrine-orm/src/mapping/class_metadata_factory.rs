@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rust_doctrine_event_manager::{EventDispatcher as _, EventListenerIntrospector as _};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
@@ -65,6 +66,11 @@ pub struct FactoryConfiguration {
     pub load_class_metadata: Vec<LoadClassMetadataHook>,
     /// The `onClassMetadataNotFound` listeners.
     pub on_class_metadata_not_found: Vec<ClassMetadataNotFoundHook>,
+    /// `$this->em->getConfiguration()`: when set, the strategies, the
+    /// typed field mapper, the identity generation preferences and the
+    /// driver are read from it each time the factory uses them, so a
+    /// change after the entity manager was created applies.
+    pub live: Option<crate::configuration::Configuration>,
 }
 
 impl fmt::Debug for FactoryConfiguration {
@@ -90,6 +96,7 @@ impl FactoryConfiguration {
             platform: Arc::new(SQLitePlatform::new()),
             load_class_metadata: Vec::new(),
             on_class_metadata_not_found: Vec::new(),
+            live: None,
         }
     }
 
@@ -109,9 +116,26 @@ impl FactoryConfiguration {
             .unwrap_or_else(|| Arc::new(DefaultTypedFieldMapper::default()));
         factory_config.quote_strategy = config.get_quote_strategy();
         factory_config.identity_generation_preferences =
-            config.get_identity_generation_preferences().to_vec();
+            config.get_identity_generation_preferences();
         factory_config.platform = platform;
+        factory_config.live = Some(config.clone());
         factory_config
+    }
+
+    /// Reads the settings of the live configuration (see [`Self::live`]).
+    fn refreshed(mut self) -> Self {
+        if let Some(config) = &self.live {
+            self.naming_strategy = config.get_naming_strategy();
+            self.typed_field_mapper = config
+                .get_typed_field_mapper()
+                .unwrap_or_else(|| Arc::new(DefaultTypedFieldMapper::default()));
+            self.quote_strategy = config.get_quote_strategy();
+            self.identity_generation_preferences = config.get_identity_generation_preferences();
+            if let Some(driver) = config.get_metadata_driver_impl() {
+                self.metadata_driver = Some(driver);
+            }
+        }
+        self
     }
 }
 
@@ -123,7 +147,7 @@ pub struct ClassMetadataFactory {
     embeddables_active_nesting: Mutex<HashSet<String>>,
     /// `$em`: the entity manager given to `setEntityManager()`, held
     /// weakly (the entity manager holds the factory).
-    em: RwLock<Weak<crate::entity_manager::EntityManager>>,
+    em: RwLock<Weak<dyn crate::entity_manager_interface::EntityManagerInterface>>,
 }
 
 impl fmt::Debug for ClassMetadataFactory {
@@ -157,15 +181,18 @@ impl ClassMetadataFactory {
             configuration: RwLock::new(None),
             driver: RwLock::new(None),
             embeddables_active_nesting: Mutex::new(HashSet::new()),
-            em: RwLock::new(Weak::new()),
+            em: RwLock::new(Weak::<crate::entity_manager::EntityManager>::new()),
         }
     }
 
     /// `setEntityManager($em)` with an entity manager: the factory keeps
     /// it and reads the parts of its configuration it needs (a missing
     /// metadata driver leaves the configuration unset).
-    pub fn set_entity_manager_instance(&self, em: &Arc<crate::entity_manager::EntityManager>) {
-        if let Some(driver) = em.get_configuration().get_metadata_driver_impl().cloned() {
+    pub fn set_entity_manager_instance(
+        &self,
+        em: &Arc<dyn crate::entity_manager_interface::EntityManagerInterface>,
+    ) {
+        if let Some(driver) = em.get_configuration().get_metadata_driver_impl() {
             self.set_entity_manager(FactoryConfiguration::from_configuration(
                 em.get_configuration(),
                 driver,
@@ -181,14 +208,16 @@ impl ClassMetadataFactory {
     /// Keeps `em` as the factory's `$em`.
     pub(crate) fn set_entity_manager_reference(
         &self,
-        em: &Arc<crate::entity_manager::EntityManager>,
+        em: &Arc<dyn crate::entity_manager_interface::EntityManagerInterface>,
     ) {
         *self.em.write().ignore_poison() = Arc::downgrade(em);
     }
 
     /// The factory's `$em` (upstream's tests read the private property
     /// through reflection).
-    pub fn get_entity_manager(&self) -> Option<Arc<crate::entity_manager::EntityManager>> {
+    pub fn get_entity_manager(
+        &self,
+    ) -> Option<Arc<dyn crate::entity_manager_interface::EntityManagerInterface>> {
         self.em.read().ignore_poison().upgrade()
     }
 
@@ -229,6 +258,7 @@ impl ClassMetadataFactory {
             .read()
             .ignore_poison()
             .clone()
+            .map(FactoryConfiguration::refreshed)
             .ok_or_else(not_set)
     }
 
@@ -401,6 +431,15 @@ impl ClassMetadataFactory {
         // discover the missing subclasses before that.
         for hook in &self.configuration()?.load_class_metadata {
             hook(class)?;
+        }
+        let em = self.em.read().ignore_poison().upgrade();
+        if let Some(em) = em {
+            let evm = em.get_event_manager();
+            if evm.has_listeners(crate::events::LOAD_CLASS_METADATA) {
+                let args = crate::event::LoadClassMetadataEventArgs::new(Arc::clone(class), em);
+                evm.dispatch_event(crate::events::LOAD_CLASS_METADATA, Some(&args))
+                    .map_err(crate::event::listener_error)?;
+            }
         }
 
         self.find_abstract_entity_classes_not_listed_in_discriminator_map(class)?;

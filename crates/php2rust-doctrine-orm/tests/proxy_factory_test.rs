@@ -28,7 +28,7 @@ use std::sync::Arc;
 use orm::{ECOMMERCE_FEATURE, ECOMMERCE_MODELS, get, new_object, set};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::exception::ENTITY_NOT_FOUND_EXCEPTION;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::object::EntityObject;
@@ -38,7 +38,7 @@ use query_log::QueryLog;
 use crate::{orm, query_log};
 
 struct Test {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     log: Arc<QueryLog>,
     proxy_factory: ProxyFactory,
 }
@@ -59,7 +59,7 @@ fn identifier() -> PhpArray {
 }
 
 #[track_caller]
-fn assert_uninitialized_lazy_object(em: &EntityManager, proxy: &Object) {
+fn assert_uninitialized_lazy_object(em: &dyn EntityManagerInterface, proxy: &Object) {
     assert!(em.is_uninitialized_object(&Value::Object(proxy.clone())));
 }
 
@@ -148,7 +148,7 @@ async fn testFailedProxyLoadingDoesNotMarkTheProxyAsInitialized() {
     let error = entity(&proxy).read("description").unwrap_err();
     assert_eq!(ENTITY_NOT_FOUND_EXCEPTION, error.class);
 
-    assert_uninitialized_lazy_object(&t.em, &proxy);
+    assert_uninitialized_lazy_object(&*t.em, &proxy);
 }
 
 /// DDC-2432
@@ -164,7 +164,7 @@ async fn testFailedProxyCloningDoesNotMarkTheProxyAsInitialized() {
     let error = entity(&proxy).initialize().unwrap_err();
     assert_eq!(ENTITY_NOT_FOUND_EXCEPTION, error.class);
 
-    assert_uninitialized_lazy_object(&t.em, &proxy);
+    assert_uninitialized_lazy_object(&*t.em, &proxy);
 }
 
 #[tokio::test]
@@ -175,14 +175,20 @@ async fn testProxyFactoryAcceptsNullProxyArgsWhenNativeLazyObjectsAreEnabled() {
         .get_proxy(ECOMMERCE_FEATURE, &identifier())
         .unwrap();
 
-    assert_uninitialized_lazy_object(&t.em, &proxy);
+    assert_uninitialized_lazy_object(&*t.em, &proxy);
 }
 
 #[test]
 fn testProxyFactoryThrowsIfLazyGhostsAreUnavailable() {
-    let e = orm::entity_manager_try_with(orm::connection(), |configuration| {
-        let _ = configuration.enable_native_lazy_objects(false);
-    })
+    let em = orm::entity_manager_with(orm::connection(), |_| {});
+    let _ = em.get_configuration().enable_native_lazy_objects(false);
+
+    let e = ProxyFactory::with_proxy_args(
+        &em,
+        Some(&std::env::temp_dir().to_string_lossy()),
+        Some("Proxies"),
+        php2rust_doctrine_orm::configuration::proxy_factory::AUTOGENERATE_ALWAYS,
+    )
     .unwrap_err();
 
     assert_eq!(

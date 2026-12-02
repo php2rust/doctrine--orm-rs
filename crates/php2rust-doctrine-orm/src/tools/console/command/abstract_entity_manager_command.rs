@@ -18,7 +18,7 @@ use php_value::{Thrown, Value};
 use symfony_console::exception::ConsoleError;
 use symfony_console::input::input::Input;
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::tools::console::entity_manager_provider::EntityManagerProvider;
 
 /// `AbstractEntityManagerCommand`'s state: its entity manager provider.
@@ -35,7 +35,10 @@ impl AbstractEntityManagerCommand {
     }
 
     /// `getEntityManager($input)`.
-    pub fn get_entity_manager(&self, input: &Input) -> Result<Arc<EntityManager>, ConsoleError> {
+    pub fn get_entity_manager(
+        &self,
+        input: &Input,
+    ) -> Result<Arc<dyn EntityManagerInterface>, ConsoleError> {
         let em = input.get_option("em")?;
         if em.is_null() {
             return self

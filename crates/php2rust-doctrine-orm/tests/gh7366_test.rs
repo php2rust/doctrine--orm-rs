@@ -31,7 +31,7 @@ async fn testOptimisticLockNoExceptionOnFind() {
         .find_with_lock(
             &class("GH7366Entity"),
             Value::Int(1),
-            LockMode::Optimistic,
+            Some(LockMode::Optimistic),
             None,
         )
         .await

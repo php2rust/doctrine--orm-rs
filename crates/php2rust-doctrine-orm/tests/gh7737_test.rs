@@ -16,7 +16,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -29,7 +29,7 @@ fn group(id: i64, name: &str) -> Object {
     group
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["GH7737Group", "GH7737Person"]).await;
 
     let group1 = group(1, "Test 1");
@@ -66,14 +66,14 @@ async fn memberOfCriteriaShouldBeCompatibleWithQueryBuilder() {
         .unwrap();
     let query = qb.get_query().unwrap();
 
-    let group1 = find(&em, "GH7737Group", Value::Int(1)).await.unwrap();
+    let group1 = find(&*em, "GH7737Group", Value::Int(1)).await.unwrap();
     query.set_parameter("group", Value::Object(group1), None);
     let matching = query.get_one_or_null_result(None).await.unwrap();
 
     assert_instance_of("GH7737Person", &matching);
     assert!(Value::Int(1).identical(&get(&obj(&matching), "id")));
 
-    let group2 = find(&em, "GH7737Group", Value::Int(2)).await.unwrap();
+    let group2 = find(&*em, "GH7737Group", Value::Int(2)).await.unwrap();
     query.set_parameter("group", Value::Object(group2), None);
     let not_matching = query.get_one_or_null_result(None).await.unwrap();
 

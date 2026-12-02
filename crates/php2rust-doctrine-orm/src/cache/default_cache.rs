@@ -16,7 +16,7 @@ use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use super::hydrator::em_of;
 use super::query_cache::QueryCache;
 use super::{CacheFactory, CollectionCacheKey, EntityCacheKey, Region};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
 use crate::mapping::ClassMetadata;
 use crate::poison::IgnorePoison;
@@ -92,13 +92,13 @@ struct QueryCaches {
 /// `Doctrine\ORM\Cache\DefaultCache`.
 #[derive(Debug)]
 pub struct DefaultCache {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     cache_factory: Arc<dyn CacheFactory>,
     query_caches: Mutex<QueryCaches>,
 }
 
 impl DefaultCache {
-    pub fn new(em: &Arc<EntityManager>) -> Result<Self, Thrown> {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Result<Self, Thrown> {
         let cache_factory = em
             .get_configuration()
             .get_second_level_cache_configuration()
@@ -112,7 +112,7 @@ impl DefaultCache {
         })
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         em_of(&self.em)
     }
 
@@ -121,7 +121,7 @@ impl DefaultCache {
     }
 
     fn entity_region(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         metadata: &ClassMetadata,
     ) -> Result<Option<Arc<dyn Region>>, Thrown> {
         let root = metadata.read().root_entity_name.clone();
@@ -132,7 +132,7 @@ impl DefaultCache {
     }
 
     fn collection_region(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         metadata: &ClassMetadata,
         association: &str,
     ) -> Result<Option<Arc<dyn Region>>, Thrown> {
@@ -144,7 +144,7 @@ impl DefaultCache {
     }
 
     fn build_entity_cache_key(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         metadata: &ClassMetadata,
         identifier: &Value,
     ) -> Result<EntityCacheKey, Thrown> {
@@ -159,7 +159,7 @@ impl DefaultCache {
     }
 
     fn build_collection_cache_key(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         metadata: &ClassMetadata,
         association: &str,
         owner_identifier: &Value,
@@ -178,7 +178,7 @@ impl DefaultCache {
     /// `toIdentifierArray()` (private upstream; its test calls it by
     /// reflection).
     pub fn to_identifier_array(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         metadata: &ClassMetadata,
         identifier: &Value,
     ) -> Result<PhpArray, Thrown> {
@@ -206,7 +206,10 @@ impl DefaultCache {
 }
 
 /// `$uow->getSingleIdentifierValue($entity)`, `None` for `null`.
-fn single_identifier(em: &EntityManager, entity: &Object) -> Result<Option<Value>, Thrown> {
+fn single_identifier(
+    em: &dyn EntityManagerInterface,
+    entity: &Object,
+) -> Result<Option<Value>, Thrown> {
     let value = em.get_unit_of_work().get_single_identifier_value(entity)?;
     Ok((!value.is_null()).then_some(value))
 }
@@ -215,7 +218,7 @@ impl Cache for DefaultCache {
     fn get_entity_cache_region(&self, class_name: &str) -> Result<Option<Arc<dyn Region>>, Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        Self::entity_region(&em, &metadata)
+        Self::entity_region(&*em, &metadata)
     }
 
     fn get_collection_cache_region(
@@ -225,32 +228,32 @@ impl Cache for DefaultCache {
     ) -> Result<Option<Arc<dyn Region>>, Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        Self::collection_region(&em, &metadata, association)
+        Self::collection_region(&*em, &metadata, association)
     }
 
     fn contains_entity(&self, class_name: &str, identifier: &Value) -> Result<bool, Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        let Some(region) = Self::entity_region(&em, &metadata)? else {
+        let Some(region) = Self::entity_region(&*em, &metadata)? else {
             return Ok(false);
         };
-        region.contains(&Self::build_entity_cache_key(&em, &metadata, identifier)?.into())
+        region.contains(&Self::build_entity_cache_key(&*em, &metadata, identifier)?.into())
     }
 
     fn evict_entity(&self, class_name: &str, identifier: &Value) -> Result<(), Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        let Some(region) = Self::entity_region(&em, &metadata)? else {
+        let Some(region) = Self::entity_region(&*em, &metadata)? else {
             return Ok(());
         };
-        region.evict(&Self::build_entity_cache_key(&em, &metadata, identifier)?.into())?;
+        region.evict(&Self::build_entity_cache_key(&*em, &metadata, identifier)?.into())?;
         Ok(())
     }
 
     fn evict_entity_region(&self, class_name: &str) -> Result<(), Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        if let Some(region) = Self::entity_region(&em, &metadata)? {
+        if let Some(region) = Self::entity_region(&*em, &metadata)? {
             region.evict_all()?;
         }
         Ok(())
@@ -259,7 +262,7 @@ impl Cache for DefaultCache {
     fn evict_entity_regions(&self) -> Result<(), Thrown> {
         let em = self.em()?;
         for metadata in em.get_metadata_factory().get_all_metadata()? {
-            if let Some(region) = Self::entity_region(&em, &metadata)? {
+            if let Some(region) = Self::entity_region(&*em, &metadata)? {
                 region.evict_all()?;
             }
         }
@@ -274,11 +277,11 @@ impl Cache for DefaultCache {
     ) -> Result<bool, Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        let Some(region) = Self::collection_region(&em, &metadata, association)? else {
+        let Some(region) = Self::collection_region(&*em, &metadata, association)? else {
             return Ok(false);
         };
         region.contains(
-            &Self::build_collection_cache_key(&em, &metadata, association, owner_identifier)?
+            &Self::build_collection_cache_key(&*em, &metadata, association, owner_identifier)?
                 .into(),
         )
     }
@@ -291,11 +294,11 @@ impl Cache for DefaultCache {
     ) -> Result<(), Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        let Some(region) = Self::collection_region(&em, &metadata, association)? else {
+        let Some(region) = Self::collection_region(&*em, &metadata, association)? else {
             return Ok(());
         };
         region.evict(
-            &Self::build_collection_cache_key(&em, &metadata, association, owner_identifier)?
+            &Self::build_collection_cache_key(&*em, &metadata, association, owner_identifier)?
                 .into(),
         )?;
         Ok(())
@@ -304,7 +307,7 @@ impl Cache for DefaultCache {
     fn evict_collection_region(&self, class_name: &str, association: &str) -> Result<(), Thrown> {
         let em = self.em()?;
         let metadata = em.get_class_metadata(class_name)?;
-        if let Some(region) = Self::collection_region(&em, &metadata, association)? {
+        if let Some(region) = Self::collection_region(&*em, &metadata, association)? {
             region.evict_all()?;
         }
         Ok(())

@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use orm::{get, new_object, set};
 use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_persistence::php_reflection;
 
 use crate::{models, orm};
@@ -25,7 +25,7 @@ const TYPED_CARD_ENUM_COMPOSITE_ID: &str =
 const SUIT: &str = "Doctrine\\Tests\\Models\\Enums\\Suit";
 const UNIT: &str = "Doctrine\\Tests\\Models\\Enums\\Unit";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[TYPED_CARD_ENUM_ID, TYPED_CARD_ENUM_COMPOSITE_ID]).await
 }
 

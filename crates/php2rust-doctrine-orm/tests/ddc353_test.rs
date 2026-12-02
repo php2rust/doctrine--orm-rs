@@ -44,7 +44,7 @@ async fn testWorkingCase() {
         "Reference Proxy should be marked MANAGED."
     );
 
-    let picture = find(&em, "DDC353Picture", get(&picture, "pictureId"))
+    let picture = find(&*em, "DDC353Picture", get(&picture, "pictureId"))
         .await
         .unwrap();
     assert_eq!(
@@ -77,7 +77,7 @@ async fn testFailingCase() {
     let picture_id = get(&picture, "pictureId");
     assert!(matches!(file_id, Value::Int(id) if id > 0));
 
-    let picture = find(&em, "DDC353Picture", picture_id).await.unwrap();
+    let picture = find(&*em, "DDC353Picture", picture_id).await.unwrap();
     assert_eq!(
         STATE_MANAGED,
         em.get_unit_of_work()

@@ -40,10 +40,10 @@ async fn testCreateRetrieveUpdateDelete() {
     let e2_id = get(&e2, "id");
 
     // Retrieve
-    let e1 = find(&em, "DDC1719SimpleEntity", e1_id.clone())
+    let e1 = find(&*em, "DDC1719SimpleEntity", e1_id.clone())
         .await
         .unwrap();
-    let e2 = find(&em, "DDC1719SimpleEntity", e2_id.clone())
+    let e2 = find(&*em, "DDC1719SimpleEntity", e2_id.clone())
         .await
         .unwrap();
 
@@ -81,6 +81,6 @@ async fn testCreateRetrieveUpdateDelete() {
     em.remove(&e2).await.unwrap();
     em.flush().await.unwrap();
 
-    assert!(find(&em, "DDC1719SimpleEntity", e1_id).await.is_none());
-    assert!(find(&em, "DDC1719SimpleEntity", e2_id).await.is_none());
+    assert!(find(&*em, "DDC1719SimpleEntity", e1_id).await.is_none());
+    assert!(find(&*em, "DDC1719SimpleEntity", e2_id).await.is_none());
 }

@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::Query;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 
@@ -36,7 +36,7 @@ const DDC117_MODELS: [&str; 7] = [
 ];
 
 struct Fixture {
-    _em: Arc<EntityManager>,
+    _em: Arc<dyn EntityManagerInterface>,
     query: Query,
     window: Window,
 }

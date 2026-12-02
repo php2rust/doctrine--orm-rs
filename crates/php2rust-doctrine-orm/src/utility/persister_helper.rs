@@ -8,7 +8,7 @@ use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameter
 
 use super::identifier_flattener::backed_value;
 use super::to_text;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadataInfo;
 
 /// A parameter type: a DBAL type name, or a binding type.
@@ -30,7 +30,7 @@ const DATE_TIME_TYPES: [&str; 8] = [
 pub fn get_type_of_field(
     field_name: &str,
     class: &ClassMetadataInfo,
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
 ) -> Result<Vec<String>, Thrown> {
     if let Some(mapping) = class.field_mappings.get(field_name) {
         return Ok(vec![mapping.r#type.clone()]);
@@ -68,7 +68,7 @@ pub fn get_type_of_field(
 pub fn get_type_of_column(
     column_name: &str,
     class: &ClassMetadataInfo,
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
 ) -> Result<String, Thrown> {
     if let Some(field_name) = class.field_names.get(column_name)
         && let Some(mapping) = class.field_mappings.get(field_name)
@@ -119,7 +119,7 @@ pub fn infer_parameter_types(
     field: &str,
     value: &Value,
     class: &ClassMetadataInfo,
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
 ) -> Result<Vec<ParamType>, Thrown> {
     let mut types: Vec<ParamType> = Vec::new();
     if let Some(mapping) = class.field_mappings.get(field) {
@@ -178,7 +178,10 @@ fn array_binding_type(ty: ParamType) -> Result<ParamType, Thrown> {
 }
 
 /// `convertToParameterValue()`.
-pub fn convert_to_parameter_value(value: &Value, em: &EntityManager) -> Result<Vec<Value>, Thrown> {
+pub fn convert_to_parameter_value(
+    value: &Value,
+    em: &dyn EntityManagerInterface,
+) -> Result<Vec<Value>, Thrown> {
     if let Value::Array(items) = value {
         let mut new_value = Vec::new();
         for item in items.values() {
@@ -189,7 +192,10 @@ pub fn convert_to_parameter_value(value: &Value, em: &EntityManager) -> Result<V
     convert_individual_value(value, em)
 }
 
-fn convert_individual_value(value: &Value, em: &EntityManager) -> Result<Vec<Value>, Thrown> {
+fn convert_individual_value(
+    value: &Value,
+    em: &dyn EntityManagerInterface,
+) -> Result<Vec<Value>, Thrown> {
     let Value::Object(object) = value else {
         return Ok(vec![value.clone()]);
     };

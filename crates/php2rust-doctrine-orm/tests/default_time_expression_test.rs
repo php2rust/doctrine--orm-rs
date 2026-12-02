@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use orm::{get, new_object};
 use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::xml_driver::{DEFAULT_FILE_EXTENSION, XmlDriver};
 
 use crate::{models, orm};
@@ -61,7 +61,7 @@ fn class(short: &str) -> String {
 
 /// The platform's checks: `CURRENT_TIMESTAMP`, `CURRENT_TIME` and
 /// `CURRENT_DATE` (`SQLite` is not a `MySQL` platform).
-fn assert_standard_platform(em: &EntityManager) {
+fn assert_standard_platform(em: &dyn EntityManagerInterface) {
     let platform = em.get_platform();
     assert_eq!(platform.get_current_timestamp_sql(), "CURRENT_TIMESTAMP");
     assert_eq!(platform.get_current_time_sql(), "CURRENT_TIME");
@@ -70,7 +70,7 @@ fn assert_standard_platform(em: &EntityManager) {
 
 /// `createSchemaForModels($class)`, `persist(new $class())`, `flush()`
 /// (with `clear()` when asked) and `find($class, $entity->id)`.
-async fn persist_and_find(em: &Arc<EntityManager>, class_name: &str, clear: bool) {
+async fn persist_and_find(em: &Arc<dyn EntityManagerInterface>, class_name: &str, clear: bool) {
     orm::create_schema(em, &[class_name]).await;
     let entity = new_object(class_name);
     em.persist(&entity).unwrap();
@@ -82,7 +82,7 @@ async fn persist_and_find(em: &Arc<EntityManager>, class_name: &str, clear: bool
 }
 
 /// `getEntityManager(mappingDriver: new XmlDriver(__DIR__ . '/../Mapping/xml/'))`.
-fn xml_entity_manager() -> Arc<EntityManager> {
+fn xml_entity_manager() -> Arc<dyn EntityManagerInterface> {
     models::register();
     let directory = format!("{}/tests/data/Mapping/xml", env!("CARGO_MANIFEST_DIR"));
     orm::entity_manager_with(orm::connection(), |configuration| {
@@ -97,7 +97,7 @@ fn xml_entity_manager() -> Arc<EntityManager> {
 #[tokio::test]
 async fn testUsingTimeRelatedDefaultExpressionCausesAnOrmDeprecationAndNoDbalDeprecation() {
     let em = orm::entity_manager(orm::connection(), None);
-    assert_standard_platform(&em);
+    assert_standard_platform(&*em);
 
     let deprecations = Deprecations::start();
 
@@ -123,7 +123,7 @@ async fn testUsingDefaultExpressionInstancesCausesNoDeprecation() {
 #[tokio::test]
 async fn testUsingTimeRelatedDefaultExpressionCausesAnOrmDeprecationAndNoDbalDeprecationXml() {
     let em = xml_entity_manager();
-    assert_standard_platform(&em);
+    assert_standard_platform(&*em);
 
     let deprecations = Deprecations::start();
 

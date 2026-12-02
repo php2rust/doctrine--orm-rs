@@ -22,7 +22,9 @@ use php_value::{PhpArray, Thrown, Value, php_array};
 use php2rust_doctrine_orm::mapping::class_metadata::{
     self as cm, ClassMetadataInfo, sort_direction,
 };
-use php2rust_doctrine_orm::mapping::naming_strategy::{CASE_UPPER, UnderscoreNamingStrategy};
+use php2rust_doctrine_orm::mapping::naming_strategy::{
+    CASE_UPPER, DefaultNamingStrategy, UnderscoreNamingStrategy,
+};
 use php2rust_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
 use php2rust_doctrine_orm::mapping::{
     ClassMetadata, ClassMetadataFactory, DiscriminatorColumnMapping, FactoryConfiguration,
@@ -631,9 +633,19 @@ pub fn testIdentifierColumnDefinition() {
 }
 
 pub fn testNamingStrategy() {
-    let mut configuration = configuration();
-    configuration.naming_strategy = Arc::new(UnderscoreNamingStrategy::new(CASE_UPPER));
-    let factory = create_class_metadata_factory(configuration);
+    let em = crate::orm::entity_manager_with(crate::orm::connection(), |_| {});
+    let factory = create_class_metadata_factory(FactoryConfiguration::from_configuration(
+        em.get_configuration(),
+        load_driver(),
+        em.shared_platform(),
+    ));
+
+    let strategy = em.get_configuration().get_naming_strategy();
+    assert!((strategy.as_ref() as &dyn std::any::Any).is::<DefaultNamingStrategy>());
+    em.get_configuration()
+        .set_naming_strategy(Arc::new(UnderscoreNamingStrategy::new(CASE_UPPER)));
+    let strategy = em.get_configuration().get_naming_strategy();
+    assert!((strategy.as_ref() as &dyn std::any::Any).is::<UnderscoreNamingStrategy>());
 
     let class = factory
         .get_metadata_for(&model("DDC1476\\DDC1476EntityWithDefaultFieldType"))
@@ -1258,7 +1270,7 @@ pub async fn testMappedSuperclassWithRepository() {
     params.insert("driver", Value::string("pdo_sqlite"));
     params.insert("memory", Value::Bool(true));
     let conn = Arc::new(DriverManager::get_connection(params, None).unwrap());
-    let mut config = Configuration::new();
+    let config = Configuration::new();
     config.set_metadata_driver_impl(Arc::new(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));

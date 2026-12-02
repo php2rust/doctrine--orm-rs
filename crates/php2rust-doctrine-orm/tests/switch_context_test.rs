@@ -24,7 +24,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 
@@ -69,7 +69,7 @@ impl FilterConstraint for PracticeContextSqlFilter {
     }
 }
 
-async fn set_up() -> (Arc<EntityManager>, Arc<SqlFilter>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<SqlFilter>) {
     register_filter_class(
         PRACTICE_CONTEXT_SQL_FILTER,
         Arc::new(|em| {
@@ -148,7 +148,7 @@ async fn insurance_name(patient: &Object, class_name: &str) -> Value {
     get(&insurance, "name")
 }
 
-async fn fixture_generate(em: &Arc<EntityManager>) -> (Object, Object) {
+async fn fixture_generate(em: &Arc<dyn EntityManagerInterface>) -> (Object, Object) {
     let practice_a = practice("Practice A");
     let practice_b = practice("Practice B");
     let insurance_aetna = insurance(&practice_a, "Aetna in Practice A");
@@ -190,13 +190,13 @@ async fn fixture_generate(em: &Arc<EntityManager>) -> (Object, Object) {
 }
 
 /// `clearCachedData(...$entities)`.
-async fn clear_cached_data(em: &EntityManager, entities: &[&Object]) {
+async fn clear_cached_data(em: &dyn EntityManagerInterface, entities: &[&Object]) {
     for entity in entities {
         em.refresh(entity).await.unwrap();
     }
 }
 
-async fn find_practice(em: &Arc<EntityManager>, name: &str) -> Object {
+async fn find_practice(em: &Arc<dyn EntityManagerInterface>, name: &str) -> Object {
     let mut criteria = PhpArray::new();
     criteria.insert("name", s(name));
     em.get_repository(&class("Practice"))
@@ -219,7 +219,7 @@ async fn testSwitchContext() {
     sql_filter
         .set_parameter("practiceId", get(&practice_a, "id"), None)
         .unwrap();
-    clear_cached_data(&em, &[&patent_gena, &patient_egor]).await;
+    clear_cached_data(&*em, &[&patent_gena, &patient_egor]).await;
     assert_eq!(
         1,
         coll::count(&get(&patient_egor, "insurances"))
@@ -243,7 +243,7 @@ async fn testSwitchContext() {
     sql_filter
         .set_parameter("practiceId", get(&practice_b, "id"), None)
         .unwrap();
-    clear_cached_data(&em, &[&patent_gena, &patient_egor]).await;
+    clear_cached_data(&*em, &[&patent_gena, &patient_egor]).await;
     assert_eq!(
         1,
         coll::count(&get(&patient_egor, "insurances"))

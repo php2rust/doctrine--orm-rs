@@ -21,7 +21,7 @@ use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -41,7 +41,7 @@ const DDC3028_PERSON_EMPTY_PREFIX: &str =
 const DDC3028_PERSON_PREFIX_FALSE: &str =
     "Doctrine\\Tests\\ORM\\Functional\\DDC3028PersonPrefixFalse";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[
         DDC93_PERSON,
         DDC93_ADDRESS,

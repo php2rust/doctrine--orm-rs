@@ -32,7 +32,7 @@ use php2rust_doctrine_orm::cache::{
     DefaultCacheFactory, Lock, Region,
 };
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
@@ -57,7 +57,7 @@ pub const RESTAURANT: &str = "Doctrine\\Tests\\Models\\Cache\\Restaurant";
 /// The test entity manager with the second level cache, its pool and its
 /// cache factory.
 pub struct Slc {
-    pub em: Arc<EntityManager>,
+    pub em: Arc<dyn EntityManagerInterface>,
     pub pool: Arc<ArrayAdapter>,
     pub factory: Arc<DefaultCacheFactory>,
     pub cache_config: Arc<CacheConfiguration>,

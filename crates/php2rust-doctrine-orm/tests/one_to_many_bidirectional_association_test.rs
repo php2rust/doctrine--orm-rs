@@ -14,12 +14,12 @@ use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     product: Object,
     first_feature: Object,
     second_feature: Object,
@@ -35,7 +35,11 @@ async fn set_up_test() -> Fixture {
     }
 }
 
-async fn assert_feature_foreign_key_is(em: &EntityManager, value: Value, feature: &Object) {
+async fn assert_feature_foreign_key_is(
+    em: &dyn EntityManagerInterface,
+    value: Value,
+    feature: &Object,
+) {
     let foreign_key = fetch_one_with(
         em,
         "SELECT product_id FROM ecommerce_features WHERE id=?",
@@ -53,8 +57,8 @@ async fn testSavesAOneToManyAssociationWithCascadeSaveSet() {
     f.em.persist(&f.product).unwrap();
     f.em.flush().await.unwrap();
 
-    assert_feature_foreign_key_is(&f.em, get(&f.product, "id"), &f.first_feature).await;
-    assert_feature_foreign_key_is(&f.em, get(&f.product, "id"), &f.second_feature).await;
+    assert_feature_foreign_key_is(&*f.em, get(&f.product, "id"), &f.first_feature).await;
+    assert_feature_foreign_key_is(&*f.em, get(&f.product, "id"), &f.second_feature).await;
 }
 
 #[tokio::test]
@@ -78,7 +82,7 @@ async fn testDoesNotSaveAnInverseSideSet() {
     f.em.persist(&f.product).unwrap();
     f.em.flush().await.unwrap();
 
-    assert_feature_foreign_key_is(&f.em, Value::Null, &f.first_feature).await;
+    assert_feature_foreign_key_is(&*f.em, Value::Null, &f.first_feature).await;
 }
 
 #[tokio::test]
@@ -91,8 +95,8 @@ async fn testRemovesOneToOneAssociation() {
     remove_feature(&f.product, &f.first_feature).await;
     f.em.flush().await.unwrap();
 
-    assert_feature_foreign_key_is(&f.em, Value::Null, &f.first_feature).await;
-    assert_feature_foreign_key_is(&f.em, get(&f.product, "id"), &f.second_feature).await;
+    assert_feature_foreign_key_is(&*f.em, Value::Null, &f.first_feature).await;
+    assert_feature_foreign_key_is(&*f.em, get(&f.product, "id"), &f.second_feature).await;
 }
 
 async fn create_fixture(fixture: &Fixture) {

@@ -29,7 +29,7 @@ use php2rust_doctrine_event_manager::{
 };
 
 use super::abstract_hydrator::hydration_exception;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::events;
 use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
@@ -37,7 +37,7 @@ use crate::query::ResultSetMapping;
 /// What a hydrator works on while it hydrates: `$this->em`,
 /// `$this->statement()`, `$this->resultSetMapping()` and `$this->hints`.
 pub struct HydrationContext<'s, 'c> {
-    pub em: Arc<EntityManager>,
+    pub em: Arc<dyn EntityManagerInterface>,
     stmt: &'s mut DbalResult<'c>,
     rsm: &'s ResultSetMapping,
     pub hints: PhpArray,
@@ -92,7 +92,7 @@ pub trait AbstractHydrator: Send {
 
 /// `new $class($em)` for a hydrator class.
 pub type HydratorConstructor =
-    Arc<dyn Fn(&Arc<EntityManager>) -> Box<dyn AbstractHydrator> + Send + Sync>;
+    Arc<dyn Fn(&Arc<dyn EntityManagerInterface>) -> Box<dyn AbstractHydrator> + Send + Sync>;
 
 fn hydrator_classes() -> &'static RwLock<HashMap<String, HydratorConstructor>> {
     static CLASSES: OnceLock<RwLock<HashMap<String, HydratorConstructor>>> = OnceLock::new();
@@ -111,7 +111,7 @@ pub fn register_hydrator_class(class_name: &str, constructor: HydratorConstructo
 /// `new $class($em)`: PHP's `Error` for a class that is not registered.
 pub(crate) fn new_hydrator_of_class(
     class_name: &str,
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
 ) -> Result<Box<dyn AbstractHydrator>, Thrown> {
     let constructor = hydrator_classes()
         .read()
@@ -144,7 +144,7 @@ impl EventListener for OnClearListener {
     }
 }
 
-fn add_listener(em: &EntityManager) -> Arc<OnClearListener> {
+fn add_listener(em: &dyn EntityManagerInterface) -> Arc<OnClearListener> {
     let listener = Arc::new(OnClearListener::default());
     let as_listener: Arc<dyn EventListener> = listener.clone();
     em.with_event_manager(|evm| evm.add_event_listener(&[events::ON_CLEAR], as_listener));
@@ -164,12 +164,12 @@ fn cleanup(context: &mut HydrationContext<'_, '_>, listener: &Arc<OnClearListene
 /// all rows returned by the passed statement instance at once.
 pub fn hydrate_all(
     hydrator: &mut dyn AbstractHydrator,
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     stmt: &mut DbalResult<'_>,
     result_set_mapping: &ResultSetMapping,
     hints: PhpArray,
 ) -> Result<Value, Thrown> {
-    let listener = add_listener(em);
+    let listener = add_listener(em.as_ref());
     let mut context = HydrationContext {
         em: em.clone(),
         stmt,
@@ -191,7 +191,7 @@ pub fn hydrate_all(
 /// before the end cleans up as the generator's `finally` does.
 pub fn to_iterable<'h, 's, 'c>(
     hydrator: &'h mut dyn AbstractHydrator,
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     stmt: &'s mut DbalResult<'c>,
     result_set_mapping: &'s ResultSetMapping,
     hints: PhpArray,
@@ -233,7 +233,7 @@ impl ToIterable<'_, '_, '_> {
 
     fn step(&mut self) -> Result<Option<Value>, Thrown> {
         if self.listener.is_none() {
-            self.listener = Some(add_listener(&self.context.em));
+            self.listener = Some(add_listener(&*self.context.em));
             // prepare() runs before the generator's try: no cleanup
             if let Err(e) = self.hydrator.prepare(&mut self.context) {
                 self.finished = true;

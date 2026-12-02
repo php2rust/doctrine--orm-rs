@@ -29,7 +29,7 @@ use super::abstract_hydrator::{Columns, HYDRATION_EXCEPTION};
 use super::array_hydrator::ArrayHydrator;
 use super::object_hydrator::ObjectHydrator;
 use super::{HydrationHints, hydrate_all};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::events;
 use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
@@ -64,7 +64,7 @@ impl EventListener for OnClearListener {
     reason = "independent flags that mirror PHP's properties"
 )]
 struct CleanupGuard {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     listener: Arc<dyn EventListener>,
     hydration_complete: bool,
     done: bool,
@@ -202,7 +202,7 @@ impl Iterable {
     /// `$em->newHydrator($hydrationMode)->toIterable($stmt, $rsm,
     /// $hints)` over the statement's rows.
     pub(crate) fn new(
-        em: Arc<EntityManager>,
+        em: Arc<dyn EntityManagerInterface>,
         hydration_mode: i64,
         rows: Vec<PhpArray>,
         rsm: ResultSetMapping,
@@ -289,7 +289,7 @@ impl Iterable {
     reason = "toIterable() with each hydrator's hydrateRowData()"
 )]
 async fn generate(
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     hydration_mode: i64,
     rows: Vec<PhpArray>,
     rsm: ResultSetMapping,

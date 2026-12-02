@@ -13,7 +13,7 @@
 use std::sync::Arc;
 
 use php_value::Thrown;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::SchemaTool;
 
 use crate::orm;
@@ -24,7 +24,7 @@ fn class(name: &str) -> String {
     format!("{NS}{name}")
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[
         &class("CustomFKArticle"),
         &class("CustomFKAuthor"),
@@ -35,7 +35,7 @@ async fn set_up() -> Arc<EntityManager> {
 
 /// `createSchemaForModels(...)`: a `ToolsException` is ignored.
 async fn create_schema_for_models(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     models: &[String],
 ) -> Result<(), Thrown> {
     let metadata: Vec<_> = models
@@ -49,7 +49,10 @@ async fn create_schema_for_models(
 }
 
 /// `getSchemaSqlForEntities($entityClasses)`.
-fn get_schema_sql_for_entities(em: &Arc<EntityManager>, entity_classes: &[String]) -> Vec<String> {
+fn get_schema_sql_for_entities(
+    em: &Arc<dyn EntityManagerInterface>,
+    entity_classes: &[String],
+) -> Vec<String> {
     let metadata: Vec<_> = entity_classes
         .iter()
         .map(|class| em.get_class_metadata(class).unwrap())
@@ -77,7 +80,7 @@ fn matches_constraint_foreign_key(sql: &str, name: &str) -> bool {
 }
 
 /// `getSchemaSql()`.
-fn get_schema_sql(em: &Arc<EntityManager>) -> Vec<String> {
+fn get_schema_sql(em: &Arc<dyn EntityManagerInterface>) -> Vec<String> {
     get_schema_sql_for_entities(
         em,
         &[

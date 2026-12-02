@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::internal::hydration::{self, HydrationHints};
 use php2rust_doctrine_orm::query::ResultSetMapping;
 use php2rust_doctrine_orm::unit_of_work::Hints;
@@ -20,7 +20,7 @@ use php2rust_doctrine_orm::unit_of_work::Hints;
 use super::orm;
 
 /// `getTestEntityManager()`.
-pub fn entity_manager() -> Arc<EntityManager> {
+pub fn entity_manager() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
@@ -39,7 +39,7 @@ pub fn rows(rows: &[&[(&str, Value)]]) -> Vec<PhpArray> {
 
 /// `$hydrator->hydrateAll($stmt, $rsm)` of the hydrator of a mode.
 pub async fn hydrate_all(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     mode: i64,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,
@@ -50,7 +50,7 @@ pub async fn hydrate_all(
 
 /// `$hydrator->hydrateAll($stmt, $rsm, $hints)` with unit of work hints.
 pub async fn hydrate_all_with(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     mode: i64,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,
@@ -61,7 +61,7 @@ pub async fn hydrate_all_with(
 
 /// `$hydrator->toIterable($stmt, $rsm)`.
 pub async fn to_iterable(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     mode: i64,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,

@@ -66,7 +66,7 @@ async fn testPostLoadOneToManyInheritance() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let ddc2895 = find(&em, "DDC2895", get(&ddc2895, "id")).await.unwrap();
+    let ddc2895 = find(&*em, "DDC2895", get(&ddc2895, "id")).await.unwrap();
 
     assert_ne!(Value::Null, get(&ddc2895, "lastModified"));
 }

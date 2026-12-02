@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use php_value::{Object, Thrown};
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::event::{LifecycleEventArgs, ListenersInvoker, POST_LOAD_EVENT_ARGS};
 use crate::events;
 
@@ -77,7 +77,7 @@ impl<C> HydrationCompleteHandler<C> {
     pub fn hydration_complete(
         &mut self,
         listeners_invoker: &dyn PostLoadListenersInvoker<C>,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
     ) -> Result<(), Thrown> {
         let to_invoke = std::mem::take(&mut self.deferred_post_load_invocations);
 

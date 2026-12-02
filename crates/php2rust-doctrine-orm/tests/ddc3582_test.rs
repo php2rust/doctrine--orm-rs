@@ -34,7 +34,7 @@ async fn testNestedEmbeddablesAreHydratedWithProperClass() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let entity = find(&em, "DDC3582Entity", s("foo")).await.unwrap();
+    let entity = find(&*em, "DDC3582Entity", s("foo")).await.unwrap();
     assert_instance_of("DDC3582Entity", &Value::Object(entity.clone()));
     let embeddable1 = get_object(&entity, "embeddable1");
     assert_instance_of("DDC3582Embeddable1", &get(&entity, "embeddable1"));

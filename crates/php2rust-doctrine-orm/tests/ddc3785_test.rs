@@ -128,12 +128,12 @@ async fn testOwningValueObjectIdIsCorrectlyTransformedWhenRemovingOrphanedChildE
     em.flush().await.unwrap();
 
     assert!(
-        find(&em, "DDC3785Attribute", id_to_be_removed)
+        find(&*em, "DDC3785Attribute", id_to_be_removed)
             .await
             .is_none()
     );
     assert!(
-        find(&em, "DDC3785Attribute", get(&attribute2, "id"))
+        find(&*em, "DDC3785Attribute", get(&attribute2, "id"))
             .await
             .is_some()
     );

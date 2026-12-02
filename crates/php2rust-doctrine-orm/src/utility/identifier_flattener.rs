@@ -6,13 +6,13 @@
 use php_value::{PhpArray, Thrown, Value};
 
 use super::{implode_values, to_text};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadataInfo;
 
 /// `flattenIdentifier()`: the identifier with the associated entities of
 /// a derived identifier replaced by their (flattened) identifiers.
 pub fn flatten_identifier(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     class: &ClassMetadataInfo,
     id: &PhpArray,
 ) -> Result<PhpArray, Thrown> {

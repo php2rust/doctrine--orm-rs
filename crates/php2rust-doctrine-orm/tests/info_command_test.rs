@@ -17,7 +17,7 @@
 use std::sync::Arc;
 
 use php_value::Thrown;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::mapping_exception;
 use php2rust_doctrine_orm::tools::console::command::InfoCommand;
 use php2rust_doctrine_persistence::mapping::ClassMetadata;
@@ -53,14 +53,14 @@ impl MappingDriver for MappingDriverStub {
 }
 
 /// The entity manager stub whose configuration has the stub driver.
-fn stub_entity_manager(class_names: &[&str]) -> Arc<EntityManager> {
+fn stub_entity_manager(class_names: &[&str]) -> Arc<dyn EntityManagerInterface> {
     let driver = MappingDriverStub(class_names.iter().map(|&n| n.to_owned()).collect());
     orm::entity_manager_with(orm::connection(), move |c| {
         c.set_metadata_driver_impl(Arc::new(driver));
     })
 }
 
-fn application(em: &Arc<EntityManager>) -> Application {
+fn application(em: &Arc<dyn EntityManagerInterface>) -> Application {
     let mut application = Application::default();
     console::add_command_to_application(
         &mut application,

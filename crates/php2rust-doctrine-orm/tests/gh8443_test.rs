@@ -16,13 +16,13 @@ use std::sync::Arc;
 use company::*;
 use orm::*;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::{HINT_FORCE_PARTIAL_LOAD, Hint};
 use ticket::*;
 
 use crate::{company, orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_listeners();
     let mut classes = COMPANY_MODELS.to_vec();
     let foo = class("GH8443Foo");

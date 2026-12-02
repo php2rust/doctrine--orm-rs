@@ -20,7 +20,7 @@ use php2rust_doctrine_dbal::{LockMode, types};
 use super::basic_entity_persister::{
     BasicEntityPersister, PersisterCriteria, append_filter_sql, dbal, types_of,
 };
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
 use crate::id::IdGenerator;
 use crate::mapping::ClassMetadata;
@@ -32,7 +32,7 @@ impl BasicEntityPersister {
     /// hierarchy that is responsible for enabling versioning.
     fn get_versioned_class_metadata(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
     ) -> Result<Arc<ClassMetadata>, Thrown> {
         let inherited = {
             let info = self.class.read();
@@ -52,7 +52,7 @@ impl BasicEntityPersister {
     /// mapped to.
     pub(super) fn joined_get_owning_table(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         field_name: &str,
     ) -> Result<String, Thrown> {
         if let Some(table) = self.st().owning_table_map.get(field_name) {
@@ -238,7 +238,7 @@ impl BasicEntityPersister {
             let info = self.class.read();
             (info.is_versioned, info.requires_fetch_after_change)
         };
-        let versioned_class = self.get_versioned_class_metadata(&em)?;
+        let versioned_class = self.get_versioned_class_metadata(&*em)?;
         let versioned_table = versioned_class.read().get_table_name()?;
 
         for (table_name, data) in update_data.iter() {
@@ -289,7 +289,7 @@ impl BasicEntityPersister {
         for (column, value) in id_columns.iter().zip(identifier.values()) {
             id.insert(column.as_str(), value.clone());
         }
-        let types = self.get_class_identifiers_types(&em, &self.class)?;
+        let types = self.get_class_identifiers_types(&*em, &self.class)?;
 
         self.delete_join_table_records(&em, &identifier, &types)
             .await?;
@@ -300,7 +300,7 @@ impl BasicEntityPersister {
         let root_table = self
             .quote_strategy
             .get_table_name(&root_class.read(), platform);
-        let root_types = self.get_class_identifiers_types(&em, &root_class)?;
+        let root_types = self.get_class_identifiers_types(&*em, &root_class)?;
 
         let deleted = em
             .get_connection()
@@ -317,7 +317,7 @@ impl BasicEntityPersister {
     )]
     pub(super) fn joined_get_select_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         criteria: PersisterCriteria<'_>,
         assoc: Option<&crate::mapping::AssociationMapping>,
         lock_mode: Option<LockMode>,
@@ -329,7 +329,7 @@ impl BasicEntityPersister {
 
         let platform = em.get_platform();
         let base_table_alias = self.get_sql_table_alias(&self.class.read().name.clone(), "");
-        let mut join_sql = self.get_join_sql(em, &base_table_alias)?;
+        let mut join_sql = self.get_join_sql(em.as_ref(), &base_table_alias)?;
 
         if let Some(assoc) = assoc
             && assoc.is_many_to_many()
@@ -396,14 +396,14 @@ impl BasicEntityPersister {
     /// `JoinedSubclassPersister::getCountSQL()`.
     pub(super) fn joined_get_count_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         criteria: PersisterCriteria<'_>,
     ) -> Result<String, Thrown> {
         let table_name = self
             .quote_strategy
             .get_table_name(&self.class.read(), em.get_platform());
         let base_table_alias = self.get_sql_table_alias(&self.class.read().name.clone(), "");
-        let join_sql = self.get_join_sql(em, &base_table_alias)?;
+        let join_sql = self.get_join_sql(em.as_ref(), &base_table_alias)?;
 
         let mut condition_sql = match criteria {
             PersisterCriteria::Criteria(criteria) => {
@@ -434,7 +434,10 @@ impl BasicEntityPersister {
 
     /// The INNER JOINs of the parent tables that `getLockTablesSql()`
     /// appends to the parent's FROM.
-    pub(super) fn joined_lock_tables_join_sql(&self, em: &EntityManager) -> Result<String, Thrown> {
+    pub(super) fn joined_lock_tables_join_sql(
+        &self,
+        em: &dyn EntityManagerInterface,
+    ) -> Result<String, Thrown> {
         let mut join_sql = String::new();
         let (identifier_columns, parent_classes, class_name) = {
             let info = self.class.read();
@@ -471,10 +474,10 @@ impl BasicEntityPersister {
     #[allow(clippy::too_many_lines, reason = "upstream's method, in its order")]
     pub(super) fn joined_get_select_columns_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
     ) -> Result<String, Thrown> {
         // Create the column list fragment only once
-        if let Some(sql) = self.cached_select_column_list_sql(em) {
+        if let Some(sql) = self.cached_select_column_list_sql(em.as_ref()) {
             return Ok(sql);
         }
 
@@ -548,10 +551,10 @@ impl BasicEntityPersister {
                 let ty = get_type_of_column(
                     &join_column.referenced_column_name,
                     &target_class.read(),
-                    em,
+                    em.as_ref(),
                 )?;
                 column_list.push(self.get_select_join_column_sql(
-                    em,
+                    em.as_ref(),
                     &table_alias,
                     &join_column.name,
                     &quoted,
@@ -605,10 +608,10 @@ impl BasicEntityPersister {
                     let ty = get_type_of_column(
                         &join_column.referenced_column_name,
                         &target_class.read(),
-                        em,
+                        em.as_ref(),
                     )?;
                     column_list.push(self.get_select_join_column_sql(
-                        em,
+                        em.as_ref(),
                         &table_alias,
                         &join_column.name,
                         &quoted,
@@ -620,7 +623,7 @@ impl BasicEntityPersister {
 
         let sql = column_list.join(", ");
         self.st().ctx().select_column_list_sql = Some(sql.clone());
-        self.update_filter_hash(em);
+        self.update_filter_hash(em.as_ref());
         Ok(sql)
     }
 
@@ -682,11 +685,11 @@ impl BasicEntityPersister {
     /// `JoinedSubclassPersister::assignDefaultVersionAndUpsertableValues()`.
     pub(super) async fn joined_assign_default_version_and_upsertable_values(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         entity: &Object,
         id: &PhpArray,
     ) -> Result<(), Thrown> {
-        let versioned_class = self.get_versioned_class_metadata(em)?;
+        let versioned_class = self.get_versioned_class_metadata(em.as_ref())?;
         let values = self
             .joined_fetch_version_and_not_upsertable_values(em, &versioned_class, id)
             .await?;
@@ -710,7 +713,7 @@ impl BasicEntityPersister {
     /// `JoinedSubclassPersister::fetchVersionAndNotUpsertableValues()`.
     async fn joined_fetch_version_and_not_upsertable_values(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         versioned_class: &Arc<ClassMetadata>,
         id: &PhpArray,
     ) -> Result<Vec<(String, Value)>, Thrown> {
@@ -754,7 +757,7 @@ impl BasicEntityPersister {
             .quote_strategy
             .get_table_name(&versioned_class.read(), platform);
         let base_table_alias = self.get_sql_table_alias(&self.class.read().name.clone(), "");
-        let join_sql = self.get_join_sql(em, &base_table_alias)?;
+        let join_sql = self.get_join_sql(em.as_ref(), &base_table_alias)?;
         let identifier: Vec<String> = self
             .quote_strategy
             .get_identifier_column_names(&versioned_class.read(), platform)
@@ -772,8 +775,8 @@ impl BasicEntityPersister {
             identifier.join(" = ? AND ")
         );
 
-        let flat_id = flatten_identifier(em, &versioned_class.read(), id)?;
-        let types = self.extract_identifier_types_of(em, id, versioned_class)?;
+        let flat_id = flatten_identifier(em.as_ref(), &versioned_class.read(), id)?;
+        let types = self.extract_identifier_types_of(em.as_ref(), id, versioned_class)?;
         let values = em
             .get_connection()
             .fetch_numeric(
@@ -806,7 +809,11 @@ impl BasicEntityPersister {
 
     /// `getJoinSql()`: the INNER JOINs of the parent tables and the LEFT
     /// JOINs of the sub tables.
-    fn get_join_sql(&self, em: &EntityManager, base_table_alias: &str) -> Result<String, Thrown> {
+    fn get_join_sql(
+        &self,
+        em: &dyn EntityManagerInterface,
+        base_table_alias: &str,
+    ) -> Result<String, Thrown> {
         let mut join_sql = String::new();
         let (identifier_column, parent_classes, sub_classes) = {
             let info = self.class.read();

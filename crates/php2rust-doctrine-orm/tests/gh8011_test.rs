@@ -17,18 +17,18 @@ use company::*;
 use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{company, orm};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_listeners();
     let em = orm::set_up(&COMPANY_MODELS).await;
     generate_fixture(&em).await;
     em
 }
 
-async fn generate_fixture(em: &Arc<EntityManager>) {
+async fn generate_fixture(em: &Arc<dyn EntityManagerInterface>) {
     let person1 = company_employee("Benjamin E.", 200_000, "IT");
 
     let person2 = company_employee("Guilherme B.", 400_000, "IT2");

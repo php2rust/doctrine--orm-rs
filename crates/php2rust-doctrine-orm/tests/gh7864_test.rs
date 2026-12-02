@@ -53,8 +53,8 @@ async fn testExtraLazyRemoveElement() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let user = find(&em, "GH7864User", get(&user, "id")).await.unwrap();
-    let tweet = find(&em, "GH7864Tweet", get(&tweet1, "id")).await.unwrap();
+    let user = find(&*em, "GH7864User", get(&user, "id")).await.unwrap();
+    let tweet = find(&*em, "GH7864Tweet", get(&tweet1, "id")).await.unwrap();
 
     coll::remove_element(&get(&user, "tweets"), &Value::Object(tweet))
         .await

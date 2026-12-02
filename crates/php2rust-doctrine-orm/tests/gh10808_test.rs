@@ -44,11 +44,11 @@ async fn testDQLDeferredEagerLoad() {
     let _eager_load_result = query.get_single_result(None).await.unwrap();
 
     assert!(
-        !is_uninitialized(&em, &get(&deferred_load_result, "child")),
+        !is_uninitialized(&*em, &get(&deferred_load_result, "child")),
         "$deferredLoadResult->child should be a native lazy object"
     );
     assert!(
-        !is_uninitialized(&em, &get(&deferred_load_result, "child")),
+        !is_uninitialized(&*em, &get(&deferred_load_result, "child")),
         "$eagerLoadResult->child should not be a proxy"
     );
 }

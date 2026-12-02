@@ -29,7 +29,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let found = find(&em, "GH6499OTOA", get(&a, "id")).await.unwrap();
+    let found = find(&*em, "GH6499OTOA", get(&a, "id")).await.unwrap();
     assert_loose_eq(
         &get(&obj(&get(&found, "b")), "id"),
         &get(&obj(&get(&a, "b")), "id"),

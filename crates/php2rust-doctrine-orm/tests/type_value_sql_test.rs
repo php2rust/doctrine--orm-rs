@@ -18,14 +18,14 @@ use orm::{fetch_one, get, new_object, obj, s, set};
 use php_value::Value;
 use php_value::compare::loose_equals;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use crate::{custom_types, orm};
 
 const CUSTOM_TYPE_UPPER_CASE: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomTypeUpperCase";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     custom_types::register_types();
 
     // useModelSet('customtype')
@@ -73,7 +73,7 @@ async fn testUpperCaseStringType() {
     );
     assert_equals(
         &s("FOO"),
-        &fetch_one(&em, &sql).await,
+        &fetch_one(&*em, &sql).await,
         "Database holds uppercase string",
     );
 }
@@ -107,7 +107,7 @@ async fn testUpperCaseStringTypeWhenColumnNameIsDefined() {
     );
     assert_equals(
         &s("FOO"),
-        &fetch_one(&em, &sql).await,
+        &fetch_one(&*em, &sql).await,
         "Database holds uppercase string",
     );
 
@@ -128,7 +128,7 @@ async fn testUpperCaseStringTypeWhenColumnNameIsDefined() {
     );
     assert_equals(
         &s("BAR"),
-        &fetch_one(&em, &sql).await,
+        &fetch_one(&*em, &sql).await,
         "Database holds uppercase string",
     );
 }
@@ -178,7 +178,7 @@ async fn testTypeValueSqlWithAssociations() {
     );
     assert_equals(
         &Value::Int(1),
-        &fetch_one(&em, &sql).await,
+        &fetch_one(&*em, &sql).await,
         "Database has stored customInteger positive",
     );
 

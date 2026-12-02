@@ -44,7 +44,7 @@ async fn testIdentityMap() {
     assert_instance_of("DDC1436Page", &page);
 
     // step 2
-    let page = find(&em, "DDC1436Page", id).await.unwrap();
+    let page = find(&*em, "DDC1436Page", id).await.unwrap();
     assert_instance_of("DDC1436Page", &Value::Object(page.clone()));
     let page_parent = get(&page, "parent");
     assert_instance_of("DDC1436Page", &page_parent);

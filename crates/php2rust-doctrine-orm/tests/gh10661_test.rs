@@ -14,7 +14,7 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
 
 use crate::orm;
@@ -23,11 +23,14 @@ const INVALID_ENTITY: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH10661\
 const INVALID_CHILD_ENTITY: &str =
     "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH10661\\InvalidChildEntity";
 
-fn set_up() -> Arc<EntityManager> {
+fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
-fn bootstrap_validator(em: &Arc<EntityManager>, validate_property_types: bool) -> SchemaValidator {
+fn bootstrap_validator(
+    em: &Arc<dyn EntityManagerInterface>,
+    validate_property_types: bool,
+) -> SchemaValidator {
     SchemaValidator::new(em, validate_property_types)
 }
 

@@ -19,7 +19,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Key, Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use query_log::QueryLog;
@@ -27,7 +27,7 @@ use query_log::QueryLog;
 use crate::{orm, query_log};
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     log: Arc<QueryLog>,
     user_id: Value,
     user_id2: Value,
@@ -116,7 +116,13 @@ fn assert_contains_only(class: &str, values: &php_value::PhpArray) {
 }
 
 /// `$class->associationMappings[$field]->fetch` and `->indexBy`.
-fn set_mapping(em: &EntityManager, class: &str, field: &str, fetch: i64, index_by: &str) {
+fn set_mapping(
+    em: &dyn EntityManagerInterface,
+    class: &str,
+    field: &str,
+    fetch: i64,
+    index_by: &str,
+) {
     let metadata = em.get_class_metadata(class).unwrap();
     let mut info = metadata.write();
     let mapping = info.association_mappings.get_mut(field).unwrap();
@@ -125,7 +131,7 @@ fn set_mapping(em: &EntityManager, class: &str, field: &str, fetch: i64, index_b
 }
 
 /// `$class->associationMappings[$field]->indexBy = $index_by`.
-fn set_index_by(em: &EntityManager, class: &str, field: &str, index_by: &str) {
+fn set_index_by(em: &dyn EntityManagerInterface, class: &str, field: &str, index_by: &str) {
     let metadata = em.get_class_metadata(class).unwrap();
     let mut info = metadata.write();
     info.association_mappings.get_mut(field).unwrap().index_by = Some(index_by.to_owned());
@@ -143,21 +149,21 @@ async fn set_up() -> Fixture {
     models.extend([DDC2504_ROOT_CLASS, DDC2504_CHILD_CLASS, DDC2504_OTHER_CLASS]);
     let (em, log) = query_log::set_up_logged(&models).await;
 
-    set_mapping(&em, CMS_USER, "groups", FETCH_EXTRA_LAZY, "name");
-    set_mapping(&em, CMS_USER, "articles", FETCH_EXTRA_LAZY, "topic");
+    set_mapping(&*em, CMS_USER, "groups", FETCH_EXTRA_LAZY, "name");
+    set_mapping(&*em, CMS_USER, "articles", FETCH_EXTRA_LAZY, "topic");
     set_mapping(
-        &em,
+        &*em,
         CMS_USER,
         "phonenumbers",
         FETCH_EXTRA_LAZY,
         "phonenumber",
     );
-    set_mapping(&em, CMS_GROUP, "users", FETCH_EXTRA_LAZY, "username");
+    set_mapping(&*em, CMS_GROUP, "users", FETCH_EXTRA_LAZY, "username");
 
     load_fixture(em, log).await
 }
 
-async fn load_fixture(em: Arc<EntityManager>, log: Arc<QueryLog>) -> Fixture {
+async fn load_fixture(em: Arc<dyn EntityManagerInterface>, log: Arc<QueryLog>) -> Fixture {
     let user1 = user("beberlei", "Benjamin");
     let user2 = user("jwage", "Jonathan");
     let user3 = user("romanb", "Roman");
@@ -961,7 +967,7 @@ async fn testContainsKeyIndexByOneToMany() {
 #[tokio::test]
 async fn testContainsKeyIndexByOneToManyJoinedInheritance() {
     let f = set_up().await;
-    set_index_by(&f.em, DDC2504_OTHER_CLASS, "childClasses", "id");
+    set_index_by(&*f.em, DDC2504_OTHER_CLASS, "childClasses", "id");
 
     let other_class = f.other_class().await;
 
@@ -1023,7 +1029,7 @@ async fn testContainsKeyIndexByManyToManyNonOwning() {
 #[tokio::test]
 async fn testContainsKeyIndexByWithPkManyToMany() {
     let f = set_up().await;
-    set_index_by(&f.em, CMS_USER, "groups", "id");
+    set_index_by(&*f.em, CMS_USER, "groups", "id");
 
     let user = f.find(CMS_USER, &f.user_id2).await;
 
@@ -1044,7 +1050,7 @@ async fn testContainsKeyIndexByWithPkManyToMany() {
 #[tokio::test]
 async fn testContainsKeyIndexByWithPkManyToManyNonOwning() {
     let f = set_up().await;
-    set_index_by(&f.em, CMS_GROUP, "users", "id");
+    set_index_by(&*f.em, CMS_GROUP, "users", "id");
 
     let group = f.group().await;
 

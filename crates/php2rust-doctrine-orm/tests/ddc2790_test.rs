@@ -51,7 +51,9 @@ impl EventListener for OnFlushListener {
     }
 }
 
-async fn count(em: &Arc<php2rust_doctrine_orm::entity_manager::EntityManager>) -> Value {
+async fn count(
+    em: &Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+) -> Value {
     let mut qb = em.create_query_builder();
     qb.from(CMS_USER, "c", None).unwrap();
     qb.select(vec![s("count(c)")]).unwrap();

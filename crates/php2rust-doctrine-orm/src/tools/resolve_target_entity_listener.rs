@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::events;
 use crate::mapping::{
     AssociationMapping, ClassMetadata, ClassMetadataInfo, association_mapping as am,
@@ -103,7 +103,7 @@ impl ResolveTargetEntityListener {
 
     /// `addEventSubscriber($listener)` on the entity manager's event
     /// manager: both events.
-    pub fn subscribe(self: &Arc<Self>, em: &Arc<EntityManager>) -> Result<(), Thrown> {
+    pub fn subscribe(self: &Arc<Self>, em: &Arc<dyn EntityManagerInterface>) -> Result<(), Thrown> {
         self.listen_to_load_class_metadata(em)?;
         let listener = Arc::clone(self);
         let object_manager = Arc::downgrade(em);
@@ -121,7 +121,7 @@ impl ResolveTargetEntityListener {
     /// entity manager's event manager.
     pub fn listen_to_load_class_metadata(
         self: &Arc<Self>,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
     ) -> Result<(), Thrown> {
         let listener = Arc::clone(self);
         em.get_metadata_factory()

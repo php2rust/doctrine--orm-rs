@@ -32,7 +32,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let customer = find(&em, "DDC422Customer", get(&customer, "id"))
+    let customer = find(&*em, "DDC422Customer", get(&customer, "id"))
         .await
         .unwrap();
 
@@ -47,6 +47,6 @@ async fn testIssue() {
 
     assert_loose_eq(
         &Value::Int(1),
-        &fetch_one(&em, "select count(*) from ddc422_customers_contacts").await,
+        &fetch_one(&*em, "select count(*) from ddc422_customers_contacts").await,
     );
 }

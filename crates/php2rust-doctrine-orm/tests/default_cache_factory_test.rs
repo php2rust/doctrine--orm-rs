@@ -36,7 +36,7 @@ use php2rust_doctrine_orm::cache::{
     DefaultCacheFactory, DefaultRegion, EntityHydrator, QueryCache, Region, RegionsConfiguration,
     TimestampRegion, factory,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::{
     CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_ONLY, CACHE_USAGE_READ_WRITE,
 };
@@ -77,7 +77,7 @@ impl FactoryMock {
 impl CacheFactory for FactoryMock {
     fn build_cached_entity_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn EntityPersisterInterface>,
         metadata: Arc<ClassMetadata>,
     ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
@@ -86,7 +86,7 @@ impl CacheFactory for FactoryMock {
 
     fn build_cached_collection_persister(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn CollectionPersister>,
         mapping: &AssociationMapping,
     ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
@@ -95,7 +95,7 @@ impl CacheFactory for FactoryMock {
 
     fn build_query_cache(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         region_name: Option<&str>,
     ) -> Result<Arc<dyn QueryCache>, Thrown> {
         factory::build_query_cache(self, em, region_name)
@@ -103,7 +103,7 @@ impl CacheFactory for FactoryMock {
 
     fn build_collection_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         mapping: &AssociationMapping,
     ) -> Arc<dyn CollectionHydrator> {
         self.inner.build_collection_hydrator(em, mapping)
@@ -111,7 +111,7 @@ impl CacheFactory for FactoryMock {
 
     fn build_entity_hydrator(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         metadata: &Arc<ClassMetadata>,
     ) -> Arc<dyn EntityHydrator> {
         self.inner.build_entity_hydrator(em, metadata)
@@ -132,7 +132,7 @@ impl CacheFactory for FactoryMock {
         self.inner.get_timestamp_region()
     }
 
-    fn create_cache(&self, em: &Arc<EntityManager>) -> Result<Arc<dyn Cache>, Thrown> {
+    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
         self.inner.create_cache(em)
     }
 }
@@ -144,7 +144,7 @@ struct Fixture {
 }
 
 impl Fixture {
-    fn em(&self) -> &Arc<EntityManager> {
+    fn em(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.slc.em
     }
 

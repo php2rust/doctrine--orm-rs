@@ -108,10 +108,10 @@ async fn testSqlConversionAsIdentifier() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let found = find(&em, "DDC1998Entity", get(&entity, "id")).await;
+    let found = find(&*em, "DDC1998Entity", get(&entity, "id")).await;
     assert!(found.is_none());
 
-    let found = find(&em, "DDC1998Entity", s("foo")).await;
+    let found = find(&*em, "DDC1998Entity", s("foo")).await;
     assert!(found.is_none());
 
     assert_eq!(0, find_all(&em, "DDC1998Entity").await.len());

@@ -25,7 +25,7 @@ fn class(name: &str) -> String {
 /// `setUp()`: the schema and the locations Berlin, Bonn, Brasilia and
 /// Atlanta.
 async fn set_up_locations() -> (
-    std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     Vec<php_value::Object>,
 ) {
     let models = [

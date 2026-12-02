@@ -30,7 +30,7 @@ use php2rust_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::{
     ClassMetadataInfo, INHERITANCE_TYPE_SINGLE_TABLE,
 };
@@ -74,12 +74,12 @@ macro_rules! tools {
 const FIRST_ENTITY: &str = tools!("FirstEntity");
 const SECOND_ENTITY: &str = tools!("SecondEntity");
 
-fn get_test_entity_manager() -> Arc<EntityManager> {
+fn get_test_entity_manager() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
 /// `$schemaTool->getSchemaFromMetadata()` of the classes' metadata.
-fn schema_of(em: &Arc<EntityManager>, classes: &[&str]) -> Schema {
+fn schema_of(em: &Arc<dyn EntityManagerInterface>, classes: &[&str]) -> Schema {
     let classes: Vec<_> = classes
         .iter()
         .map(|class| em.get_class_metadata(class).unwrap())
@@ -330,7 +330,11 @@ impl EventListener for GenerateSchemaEventListener {
 
 /// `$em->getEventManager()->addEventListener([postGenerateSchemaTable,
 /// postGenerateSchema], $listener)`.
-fn add_listener(em: &Arc<EntityManager>, events: &[&str], listener: Arc<dyn EventListener>) {
+fn add_listener(
+    em: &Arc<dyn EntityManagerInterface>,
+    events: &[&str],
+    listener: Arc<dyn EventListener>,
+) {
     em.with_event_manager(|evm| {
         evm.add_event_listener(events, listener);
     });
@@ -434,7 +438,7 @@ fn testRemoveUniqueIndexOverruledByPrimaryKey() {
 }
 
 /// `setInheritanceType(SINGLE_TABLE)` and `setDiscriminatorColumn()`.
-fn set_discriminator_column(em: &Arc<EntityManager>, column: PhpArray) {
+fn set_discriminator_column(em: &Arc<dyn EntityManagerInterface>, column: PhpArray) {
     let metadata = em.get_class_metadata(FIRST_ENTITY).unwrap();
     let mut metadata = metadata.write();
     metadata
@@ -901,9 +905,14 @@ fn testIncorrectUniqueConstraintsBasedOnFields() {
 #[test]
 fn testConfigurationSchemaIgnoredEntity() {
     let em = get_test_entity_manager();
-    let classes = [FIRST_ENTITY, SECOND_ENTITY];
+    let schema_tool = SchemaTool::new(&em);
 
-    let schema = schema_of(&em, &classes);
+    let classes = [
+        em.get_class_metadata(FIRST_ENTITY).unwrap(),
+        em.get_class_metadata(SECOND_ENTITY).unwrap(),
+    ];
+
+    let schema = schema_tool.get_schema_from_metadata(&classes).unwrap();
 
     assert!(
         schema.has_table("first_entity"),
@@ -914,11 +923,10 @@ fn testConfigurationSchemaIgnoredEntity() {
         "Table second_entity should exist."
     );
 
-    let em = orm::entity_manager_with(orm::connection(), |config| {
-        config.set_schema_ignore_classes(vec![SECOND_ENTITY.to_owned()]);
-    });
+    em.get_configuration()
+        .set_schema_ignore_classes(vec![SECOND_ENTITY.to_owned()]);
 
-    let schema = schema_of(&em, &classes);
+    let schema = schema_tool.get_schema_from_metadata(&classes).unwrap();
 
     assert!(
         schema.has_table("first_entity"),

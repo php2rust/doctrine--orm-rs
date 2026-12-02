@@ -7,7 +7,7 @@ use std::sync::Arc;
 use php_value::{Object, PhpArray, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, ticket};
 
@@ -41,7 +41,10 @@ impl Type for GH5804Type {
     clippy::unnecessary_wraps,
     reason = "custom generator callback signature"
 )]
-fn generate_id(_em: &EntityManager, _entity: Option<&Object>) -> Result<Value, Thrown> {
+fn generate_id(
+    _em: &dyn EntityManagerInterface,
+    _entity: Option<&Object>,
+) -> Result<Value, Thrown> {
     Ok(Value::string("test5804"))
 }
 

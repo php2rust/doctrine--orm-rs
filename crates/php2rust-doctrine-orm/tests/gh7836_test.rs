@@ -16,7 +16,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::{Criteria, SortDirection};
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -38,7 +38,7 @@ fn add_child(parent: &Object, position: i64, name: &str) {
     set(parent, "children", Value::Array(children));
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["GH7836ParentEntity", "GH7836ChildEntity"]).await;
 
     let parent = new("GH7836ParentEntity");
@@ -53,7 +53,7 @@ async fn set_up() -> Arc<EntityManager> {
 }
 
 /// The `(position, name)` of the first three matched children.
-async fn children(em: &EntityManager, criteria: &Criteria) -> Vec<(Value, Value)> {
+async fn children(em: &dyn EntityManagerInterface, criteria: &Criteria) -> Vec<(Value, Value)> {
     let parent = find(em, "GH7836ParentEntity", Value::Int(1)).await.unwrap();
     let children = coll::matching(&get(&parent, "children"), criteria)
         .await
@@ -76,7 +76,7 @@ async fn testMatchingRespectsCollectionOrdering() {
     let em = set_up().await;
 
     // `Criteria::ASC` is not defined in collections 3: `Criteria::create()`.
-    let children = children(&em, &Criteria::create()).await;
+    let children = children(&*em, &Criteria::create()).await;
 
     assert_child(&children[0], 100, "bar");
     assert_child(&children[1], 100, "foo");
@@ -92,7 +92,7 @@ async fn testMatchingOverrulesCollectionOrdering() {
         ("position", SortDirection::Descending),
         ("name", SortDirection::Ascending),
     ]);
-    let children = children(&em, &criteria).await;
+    let children = children(&*em, &criteria).await;
 
     assert_child(&children[0], 200, "baz");
     assert_child(&children[1], 100, "bar");
@@ -108,7 +108,7 @@ async fn testMatchingKeepsOrderOfCriteriaOrderingKeys() {
         ("name", SortDirection::Ascending),
         ("position", SortDirection::Ascending),
     ]);
-    let children = children(&em, &criteria).await;
+    let children = children(&*em, &criteria).await;
 
     assert_child(&children[0], 100, "bar");
     assert_child(&children[1], 200, "baz");

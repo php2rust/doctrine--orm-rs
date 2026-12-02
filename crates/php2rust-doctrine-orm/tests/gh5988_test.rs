@@ -102,7 +102,7 @@ async fn testDelete() {
     em.flush().await.unwrap();
 
     let id = get(&object, "id");
-    let object2 = find(&em, "GH5988CustomIdObjectTypeChild", id.clone())
+    let object2 = find(&*em, "GH5988CustomIdObjectTypeChild", id.clone())
         .await
         .expect("the child");
 
@@ -110,7 +110,7 @@ async fn testDelete() {
     em.flush().await.unwrap();
 
     assert!(
-        find(&em, "GH5988CustomIdObjectTypeChild", id)
+        find(&*em, "GH5988CustomIdObjectTypeChild", id)
             .await
             .is_none()
     );

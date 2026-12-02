@@ -66,7 +66,7 @@ async fn testHydration() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let foo = find(&em, "DDC1080Foo", get(&foo1, "fooID")).await.unwrap();
+    let foo = find(&*em, "DDC1080Foo", get(&foo1, "fooID")).await.unwrap();
     assert_eq!(
         3,
         count_of(&foo, "fooBars").await,

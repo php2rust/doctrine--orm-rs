@@ -17,7 +17,7 @@ use std::sync::Arc;
 use orm::{get, new_object, s, set};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::exception::{MISSING_IDENTIFIER_FIELD, UNRECOGNIZED_IDENTIFIER_FIELDS};
 
 use crate::orm;
@@ -39,7 +39,7 @@ const NAVIGATION_MODELS: [&str; 5] = [
 ];
 
 /// `setUp()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&NAVIGATION_MODELS).await
 }
 
@@ -94,7 +94,7 @@ fn brandenburger_tor_id() -> Value {
 }
 
 /// `putGermanysBrandenburderTor()`.
-async fn put_germanys_brandenburder_tor(em: &Arc<EntityManager>) {
+async fn put_germanys_brandenburder_tor(em: &Arc<dyn EntityManagerInterface>) {
     let country = nav_country("Germany");
     em.persist(&country).unwrap();
 
@@ -106,7 +106,7 @@ async fn put_germanys_brandenburder_tor(em: &Arc<EntityManager>) {
 }
 
 /// `putTripAroundEurope()`.
-async fn put_trip_around_europe(em: &Arc<EntityManager>) -> Object {
+async fn put_trip_around_europe(em: &Arc<dyn EntityManagerInterface>) -> Object {
     let poi = em
         .find(NAV_POINT_OF_INTEREST, brandenburger_tor_id())
         .await

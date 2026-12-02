@@ -52,7 +52,7 @@ async fn testIssue() {
 
     assert_eq!(1, children.len());
     let child_parent = get(&obj(&children[0]), "parent");
-    assert!(!is_uninitialized(&em, &child_parent));
+    assert!(!is_uninitialized(&*em, &child_parent));
     let collection =
         PersistentCollection::from_value(&get(&obj(&child_parent), "children")).unwrap();
     assert!(!collection.is_initialized());

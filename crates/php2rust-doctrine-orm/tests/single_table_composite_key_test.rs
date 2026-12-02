@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -27,7 +27,7 @@ const MODELS: [&str; 4] = [
     "Doctrine\\Tests\\Models\\CompositeKeyInheritance\\SingleChildClass",
 ];
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&MODELS).await
 }
 
@@ -40,7 +40,7 @@ fn assert_entity_equals(expected: &Object, actual: &Object) {
     );
 }
 
-async fn find_entity(em: &EntityManager) -> Object {
+async fn find_entity(em: &dyn EntityManagerInterface) -> Object {
     let mut id = PhpArray::new();
     id.insert("keyPart1", s("part-1"));
     id.insert("keyPart2", s("part-2"));
@@ -59,7 +59,7 @@ async fn testInsertWithCompositeKey() {
 
     em.clear().unwrap();
 
-    let entity = find_entity(&em).await;
+    let entity = find_entity(&*em).await;
     assert_entity_equals(&child_entity, &entity);
 }
 
@@ -72,13 +72,13 @@ async fn testUpdateWithCompositeKey() {
 
     em.clear().unwrap();
 
-    let entity = find_entity(&em).await;
+    let entity = find_entity(&*em).await;
     set(&entity, "extension", s("ext-new"));
     em.persist(&entity).unwrap();
     em.flush().await.unwrap();
 
     em.clear().unwrap();
 
-    let persisted_entity = find_entity(&em).await;
+    let persisted_entity = find_entity(&*em).await;
     assert_entity_equals(&entity, &persisted_entity);
 }

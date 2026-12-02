@@ -12,11 +12,11 @@
 use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
-async fn count(em: &EntityManager, first: Value, second: Value) -> usize {
+async fn count(em: &dyn EntityManagerInterface, first: Value, second: Value) -> usize {
     count_foreign_keys(
         em,
         "ecommerce_products_categories",
@@ -41,11 +41,11 @@ async fn testSavesAManyToManyAssociationWithCascadeSaveSet() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&first_category, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&first_category, "id")).await,
         1
     );
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&second_category, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&second_category, "id")).await,
         1
     );
 }
@@ -64,11 +64,11 @@ async fn testRemovesAManyToManyAssociation() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&first_category, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&first_category, "id")).await,
         0
     );
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&second_category, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&second_category, "id")).await,
         1
     );
 
@@ -78,13 +78,13 @@ async fn testRemovesAManyToManyAssociation() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&second_category, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&second_category, "id")).await,
         0
     );
 }
 
 /// `setUp()` and `createLoadingFixture()`.
-async fn create_loading_fixture() -> std::sync::Arc<EntityManager> {
+async fn create_loading_fixture() -> std::sync::Arc<dyn EntityManagerInterface> {
     let em = set_up(&ECOMMERCE_MODELS).await;
     let first_product = ecommerce_product("First Product");
     let second_product = ecommerce_product("Second Product");
@@ -125,7 +125,7 @@ async fn assert_collection_equals(
     }
 }
 
-async fn find_products(em: &std::sync::Arc<EntityManager>) -> Value {
+async fn find_products(em: &std::sync::Arc<dyn EntityManagerInterface>) -> Value {
     let query = em.create_query(
         "SELECT p, c FROM Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct p LEFT JOIN p.categories c ORDER BY p.id, c.id",
     );
@@ -143,7 +143,7 @@ async fn find_products(em: &std::sync::Arc<EntityManager>) -> Value {
     result
 }
 
-async fn find_categories(em: &std::sync::Arc<EntityManager>) -> Value {
+async fn find_categories(em: &std::sync::Arc<dyn EntityManagerInterface>) -> Value {
     let query = em.create_query(
         "SELECT c, p FROM Doctrine\\Tests\\Models\\ECommerce\\ECommerceCategory c LEFT JOIN c.products p ORDER BY c.id, p.id",
     );

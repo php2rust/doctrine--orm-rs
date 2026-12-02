@@ -16,7 +16,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, ticket};
 
@@ -26,7 +26,7 @@ const PRODUCT: &str = "Doctrine\\Tests\\Models\\GH10334\\GH10334Product";
 const PRODUCT_TYPE: &str = "Doctrine\\Tests\\Models\\GH10334\\GH10334ProductType";
 const PRODUCT_TYPE_ID: &str = "Doctrine\\Tests\\Models\\GH10334\\GH10334ProductTypeId";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[FOO_COLLECTION, FOO, PRODUCT_TYPE, PRODUCT]).await
 }
 
@@ -56,7 +56,7 @@ fn product_type(id: &str, value: f64) -> Object {
     product_type
 }
 
-async fn foo_collections(em: &Arc<EntityManager>) -> Vec<Value> {
+async fn foo_collections(em: &Arc<dyn EntityManagerInterface>) -> Vec<Value> {
     let mut qb = em
         .get_repository(FOO_COLLECTION)
         .unwrap()

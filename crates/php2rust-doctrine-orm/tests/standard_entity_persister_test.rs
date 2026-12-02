@@ -20,7 +20,7 @@ use orm::{
 use php_value::{Object, PhpArray};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::unit_of_work::Hints;
 
@@ -39,7 +39,7 @@ fn new_ecommerce_product() -> Object {
     product
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let classes: Vec<&str> = ECOMMERCE_MODELS
         .iter()
         .chain(CMS_MODELS.iter())

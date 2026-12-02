@@ -13,13 +13,13 @@
 use std::sync::Arc;
 
 use orm::*;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Window};
 use query_log::QueryLog;
 
 use crate::{orm, query_log};
 
-async fn set_up() -> (Arc<EntityManager>, Arc<QueryLog>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<QueryLog>) {
     let (em, log) = query_log::set_up_logged(&CMS_MODELS).await;
 
     let article = cms_article(

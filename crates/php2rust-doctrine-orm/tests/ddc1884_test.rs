@@ -14,12 +14,12 @@ use std::sync::Arc;
 
 use orm::{list, s};
 use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use taxi::*;
 
 use crate::{orm, taxi};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = orm::set_up(&TAXI_MODELS).await;
 
     let bimmer = car("BMW", "7-Series");

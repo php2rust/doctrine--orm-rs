@@ -13,7 +13,7 @@
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use ticket::*;
 
@@ -56,7 +56,7 @@ fn driver_ride(driver: &Object, car: &Object) -> Object {
 }
 
 /// `createData()`.
-async fn create_data(em: &EntityManager) {
+async fn create_data(em: &dyn EntityManagerInterface) {
     let car1 = car("BMW", "7 Series");
     let car2 = car("Crysler", "300");
     let car3 = car("Dodge", "Dart");
@@ -87,7 +87,7 @@ async fn testIssue() {
     let em = ticket::set_up(&["GH5762Driver", "GH5762DriverRide", "GH5762Car"]).await;
 
     // fetchData()
-    create_data(&em).await;
+    create_data(&*em).await;
 
     let mut qb = em.create_query_builder();
     qb.select(vec![s("d, dr, c")])

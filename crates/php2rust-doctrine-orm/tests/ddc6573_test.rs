@@ -21,7 +21,7 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::internal::hydration::register_new_object_class;
 use php2rust_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 
@@ -79,7 +79,7 @@ fn assert_money_equals(expected: &Object, actual: &Value) {
     assert_loose_eq(&Value::Object(expected.clone()), actual);
 }
 
-async fn set_up() -> (Arc<EntityManager>, Vec<Object>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Vec<Object>) {
     register_new_object_class(
         MONEY,
         Arc::new(|args| {

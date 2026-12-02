@@ -18,7 +18,7 @@ use php2rust_doctrine_dbal::{LockMode, ParameterTypes, WrapperParameterType};
 
 use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
 use crate::cache::pool::{CacheItemPool, CachedParserResult, PoolValue};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::hydration::Iterable;
 use crate::poison::IgnorePoison;
 use crate::query::context::{
@@ -113,7 +113,7 @@ impl std::fmt::Debug for Query {
 
 impl Query {
     /// `new Query($em)`.
-    pub fn new(em: &Arc<EntityManager>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             state: QueryState::new(em),
             dql: Mutex::new(DqlState::new(None, 0, None, STATE_CLEAN)),
@@ -333,7 +333,7 @@ impl Query {
         let key = format!(
             "{}{hints:?}&platform={}{filters}{first_and_max_result}&hydrationMode={}&types={types}DOCTRINE_QUERY_CACHE_SALT",
             self.get_dql().unwrap_or_default(),
-            em.get_database_platform().class(),
+            em.get_platform().class(),
             self.state.get_hydration_mode(),
         );
         md5_hex(key.as_bytes())
@@ -688,7 +688,7 @@ impl Query {
             }) {
             let discriminators = crate::query::utility::resolve_discriminators_for_class(
                 &metadata,
-                &**self.state.get_entity_manager(),
+                self.state.get_entity_manager().query_context(),
             )?;
             Value::Array(PhpArray::list(discriminators.keys().map(Key::to_value)))
         } else {
@@ -706,7 +706,7 @@ impl Query {
 
 impl DqlQuery for Query {
     fn get_entity_manager(&self) -> &dyn QueryContext {
-        &**self.state.get_entity_manager()
+        self.state.get_entity_manager().query_context()
     }
 
     fn get_dql(&self) -> String {

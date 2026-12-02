@@ -35,7 +35,7 @@ async fn testEagerCollectionsAreOnlyRetrievedOnce() {
     em.clear().unwrap();
 
     log.reset_and_enable();
-    let user = find(&em, "DDC2350User", get(&user, "id")).await.unwrap();
+    let user = find(&*em, "DDC2350User", get(&user, "id")).await.unwrap();
     assert_eq!(2, log.queries().len());
 
     assert_eq!(2, count_of(&user, "reportedBugs").await);

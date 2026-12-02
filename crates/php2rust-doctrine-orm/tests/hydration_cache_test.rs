@@ -15,12 +15,12 @@ use std::sync::Arc;
 use orm::{CMS_MODELS, cms_user_with};
 use php_value::Value;
 use php2rust_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use query_log::QueryLog;
 
 use crate::{orm, query_log};
 
-async fn set_up() -> (Arc<EntityManager>, Arc<QueryLog>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<QueryLog>) {
     let (em, log) = query_log::set_up_logged(&CMS_MODELS).await;
 
     let user = cms_user_with("Benjamin", "beberlei", "active");

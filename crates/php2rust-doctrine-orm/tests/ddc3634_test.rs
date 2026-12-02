@@ -19,7 +19,7 @@ use php2rust_doctrine_dbal::driver::{
     self, BoxFuture, PlatformBox, Result as DriverResult, Statement,
 };
 use php2rust_doctrine_dbal::{Connection, Exception, ServerVersionProvider};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -132,7 +132,7 @@ const MODELS: [&str; 3] = [
 
 /// `setUp()`: `$config->setMiddlewares([new LastInsertIdMockMiddleware(...)])`
 /// is a connection over `LastInsertIdMockDriver`.
-async fn set_up() -> (Arc<EntityManager>, Arc<LastInsertIdMocker>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<LastInsertIdMocker>) {
     let id_mocker = Arc::new(LastInsertIdMocker::default());
     let plain = orm::connection();
     let driver = Arc::new(LastInsertIdMockDriver {

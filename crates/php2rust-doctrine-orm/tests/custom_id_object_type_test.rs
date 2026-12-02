@@ -17,7 +17,7 @@ use std::sync::Arc;
 use orm::{get, list, new_object, same_value, set, set_obj};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::custom_types::{self, custom_id_object};
 use crate::orm;
@@ -25,7 +25,7 @@ use crate::orm;
 const PARENT: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeParent";
 const CHILD: &str = "Doctrine\\Tests\\Models\\CustomType\\CustomIdObjectTypeChild";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     custom_types::register_custom_id_object_type();
 
     orm::set_up(&[PARENT, CHILD]).await

@@ -28,7 +28,7 @@ use php2rust_doctrine_event_manager::EventDispatcher;
 
 use crate::cache::{CachedCollectionPersister, CachedEntityPersister};
 use crate::collection_object::{ArrayCollectionObject, downcast};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::event::{
     self, LifecycleEventArgs, ListenersInvoker, ManagerEventArgs, PreUpdateEventArgs,
 };
@@ -311,7 +311,7 @@ impl PostLoadListenersInvoker<Arc<ClassMetadata>> for UowListenersInvoker<'_> {
 
 /// `Doctrine\ORM\UnitOfWork`.
 pub struct UnitOfWork {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     state: Mutex<State>,
     persisters: Mutex<HashMap<String, Arc<BasicEntityPersister>>>,
     /// The persisters `setEntityPersister()` set, by class name.
@@ -364,7 +364,7 @@ impl UnitOfWork {
     /// Initializes a new `UnitOfWork` instance, bound to the given
     /// `EntityManager`.
     pub fn new(
-        em: Weak<EntityManager>,
+        em: Weak<dyn EntityManagerInterface>,
         resolver: Arc<dyn crate::mapping::entity_listener_resolver::EntityListenerResolver>,
     ) -> Self {
         Self {
@@ -382,12 +382,7 @@ impl UnitOfWork {
         self.state.lock().ignore_poison()
     }
 
-    /// The entity manager, without keeping it alive.
-    pub(crate) fn em_weak(&self) -> Weak<EntityManager> {
-        self.em.clone()
-    }
-
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em
             .upgrade()
             .ok_or_else(|| Thrown::new("Error", "The entity manager is gone", 0))
@@ -399,13 +394,18 @@ impl UnitOfWork {
     }
 
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
-    fn subscribed(&self, em: &EntityManager, class: &ClassMetadata, event: &str) -> i32 {
+    fn subscribed(
+        &self,
+        em: &dyn EntityManagerInterface,
+        class: &ClassMetadata,
+        event: &str,
+    ) -> i32 {
         ListenersInvoker::get_subscribed_systems(&class.read(), &em.get_event_manager(), event)
     }
 
     fn invoke_lifecycle(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         class: &ClassMetadata,
         event: &str,
         args_class: &'static str,
@@ -421,7 +421,7 @@ impl UnitOfWork {
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
     fn dispatch(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         name: &str,
         args_class: &'static str,
     ) -> Result<(), Thrown> {
@@ -522,7 +522,10 @@ impl UnitOfWork {
         Ok(())
     }
 
-    async fn commit_in_transaction(&self, em: &Arc<EntityManager>) -> Result<(), Thrown> {
+    async fn commit_in_transaction(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+    ) -> Result<(), Thrown> {
         // Collection deletions (deletions of complete collections)
         let deletions: Vec<Arc<PersistentCollection>> =
             self.st().collection_deletions.values().cloned().collect();
@@ -722,7 +725,7 @@ impl UnitOfWork {
         };
 
         let invoke =
-            self.subscribed(&em, &class, events::PRE_FLUSH) & !ListenersInvoker::INVOKE_MANAGER;
+            self.subscribed(&*em, &class, events::PRE_FLUSH) & !ListenersInvoker::INVOKE_MANAGER;
         if invoke != ListenersInvoker::INVOKE_NONE {
             let args = ManagerEventArgs::new(event::PRE_FLUSH_EVENT_ARGS, em.clone());
             let info = class.read();
@@ -1169,7 +1172,7 @@ impl UnitOfWork {
     fn persist_new(&self, class: &Arc<ClassMetadata>, entity: &Object) -> Result<(), Thrown> {
         let em = self.em()?;
         let oid = object_id(entity);
-        let invoke = self.subscribed(&em, class, events::PRE_PERSIST);
+        let invoke = self.subscribed(&*em, class, events::PRE_PERSIST);
         if invoke != ListenersInvoker::INVOKE_NONE {
             self.invoke_lifecycle(
                 &em,
@@ -1188,7 +1191,7 @@ impl UnitOfWork {
             .unwrap_or(IdGenerator::Assigned);
         if !id_gen.is_post_insert_generator() {
             let id_value = match &id_gen {
-                IdGenerator::Assigned => self.generate_assigned_id(&em, entity)?,
+                IdGenerator::Assigned => self.generate_assigned_id(&*em, entity)?,
                 IdGenerator::Custom {
                     class: generator_class,
                 } => {
@@ -1198,7 +1201,7 @@ impl UnitOfWork {
                                 generator_class,
                             )
                         })?;
-                    let generated = generator(&em, Some(entity))?;
+                    let generated = generator(&*em, Some(entity))?;
                     let field = class.read().get_single_identifier_field_name()?;
                     let value =
                         self.convert_single_field_identifier_to_php_value(class, &generated)?;
@@ -1237,7 +1240,7 @@ impl UnitOfWork {
     /// was given.
     pub(crate) fn generate_assigned_id(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         entity: &Object,
     ) -> Result<PhpArray, Thrown> {
         let class = em.get_class_metadata(entity.class())?;
@@ -1381,7 +1384,7 @@ impl UnitOfWork {
 
         let mut events_to_dispatch: Vec<(Arc<ClassMetadata>, Object, i32)> = Vec::new();
         for InsertBatch { class, entities } in batches {
-            let invoke = self.subscribed(&em, &class, events::POST_PERSIST);
+            let invoke = self.subscribed(&*em, &class, events::POST_PERSIST);
             let persister = self.get_commit_persister(&class.read().name.clone())?;
             for entity in &entities {
                 persister.add_insert(entity);
@@ -1475,8 +1478,8 @@ impl UnitOfWork {
             let oid = object_id(&entity);
             let class = em.get_class_metadata(entity.class())?;
             let persister = self.get_commit_persister(&class.read().name.clone())?;
-            let pre_update_invoke = self.subscribed(&em, &class, events::PRE_UPDATE);
-            let post_update_invoke = self.subscribed(&em, &class, events::POST_UPDATE);
+            let pre_update_invoke = self.subscribed(&*em, &class, events::PRE_UPDATE);
+            let post_update_invoke = self.subscribed(&*em, &class, events::POST_UPDATE);
 
             if pre_update_invoke != ListenersInvoker::INVOKE_NONE {
                 let change_set = Handle::new(self.get_entity_change_set(&entity));
@@ -1537,7 +1540,7 @@ impl UnitOfWork {
             let oid = object_id(&entity);
             let class = em.get_class_metadata(entity.class())?;
             let persister = self.get_commit_persister(&class.read().name.clone())?;
-            let invoke = self.subscribed(&em, &class, events::POST_REMOVE);
+            let invoke = self.subscribed(&*em, &class, events::POST_REMOVE);
 
             persister.delete(&entity).await?;
 
@@ -2020,7 +2023,7 @@ impl UnitOfWork {
             return Ok(STATE_NEW);
         }
         if contains_foreign {
-            id = flatten_identifier(&em, &class.read(), &id)?;
+            id = flatten_identifier(&*em, &class.read(), &id)?;
         }
 
         if natural {
@@ -2223,7 +2226,7 @@ impl UnitOfWork {
                     // nothing to do
                 }
                 STATE_MANAGED => {
-                    let invoke = self.subscribed(&em, &class, events::PRE_REMOVE);
+                    let invoke = self.subscribed(&*em, &class, events::PRE_REMOVE);
                     if invoke != ListenersInvoker::INVOKE_NONE {
                         self.invoke_lifecycle(
                             &em,
@@ -2570,7 +2573,7 @@ impl UnitOfWork {
         let em = self.em()?;
         let class = em.get_class_metadata(class_name)?;
 
-        let id = flatten_identifier(&em, &class.read(), &data)?;
+        let id = flatten_identifier(&*em, &class.read(), &data)?;
         let id_hash = Self::get_id_hash_by_identifier(&id);
         let root = class.read().root_entity_name.clone();
 
@@ -3052,7 +3055,7 @@ impl UnitOfWork {
                 let id_hash = if let Value::Object(source) = &source_entity {
                     let info = class.read();
                     let values = info.get_identifier_values(source)?;
-                    crate::utility::implode_values(&flatten_identifier(&em, &info, &values)?)
+                    crate::utility::implode_values(&flatten_identifier(&*em, &info, &values)?)
                 } else {
                     let data = self.get_original_entity_data(&target_value);
                     let join_columns = target_class
@@ -3073,7 +3076,7 @@ impl UnitOfWork {
                 };
                 if let Some(index_by) = &mapping.index_by {
                     let key =
-                        crate::internal::hydration::index_by_value(&em, &target_value, index_by)?;
+                        crate::internal::hydration::index_by_value(&*em, &target_value, index_by)?;
                     let key = Key::from_value(&key).unwrap_or(Key::Int(0));
                     coll.hydrate_set(key, Value::Object(target_value))?;
                 } else {
@@ -3127,7 +3130,7 @@ impl UnitOfWork {
         let id_hash = {
             let info = source_class.read();
             let values = info.get_identifier_values(&owner)?;
-            crate::utility::implode_values(&flatten_identifier(&em, &info, &values)?)
+            crate::utility::implode_values(&flatten_identifier(&*em, &info, &values)?)
         };
         let mut st = self.st();
         if !st.eager_loading_collections.contains(&name) {
@@ -3662,7 +3665,7 @@ impl UnitOfWork {
             }
             let info = class.read();
             let values = info.get_identifier_values(entity)?;
-            flatten_identifier(&em, &info, &values)
+            flatten_identifier(&*em, &info, &values)
         };
         let id1 = identifier(entity1)?;
         let id2 = identifier(entity2)?;

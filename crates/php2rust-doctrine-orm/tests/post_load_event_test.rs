@@ -28,7 +28,7 @@ use php_value::{Thrown, Value};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::{collection_object as coll, events};
@@ -36,13 +36,13 @@ use php2rust_doctrine_orm::{collection_object as coll, events};
 use crate::orm;
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     user_id: Value,
 }
 
 async fn set_up() -> Fixture {
     let em = orm::set_up(&CMS_MODELS).await;
-    let user_id = load_fixture(&em).await;
+    let user_id = load_fixture(&*em).await;
     Fixture { em, user_id }
 }
 
@@ -284,7 +284,7 @@ async fn testAssociationsArePopulatedWhenEventIsFired() {
     );
 }
 
-async fn load_fixture(em: &EntityManager) -> Value {
+async fn load_fixture(em: &dyn EntityManagerInterface) -> Value {
     let user = cms_user_with("Roman", "romanb", "developer");
 
     let address = cms_address("Germany", "12345", "Berlin");

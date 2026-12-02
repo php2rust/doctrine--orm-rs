@@ -19,12 +19,12 @@ use database_driver_test_case::{
     metadata, table,
 };
 use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{database_driver_test_case, models, orm};
 
 /// `setUp()`: `useModelSet('cms')`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     models::register();
     orm::set_up(&orm::CMS_MODELS).await
 }
@@ -54,7 +54,7 @@ async fn testIssue2059() {
         vec![foreign_key(&["user_id"], "ddc2059_user", &["id"])],
     );
 
-    let metadatas = convert_to_class_metadata(&em, vec![project, user], vec![]).await;
+    let metadatas = convert_to_class_metadata(&*em, vec![project, user], vec![]).await;
 
     let project = metadata(&metadatas, "Ddc2059Project");
     assert!(project.field_mappings.get("user").is_some());
@@ -78,9 +78,9 @@ async fn testLoadMetadataFromDatabase() {
         vec![],
     );
 
-    drop_and_create_table(&em, &table).await;
+    drop_and_create_table(&*em, &table).await;
 
-    let metadatas = extract_class_metadata(&em, &["DbdriverFoo"]).await;
+    let metadatas = extract_class_metadata(&*em, &["DbdriverFoo"]).await;
 
     let metadata = metadata(&metadatas, "DbdriverFoo");
 
@@ -117,10 +117,10 @@ async fn testLoadMetadataWithForeignKeyFromDatabase() {
         vec![foreign_key(&["bar_id"], "dbdriver_bar", &["id"])],
     );
 
-    drop_and_create_table(&em, &table_b).await;
-    drop_and_create_table(&em, &table_a).await;
+    drop_and_create_table(&*em, &table_b).await;
+    drop_and_create_table(&*em, &table_a).await;
 
-    let metadatas = extract_class_metadata(&em, &["DbdriverBar", "DbdriverBaz"]).await;
+    let metadatas = extract_class_metadata(&*em, &["DbdriverBar", "DbdriverBaz"]).await;
 
     let baz_metadata = metadata(&metadatas, "DbdriverBaz");
 
@@ -142,7 +142,7 @@ async fn testLoadMetadataWithForeignKeyFromDatabase() {
 #[tokio::test]
 async fn testDetectManyToManyTables() {
     let em = set_up().await;
-    let metadatas = extract_class_metadata(&em, &["CmsUsers", "CmsGroups", "CmsTags"]).await;
+    let metadatas = extract_class_metadata(&*em, &["CmsUsers", "CmsGroups", "CmsTags"]).await;
 
     let users = metadata(&metadatas, "CmsUsers");
     let groups = metadata(&metadatas, "CmsGroups");
@@ -183,7 +183,7 @@ async fn testIgnoreManyToManyTableWithoutFurtherForeignKeyDetails() {
         vec![foreign_key(&["bar_id"], "dbdriver_bar", &["id"])],
     );
 
-    let metadatas = convert_to_class_metadata(&em, vec![table_a, table_b], vec![table_many]).await;
+    let metadatas = convert_to_class_metadata(&*em, vec![table_a, table_b], vec![table_many]).await;
 
     assert_eq!(
         0,
@@ -264,9 +264,9 @@ async fn testLoadMetadataFromDatabaseDetail() {
         .create()
         .unwrap();
 
-    drop_and_create_table(&em, &table).await;
+    drop_and_create_table(&*em, &table).await;
 
-    let metadatas = extract_class_metadata(&em, &["DbdriverFoo"]).await;
+    let metadatas = extract_class_metadata(&*em, &["DbdriverFoo"]).await;
 
     let metadata = metadata(&metadatas, "DbdriverFoo");
 
