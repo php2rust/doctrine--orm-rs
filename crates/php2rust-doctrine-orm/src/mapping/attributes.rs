@@ -28,7 +28,7 @@
 //! deprecations) run when the reader instantiates the attribute, as PHP's
 //! `ReflectionAttribute::newInstance()` does.
 //!
-//! Upstream: doctrine/orm src/Mapping/MappingAttribute.php src/Mapping/Entity.php src/Mapping/MappedSuperclass.php src/Mapping/Embeddable.php src/Mapping/Table.php src/Mapping/Index.php src/Mapping/UniqueConstraint.php src/Mapping/Column.php src/Mapping/Id.php src/Mapping/GeneratedValue.php src/Mapping/SequenceGenerator.php src/Mapping/CustomIdGenerator.php src/Mapping/Version.php src/Mapping/OneToOne.php src/Mapping/ManyToOne.php src/Mapping/OneToMany.php src/Mapping/ManyToMany.php src/Mapping/JoinColumnProperties.php src/Mapping/JoinColumn.php src/Mapping/InverseJoinColumn.php src/Mapping/JoinTable.php src/Mapping/OrderBy.php src/Mapping/Embedded.php src/Mapping/InheritanceType.php src/Mapping/DiscriminatorColumn.php src/Mapping/DiscriminatorMap.php src/Mapping/ChangeTrackingPolicy.php src/Mapping/Cache.php src/Mapping/EntityListeners.php src/Mapping/HasLifecycleCallbacks.php src/Mapping/AssociationOverride.php src/Mapping/AssociationOverrides.php src/Mapping/AttributeOverride.php src/Mapping/AttributeOverrides.php src/Mapping/PrePersist.php src/Mapping/PostPersist.php src/Mapping/PreUpdate.php src/Mapping/PostUpdate.php src/Mapping/PreRemove.php src/Mapping/PostRemove.php src/Mapping/PostLoad.php src/Mapping/PreFlush.php
+//! Upstream: doctrine/orm src/Mapping/MappingAttribute.php src/Mapping/Entity.php src/Mapping/MappedSuperclass.php src/Mapping/Embeddable.php src/Mapping/Table.php src/Mapping/Index.php src/Mapping/UniqueConstraint.php src/Mapping/Column.php src/Mapping/Id.php src/Mapping/GeneratedValue.php src/Mapping/SequenceGenerator.php src/Mapping/CustomIdGenerator.php src/Mapping/Version.php src/Mapping/OneToOne.php src/Mapping/ManyToOne.php src/Mapping/OneToMany.php src/Mapping/ManyToMany.php src/Mapping/JoinColumnProperties.php src/Mapping/JoinColumn.php src/Mapping/InverseJoinColumn.php src/Mapping/JoinTable.php src/Mapping/JoinColumns.php src/Mapping/OrderBy.php src/Mapping/Embedded.php src/Mapping/InheritanceType.php src/Mapping/DiscriminatorColumn.php src/Mapping/DiscriminatorMap.php src/Mapping/ChangeTrackingPolicy.php src/Mapping/Cache.php src/Mapping/EntityListeners.php src/Mapping/HasLifecycleCallbacks.php src/Mapping/AssociationOverride.php src/Mapping/AssociationOverrides.php src/Mapping/AttributeOverride.php src/Mapping/AttributeOverrides.php src/Mapping/PrePersist.php src/Mapping/PostPersist.php src/Mapping/PreUpdate.php src/Mapping/PostUpdate.php src/Mapping/PreRemove.php src/Mapping/PostRemove.php src/Mapping/PostLoad.php src/Mapping/PreFlush.php
 
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
@@ -136,6 +136,7 @@ attributes! {
     JoinColumn => "Doctrine\\ORM\\Mapping\\JoinColumn", repeatable true;
     InverseJoinColumn => "Doctrine\\ORM\\Mapping\\InverseJoinColumn", repeatable true;
     JoinTable => "Doctrine\\ORM\\Mapping\\JoinTable";
+    JoinColumns => "Doctrine\\ORM\\Mapping\\JoinColumns";
     OrderBy => "Doctrine\\ORM\\Mapping\\OrderBy";
     Embedded => "Doctrine\\ORM\\Mapping\\Embedded";
     InheritanceType => "Doctrine\\ORM\\Mapping\\InheritanceType";
@@ -502,6 +503,14 @@ pub struct JoinTable {
     pub foreign_key_name: Option<String>,
     pub inverse_foreign_key_name: Option<String>,
     pub options: PhpArray,
+}
+
+/// `#[JoinColumns]`, deprecated upstream: "Using this attribute has no
+/// effect, use the `#[JoinColumn]` attribute instead, it is repeatable."
+/// The driver reads nothing from it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct JoinColumns {
+    pub value: Vec<JoinColumn>,
 }
 
 /// `#[OrderBy]`.

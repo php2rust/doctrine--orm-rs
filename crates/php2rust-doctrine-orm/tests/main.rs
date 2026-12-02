@@ -592,6 +592,7 @@ mod simple_object_hydrator_test;
 mod single_scalar_hydrator_test;
 mod single_table_composite_key_test;
 mod single_table_inheritance_test;
+mod small_ports_test;
 mod sql_expression_visitor_test;
 mod sql_filter_test;
 mod sql_walker_test;
