@@ -85,13 +85,21 @@ async fn load_full_fixture() -> Fixture {
 
     let fix = company_contract(COMPANY_FIX_CONTRACT);
     call(&fix, "setFixPrice", &[Value::Int(1000)]);
-    call(&fix, "setSalesPerson", &[Value::Object(f.sales_person.clone())]);
+    call(
+        &fix,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
     add_engineer(&fix, &f.engineers[0]);
     add_engineer(&fix, &f.engineers[1]);
     mark_completed(&fix);
 
     let flex = company_contract(COMPANY_FLEX_CONTRACT);
-    call(&flex, "setSalesPerson", &[Value::Object(f.sales_person.clone())]);
+    call(
+        &flex,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
     call(&flex, "setHoursWorked", &[Value::Int(100)]);
     call(&flex, "setPricePerHour", &[Value::Int(100)]);
     add_engineer(&flex, &f.engineers[2]);
@@ -100,7 +108,11 @@ async fn load_full_fixture() -> Fixture {
     mark_completed(&flex);
 
     let ultra = company_contract(COMPANY_FLEX_ULTRA_CONTRACT);
-    call(&ultra, "setSalesPerson", &[Value::Object(f.sales_person.clone())]);
+    call(
+        &ultra,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
     call(&ultra, "setHoursWorked", &[Value::Int(150)]);
     call(&ultra, "setPricePerHour", &[Value::Int(150)]);
     call(&ultra, "setMaxPrice", &[Value::Int(7000)]);
@@ -168,15 +180,23 @@ async fn testPersistChildOfBaseClass() {
 
     let fix_contract = company_contract(COMPANY_FIX_CONTRACT);
     call(&fix_contract, "setFixPrice", &[Value::Int(1000)]);
-    call(&fix_contract, "setSalesPerson", &[Value::Object(f.sales_person.clone())]);
+    call(
+        &fix_contract,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
 
     f.em.persist(&fix_contract).unwrap();
     f.em.flush().await.unwrap();
     f.em.clear().unwrap();
 
-    let contract = find(&f.em, COMPANY_FIX_CONTRACT, call(&fix_contract, "getId", &[]))
-        .await
-        .unwrap();
+    let contract = find(
+        &f.em,
+        COMPANY_FIX_CONTRACT,
+        call(&fix_contract, "getId", &[]),
+    )
+    .await
+    .unwrap();
 
     assert_instance_of(COMPANY_FIX_CONTRACT, &contract);
     assert_loose_eq(&Value::Int(1000), &call(&contract, "getFixPrice", &[]));
@@ -191,7 +211,11 @@ async fn testPersistDeepChildOfBaseClass() {
     let f = persist_related_employees().await;
 
     let ultra_contract = company_contract(COMPANY_FLEX_ULTRA_CONTRACT);
-    call(&ultra_contract, "setSalesPerson", &[Value::Object(f.sales_person.clone())]);
+    call(
+        &ultra_contract,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
     call(&ultra_contract, "setHoursWorked", &[Value::Int(100)]);
     call(&ultra_contract, "setPricePerHour", &[Value::Int(50)]);
     call(&ultra_contract, "setMaxPrice", &[Value::Int(7000)]);
@@ -408,8 +432,14 @@ async fn testUpdateChildClassWithCondition() {
         .await
         .unwrap();
 
-    assert_loose_eq(&Value::Int(300), &call(&ultra_contract, "getHoursWorked", &[]));
-    assert_loose_eq(&Value::Int(100), &call(&flex_contract, "getHoursWorked", &[]));
+    assert_loose_eq(
+        &Value::Int(300),
+        &call(&ultra_contract, "getHoursWorked", &[]),
+    );
+    assert_loose_eq(
+        &Value::Int(100),
+        &call(&flex_contract, "getHoursWorked", &[]),
+    );
 }
 
 #[tokio::test]
@@ -465,12 +495,16 @@ async fn testDeleteJoinTableRecords() {
 
     // remove managed copy of the fix contract
     let class = f.fix().class().to_owned();
-    let fix = find(&f.em, &class, call(f.fix(), "getId", &[])).await.unwrap();
+    let fix = find(&f.em, &class, call(f.fix(), "getId", &[]))
+        .await
+        .unwrap();
     f.em.remove(&fix).await.unwrap();
     f.em.flush().await.unwrap();
 
     assert!(
-        find(&f.em, &class, call(f.fix(), "getId", &[])).await.is_none(),
+        find(&f.em, &class, call(f.fix(), "getId", &[]))
+            .await
+            .is_none(),
         "Contract should not be present in the database anymore."
     );
 }
@@ -531,7 +565,10 @@ async fn testMatchingNonObjectOnAssocationThrowsException() {
     let repository = f.em.get_repository(COMPANY_CONTRACT).unwrap();
 
     let contracts = repository
-        .matching(&criteria_eq("salesPerson", call(&f.sales_person, "getId", &[])))
+        .matching(&criteria_eq(
+            "salesPerson",
+            call(&f.sales_person, "getId", &[]),
+        ))
         .unwrap()
         .value();
 
@@ -590,5 +627,8 @@ async fn testEagerLoadInheritanceHierarchy() {
     query.set_parameter(1, call(f.fix(), "getId", &[]), None);
     let contract = obj(&query.get_single_result(None).await.unwrap());
 
-    assert!(!f.em.is_uninitialized_object(&call(&contract, "getSalesPerson", &[])));
+    assert!(
+        !f.em
+            .is_uninitialized_object(&call(&contract, "getSalesPerson", &[]))
+    );
 }

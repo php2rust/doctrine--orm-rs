@@ -39,7 +39,10 @@ fn assert_query_count(log: &QueryLog, expected: usize) {
 /// `(string) $query->getSingleResult()`.
 async fn single_brand(query: &Query) -> Value {
     let car = obj(&query.get_single_result(None).await.unwrap());
-    Value::String(car.to_php_string().expect("GH2947Car implements Stringable"))
+    Value::String(
+        car.to_php_string()
+            .expect("GH2947Car implements Stringable"),
+    )
 }
 
 #[tokio::test]

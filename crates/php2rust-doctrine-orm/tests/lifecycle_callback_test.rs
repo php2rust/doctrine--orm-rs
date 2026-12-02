@@ -156,7 +156,10 @@ fn register_callbacks() {
                         Value::Array(calls) => calls,
                         _ => PhpArray::new(),
                     };
-                    calls.insert(handler, s(args.event.and_then(event_args_class).unwrap_or("?")));
+                    calls.insert(
+                        handler,
+                        s(args.event.and_then(event_args_class).unwrap_or("?")),
+                    );
                     set(entity, "calls", Value::Array(calls));
                     Ok(())
                 }),

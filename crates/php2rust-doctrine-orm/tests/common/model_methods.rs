@@ -12,14 +12,13 @@ use std::sync::Once;
 use std::task::{Context, Poll, Waker};
 
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
+use php_value::ops::to_int;
+use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
+use php2rust_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
 use php2rust_doctrine_orm::object::{
     Call, EntityObject, invoke, method, register_method, void_method,
 };
-use php_value::PhpArray;
-use php_value::ops::to_int;
 
 use super::company::{
     COMPANY_CONTRACT, COMPANY_EMPLOYEE, COMPANY_FIX_CONTRACT, COMPANY_FLEX_CONTRACT,
@@ -51,7 +50,13 @@ fn increment(this: &Object, property: &str) {
 fn event<'a, T: Any>(call: Call<'a>, class: &str) -> Result<&'a T, Thrown> {
     call.event
         .and_then(|event| (event as &dyn Any).downcast_ref::<T>())
-        .ok_or_else(|| Thrown::new("TypeError", format!("Argument #1 must be of type {class}"), 0))
+        .ok_or_else(|| {
+            Thrown::new(
+                "TypeError",
+                format!("Argument #1 must be of type {class}"),
+                0,
+            )
+        })
 }
 
 /// `$this->$name` inside a method: loads a lazy ghost first; PHP's
@@ -80,11 +85,7 @@ pub fn assign(this: &Object, name: &str, value: Value) -> Result<(), Thrown> {
 
 /// `public function $name() { return $this->$property; }`.
 pub fn getter(class: &str, name: &str, property: &'static str) {
-    register_method(
-        class,
-        name,
-        method(move |this, _| prop(this, property)),
-    );
+    register_method(class, name, method(move |this, _| prop(this, property)));
 }
 
 /// `public function $name($value): void { $this->$property = $value; }`.
@@ -143,7 +144,11 @@ fn cms() {
             let address = call.argument(0);
             if not_identical(&prop(this, "address")?, &address) {
                 assign(this, "address", address.clone())?;
-                invoke(&obj(&address), "setUser", Call::with(&[Value::Object(this.clone())]))?;
+                invoke(
+                    &obj(&address),
+                    "setUser",
+                    Call::with(&[Value::Object(this.clone())]),
+                )?;
             }
             Ok(())
         }),
@@ -157,7 +162,11 @@ fn cms() {
             let user = call.argument(0);
             if not_identical(&prop(this, "user")?, &user) {
                 assign(this, "user", user.clone())?;
-                invoke(&obj(&user), "setAddress", Call::with(&[Value::Object(this.clone())]))?;
+                invoke(
+                    &obj(&user),
+                    "setAddress",
+                    Call::with(&[Value::Object(this.clone())]),
+                )?;
             }
             Ok(())
         }),
@@ -188,7 +197,11 @@ fn company() {
             let spouse = call.argument(0);
             if not_identical(&spouse, &prop(this, "spouse")?) {
                 assign(this, "spouse", spouse.clone())?;
-                invoke(&obj(&spouse), "setSpouse", Call::with(&[Value::Object(this.clone())]))?;
+                invoke(
+                    &obj(&spouse),
+                    "setSpouse",
+                    Call::with(&[Value::Object(this.clone())]),
+                )?;
             }
             Ok(())
         }),
@@ -360,12 +373,8 @@ fn ddc2895() {
         &ticket("AbstractDDC2895"),
         "setLastModifiedPreUpdate",
         void_method(|this, _| {
-            php2rust_doctrine_orm::object::invoke(
-                this,
-                "setLastModified",
-                Call::with(&[now()]),
-            )
-            .map(drop)
+            php2rust_doctrine_orm::object::invoke(this, "setLastModified", Call::with(&[now()]))
+                .map(drop)
         }),
     );
 }
