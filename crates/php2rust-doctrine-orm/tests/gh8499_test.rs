@@ -14,6 +14,8 @@
 use std::sync::Arc;
 
 use orm::*;
+use php_value::date_create::date_create;
+use php_value::dateparse::strtotime;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
@@ -37,18 +39,21 @@ async fn create_schema(em: &Arc<dyn EntityManagerInterface>) {
 async fn optimistic_timestamp_sets_default_value(em: &Arc<dyn EntityManagerInterface>) -> Object {
     create_schema(em).await;
     let entity = new("GH8499VersionableEntity");
-    set(&entity, "name", s("Test Entity"));
-    set(
+    call(&entity, "setName", &[s("Test Entity")]);
+    call(
         &entity,
-        "description",
-        s("Entity to test optimistic lock fix with DateTimeInterface objects"),
+        "setDescription",
+        &[s("Entity to test optimistic lock fix with DateTimeInterface objects")],
     );
-    assert!(get(&entity, "revision").is_null(), "Pre-Condition");
+    assert!(
+        call(&entity, "getRevision", &[]).is_null(),
+        "Pre-Condition"
+    );
 
     em.persist(&entity).unwrap();
     em.flush().await.unwrap();
 
-    date_time(&get(&entity, "revision"));
+    date_time(&call(&entity, "getRevision", &[]));
 
     entity
 }
@@ -71,12 +76,14 @@ async fn testOptimisticLockWithDateTimeForVersion() {
     q.set_parameter("id", get(&entity, "id"), None);
     let test = obj(&q.get_single_result(None).await.unwrap());
 
+    // new DateTime(date($format, strtotime($test->getRevision()->format($format)) - 3600))
     let format = em.get_platform().get_date_time_format_string();
-    let modified = DateTimeImmutable::from_timestamp(
-        date_time(&get(&test, "revision")).get().timestamp() - 3600,
-        0,
-        TimeZone::Utc,
-    );
+    let revision = date_time(&call(&test, "getRevision", &[]))
+        .get()
+        .format(&format);
+    let time = strtotime(revision.as_bytes(), 0).unwrap().unwrap() - 3600;
+    let date = DateTimeImmutable::from_timestamp(time, 0, TimeZone::Utc).format(&format);
+    let modified = date_create(date.as_bytes(), None).unwrap().unwrap();
     let modified_date = DateTime::object(modified);
 
     em.get_connection()
@@ -93,13 +100,13 @@ async fn testOptimisticLockWithDateTimeForVersion() {
         .await
         .unwrap();
 
-    set(&test, "name", s("Test Entity Locked"));
+    call(&test, "setName", &[s("Test Entity Locked")]);
     em.persist(&test).unwrap();
     em.flush().await.unwrap();
 
-    assert_loose_eq(&s("Test Entity Locked"), &get(&test, "name"));
+    assert_loose_eq(&s("Test Entity Locked"), &call(&test, "getName", &[]));
     assert!(
-        date_time(&get(&test, "revision")).get().timestamp() > modified.timestamp(),
+        date_time(&call(&test, "getRevision", &[])).get().timestamp() > modified.timestamp(),
         "Current version timestamp is not greater than previous one."
     );
 }
@@ -109,20 +116,21 @@ async fn testOptimisticLockWithDateTimeForVersionThrowsException() {
     let em = orm::entity_manager(orm::connection(), None);
     create_schema(&em).await;
     let entity = new("GH8499VersionableEntity");
-    set(&entity, "name", s("Test Entity"));
-    set(
+    call(&entity, "setName", &[s("Test Entity")]);
+    call(
         &entity,
-        "description",
-        s("Entity to test optimistic lock fix with DateTimeInterface objects"),
+        "setDescription",
+        &[s("Entity to test optimistic lock fix with DateTimeInterface objects")],
     );
     em.persist(&entity).unwrap();
     em.flush().await.unwrap();
 
-    let version = DateTime::object(DateTimeImmutable::from_timestamp(
-        1_594_836_240, // 2020-07-15 18:04:00 UTC
-        0,
-        TimeZone::Utc,
-    ));
+    // new DateTime('2020-07-15 18:04:00')
+    let version = DateTime::object(
+        date_create(b"2020-07-15 18:04:00", None)
+            .unwrap()
+            .unwrap(),
+    );
     let e = em
         .lock(&entity, LockMode::Optimistic, Some(&version))
         .await
