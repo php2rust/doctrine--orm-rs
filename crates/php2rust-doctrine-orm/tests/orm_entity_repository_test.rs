@@ -56,6 +56,6 @@ fn testExpr() {
     let repository = EntityRepository::new(&em, metadata);
 
     let expr = repository.expr().unwrap();
-    assert_eq!(format!("{:?}", Expr), format!("{expr:?}"));
+    assert_eq!(format!("{Expr:?}"), format!("{expr:?}"));
     assert_eq!(1, stub.calls.load(Ordering::SeqCst));
 }
