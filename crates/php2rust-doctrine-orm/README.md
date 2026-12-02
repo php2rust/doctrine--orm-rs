@@ -460,9 +460,15 @@ Persistence, not reproduced and so not claimed:
   `addIndexBy()` finds among the meta mappings.
 - ValueObjectsTest's `testPartialDqlOnEmbeddedObjectsField` is pending:
   partial objects are not lazy ghosts.
-- Entity methods (lifecycle callbacks, entity listeners) are bodies
-  registered by class and method name (`object::register_method()`,
-  `register_listener_method()`), what a compiler would emit. A custom
+- Entity methods (decision D2) are bodies registered by class and
+  method name (`object::register_method()`, `register_listener_method()`),
+  what the converter emits next to each class. A body gets `$this` and an
+  `object::Call` (the arguments, and the event arguments of a lifecycle
+  callback) and returns the method's value. `EntityObject` dispatches
+  through `PhpObject::call_method()`; `__toString()` gives
+  `to_php_string()` and `is_stringable()`; `object::construct()` is
+  `new $class(...$args)` with the constructor's body; `object::invoke()`
+  is `$object->$method(...)`, PHP's `Error` for an undefined method. A custom
   repository is an `EntityRepository` that reports its class name. Its
   translated custom methods are registered with `register_repository_method()`
   and dispatched by `EntityRepository::call()` before magic finders.

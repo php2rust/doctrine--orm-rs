@@ -1,5 +1,5 @@
-//! Port of `Entity\ConstructorTest`: the constructor of
-//! `ConstructorTestEntity1` is written here, on its recorded class.
+//! Port of `Entity\ConstructorTest`: `new ConstructorTestEntity1()` runs
+//! the model's constructor (`common/model_methods.rs`).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Entity/ConstructorTest.php
 
@@ -10,22 +10,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use orm::{get, new_object, s, set};
-use php_value::Object;
+use orm::{construct, get, s};
 
 use crate::orm;
 
-/// `new ConstructorTestEntity1($username)`.
-fn constructor_test_entity1(username: Option<&str>) -> Object {
-    let entity = new_object("Doctrine\\Tests\\ORM\\Entity\\ConstructorTestEntity1");
-    if let Some(username) = username {
-        set(&entity, "username", s(username));
-    }
-    entity
-}
-
 #[test]
 fn testFieldInitializationInConstructor() {
-    let entity = constructor_test_entity1(Some("romanb"));
+    let entity = construct(
+        "Doctrine\\Tests\\ORM\\Entity\\ConstructorTestEntity1",
+        &[s("romanb")],
+    );
     orm::assert_loose_eq(&s("romanb"), &get(&entity, "username"));
 }

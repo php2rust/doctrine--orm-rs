@@ -10,59 +10,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::sync::Arc;
-
 use orm::*;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::object::register_method;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-/// The lifecycle callbacks of `DDC345Membership`.
-fn register_callbacks() {
-    // ++$this->prePersistCallCount; $this->updated = new DateTime();
-    register_method(
-        &class("DDC345Membership"),
-        "doStuffOnPrePersist",
-        Arc::new(|entity, _| {
-            let Value::Int(count) = get(entity, "prePersistCallCount") else {
-                panic!("an int");
-            };
-            set(entity, "prePersistCallCount", Value::Int(count + 1));
-            set(
-                entity,
-                "updated",
-                DateTime::object(DateTimeImmutable::now(TimeZone::Utc)),
-            );
-            Ok(())
-        }),
-    );
-    // ++$this->preUpdateCallCount; $this->updated = new DateTime();
-    register_method(
-        &class("DDC345Membership"),
-        "doStuffOnPreUpdate",
-        Arc::new(|entity, _| {
-            let Value::Int(count) = get(entity, "preUpdateCallCount") else {
-                panic!("an int");
-            };
-            set(entity, "preUpdateCallCount", Value::Int(count + 1));
-            set(
-                entity,
-                "updated",
-                DateTime::object(DateTimeImmutable::now(TimeZone::Utc)),
-            );
-            Ok(())
-        }),
-    );
-}
-
 #[tokio::test]
 async fn testTwoIterateHydrations() {
     let em = ticket::set_up(&["DDC345User", "DDC345Group", "DDC345Membership"]).await;
-    register_callbacks();
 
     // Create User
     let user = new("DDC345User");

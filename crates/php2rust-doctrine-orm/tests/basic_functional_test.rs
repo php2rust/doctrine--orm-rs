@@ -881,21 +881,20 @@ async fn testSetToOneAssociationWithGetReference() {
     em.persist(&address).unwrap();
 
     em.flush().await.unwrap();
-    let user_id = get(&user, "id");
+    let user_id = call(&user, "getId", &[]);
     em.clear().unwrap();
     let user = em.find(CMS_USER, user_id).await.unwrap().unwrap();
 
     // Assume we only got the identifier of the address and now want to attach
     // that address to the user without actually loading it, using getReference().
     let address_ref = em
-        .get_reference(CMS_ADDRESS, get(&address, "id"))
+        .get_reference(CMS_ADDRESS, call(&address, "getId", &[]))
         .await
         .unwrap()
         .unwrap();
 
-    // Ugh! Initializes address 'cause of $address->setUser($user)! (PHP
-    // initializes the ghost on the property write.)
-    set_address(&user, &address_ref);
+    // Ugh! Initializes address 'cause of $address->setUser($user)!
+    call(&user, "setAddress", &[Value::Object(address_ref.clone())]);
 
     em.flush().await.unwrap();
     em.clear().unwrap();
@@ -903,15 +902,14 @@ async fn testSetToOneAssociationWithGetReference() {
     // Assume we only got the identifier of the user and now want to attach
     // the article to the user without actually loading it, using getReference().
     let user_ref = em
-        .get_reference(CMS_USER, get(&user, "id"))
+        .get_reference(CMS_USER, call(&user, "getId", &[]))
         .await
         .unwrap()
         .unwrap();
     assert!(is_uninitialized(&*em, &Value::Object(user_ref.clone())));
 
     let article = cms_article("topic", "text");
-    // $article->setAuthor($userRef)
-    set(&article, "user", Value::Object(user_ref.clone()));
+    call(&article, "setAuthor", &[Value::Object(user_ref.clone())]);
 
     em.persist(&article).unwrap();
     em.flush().await.unwrap();
