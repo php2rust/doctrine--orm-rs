@@ -395,7 +395,7 @@ impl<'a> Parser<'a> {
 
     /// Generates a new syntax error.
     pub fn syntax_error(&self, expected: &str, token: Option<&DqlToken>) -> Thrown {
-        let token = token.or(self.lexer.lookahead());
+        let token = token.or_else(|| self.lexer.lookahead());
         let token_pos = token.map_or(-1, |t| i64::try_from(t.position).unwrap_or(-1));
 
         let mut message = format!("line 0, col {token_pos}: Error: ");
@@ -418,7 +418,7 @@ impl<'a> Parser<'a> {
     /// Generates a new semantical error.
     pub fn semantical_error(&self, message: &str, token: Option<&DqlToken>) -> Thrown {
         let fake = Token::new(PhpString::from("fake token"), None, 0);
-        let token = token.or(self.lexer.lookahead()).unwrap_or(&fake);
+        let token = token.or_else(|| self.lexer.lookahead()).unwrap_or(&fake);
 
         // Minimum exposed chars ahead of token
         let distance = 12;

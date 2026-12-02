@@ -2067,11 +2067,11 @@ impl ClassMetadataInfo {
                     let class_name = self
                         .refl_class
                         .as_ref()
-                        .map_or(self.name.clone(), |c| c.get_name().to_owned());
+                        .map_or_else(|| self.name.clone(), |c| c.get_name().to_owned());
                     let embeddable_class_name = embeddable
                         .refl_class
                         .as_ref()
-                        .map_or(embeddable.name.clone(), |c| c.get_name().to_owned());
+                        .map_or_else(|| embeddable.name.clone(), |c| c.get_name().to_owned());
                     field_mapping.insert(
                         "columnName",
                         Value::from(self.naming_strategy.embedded_field_to_column_name(

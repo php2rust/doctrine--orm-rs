@@ -225,7 +225,7 @@ fn recorded_expressions() {
                 class,
                 message: message
                     .split_once(", called in ")
-                    .map_or(message.clone(), |(m, _)| m.to_owned()),
+                    .map_or_else(|| message.clone(), |(m, _)| m.to_owned()),
             },
             value @ Outcome::Value(_) => value,
         };
