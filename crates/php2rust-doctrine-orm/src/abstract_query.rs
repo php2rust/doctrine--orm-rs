@@ -17,7 +17,7 @@
 //!
 //! Upstream: doctrine/orm src/AbstractQuery.php src/NoResultException.php src/NonUniqueResultException.php src/UnexpectedResultException.php
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::WrapperParameterType;
@@ -27,6 +27,7 @@ use crate::collection_object::ArrayCollectionObject;
 use crate::entity_manager::EntityManager;
 use crate::internal::hydration::{self, HydrationHints};
 use crate::persistent_collection::PersistentCollection;
+use crate::poison::IgnorePoison;
 use crate::query::context::{
     FORCE_DBAL_TYPE_CONVERSION, HINT_INTERNAL_ITERATION, HINT_READ_ONLY, HINT_REFRESH,
     HINT_REFRESH_ENTITY, Hint,
@@ -194,7 +195,7 @@ impl QueryState {
     }
 
     fn st(&self) -> MutexGuard<'_, Inner> {
-        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+        self.inner.lock().ignore_poison()
     }
 
     /// `__clone()`: the clone has no parameters and the default hints.

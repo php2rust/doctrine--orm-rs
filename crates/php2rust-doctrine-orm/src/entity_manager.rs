@@ -11,7 +11,7 @@
 //!
 //! Upstream: doctrine/orm src/EntityManager.php src/Proxy/ProxyFactory.php
 
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, RwLock};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
@@ -26,6 +26,7 @@ use crate::exception;
 use crate::mapping::class_metadata_factory::{FactoryConfiguration, SharedPlatform};
 use crate::mapping::{ClassMetadata, ClassMetadataFactory};
 use crate::object::EntityObject;
+use crate::poison::IgnorePoison;
 use crate::repository::RepositoryFactory;
 use crate::unit_of_work::{Hints, UnitOfWork};
 
@@ -550,11 +551,11 @@ impl EntityManager {
     /// longer be used after it is closed.
     pub fn close(&self) {
         let _ = self.clear();
-        *self.closed.write().unwrap_or_else(PoisonError::into_inner) = true;
+        *self.closed.write().ignore_poison() = true;
     }
 
     fn is_closed(&self) -> bool {
-        *self.closed.read().unwrap_or_else(PoisonError::into_inner)
+        *self.closed.read().ignore_poison()
     }
 
     /// Tells the `EntityManager` to make an instance managed and persistent.
@@ -626,18 +627,12 @@ impl EntityManager {
 
     /// The event manager (a copy; [`Self::with_event_manager`] changes it).
     pub fn get_event_manager(&self) -> EventManager {
-        self.event_manager
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        self.event_manager.read().ignore_poison().clone()
     }
 
     /// Changes the event manager (`$em->getEventManager()->addEventListener(...)`).
     pub fn with_event_manager<T>(&self, f: impl FnOnce(&mut EventManager) -> T) -> T {
-        f(&mut self
-            .event_manager
-            .write()
-            .unwrap_or_else(PoisonError::into_inner))
+        f(&mut self.event_manager.write().ignore_poison())
     }
 
     pub fn get_configuration(&self) -> &Configuration {

@@ -3,11 +3,12 @@
 //!
 //! Upstream: doctrine/orm src/Query/Expr/Base.php
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use php_value::{Key, PhpArray, PhpString, Thrown, Value};
 
 use super::php;
+use crate::poison::IgnorePoison;
 
 /// What a subclass of `Base` declares: its separators and the classes it
 /// accepts as parts.
@@ -110,27 +111,18 @@ impl Base {
                 arg.debug_type()
             )));
         }
-        self.parts
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(arg);
+        self.parts.lock().ignore_poison().push(arg);
         Ok(())
     }
 
     /// `count()`.
     pub(crate) fn count(&self) -> usize {
-        self.parts
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .len()
+        self.parts.lock().ignore_poison().len()
     }
 
     /// The parts (`getParts()` of the subclasses that have it).
     pub(crate) fn parts(&self) -> Vec<Value> {
-        self.parts
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        self.parts.lock().ignore_poison().clone()
     }
 
     /// `(array)`: `preSeparator`, `separator`, `postSeparator`,

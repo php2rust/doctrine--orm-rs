@@ -16,6 +16,8 @@
 //! Upstream: doctrine/orm src/Event/PostFlushEventArgs.php src/Event/OnClearEventArgs.php
 //! Upstream: doctrine/orm src/Event/OnClassMetadataNotFoundEventArgs.php
 
+use crate::poison::IgnorePoison;
+
 mod listeners_invoker;
 
 use std::sync::Arc;
@@ -235,17 +237,11 @@ impl OnClassMetadataNotFoundEventArgs {
     }
 
     pub fn set_found_metadata(&self, class_metadata: Option<Arc<crate::mapping::ClassMetadata>>) {
-        *self
-            .found_metadata
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = class_metadata;
+        *self.found_metadata.lock().ignore_poison() = class_metadata;
     }
 
     pub fn get_found_metadata(&self) -> Option<Arc<crate::mapping::ClassMetadata>> {
-        self.found_metadata
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
+        self.found_metadata.lock().ignore_poison().clone()
     }
 
     /// Retrieve class name for which a failed metadata fetch attempt was

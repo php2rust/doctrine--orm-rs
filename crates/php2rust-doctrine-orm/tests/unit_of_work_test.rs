@@ -16,7 +16,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use orm::*;
 use php_value::object::StdClass;
@@ -37,6 +37,7 @@ use php2rust_doctrine_orm::unit_of_work::{
 };
 use stub_connection::{Failures, stub_connection};
 
+use crate::poison::IgnorePoison;
 use crate::{orm, stub_connection};
 
 const FORUM_USER: &str = "Doctrine\\Tests\\Models\\Forum\\ForumUser";
@@ -415,7 +416,7 @@ impl EntityPersisterMock {
     }
 
     fn st(&self) -> std::sync::MutexGuard<'_, MockState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     fn set_mock_id_generator_type(&self, gen_type: i64) {

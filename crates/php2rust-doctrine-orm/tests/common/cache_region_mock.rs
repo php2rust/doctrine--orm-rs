@@ -11,13 +11,15 @@
 #![allow(dead_code, reason = "each test file uses a subset")]
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use php_value::Thrown;
 use php2rust_doctrine_orm::cache::region::MultipleEntries;
 use php2rust_doctrine_orm::cache::{
     CacheEntry, CacheKey, CollectionCacheEntry, Lock, Region, TimestampRegion,
 };
+
+use crate::poison::IgnorePoison;
 
 /// A call: its key and entry, when it has them.
 #[derive(Debug, Clone)]
@@ -57,7 +59,7 @@ impl CacheRegionMock {
     }
 
     fn state(&self) -> MutexGuard<'_, MockState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     fn call(&self, method: &'static str, key: Option<&CacheKey>, entry: Option<&CacheEntry>) {

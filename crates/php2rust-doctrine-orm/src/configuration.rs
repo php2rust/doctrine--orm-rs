@@ -14,7 +14,7 @@
 //! Upstream: doctrine/orm src/Configuration.php
 
 use std::fmt;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, RwLock};
 
 use php_value::{PhpArray, Thrown};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
@@ -27,6 +27,7 @@ use crate::mapping::entity_listener_resolver::{
 use crate::mapping::naming_strategy::{DefaultNamingStrategy, NamingStrategy};
 use crate::mapping::quote_strategy::{DefaultQuoteStrategy, QuoteStrategy};
 use crate::mapping::typed_field_mapper::TypedFieldMapper;
+use crate::poison::IgnorePoison;
 use crate::query::context::FunctionFactory;
 use crate::repository::{DefaultRepositoryFactory, RepositoryFactory};
 
@@ -382,7 +383,7 @@ impl Configuration {
     /// sees the filters added after it was created, as PHP's shared
     /// configuration object does.
     pub fn add_filter(&self, name: &str, class_name: &str) {
-        let mut filters = self.filters.write().unwrap_or_else(PoisonError::into_inner);
+        let mut filters = self.filters.write().ignore_poison();
         match filters.iter_mut().find(|(known, _)| known == name) {
             Some(entry) => class_name.clone_into(&mut entry.1),
             None => filters.push((name.to_owned(), class_name.to_owned())),
@@ -390,11 +391,11 @@ impl Configuration {
     }
 
     fn caches(&self) -> std::sync::RwLockReadGuard<'_, Caches> {
-        self.caches.read().unwrap_or_else(PoisonError::into_inner)
+        self.caches.read().ignore_poison()
     }
 
     fn caches_mut(&self) -> std::sync::RwLockWriteGuard<'_, Caches> {
-        self.caches.write().unwrap_or_else(PoisonError::into_inner)
+        self.caches.write().ignore_poison()
     }
 
     /// Gets the cache driver implementation that is used for query result
@@ -442,7 +443,7 @@ impl Configuration {
     pub fn get_filter_class_name(&self, name: &str) -> Option<String> {
         self.filters
             .read()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .iter()
             .find(|(known, _)| known == name)
             .map(|(_, class)| class.clone())

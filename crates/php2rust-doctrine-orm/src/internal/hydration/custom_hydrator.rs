@@ -31,6 +31,7 @@ use php2rust_doctrine_event_manager::{
 use super::abstract_hydrator::hydration_exception;
 use crate::entity_manager::EntityManager;
 use crate::events;
+use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
 
 /// What a hydrator works on while it hydrates: `$this->em`,
@@ -103,7 +104,7 @@ fn hydrator_classes() -> &'static RwLock<HashMap<String, HydratorConstructor>> {
 pub fn register_hydrator_class(class_name: &str, constructor: HydratorConstructor) {
     hydrator_classes()
         .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .ignore_poison()
         .insert(class_name.to_owned(), constructor);
 }
 
@@ -114,7 +115,7 @@ pub(crate) fn new_hydrator_of_class(
 ) -> Result<Box<dyn AbstractHydrator>, Thrown> {
     let constructor = hydrator_classes()
         .read()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .ignore_poison()
         .get(class_name)
         .cloned();
     match constructor {

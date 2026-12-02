@@ -13,7 +13,7 @@
 
 use std::collections::HashSet;
 use std::fmt::{self, Write as _};
-use std::sync::{Arc, Mutex, PoisonError, RwLock, Weak};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
@@ -31,6 +31,7 @@ use crate::mapping::naming_strategy::{DefaultNamingStrategy, NamingStrategy};
 use crate::mapping::quote_strategy::{DefaultQuoteStrategy, QuoteStrategy, platform_is_a};
 use crate::mapping::typed_field_mapper::{DefaultTypedFieldMapper, TypedFieldMapper};
 use crate::mapping::{mapping_exception, property_value as pv};
+use crate::poison::IgnorePoison;
 
 /// A `loadClassMetadata` listener: gets the loaded metadata.
 pub type LoadClassMetadataHook =
@@ -182,33 +183,24 @@ impl ClassMetadataFactory {
         &self,
         em: &Arc<crate::entity_manager::EntityManager>,
     ) {
-        *self.em.write().unwrap_or_else(PoisonError::into_inner) = Arc::downgrade(em);
+        *self.em.write().ignore_poison() = Arc::downgrade(em);
     }
 
     /// The factory's `$em` (upstream's tests read the private property
     /// through reflection).
     pub fn get_entity_manager(&self) -> Option<Arc<crate::entity_manager::EntityManager>> {
-        self.em
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .upgrade()
+        self.em.read().ignore_poison().upgrade()
     }
 
     /// `setEntityManager()`.
     pub fn set_entity_manager(&self, configuration: FactoryConfiguration) {
-        *self
-            .configuration
-            .write()
-            .unwrap_or_else(PoisonError::into_inner) = Some(configuration);
+        *self.configuration.write().ignore_poison() = Some(configuration);
     }
 
     /// Adds a `loadClassMetadata` listener to the configuration the
     /// factory has (`EventManager::addEventListener()`).
     pub fn add_load_class_metadata_hook(&self, hook: LoadClassMetadataHook) -> Result<(), Thrown> {
-        let mut configuration = self
-            .configuration
-            .write()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut configuration = self.configuration.write().ignore_poison();
         configuration
             .as_mut()
             .ok_or_else(not_set)?
@@ -223,10 +215,7 @@ impl ClassMetadataFactory {
         &self,
         hook: ClassMetadataNotFoundHook,
     ) -> Result<(), Thrown> {
-        let mut configuration = self
-            .configuration
-            .write()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut configuration = self.configuration.write().ignore_poison();
         configuration
             .as_mut()
             .ok_or_else(not_set)?
@@ -238,7 +227,7 @@ impl ClassMetadataFactory {
     fn configuration(&self) -> Result<FactoryConfiguration, Thrown> {
         self.configuration
             .read()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .clone()
             .ok_or_else(not_set)
     }
@@ -419,9 +408,7 @@ impl ClassMetadataFactory {
     }
 
     fn nesting(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
-        self.embeddables_active_nesting
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.embeddables_active_nesting.lock().ignore_poison()
     }
 
     /// `validateRuntimeMetadata()`.
@@ -889,24 +876,19 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
 
     fn initialize(&self) -> Result<(), Thrown> {
         let configuration = self.configuration()?;
-        *self.driver.write().unwrap_or_else(PoisonError::into_inner) =
-            configuration.metadata_driver;
+        *self.driver.write().ignore_poison() = configuration.metadata_driver;
         self.state.set_initialized(true);
         Ok(())
     }
 
     fn get_driver(&self) -> Result<Arc<dyn MappingDriver>, Thrown> {
-        self.driver
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
-            .ok_or_else(|| {
-                Thrown::new(
-                    "AssertionError",
-                    "assert($this->driver !== null)".to_owned(),
-                    0,
-                )
-            })
+        self.driver.read().ignore_poison().clone().ok_or_else(|| {
+            Thrown::new(
+                "AssertionError",
+                "assert($this->driver !== null)".to_owned(),
+                0,
+            )
+        })
     }
 
     fn wakeup_reflection(

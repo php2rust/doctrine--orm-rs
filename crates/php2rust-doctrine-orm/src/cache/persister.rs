@@ -19,7 +19,7 @@
 //! Upstream: doctrine/orm src/Cache/Persister/CompatOrderings.php
 
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::{Criteria, SortDirection};
@@ -41,6 +41,7 @@ use crate::persistent_collection::PersistentCollection;
 use crate::persisters::{
     CommitPersister, EntityPersister, EntityPersisterInterface, Params, PersisterCriteria,
 };
+use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
 
@@ -240,9 +241,7 @@ impl AbstractEntityPersister {
     }
 
     fn queued(&self) -> MutexGuard<'_, QueuedCache> {
-        self.queued_cache
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.queued_cache.lock().ignore_poison()
     }
 
     fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
@@ -267,10 +266,7 @@ impl AbstractEntityPersister {
 
     fn store_joined_associations(&self, entity: &Object) -> Result<(), Thrown> {
         let joined = {
-            let mut joined = self
-                .joined_associations
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
+            let mut joined = self.joined_associations.lock().ignore_poison();
             joined
                 .get_or_insert_with(|| {
                     self.class
@@ -541,7 +537,7 @@ impl AbstractEntityPersister {
         let joined_pending = self
             .joined_associations
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .as_ref()
             .is_none_or(|joined| !joined.is_empty());
         if cached && joined_pending {

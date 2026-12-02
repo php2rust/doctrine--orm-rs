@@ -17,7 +17,7 @@
 //!
 //! Upstream: doctrine/orm src/PersistentCollection.php src/PersistentCollectionImplementation.php
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
@@ -29,6 +29,7 @@ use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use crate::mapping::{AssociationMapping, ClassMetadata};
 use crate::persisters::collection::CollectionPersister;
+use crate::poison::IgnorePoison;
 use crate::utility::to_text;
 
 /// `Doctrine\ORM\PersistentCollection`.
@@ -101,13 +102,13 @@ impl PersistentCollection {
     }
 
     fn st(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     fn em(&self) -> Option<Arc<EntityManager>> {
         self.em
             .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .as_ref()
             .and_then(Weak::upgrade)
     }
@@ -744,7 +745,7 @@ impl PersistentCollection {
 
     /// `__wakeup()`: an unserialized collection has no entity manager.
     pub fn wakeup(&self) {
-        *self.em.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.em.lock().ignore_poison() = None;
     }
 
     async fn do_initialize(self: &Arc<Self>) -> Result<(), Thrown> {

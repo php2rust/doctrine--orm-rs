@@ -10,13 +10,14 @@
 //! Upstream: none
 
 use std::any::Any;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::ArrayCollection;
 
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::persistent_collection::PersistentCollection;
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\Common\Collections\ArrayCollection`.
 pub const ARRAY_COLLECTION: &str = "Doctrine\\Common\\Collections\\ArrayCollection";
@@ -51,7 +52,7 @@ impl ArrayCollectionObject {
 
     /// The collection, locked.
     pub fn lock(&self) -> MutexGuard<'_, ArrayCollection> {
-        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+        self.inner.lock().ignore_poison()
     }
 
     /// The object behind a value, when it is one.

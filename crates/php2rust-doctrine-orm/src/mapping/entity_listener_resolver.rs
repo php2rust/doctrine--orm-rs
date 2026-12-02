@@ -5,11 +5,12 @@
 //! Upstream: doctrine/orm src/Mapping/EntityListenerResolver.php src/Mapping/DefaultEntityListenerResolver.php
 
 use std::fmt;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use php_value::{Object, Thrown};
 
 use crate::object::EntityObject;
+use crate::poison::IgnorePoison;
 
 /// A resolver is used to instantiate an entity listener.
 pub trait EntityListenerResolver: Send + Sync + fmt::Debug {
@@ -45,10 +46,7 @@ impl DefaultEntityListenerResolver {
 
 impl EntityListenerResolver for DefaultEntityListenerResolver {
     fn clear(&self, class_name: Option<&str>) {
-        let mut instances = self
-            .instances
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut instances = self.instances.lock().ignore_poison();
         let Some(class_name) = class_name else {
             instances.clear();
 
@@ -60,10 +58,7 @@ impl EntityListenerResolver for DefaultEntityListenerResolver {
     }
 
     fn register(&self, object: Object) {
-        let mut instances = self
-            .instances
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut instances = self.instances.lock().ignore_poison();
         let class = object.class().to_owned();
         match instances.iter_mut().find(|(c, _)| *c == class) {
             Some(entry) => entry.1 = object,
@@ -73,10 +68,7 @@ impl EntityListenerResolver for DefaultEntityListenerResolver {
 
     fn resolve(&self, class_name: &str) -> Result<Object, Thrown> {
         let class_name = class_name.trim_matches('\\');
-        let mut instances = self
-            .instances
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut instances = self.instances.lock().ignore_poison();
         if let Some((_, instance)) = instances.iter().find(|(c, _)| c == class_name) {
             return Ok(instance.clone());
         }

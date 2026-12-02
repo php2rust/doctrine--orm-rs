@@ -18,7 +18,7 @@
 //! Upstream: doctrine/orm src/Persisters/Entity/EntityPersister.php
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -37,6 +37,7 @@ use crate::mapping::{
     AssociationMapping, ClassMetadata, JoinColumnMapping, QuoteStrategy, class_metadata,
 };
 use crate::persistent_collection::PersistentCollection;
+use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
 use crate::utility::{
@@ -273,7 +274,7 @@ impl BasicEntityPersister {
     }
 
     pub(super) fn st(&self) -> MutexGuard<'_, PersisterState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     pub(super) fn em(&self) -> Result<Arc<EntityManager>, Thrown> {

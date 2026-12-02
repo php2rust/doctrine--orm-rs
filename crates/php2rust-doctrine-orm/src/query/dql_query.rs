@@ -12,7 +12,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes, WrapperParameterType};
@@ -21,6 +21,7 @@ use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
 use crate::cache::pool::{CacheItemPool, CachedParserResult, PoolValue};
 use crate::entity_manager::EntityManager;
 use crate::internal::hydration::Iterable;
+use crate::poison::IgnorePoison;
 use crate::query::context::{
     DqlQuery, HINT_INTERNAL_ITERATION, HINT_LOCK_MODE, Hint, OutputWalkerClass, QueryComponents,
     QueryContext,
@@ -115,7 +116,7 @@ impl Query {
     }
 
     fn dst(&self) -> MutexGuard<'_, DqlState> {
-        self.dql.lock().unwrap_or_else(PoisonError::into_inner)
+        self.dql.lock().ignore_poison()
     }
 
     /// The `AbstractQuery` state.

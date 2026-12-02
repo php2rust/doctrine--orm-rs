@@ -13,7 +13,7 @@
 //! Upstream: doctrine/orm src/Mapping/ClassMetadata.php src/Mapping/GetReflectionClassImplementation.php
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use php_value::object::{EnumCase, GenericObject};
 use php_value::{Key, Object, PhpArray, Thrown, Value};
@@ -42,6 +42,7 @@ use crate::mapping::typed_field_mapper::{
 };
 use crate::mapping::{mapping_exception, property_value as pv};
 use crate::object::EntityObject;
+use crate::poison::IgnorePoison;
 use crate::query::SortDirection;
 
 pub const INHERITANCE_TYPE_NONE: i64 = 1;
@@ -118,11 +119,11 @@ impl ClassMetadata {
     }
 
     pub fn read(&self) -> RwLockReadGuard<'_, ClassMetadataInfo> {
-        self.inner.read().unwrap_or_else(PoisonError::into_inner)
+        self.inner.read().ignore_poison()
     }
 
     pub fn write(&self) -> RwLockWriteGuard<'_, ClassMetadataInfo> {
-        self.inner.write().unwrap_or_else(PoisonError::into_inner)
+        self.inner.write().ignore_poison()
     }
 
     /// `__toString()`: the class and the object's id.

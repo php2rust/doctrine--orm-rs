@@ -10,7 +10,7 @@
 //!
 //! Upstream: doctrine/orm src/Tools/ResolveTargetEntityListener.php
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 
@@ -19,6 +19,7 @@ use crate::events;
 use crate::mapping::{
     AssociationMapping, ClassMetadata, ClassMetadataInfo, association_mapping as am,
 };
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\Tools\ResolveTargetEntityListener`.
 #[derive(Debug, Default)]
@@ -48,9 +49,7 @@ impl ResolveTargetEntityListener {
     }
 
     fn entities(&self) -> std::sync::MutexGuard<'_, Vec<(String, PhpArray)>> {
-        self.resolve_target_entities
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.resolve_target_entities.lock().ignore_poison()
     }
 
     fn resolved(&self, original_entity: &str) -> Option<PhpArray> {

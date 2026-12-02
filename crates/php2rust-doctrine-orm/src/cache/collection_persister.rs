@@ -17,7 +17,7 @@
 //! Upstream: doctrine/orm src/Cache/Persister/Collection/ReadWriteCachedCollectionPersister.php
 
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -33,6 +33,7 @@ use crate::entity_manager::EntityManager;
 use crate::mapping::{AssociationMapping, ClassMetadata};
 use crate::persistent_collection::PersistentCollection;
 use crate::persisters::collection::CollectionPersister;
+use crate::poison::IgnorePoison;
 use crate::unit_of_work::Fut;
 
 /// `Doctrine\ORM\Cache\Persister\Collection\CachedCollectionPersister`:
@@ -198,9 +199,7 @@ impl AbstractCollectionPersister {
     }
 
     fn queued(&self) -> MutexGuard<'_, QueuedCache> {
-        self.queued_cache
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.queued_cache.lock().ignore_poison()
     }
 
     fn em(&self) -> Result<Arc<EntityManager>, Thrown> {

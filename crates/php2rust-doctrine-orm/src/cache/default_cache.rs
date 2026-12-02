@@ -8,7 +8,7 @@
 //! Upstream: doctrine/orm src/Cache.php src/Cache/DefaultCache.php
 
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
@@ -19,6 +19,7 @@ use super::{CacheFactory, CollectionCacheKey, EntityCacheKey, Region};
 use crate::entity_manager::EntityManager;
 use crate::exception;
 use crate::mapping::ClassMetadata;
+use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\Cache`: provides an API for querying/managing the
 /// second level cache regions.
@@ -116,9 +117,7 @@ impl DefaultCache {
     }
 
     fn query_caches(&self) -> MutexGuard<'_, QueryCaches> {
-        self.query_caches
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.query_caches.lock().ignore_poison()
     }
 
     fn entity_region(

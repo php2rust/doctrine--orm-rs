@@ -11,7 +11,7 @@
 //! Upstream: doctrine/orm src/Query/Filter/FilterException.php
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock, Weak};
 
 use php_value::object::EnumCase;
 use php_value::{PhpArray, PhpString, Thrown, Value};
@@ -21,6 +21,7 @@ use php2rust_doctrine_dbal::{Connection, ConnectionStandIn, WrapperParameterType
 use crate::entity_manager::EntityManager;
 use crate::exception::from_dbal;
 use crate::mapping::ClassMetadataInfo;
+use crate::poison::IgnorePoison;
 use crate::query::ParameterTypeInferer;
 use crate::query::context::SqlFilterConstraint;
 
@@ -127,7 +128,7 @@ fn filter_classes() -> &'static RwLock<HashMap<String, FilterFactory>> {
 pub fn register_filter_class(class_name: &str, factory: FilterFactory) {
     filter_classes()
         .write()
-        .unwrap_or_else(PoisonError::into_inner)
+        .ignore_poison()
         .insert(class_name.trim_start_matches('\\').to_owned(), factory);
 }
 
@@ -135,7 +136,7 @@ pub fn register_filter_class(class_name: &str, factory: FilterFactory) {
 pub(crate) fn new_filter(class_name: &str, em: &Arc<EntityManager>) -> Result<SqlFilter, Thrown> {
     let factory = filter_classes()
         .read()
-        .unwrap_or_else(PoisonError::into_inner)
+        .ignore_poison()
         .get(class_name.trim_start_matches('\\'))
         .cloned();
     match factory {
@@ -190,9 +191,7 @@ impl SqlFilter {
     }
 
     fn params(&self) -> MutexGuard<'_, BTreeMap<String, Parameter>> {
-        self.parameters
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.parameters.lock().ignore_poison()
     }
 
     fn em(&self) -> Result<Arc<EntityManager>, Thrown> {

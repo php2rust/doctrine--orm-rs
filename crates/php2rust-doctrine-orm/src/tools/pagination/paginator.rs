@@ -2,11 +2,12 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/Paginator.php
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use php_value::{PhpArray, Thrown};
 
 use super::paginator_query::{PaginatorQuery, sum_of_first_columns};
+use crate::poison::IgnorePoison;
 use crate::query::Query;
 use crate::query_builder::QueryBuilder;
 
@@ -82,7 +83,7 @@ impl Paginator {
 
     /// `count()`.
     pub async fn count(&self) -> Result<i64, Thrown> {
-        let known = *self.count.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = *self.count.lock().ignore_poison();
         if let Some(count) = known {
             return Ok(count);
         }
@@ -96,7 +97,7 @@ impl Paginator {
             Err(e) if e.class == "Doctrine\\ORM\\NoResultException" => 0,
             Err(e) => return Err(e),
         };
-        *self.count.lock().unwrap_or_else(PoisonError::into_inner) = Some(count);
+        *self.count.lock().ignore_poison() = Some(count);
         Ok(count)
     }
 

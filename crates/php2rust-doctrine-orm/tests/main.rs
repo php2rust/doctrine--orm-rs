@@ -62,6 +62,8 @@ mod orm;
 mod php_test;
 #[path = "common/platform.rs"]
 mod platform;
+#[path = "common/poison.rs"]
+mod poison;
 #[path = "common/query_log.rs"]
 mod query_log;
 #[path = "common/quote.rs"]

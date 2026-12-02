@@ -8,7 +8,7 @@
 #![allow(dead_code, reason = "each test file uses a subset")]
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use php_value::Thrown;
 use php2rust_doctrine_orm::cache::exception::lock_exception;
@@ -16,6 +16,8 @@ use php2rust_doctrine_orm::cache::region::MultipleEntries;
 use php2rust_doctrine_orm::cache::{
     CacheEntry, CacheKey, CollectionCacheEntry, ConcurrentRegion, Lock, Region,
 };
+
+use crate::poison::IgnorePoison;
 
 #[derive(Debug, Default)]
 struct MockState {
@@ -44,7 +46,7 @@ impl ConcurrentRegionMock {
     }
 
     fn state(&self) -> MutexGuard<'_, MockState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     fn call(&self, method: &'static str, key: Option<&CacheKey>) {

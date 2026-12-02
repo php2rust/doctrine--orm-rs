@@ -13,7 +13,7 @@
 //! Upstream: none
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, RwLock};
 
 use php_value::lazy_properties::LazyProperties;
 use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
@@ -22,6 +22,8 @@ use php2rust_doctrine_persistence::php_reflection::{
     self, ReflectionObject, ReflectionProperty, register_reflection_object,
 };
 use php2rust_doctrine_persistence::proxy::Proxy;
+
+use crate::poison::IgnorePoison;
 
 /// The proxy state of an object whose class implements
 /// `Doctrine\ORM\Proxy\InternalProxy`.
@@ -121,7 +123,7 @@ impl EntityObject {
     pub fn get(&self, name: &str) -> Option<Value> {
         self.properties
             .read()
-            .unwrap_or_else(PoisonError::into_inner)
+            .ignore_poison()
             .iter()
             .find(|(known, _)| known == name)
             .and_then(|(_, value)| value.clone())
@@ -154,20 +156,13 @@ impl EntityObject {
 
     /// Sets the initializer of a lazy ghost.
     pub fn set_initializer(&self, initializer: Initializer) {
-        *self
-            .initializer
-            .write()
-            .unwrap_or_else(PoisonError::into_inner) = Some(initializer);
+        *self.initializer.write().ignore_poison() = Some(initializer);
     }
 
     /// Runs the initializer when `name` is a lazy property and it is not
     /// already running.
     fn initialize_for(&self, name: &str) -> Result<(), Thrown> {
-        let lazy = self
-            .lazy
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_lazy(name);
+        let lazy = self.lazy.read().ignore_poison().is_lazy(name);
         if lazy {
             self.initialize()?;
         }
@@ -181,12 +176,7 @@ impl EntityObject {
         if !self.is_uninitialized_lazy_object() {
             return Ok(());
         }
-        let Some(initializer) = self
-            .initializer
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
-        else {
+        let Some(initializer) = self.initializer.read().ignore_poison().clone() else {
             return Ok(());
         };
         if self.initializing.swap(true, Ordering::AcqRel) {
@@ -212,28 +202,22 @@ impl EntityObject {
     /// `__setInitialized()` calls.
     pub fn proxy_state(&self) -> Option<(bool, u64)> {
         self.proxy.as_ref().map(|state| {
-            let state = state.read().unwrap_or_else(PoisonError::into_inner);
+            let state = state.read().ignore_poison();
             (state.initialized, state.set_initialized_calls)
         })
     }
 
     /// `ReflectionClass::isUninitializedLazyObject()`.
     pub fn is_uninitialized_lazy_object(&self) -> bool {
-        self.lazy
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_uninitialized()
+        self.lazy.read().ignore_poison().is_uninitialized()
     }
 
     /// Makes the object an uninitialized lazy ghost (`newLazyGhost()`), or
     /// marks it initialized (`markLazyObjectAsInitialized()`).
     pub fn set_lazy(&self, lazy: bool) {
-        let mut state = self.lazy.write().unwrap_or_else(PoisonError::into_inner);
+        let mut state = self.lazy.write().ignore_poison();
         if lazy {
-            let properties = self
-                .properties
-                .read()
-                .unwrap_or_else(PoisonError::into_inner);
+            let properties = self.properties.read().ignore_poison();
             *state = LazyProperties::new(properties.iter().map(|(name, _)| name.clone()));
         } else {
             state.mark_initialized();
@@ -242,17 +226,11 @@ impl EntityObject {
 
     /// Mark an identifier property as excluded from lazy initialization.
     pub fn skip_lazy_property(&self, name: &str) {
-        self.lazy
-            .write()
-            .unwrap_or_else(PoisonError::into_inner)
-            .complete_property(name);
+        self.lazy.write().ignore_poison().complete_property(name);
     }
 
     fn write(&self, name: &str, value: Option<Value>) -> Option<Result<(), Thrown>> {
-        let mut properties = self
-            .properties
-            .write()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut properties = self.properties.write().ignore_poison();
         let slot = properties.iter_mut().find(|(known, _)| known == name)?;
         slot.1 = value;
         Some(Ok(()))
@@ -266,12 +244,7 @@ impl PhpObject for EntityObject {
 
     fn properties(&self) -> PhpArray {
         let mut array = PhpArray::new();
-        for (name, value) in self
-            .properties
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .iter()
-        {
+        for (name, value) in self.properties.read().ignore_poison().iter() {
             if let Some(value) = value {
                 array.insert(name.as_str(), value.clone());
             }
@@ -297,7 +270,7 @@ static METHODS: RwLock<Vec<(String, String, MethodBody)>> = RwLock::new(Vec::new
 
 /// Declares the body of `$class::$method()`.
 pub fn register_method(class: &str, method: &str, body: MethodBody) {
-    let mut methods = METHODS.write().unwrap_or_else(PoisonError::into_inner);
+    let mut methods = METHODS.write().ignore_poison();
     methods.retain(|(c, m, _)| !(c == class && m.eq_ignore_ascii_case(method)));
     methods.push((class.to_owned(), method.to_owned(), body));
 }
@@ -305,7 +278,7 @@ pub fn register_method(class: &str, method: &str, body: MethodBody) {
 /// The body of `$class::$method()`, looked up through the parent classes
 /// (method names are case-insensitive).
 pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
-    let methods = METHODS.read().unwrap_or_else(PoisonError::into_inner);
+    let methods = METHODS.read().ignore_poison();
     let mut current = Some(class.to_owned());
     let mut depth = 0;
     while let Some(name) = current {
@@ -341,10 +314,7 @@ pub fn call_method(
 
 impl RawProperties for EntityObject {
     fn raw_property(&self, name: &str) -> Option<Result<Value, Thrown>> {
-        let properties = self
-            .properties
-            .read()
-            .unwrap_or_else(PoisonError::into_inner);
+        let properties = self.properties.read().ignore_poison();
         let (_, value) = properties.iter().find(|(known, _)| known == name)?;
         Some(value.clone().ok_or_else(|| {
             Thrown::new(
@@ -363,10 +333,7 @@ impl ReflectionObject for EntityObject {
     fn set_raw_property(&self, name: &str, value: Value) -> Option<Result<(), Thrown>> {
         let result = self.write(name, Some(value));
         if matches!(result, Some(Ok(()))) {
-            self.lazy
-                .write()
-                .unwrap_or_else(PoisonError::into_inner)
-                .complete_property(name);
+            self.lazy.write().ignore_poison().complete_property(name);
         }
         result
     }
@@ -387,17 +354,14 @@ impl Proxy for EntityObject {
     }
 
     fn is_initialized(&self) -> bool {
-        self.proxy.as_ref().is_some_and(|state| {
-            state
-                .read()
-                .unwrap_or_else(PoisonError::into_inner)
-                .initialized
-        })
+        self.proxy
+            .as_ref()
+            .is_some_and(|state| state.read().ignore_poison().initialized)
     }
 
     fn set_initialized(&self, initialized: bool) -> Option<()> {
         let state = self.proxy.as_ref()?;
-        let mut state = state.write().unwrap_or_else(PoisonError::into_inner);
+        let mut state = state.write().ignore_poison();
         state.initialized = initialized;
         state.set_initialized_calls += 1;
         Some(())
@@ -418,9 +382,7 @@ static LISTENER_METHODS: RwLock<Vec<(String, String, ListenerMethodBody)>> =
 
 /// Declares the body of the entity listener method `$class::$method()`.
 pub fn register_listener_method(class: &str, method: &str, body: ListenerMethodBody) {
-    let mut methods = LISTENER_METHODS
-        .write()
-        .unwrap_or_else(PoisonError::into_inner);
+    let mut methods = LISTENER_METHODS.write().ignore_poison();
     methods.retain(|(c, m, _)| !(c == class && m.eq_ignore_ascii_case(method)));
     methods.push((class.to_owned(), method.to_owned(), body));
 }
@@ -433,9 +395,7 @@ pub fn call_listener_method(
     args: &dyn php2rust_doctrine_event_manager::EventArgs,
 ) -> Result<(), Thrown> {
     let body = {
-        let methods = LISTENER_METHODS
-            .read()
-            .unwrap_or_else(PoisonError::into_inner);
+        let methods = LISTENER_METHODS.read().ignore_poison();
         let mut current = Some(listener.class().to_owned());
         let mut found = None;
         let mut depth = 0;

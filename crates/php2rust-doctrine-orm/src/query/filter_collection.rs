@@ -6,11 +6,12 @@
 //! Upstream: doctrine/orm src/Query/FilterCollection.php
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::Thrown;
 
 use crate::entity_manager::EntityManager;
+use crate::poison::IgnorePoison;
 use crate::query::filter::{SqlFilter, new_filter};
 
 /// A filter object is in CLEAN state when it has no changed parameters.
@@ -58,7 +59,7 @@ impl FilterCollection {
     }
 
     fn st(&self) -> MutexGuard<'_, CollectionState> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().ignore_poison()
     }
 
     fn em(&self) -> Result<Arc<EntityManager>, Thrown> {

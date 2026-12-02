@@ -6,13 +6,14 @@
 //!
 //! Upstream: doctrine/orm src/Tools/AttachEntityListenersListener.php
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use php_value::Thrown;
 
 use crate::mapping::ClassMetadataInfo;
 use crate::mapping::builder::EntityListenerBuilder;
 use crate::mapping::class_metadata_factory::LoadClassMetadataHook;
+use crate::poison::IgnorePoison;
 
 /// An entity listener to attach.
 #[derive(Debug, Clone)]
@@ -34,9 +35,7 @@ impl AttachEntityListenersListener {
     }
 
     fn listeners(&self) -> std::sync::MutexGuard<'_, Vec<(String, Vec<Listener>)>> {
-        self.entity_listeners
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.entity_listeners.lock().ignore_poison()
     }
 
     /// Adds an entity listener for a specific entity.

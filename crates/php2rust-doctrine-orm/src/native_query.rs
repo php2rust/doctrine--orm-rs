@@ -3,13 +3,14 @@
 //!
 //! Upstream: doctrine/orm src/NativeQuery.php
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use php_value::{Key, PhpArray, Thrown};
 use php2rust_doctrine_dbal::ParameterTypes;
 
 use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
 use crate::entity_manager::EntityManager;
+use crate::poison::IgnorePoison;
 use crate::query::ParameterTypeInferer;
 
 /// Represents a native SQL query.
@@ -43,15 +44,12 @@ impl NativeQuery {
     abstract_query_methods!();
 
     pub fn set_sql(&self, sql: &str) -> &Self {
-        sql.clone_into(&mut self.sql.lock().unwrap_or_else(PoisonError::into_inner));
+        sql.clone_into(&mut self.sql.lock().ignore_poison());
         self
     }
 
     pub fn get_sql(&self) -> String {
-        self.sql
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        self.sql.lock().ignore_poison().clone()
     }
 
     /// `getResultSetMapping()`.

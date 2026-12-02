@@ -17,7 +17,7 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 
 use php_value::{Key, PhpArray, Thrown, Value};
@@ -31,6 +31,7 @@ use super::object_hydrator::ObjectHydrator;
 use super::{HydrationHints, hydrate_all};
 use crate::entity_manager::EntityManager;
 use crate::events;
+use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::Hints;
 
@@ -112,7 +113,7 @@ struct Yielder {
 
 impl Yielder {
     async fn emit(&self, key: Key, value: Value) {
-        *self.slot.lock().unwrap_or_else(PoisonError::into_inner) = Some((key, value));
+        *self.slot.lock().ignore_poison() = Some((key, value));
         Yield(false).await;
     }
 
@@ -228,11 +229,7 @@ impl Iterable {
                     Poll::Ready(Some(Err(e)))
                 }
                 Poll::Pending => {
-                    let yielded = self
-                        .slot
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .take();
+                    let yielded = self.slot.lock().ignore_poison().take();
                     match yielded {
                         Some(yielded) => Poll::Ready(Some(Ok(yielded))),
                         None => Poll::Pending,

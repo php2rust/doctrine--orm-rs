@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Arc, OnceLock, PoisonError, RwLock, Weak};
+use std::sync::{Arc, OnceLock, RwLock, Weak};
 
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
@@ -24,6 +24,7 @@ use crate::entity_manager::EntityManager;
 use crate::exception;
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::mapping::ClassMetadata;
+use crate::poison::IgnorePoison;
 use crate::unit_of_work::Hints;
 
 /// A translated public method on a custom repository class.
@@ -42,13 +43,10 @@ fn repository_methods() -> &'static RwLock<RepositoryMethods> {
 
 /// Registers a translated method by its PHP class and method names.
 pub fn register_repository_method(class: &str, method: &str, implementation: RepositoryMethod) {
-    repository_methods()
-        .write()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(
-            (class.to_ascii_lowercase(), method.to_ascii_lowercase()),
-            implementation,
-        );
+    repository_methods().write().ignore_poison().insert(
+        (class.to_ascii_lowercase(), method.to_ascii_lowercase()),
+        implementation,
+    );
 }
 
 /// `Doctrine\ORM\EntityRepository`.
@@ -183,9 +181,7 @@ impl EntityRepository {
     /// entity or `null`, `countBy` an int.
     pub async fn call(&self, method: &str, arguments: Vec<Value>) -> Result<Value, Thrown> {
         let implementation = {
-            let methods = repository_methods()
-                .read()
-                .unwrap_or_else(PoisonError::into_inner);
+            let methods = repository_methods().read().ignore_poison();
             let mut classes = std::iter::once(self.repository_class.clone()).chain(
                 php2rust_doctrine_persistence::php_reflection::class_parents(
                     &self.repository_class,

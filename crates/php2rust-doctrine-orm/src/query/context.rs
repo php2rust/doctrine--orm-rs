@@ -17,6 +17,7 @@ use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::{AssociationMapping, ClassMetadata, ClassMetadataInfo, QuoteStrategy};
+use crate::poison::IgnorePoison;
 use crate::query::Parameter;
 use crate::query::ast::{FunctionNode, Node};
 use crate::query::parser_result::ParserResult;
@@ -388,20 +389,14 @@ fn function_classes()
 /// Registers the constructor of a custom DQL function class, for the
 /// class names an `EntityManager`'s `Configuration` holds.
 pub fn register_function_class(class_name: &str, factory: FunctionFactory) {
-    let mut classes = match function_classes().write() {
-        Ok(classes) => classes,
-        Err(poisoned) => poisoned.into_inner(),
-    };
+    let mut classes = function_classes().write().ignore_poison();
     classes.insert(class_name.trim_start_matches('\\').to_owned(), factory);
 }
 
 /// The constructor of a registered function class.
 fn function_class(class_name: Option<String>) -> Option<FunctionFactory> {
     let class_name = class_name?;
-    let classes = match function_classes().read() {
-        Ok(classes) => classes,
-        Err(poisoned) => poisoned.into_inner(),
-    };
+    let classes = function_classes().read().ignore_poison();
     classes.get(class_name.trim_start_matches('\\')).cloned()
 }
 
