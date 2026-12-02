@@ -166,6 +166,25 @@ pub fn new_object(class: &str) -> Object {
     EntityObject::object(class).unwrap_or_else(|| panic!("class {class} is not declared"))
 }
 
+/// `new $class(...$arguments)`: the model's constructor runs (D2).
+pub fn construct(class: &str, arguments: &[Value]) -> Object {
+    models::register();
+    register_methods();
+    php2rust_doctrine_orm::object::construct(class, arguments)
+        .unwrap_or_else(|e| panic!("new {class}(): {e:?}"))
+}
+
+/// `$object->$method(...$arguments)`: the model's method (D2).
+pub fn call(object: &Object, method: &str, arguments: &[Value]) -> Value {
+    register_methods();
+    php2rust_doctrine_orm::object::invoke(
+        object,
+        method,
+        php2rust_doctrine_orm::object::Call::with(arguments),
+    )
+    .unwrap_or_else(|e| panic!("{}::{method}(): {e:?}", object.class()))
+}
+
 /// `$object->$name`.
 pub fn get(object: &Object, name: &str) -> Value {
     let entity = downcast::<EntityObject>(object).expect("an entity object");
@@ -230,6 +249,7 @@ pub fn add_tag(user: &Object, tag: &Object) {
 fn register_methods() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        super::model_methods::register();
         // CmsAddressListener: `$this->calls[__FUNCTION__][] = func_get_args();`
         // (the event arguments are not kept: a list of the entity).
         for method in [

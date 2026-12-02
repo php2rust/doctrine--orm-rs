@@ -29,7 +29,7 @@ use php2rust_doctrine_event_manager::{
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::event::{self, PreUpdateEventArgs, event_args_class};
 use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::object::register_method;
+use php2rust_doctrine_orm::object::{register_method, void_method};
 use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, HYDRATE_SIMPLEOBJECT};
 use php2rust_doctrine_orm::utility::to_text;
 
@@ -70,7 +70,7 @@ fn register_callbacks() {
         register_method(
             &class("LifecycleCallbackTestUser"),
             "testCallback",
-            Arc::new(|entity, _| {
+            void_method(|entity, _| {
                 set(entity, "value", s("Hello World"));
                 Ok(())
             }),
@@ -79,7 +79,7 @@ fn register_callbacks() {
         register_method(
             &test_entity,
             "doStuffOnPrePersist",
-            Arc::new(|entity, _| {
+            void_method(|entity, _| {
                 set(entity, "prePersistCallbackInvoked", Value::Bool(true));
                 Ok(())
             }),
@@ -87,7 +87,7 @@ fn register_callbacks() {
         register_method(
             &test_entity,
             "doStuffOnPostPersist",
-            Arc::new(|entity, _| {
+            void_method(|entity, _| {
                 set(entity, "postPersistCallbackInvoked", Value::Bool(true));
                 Ok(())
             }),
@@ -95,7 +95,7 @@ fn register_callbacks() {
         register_method(
             &test_entity,
             "doStuffOnPostLoad",
-            Arc::new(|entity, _| {
+            void_method(|entity, _| {
                 ENTITY_POST_LOAD_INVOKED.store(true);
                 let cascader = !get(entity, "cascader").is_null();
                 set(entity, "postLoadCascaderNotNull", Value::Bool(cascader));
@@ -105,7 +105,7 @@ fn register_callbacks() {
         register_method(
             &test_entity,
             "doStuffOnPreUpdate",
-            Arc::new(|entity, _| {
+            void_method(|entity, _| {
                 set(entity, "value", s("changed from preUpdate callback!"));
                 Ok(())
             }),
@@ -113,7 +113,7 @@ fn register_callbacks() {
         register_method(
             &test_entity,
             "doStuffOnPreFlush",
-            Arc::new(|entity, _| {
+            void_method(|entity, _| {
                 set(entity, "preFlushCallbackInvoked", Value::Bool(true));
                 Ok(())
             }),
@@ -121,7 +121,7 @@ fn register_callbacks() {
         register_method(
             &class("LifecycleCallbackCascader"),
             "doStuffOnPostLoad",
-            Arc::new(|entity, _| {
+            void_method(|entity, _| {
                 CASCADER_POST_LOAD_INVOKED.store(true);
                 let count = match get(entity, "entities") {
                     Value::Object(entities) => {
@@ -136,7 +136,7 @@ fn register_callbacks() {
         register_method(
             &class("LifecycleCallbackParentEntity"),
             "doStuff",
-            Arc::new(|_, _| Ok(())),
+            void_method(|_, _| Ok(())),
         );
         for handler in [
             "postPersistHandler",
@@ -151,12 +151,12 @@ fn register_callbacks() {
             register_method(
                 &class("LifecycleCallbackEventArgEntity"),
                 handler,
-                Arc::new(move |entity, args| {
+                void_method(move |entity, args| {
                     let mut calls = match get(entity, "calls") {
                         Value::Array(calls) => calls,
                         _ => PhpArray::new(),
                     };
-                    calls.insert(handler, s(event_args_class(args).unwrap_or("?")));
+                    calls.insert(handler, s(args.event.and_then(event_args_class).unwrap_or("?")));
                     set(entity, "calls", Value::Array(calls));
                     Ok(())
                 }),

@@ -14,7 +14,7 @@
 //! Upstream: none
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, RwLock, Weak};
 
 use php_value::lazy_properties::LazyProperties;
 use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
@@ -42,6 +42,8 @@ pub type Initializer = Arc<dyn Fn() -> Result<(), Thrown> + Send + Sync>;
 /// An instance of a registered class.
 pub struct EntityObject {
     class: String,
+    /// The object itself, for `$this` in the bodies of its methods.
+    this: Weak<Self>,
     /// The declared properties; `None` is an uninitialized typed
     /// property.
     properties: RwLock<Vec<(String, Option<Value>)>>,
@@ -105,8 +107,9 @@ impl EntityObject {
         }
         let proxy = php_reflection::is_a(info.name(), INTERNAL_PROXY)
             .then(|| RwLock::new(ProxyState::default()));
-        Some(Arc::new(Self {
+        Some(Arc::new_cyclic(|this| Self {
             class: info.name().to_owned(),
+            this: this.clone(),
             properties: RwLock::new(properties),
             proxy,
             lazy: RwLock::new(LazyProperties::default()),
@@ -255,17 +258,81 @@ impl PhpObject for EntityObject {
 
     fn instance_of(&self, class: &str) -> bool {
         php_reflection::is_a(&self.class, class)
+            || (class.eq_ignore_ascii_case("Stringable") && self.is_stringable())
+    }
+
+    /// `(string) $entity`: the body of its `__toString()` (decision D2).
+    /// A failing `__toString()` gives `None`.
+    fn to_php_string(&self) -> Option<php_value::PhpString> {
+        let body = find_method(&self.class, "__toString")?;
+        let this: Object = self.this.upgrade()?;
+        match body(&this, Call::default()) {
+            Ok(Value::String(string)) => Some(string),
+            _ => None,
+        }
+    }
+
+    fn is_stringable(&self) -> bool {
+        find_method(&self.class, "__toString").is_some()
+    }
+
+    /// `$entity->$name(...$arguments)`: the registered body of the method
+    /// (decision D2), `None` when the class has none.
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let body = find_method(&self.class, name)?;
+        let this: Object = self.this.upgrade()?;
+        Some(body(&this, Call::with(arguments)))
     }
 }
 
-/// The body of a method the ORM calls on an entity (a lifecycle
-/// callback, `$entity->$callback($eventArgs)`): what a compiler would
-/// emit for the PHP method. It gets the entity and the event arguments.
-pub type MethodBody = Arc<
-    dyn Fn(&Object, &dyn php2rust_doctrine_event_manager::EventArgs) -> Result<(), Thrown>
-        + Send
-        + Sync,
->;
+/// The arguments of a call to an entity method (D2): the PHP arguments,
+/// and the event arguments when the ORM calls a lifecycle callback
+/// (`$entity->$callback($eventArgs)`; event arguments are not PHP values in
+/// the port).
+#[derive(Clone, Copy, Default)]
+pub struct Call<'a> {
+    /// The arguments, in order.
+    pub arguments: &'a [Value],
+    /// The event arguments of a lifecycle callback.
+    pub event: Option<&'a dyn php2rust_doctrine_event_manager::EventArgs>,
+}
+
+impl std::fmt::Debug for Call<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Call")
+            .field("arguments", &self.arguments)
+            .field("event", &self.event.is_some())
+            .finish()
+    }
+}
+
+impl<'a> Call<'a> {
+    /// A call with these arguments.
+    pub const fn with(arguments: &'a [Value]) -> Self {
+        Self {
+            arguments,
+            event: None,
+        }
+    }
+
+    /// The argument at `index`, or `null` when the call passed fewer (an
+    /// optional parameter's default).
+    pub fn argument(&self, index: usize) -> Value {
+        self.arguments.get(index).cloned().unwrap_or(Value::Null)
+    }
+}
+
+/// The body of an entity method (decision D2): what the converter emits
+/// for the PHP method. It gets `$this` and the call's arguments and
+/// returns the method's return value (`null` for `void`).
+pub type MethodBody = Arc<dyn Fn(&Object, Call<'_>) -> Result<Value, Thrown> + Send + Sync>;
+
+/// A [`MethodBody`] for a `void` method.
+pub fn void_method(
+    body: impl Fn(&Object, Call<'_>) -> Result<(), Thrown> + Send + Sync + 'static,
+) -> MethodBody {
+    Arc::new(move |this, call| body(this, call).map(|()| Value::Null))
+}
 
 static METHODS: RwLock<Vec<(String, String, MethodBody)>> = RwLock::new(Vec::new());
 
@@ -277,7 +344,7 @@ pub fn register_method(class: &str, method: &str, body: MethodBody) {
 }
 
 /// The body of `$class::$method()`, looked up through the parent classes
-/// (method names are case-insensitive).
+/// (class and method names are case-insensitive).
 pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
     let methods = METHODS.read().ignore_poison();
     let mut current = Some(class.to_owned());
@@ -285,7 +352,7 @@ pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
     while let Some(name) = current {
         if let Some((_, _, body)) = methods
             .iter()
-            .find(|(c, m, _)| *c == name && m.eq_ignore_ascii_case(method))
+            .find(|(c, m, _)| c.eq_ignore_ascii_case(&name) && m.eq_ignore_ascii_case(method))
         {
             return Some(body.clone());
         }
@@ -297,20 +364,70 @@ pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
     None
 }
 
-/// `$object->$method($eventArgs)`: PHP's `Error` for an undefined method.
+/// PHP's `Error` for a call to a method the class does not have.
+fn undefined_method(class: &str, method: &str) -> Thrown {
+    Thrown::new(
+        "Error",
+        format!("Call to undefined method {class}::{method}()"),
+        0,
+    )
+}
+
+/// `$object->$method(...$arguments)` for an entity, or for any other
+/// object through `PhpObject::call_method()`: PHP's `Error` for an
+/// undefined method.
+///
+/// # Errors
+///
+/// What the method throws, or the `Error` for an undefined method.
+pub fn invoke(object: &Object, method: &str, call: Call<'_>) -> Result<Value, Thrown> {
+    if let Some(body) = find_method(object.class(), method) {
+        return body(object, call);
+    }
+    if call.event.is_none() {
+        if let Some(result) = object.call_method(method, call.arguments) {
+            return result;
+        }
+    }
+    Err(undefined_method(object.class(), method))
+}
+
+/// `$object->$method($eventArgs)`: a lifecycle callback. PHP's `Error` for
+/// an undefined method.
+///
+/// # Errors
+///
+/// What the callback throws, or the `Error` for an undefined method.
 pub fn call_method(
     object: &Object,
     method: &str,
     args: &dyn php2rust_doctrine_event_manager::EventArgs,
 ) -> Result<(), Thrown> {
-    match find_method(object.class(), method) {
-        Some(body) => body(object, args),
-        None => Err(Thrown::new(
-            "Error",
-            format!("Call to undefined method {}::{method}()", object.class()),
-            0,
-        )),
+    invoke(
+        object,
+        method,
+        Call {
+            arguments: &[],
+            event: Some(args),
+        },
+    )
+    .map(drop)
+}
+
+/// `new $class(...$arguments)`: an instance of a registered class, with
+/// its constructor's body run when the class (or a parent) declares one.
+///
+/// # Errors
+///
+/// PHP's `Error` for a class that is not declared, or what the
+/// constructor throws.
+pub fn construct(class: &str, arguments: &[Value]) -> Result<Object, Thrown> {
+    let object = EntityObject::object(class)
+        .ok_or_else(|| Thrown::new("Error", format!("Class \"{class}\" not found"), 0))?;
+    if let Some(body) = find_method(class, "__construct") {
+        body(&object, Call::with(arguments))?;
     }
+    Ok(object)
 }
 
 impl RawProperties for EntityObject {

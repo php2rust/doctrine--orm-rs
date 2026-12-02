@@ -1,7 +1,7 @@
 //! Ticket/DDC2895Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
-//! `setLastModifiedPreUpdate()`'s body is declared with
-//! `register_method()`.
+//! `setLastModifiedPreUpdate()` is the model's method
+//! (`common/model_methods.rs`).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC2895Test.php
 
@@ -12,12 +12,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::sync::Arc;
-
 use orm::*;
 use php_value::Value;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php2rust_doctrine_orm::object::register_method;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -25,17 +21,6 @@ use crate::{orm, ticket};
 #[tokio::test]
 async fn testPostLoadOneToManyInheritance() {
     let em = ticket::set_up(&["DDC2895"]).await;
-    // AbstractDDC2895::setLastModifiedPreUpdate():
-    // $this->setLastModified(new DateTime());
-    register_method(
-        &class("AbstractDDC2895"),
-        "setLastModifiedPreUpdate",
-        Arc::new(|entity, _| {
-            set(
-                entity,
-                "lastModified",
-                DateTime::object(DateTimeImmutable::now(TimeZone::Utc)),
-            );
             Ok(())
         }),
     );

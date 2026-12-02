@@ -52,6 +52,8 @@ mod hydration;
 mod legacy;
 #[path = "common/load_metadata.rs"]
 mod load_metadata;
+#[path = "common/model_methods.rs"]
+mod model_methods;
 #[path = "common/models.rs"]
 mod models;
 #[path = "common/naming.rs"]
