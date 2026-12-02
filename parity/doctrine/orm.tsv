@@ -1902,7 +1902,7 @@ tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testLifecyc
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testManyToManyAssociationWithCascadeAll	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testManyToManyAssociationWithCascadeAll
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testManyToManyAssociationWithNestedJoinColumns	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testManyToManyAssociationWithNestedJoinColumns
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testMappedSuperclassWithRepository	partial	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testMappedSuperclassWithRepository
-tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testNamingStrategy	partial	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testNamingStrategy
+tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testNamingStrategy	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testNamingStrategy
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testOrderByWithInvalidDirection	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testOrderByWithInvalidDirection
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testOrderByWithStringValues	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testOrderByWithStringValues
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testOriginallyNestedAttributesDeclaredWithoutOriginalParent	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testOriginallyNestedAttributesDeclaredWithoutOriginalParent
@@ -2159,7 +2159,7 @@ tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTes
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testLifecycleCallbacksSupportMultipleMethodNames	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testLifecycleCallbacksSupportMultipleMethodNames
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testManyToManyAssociationWithCascadeAll	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testManyToManyAssociationWithCascadeAll
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testMappedSuperclassWithRepository	partial	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testMappedSuperclassWithRepository
-tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testNamingStrategy	partial	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testNamingStrategy
+tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testNamingStrategy	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testNamingStrategy
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testOrderByWithInvalidDirection	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testOrderByWithInvalidDirection
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testOrderByWithStringValues	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testOrderByWithStringValues
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testOwningOneToOneAssociation	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testOwningOneToOneAssociation
@@ -2239,7 +2239,7 @@ tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testLifec
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testManyToManyAssociationWithCascadeAll	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testManyToManyAssociationWithCascadeAll
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testManyToManyDefaultOrderByAsc	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testManyToManyDefaultOrderByAsc
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testMappedSuperclassWithRepository	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testMappedSuperclassWithRepository
-tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testNamingStrategy	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testNamingStrategy
+tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testNamingStrategy	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testNamingStrategy
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOneToManyDefaultOrderByAsc	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOneToManyDefaultOrderByAsc
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOrderByWithInvalidDirection	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOrderByWithInvalidDirection
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOrderByWithStringValues	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOrderByWithStringValues
