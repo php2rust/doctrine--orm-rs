@@ -16,7 +16,7 @@ use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidCursor {
     thrown: Thrown,
-    previous: Option<Thrown>,
+    previous: Option<Box<Thrown>>,
 }
 
 impl InvalidCursor {
@@ -29,7 +29,7 @@ impl InvalidCursor {
         message.extend_from_slice(b"\" could not be decoded.");
         Self {
             thrown: Thrown::new(Self::CLASS, PhpString::from(message), 0),
-            previous,
+            previous: previous.map(Box::new),
         }
     }
 
@@ -39,7 +39,7 @@ impl InvalidCursor {
 
     /// `getPrevious()`.
     pub fn get_previous(&self) -> Option<&Thrown> {
-        self.previous.as_ref()
+        self.previous.as_deref()
     }
 }
 
