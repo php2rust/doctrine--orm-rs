@@ -1290,17 +1290,15 @@ pub async fn testMappedSuperclassWithRepository() {
             Some(PAYMENT_REPOSITORY)
         );
     }
-    assert_eq!(
+    assert!(
         em.get_repository(CREDIT_CARD_PAYMENT)
             .unwrap()
-            .get_repository_class(),
-        PAYMENT_REPOSITORY
+            .instance_of(PAYMENT_REPOSITORY)
     );
-    assert_eq!(
+    assert!(
         em.get_repository(CHEQUE_PAYMENT)
             .unwrap()
-            .get_repository_class(),
-        PAYMENT_REPOSITORY
+            .instance_of(PAYMENT_REPOSITORY)
     );
     assert_eq!(
         em.get_repository(CHEQUE_PAYMENT)
@@ -1323,11 +1321,10 @@ pub async fn testMappedSuperclassWithRepository() {
             Some(PAYMENT_REPOSITORY)
         );
     }
-    assert_eq!(
+    assert!(
         em.get_repository(CHEQUE_PAYMENT)
             .unwrap()
-            .get_repository_class(),
-        PAYMENT_REPOSITORY
+            .instance_of(PAYMENT_REPOSITORY)
     );
     assert_eq!(
         em.get_repository(CHEQUE_PAYMENT)

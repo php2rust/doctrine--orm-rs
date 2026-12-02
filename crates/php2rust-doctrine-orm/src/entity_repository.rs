@@ -96,6 +96,22 @@ impl EntityRepository {
         &self.repository_class
     }
 
+    /// `$repository instanceof $class`: its own class, a parent of a
+    /// registered custom repository class (D2), or an interface
+    /// `EntityRepository` implements.
+    pub fn instance_of(&self, class: &str) -> bool {
+        let class = class.trim_start_matches('\\');
+        [
+            "Doctrine\\ORM\\EntityRepository",
+            "Doctrine\\Persistence\\ObjectRepository",
+            "Doctrine\\Common\\Collections\\Selectable",
+        ]
+        .iter()
+        .chain(std::iter::once(&self.repository_class.as_str()))
+        .any(|known| known.eq_ignore_ascii_case(class))
+            || php2rust_doctrine_persistence::php_reflection::is_a(&self.repository_class, class)
+    }
+
     /// Whether its entity manager is still alive.
     pub(crate) fn is_bound(&self) -> bool {
         self.em.strong_count() > 0

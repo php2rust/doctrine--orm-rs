@@ -103,12 +103,11 @@ fn testCreatesRepositoryFromDefaultRepositoryClass() {
     let entity_manager = create_entity_manager(build_class_metadata(SELF));
     let repository_factory = DefaultRepositoryFactory::new();
 
-    assert_eq!(
-        DDC869_PAYMENT_REPOSITORY,
+    assert!(
         repository_factory
             .get_repository(&entity_manager, SELF)
             .unwrap()
-            .get_repository_class()
+            .instance_of(DDC869_PAYMENT_REPOSITORY)
     );
 }
 
@@ -135,12 +134,11 @@ fn testCreatesRepositoryFromCustomClassMetadata() {
     let entity_manager = create_entity_manager(custom_metadata);
     let repository_factory = DefaultRepositoryFactory::new();
 
-    assert_eq!(
-        DDC753_DEFAULT_REPOSITORY,
+    assert!(
         repository_factory
             .get_repository(&entity_manager, SELF)
             .unwrap()
-            .get_repository_class()
+            .instance_of(DDC753_DEFAULT_REPOSITORY)
     );
 }
 
