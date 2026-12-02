@@ -1,10 +1,12 @@
-//! The collection persisters: `OneToManyPersister` (the deletion of the
-//! elements of an orphan-removing collection) and `ManyToManyPersister`
-//! (the rows of the join table), with the extra-lazy operations
-//! (`count()`, `slice()`, `contains()`, `containsKey()`, `get()`) and
-//! `loadCriteria()`. The persister is chosen by the collection's mapping,
-//! so the functions take the collection. The many-to-many operations
-//! join the target table for the enabled SQL filters (`getFilterSql()`).
+//! The collection persisters.
+//!
+//! They are `OneToManyPersister` (the deletion of the elements of an
+//! orphan-removing collection) and `ManyToManyPersister` (the rows of the join
+//! table), with the extra-lazy operations (`count()`, `slice()`, `contains()`,
+//! `containsKey()`, `get()`) and `loadCriteria()`. The persister is chosen by
+//! the collection's mapping, so the functions take the collection. The
+//! many-to-many operations join the target table for the enabled SQL filters
+//! (`getFilterSql()`).
 //!
 //! Upstream: doctrine/orm src/Persisters/Collection/OneToManyPersister.php src/Persisters/Collection/ManyToManyPersister.php
 //! Upstream: doctrine/orm src/Persisters/Collection/AbstractCollectionPersister.php src/Persisters/Collection/CollectionPersister.php

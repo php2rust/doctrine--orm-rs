@@ -99,10 +99,12 @@ impl PersisterState {
     }
 }
 
-/// Which persister class this is: `BasicEntityPersister` or one of its
-/// subclasses, `SingleTablePersister` and `JoinedSubclassPersister`
-/// (both `AbstractEntityInheritancePersister`s). The subclasses'
-/// overrides are in their own modules; the methods dispatch on it.
+/// Which persister class this is.
+///
+/// It is `BasicEntityPersister` or one of its subclasses,
+/// `SingleTablePersister` and `JoinedSubclassPersister` (both
+/// `AbstractEntityInheritancePersister`s). The subclasses' overrides are in
+/// their own modules; the methods dispatch on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PersisterKind {
     Basic,

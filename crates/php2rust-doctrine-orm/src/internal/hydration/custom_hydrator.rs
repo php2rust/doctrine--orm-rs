@@ -185,9 +185,10 @@ pub fn hydrate_all(
 }
 
 /// `$hydrator->toIterable($stmt, $resultSetMapping, $hints)`: initiates a
-/// row-by-row hydration, as PHP's generator does: nothing runs before the
-/// first `next()`, and a drop before the end cleans up as the generator's
-/// `finally` does.
+/// row-by-row hydration.
+///
+/// As with PHP's generator, nothing runs before the first `next()`, and a drop
+/// before the end cleans up as the generator's `finally` does.
 pub fn to_iterable<'h, 's, 'c>(
     hydrator: &'h mut dyn AbstractHydrator,
     em: &Arc<EntityManager>,

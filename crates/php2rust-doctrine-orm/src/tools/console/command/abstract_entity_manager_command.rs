@@ -1,7 +1,8 @@
 //! Port of `Doctrine\ORM\Tools\Console\Command\AbstractEntityManagerCommand`:
-//! what the ORM commands share. A command is a symfony-console
-//! `CommandHandler` holding this; its `getEntityManager()` reads the
-//! `--em` option.
+//! what the ORM commands share.
+//!
+//! A command is a symfony-console `CommandHandler` holding this; its
+//! `getEntityManager()` reads the `--em` option.
 //!
 //! Also the glue between the ORM and the console: an ORM exception
 //! (`Thrown`) leaves a command as a `ConsoleError::Other` of the same

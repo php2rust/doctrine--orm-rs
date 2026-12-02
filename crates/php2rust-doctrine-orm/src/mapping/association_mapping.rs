@@ -1,8 +1,9 @@
-//! The association mappings. PHP's class hierarchy (`AssociationMapping`,
-//! `OwningSideMapping`, `InverseSideMapping`, the to-one and to-many
-//! sides and the six final classes) is one struct whose
-//! [`AssociationClass`] says which of the classes it is, and so which
-//! properties it has.
+//! The association mappings.
+//!
+//! PHP's class hierarchy (`AssociationMapping`, `OwningSideMapping`,
+//! `InverseSideMapping`, the to-one and to-many sides and the six final
+//! classes) is one struct whose [`AssociationClass`] says which of the classes
+//! it is, and so which properties it has.
 //!
 //! Upstream: doctrine/orm src/Mapping/AssociationMapping.php src/Mapping/OwningSideMapping.php src/Mapping/InverseSideMapping.php src/Mapping/ToOneAssociationMapping.php src/Mapping/ToManyAssociationMapping.php src/Mapping/ToManyAssociationMappingImplementation.php src/Mapping/ToOneOwningSideMapping.php src/Mapping/ToOneInverseSideMapping.php src/Mapping/ToManyOwningSideMapping.php src/Mapping/ToManyInverseSideMapping.php src/Mapping/OneToOneAssociationMapping.php src/Mapping/OneToOneOwningSideMapping.php src/Mapping/OneToOneInverseSideMapping.php src/Mapping/ManyToOneAssociationMapping.php src/Mapping/OneToManyAssociationMapping.php src/Mapping/ManyToManyAssociationMapping.php src/Mapping/ManyToManyOwningSideMapping.php src/Mapping/ManyToManyInverseSideMapping.php
 

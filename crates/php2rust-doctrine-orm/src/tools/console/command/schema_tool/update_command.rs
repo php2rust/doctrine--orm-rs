@@ -1,4 +1,11 @@
-//! Port of `Doctrine\ORM\Tools\Console\Command\SchemaTool\UpdateCommand`: executes (or dumps) the SQL that brings the database schema in line with the mapping metadata. The `--dump-sql` lines and the notifications are written by two styles on the output, as upstream's `$ui` and `$notificationUi`; the notification style of the `--complete` warning is not the one of the `--force` messages.
+//! Port of `Doctrine\ORM\Tools\Console\Command\SchemaTool\UpdateCommand`.
+//!
+//! It executes (or dumps) the SQL that brings the database schema in line with
+//! the mapping metadata.
+//!
+//! The `--dump-sql` lines and the notifications are written by two styles on
+//! the output, as upstream's `$ui` and `$notificationUi`; the notification
+//! style of the `--complete` warning is not the one of the `--force` messages.
 //!
 //! Upstream: doctrine/orm src/Tools/Console/Command/SchemaTool/UpdateCommand.php
 

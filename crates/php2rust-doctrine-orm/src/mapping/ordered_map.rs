@@ -1,7 +1,8 @@
 //! A string-keyed map that keeps insertion order, as the PHP arrays of
-//! `ClassMetadata` (`fieldMappings`, `associationMappings`, ...) do:
-//! assigning an existing key keeps its place, removing and assigning it
-//! again puts it last.
+//! `ClassMetadata` (`fieldMappings`, `associationMappings`, ...) do.
+//!
+//! Assigning an existing key keeps its place, removing and assigning it again
+//! puts it last.
 //!
 //! Upstream: none
 

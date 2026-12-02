@@ -1,7 +1,8 @@
-//! The legacy reflection properties that `LegacyReflectionFields` hands
-//! out: a readonly property that accepts a second write of the same
-//! value, and a property of an embedded object, reached through the
-//! property that holds it.
+//! The legacy reflection properties that `LegacyReflectionFields` hands out.
+//!
+//! They are a readonly property that accepts a second write of the same value,
+//! and a property of an embedded object, reached through the property that
+//! holds it.
 //!
 //! Upstream: doctrine/orm src/Mapping/ReflectionReadonlyProperty.php src/Mapping/ReflectionEmbeddedProperty.php
 

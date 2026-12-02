@@ -1,9 +1,10 @@
-//! `Doctrine\ORM\Proxy\ProxyFactory`: the port only has native lazy
-//! objects (PHP 8.4), so a proxy is a lazy ghost of the entity
-//! (`EntityManager::get_proxy()`) and no proxy class is generated.
-//! `Autoloader::resolveFile()` is ported; `Autoloader::register()`
-//! (`spl_autoload_register()` of a callback that `require`s the proxy
-//! file) is not, as no PHP class is loaded.
+//! `Doctrine\ORM\Proxy\ProxyFactory`.
+//!
+//! The port only has native lazy objects (PHP 8.4), so a proxy is a lazy ghost
+//! of the entity (`EntityManager::get_proxy()`) and no proxy class is
+//! generated. `Autoloader::resolveFile()` is ported; `Autoloader::register()`
+//! (`spl_autoload_register()` of a callback that `require`s the proxy file) is
+//! not, as no PHP class is loaded.
 //!
 //! Upstream: doctrine/orm src/Proxy/ProxyFactory.php src/Proxy/Autoloader.php src/Proxy/NotAProxyClass.php
 

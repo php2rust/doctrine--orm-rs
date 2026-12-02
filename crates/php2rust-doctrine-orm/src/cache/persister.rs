@@ -1,10 +1,11 @@
-//! The second-level cache's entity persisters: the `CachedPersister` and
-//! `CachedEntityPersister` interfaces, and `AbstractEntityPersister`,
-//! which wraps an entity persister with a region under one of the three
-//! access strategies (`ReadOnlyCachedEntityPersister`,
-//! `NonStrictReadWriteCachedEntityPersister`,
-//! `ReadWriteCachedEntityPersister`; [`CacheUsage`] names which, and
-//! `get_class_name()` gives the upstream class).
+//! The second-level cache's entity persisters.
+//!
+//! It holds the `CachedPersister` and `CachedEntityPersister` interfaces, and
+//! `AbstractEntityPersister`, which wraps an entity persister with a region
+//! under one of the three access strategies (`ReadOnlyCachedEntityPersister`,
+//! `NonStrictReadWriteCachedEntityPersister`, `ReadWriteCachedEntityPersister`;
+//! [`CacheUsage`] names which, and `get_class_name()` gives the upstream
+//! class).
 //!
 //! `count(queuedCache)` is
 //! `queued_cache_len()`. A criteria's orderings enter the query hash as

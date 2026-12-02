@@ -208,9 +208,10 @@ impl ManagerEventArgs {
 
 impl EventArgs for ManagerEventArgs {}
 
-/// `OnClassMetadataNotFoundEventArgs`: the class whose metadata was not
-/// found, and the metadata a listener may give for it. The factory's
-/// `onClassMetadataNotFound` listeners are
+/// `OnClassMetadataNotFoundEventArgs`.
+///
+/// It holds the class whose metadata was not found, and the metadata a listener
+/// may give for it. The factory's `onClassMetadataNotFound` listeners are
 /// [`crate::mapping::class_metadata_factory::ClassMetadataNotFoundHook`]s,
 /// which return the metadata.
 pub struct OnClassMetadataNotFoundEventArgs {

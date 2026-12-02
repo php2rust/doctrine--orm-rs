@@ -1,9 +1,10 @@
 //! `Doctrine\ORM\Query\Exec`: the SQL executors and finalizers, as data.
+//!
 //! An executor holds the SQL statements the walker generated (and, for the
-//! multi-table executors, the temporary table statements and parameter
-//! lists). `execute()` runs them on a connection; a SELECT's rows are
-//! fetched whole. A SELECT executor passes its query cache profile
-//! (DBAL's result cache) to `Connection::executeQuery()`.
+//! multi-table executors, the temporary table statements and parameter lists).
+//! `execute()` runs them on a connection; a SELECT's rows are fetched whole. A
+//! SELECT executor passes its query cache profile (DBAL's result cache) to
+//! `Connection::executeQuery()`.
 //!
 //! Upstream: doctrine/orm src/Query/Exec/AbstractSqlExecutor.php src/Query/Exec/FinalizedSelectExecutor.php src/Query/Exec/MultiTableDeleteExecutor.php src/Query/Exec/MultiTableUpdateExecutor.php src/Query/Exec/PreparedExecutorFinalizer.php src/Query/Exec/SingleSelectExecutor.php src/Query/Exec/SingleSelectSqlFinalizer.php src/Query/Exec/SingleTableDeleteUpdateExecutor.php src/Query/Exec/SqlFinalizer.php
 

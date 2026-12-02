@@ -1,7 +1,8 @@
 //! `Doctrine\ORM\Query\Parser`: an LL(*) recursive-descent parser for the
-//! context-free grammar of the Doctrine Query Language. Parses a DQL query,
-//! reports any errors in it, and generates an SQL finalizer (or executor)
-//! with the output walker.
+//! context-free grammar of the Doctrine Query Language.
+//!
+//! Parses a DQL query, reports any errors in it, and generates an SQL finalizer
+//! (or executor) with the output walker.
 //!
 //! The grammar methods keep upstream's names in snake case
 //! (`SelectStatement()` is [`Parser::select_statement`]); a method that
