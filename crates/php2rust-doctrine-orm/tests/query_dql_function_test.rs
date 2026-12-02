@@ -4,9 +4,7 @@
 //! test, labelled. `testInArithmeticExpression2` adds its custom function
 //! to the configuration before the entity manager is created (the port's
 //! entity manager takes the configuration by value). `NoOp` is the
-//! function of `CustomFunctionsTest`. `testFunctionSqrt` is pending: the
-//! DBAL port's `SQLite` library is built without the math functions
-//! (`SQRT()`), which PHP's `pdo_sqlite` has.
+//! function of `CustomFunctionsTest`.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/QueryDqlFunctionTest.php
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/CustomFunctionsTest.php
@@ -284,6 +282,22 @@ async fn testFunctionMod() {
     .await;
 
     assert_column(&result, "amod", &ints(&[2000, 500, 1000, 2000]));
+}
+
+#[tokio::test]
+async fn testFunctionSqrt() {
+    let em = set_up().await;
+    let result = array_result(
+        &em,
+        "SELECT m, SQRT(m.salary) AS sqrtsalary FROM Doctrine\\Tests\\Models\\Company\\CompanyManager m ORDER BY m.salary ASC",
+    )
+    .await;
+
+    assert_eq!(result.len(), 4);
+    assert_eq!(316.0, float(&at(&result[0], "sqrtsalary")).round());
+    assert_eq!(447.0, float(&at(&result[1], "sqrtsalary")).round());
+    assert_eq!(632.0, float(&at(&result[2], "sqrtsalary")).round());
+    assert_eq!(894.0, float(&at(&result[3], "sqrtsalary")).round());
 }
 
 #[tokio::test]

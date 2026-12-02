@@ -717,7 +717,7 @@ tests/Tests/ORM/Functional/OneToManySelfReferentialAssociationTest.php	OneToMany
 tests/Tests/ORM/Functional/OneToManySelfReferentialAssociationTest.php	OneToManySelfReferentialAssociationTest::testRemovesOneToManyAssociation	ported	crates/php2rust-doctrine-orm/tests/one_to_many_self_referential_association_test.rs::testRemovesOneToManyAssociation
 tests/Tests/ORM/Functional/OneToManySelfReferentialAssociationTest.php	OneToManySelfReferentialAssociationTest::testSavesAOneToManyAssociationWithCascadeSaveSet	ported	crates/php2rust-doctrine-orm/tests/one_to_many_self_referential_association_test.rs::testSavesAOneToManyAssociationWithCascadeSaveSet
 tests/Tests/ORM/Functional/OneToManySelfReferentialAssociationTest.php	OneToManySelfReferentialAssociationTest::testSavesAnEmptyCollection	ported	crates/php2rust-doctrine-orm/tests/one_to_many_self_referential_association_test.rs::testSavesAnEmptyCollection
-tests/Tests/ORM/Functional/OneToManyUnidirectionalAssociationTest.php	OneToManyUnidirectionalAssociationTest::testLegsAreUniqueToRoutes	partial	crates/php2rust-doctrine-orm/tests/one_to_many_unidirectional_association_test.rs::testLegsAreUniqueToRoutes
+tests/Tests/ORM/Functional/OneToManyUnidirectionalAssociationTest.php	OneToManyUnidirectionalAssociationTest::testLegsAreUniqueToRoutes	ported	crates/php2rust-doctrine-orm/tests/one_to_many_unidirectional_association_test.rs::testLegsAreUniqueToRoutes
 tests/Tests/ORM/Functional/OneToManyUnidirectionalAssociationTest.php	OneToManyUnidirectionalAssociationTest::testPersistOwningInverseCascade	ported	crates/php2rust-doctrine-orm/tests/one_to_many_unidirectional_association_test.rs::testPersistOwningInverseCascade
 tests/Tests/ORM/Functional/OneToOneBidirectionalAssociationTest.php	OneToOneBidirectionalAssociationTest::testDoesNotSaveAnInverseSideSet	ported	crates/php2rust-doctrine-orm/tests/one_to_one_bidirectional_association_test.rs::testDoesNotSaveAnInverseSideSet
 tests/Tests/ORM/Functional/OneToOneBidirectionalAssociationTest.php	OneToOneBidirectionalAssociationTest::testEagerLoad	partial	crates/php2rust-doctrine-orm/tests/one_to_one_bidirectional_association_test.rs::testEagerLoad
@@ -872,7 +872,7 @@ tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFu
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionLocate	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testFunctionLocate
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionLower	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testFunctionLower
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionMod	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testFunctionMod
-tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionSqrt	pending	the SQLite library of the DBAL port has no math functions (no such function: SQRT)
+tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionSqrt	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testFunctionSqrt
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionSubstring	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testFunctionSubstring
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionTrim	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testFunctionTrim
 tests/Tests/ORM/Functional/QueryDqlFunctionTest.php	QueryDqlFunctionTest::testFunctionUpper	ported	crates/php2rust-doctrine-orm/tests/query_dql_function_test.rs::testFunctionUpper
@@ -1578,7 +1578,7 @@ tests/Tests/ORM/Functional/Ticket/GH7864Test.php	GH7864Test::testExtraLazyRemove
 tests/Tests/ORM/Functional/Ticket/GH7869Test.php	GH7869Test::testDQLDeferredEagerLoad	pending	needs EntityManagerDecorator and a mock that counts getClassMetadata() calls
 tests/Tests/ORM/Functional/Ticket/GH7875Test.php	GH7875Test::testUpdateSchemaSql	partial	crates/php2rust-doctrine-orm/tests/gh7875_test.rs::testUpdateSchemaSql
 tests/Tests/ORM/Functional/Ticket/GH7875Test.php	GH7875Test::testUpdateSchemaSqlWithSchemaAssetFilter	partial	crates/php2rust-doctrine-orm/tests/gh7875_test.rs::testUpdateSchemaSqlWithSchemaAssetFilter
-tests/Tests/ORM/Functional/Ticket/GH7941Test.php	GH7941Test::typesShouldBeConvertedForDQLFunctions	pending	the DBAL port does not register SQLite's user-defined SQRT() function
+tests/Tests/ORM/Functional/Ticket/GH7941Test.php	GH7941Test::typesShouldBeConvertedForDQLFunctions	ported	crates/php2rust-doctrine-orm/tests/gh7941_test.rs::typesShouldBeConvertedForDQLFunctions
 tests/Tests/ORM/Functional/Ticket/GH8055Test.php	GH8055Test::testNumericDescriminatorColumn	ported	crates/php2rust-doctrine-orm/tests/gh8055_test.rs::testNumericDescriminatorColumn
 tests/Tests/ORM/Functional/Ticket/GH8061Test.php	GH8061Test::testConvertToPHPValueSQLForNewObjectExpression	ported	crates/php2rust-doctrine-orm/tests/gh8061_test.rs::testConvertToPHPValueSQLForNewObjectExpression
 tests/Tests/ORM/Functional/Ticket/GH8127Test.php	GH8127Test::testLoadFieldsFromAllClassesInHierarchy	ported	crates/php2rust-doctrine-orm/tests/gh8127_test.rs::testLoadFieldsFromAllClassesInHierarchy

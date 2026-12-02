@@ -248,16 +248,17 @@ async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
         .await
         .unwrap_err();
     // Upstream overrides Connection::rollBack() to throw directly; the stub
-    // fails in the driver, so DBAL prefixes the message. See
-    // parity/findings.tsv.
+    // fails in the driver, so DBAL prefixes the message and keeps the
+    // driver's exception as its previous one. PHP puts the original
+    // exception at the end of that chain. See parity/findings.tsv.
     assert!(
         error
             .message
             .to_string_lossy()
             .contains("Rollback exception")
     );
-    assert_eq!(
-        error.previous.as_ref().unwrap().message.to_string_lossy(),
-        "Original exception"
-    );
+    let last = std::iter::successors(Some(&error), |e| e.previous.as_deref())
+        .nth(2)
+        .unwrap();
+    assert_eq!(last.message.to_string_lossy(), "Original exception");
 }

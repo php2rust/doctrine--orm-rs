@@ -26,7 +26,7 @@ mod stub_connection;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use php_value::object::StdClass;
-use php_value::{Object, PhpArray, Value};
+use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -820,10 +820,21 @@ async fn rollback_failure_keeps_insert_failure_as_previous() {
             .to_string_lossy()
             .contains("Rollback exception")
     );
-    assert_eq!(
-        error.previous.as_ref().unwrap().message.to_string_lossy(),
-        "Insert failed"
-    );
+    assert_eq!(in_flight(&error), "Insert failed");
+}
+
+/// The message of the exception that was in flight when the rollback
+/// failed. PHP chains it after the rollback error's own previous
+/// exceptions: the stub fails in the driver, so DBAL's exception keeps the
+/// driver's exception as its previous one, and the exception in flight
+/// comes third.
+fn in_flight(error: &Thrown) -> String {
+    std::iter::successors(Some(error), |e| e.previous.as_deref())
+        .nth(2)
+        .unwrap()
+        .message
+        .to_string_lossy()
+        .into_owned()
 }
 
 #[tokio::test]
@@ -847,8 +858,5 @@ async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
             .to_string_lossy()
             .contains("Rollback exception")
     );
-    assert_eq!(
-        error.previous.as_ref().unwrap().message.to_string_lossy(),
-        "Commit failed"
-    );
+    assert_eq!(in_flight(&error), "Commit failed");
 }

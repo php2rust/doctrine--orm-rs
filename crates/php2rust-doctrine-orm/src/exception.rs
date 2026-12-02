@@ -481,9 +481,27 @@ pub fn on_missing_parameter(method_name: &str) -> Thrown {
     )
 }
 
-/// A DBAL exception as a `Thrown` (its class and message).
+/// A DBAL exception as a `Thrown`: its class, message, code and previous
+/// exceptions. The class is declared with the classes and interfaces DBAL
+/// gives it, so `instanceof` answers on it as in PHP.
 pub fn from_dbal(e: &php2rust_doctrine_dbal::Exception) -> Thrown {
-    Thrown::new(e.class(), e.message().clone(), 0)
+    declare_dbal_class(e.class());
+    let mut thrown = Thrown::new(e.class(), e.message().clone(), e.code());
+    thrown.previous = e.previous().map(|previous| Box::new(from_dbal(previous)));
+    thrown
+}
+
+/// Declares a DBAL exception class (once) as implementing all of its
+/// ancestors: enough for `is_a()`, which walks parents and interfaces alike.
+fn declare_dbal_class(class: &str) {
+    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, class_info, register_class};
+
+    if class_info(class).is_none() {
+        let info = php2rust_doctrine_dbal::exception::ancestors(class)
+            .into_iter()
+            .fold(ClassInfo::class(class), ClassInfo::implements);
+        register_class(info);
+    }
 }
 
 /// A DBAL type conversion error as a `Thrown`.
