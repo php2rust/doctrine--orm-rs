@@ -16,7 +16,7 @@ use php2rust_doctrine_orm::mapping::property_accessors::{
 };
 use php2rust_doctrine_orm::object::EntityObject;
 
-use crate::models;
+use crate::{models, orm};
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Mapping\\PropertyAccessors\\";
 
@@ -45,10 +45,12 @@ fn testSetGetPublicPropertyValue() {
 #[test]
 fn testSetGetPrivatePropertyValue() {
     let (object, accessor) = set_up("ObjectClass", "property2");
-    let handle: Object = object.clone();
+    let handle: Object = object;
     accessor.set_value(&handle, Value::from("value")).unwrap();
-    // getProperty2()
-    assert_eq!(Some(Value::from("value")), object.get("property2"));
+    assert_eq!(
+        Value::from("value"),
+        orm::call(&handle, "getProperty2", &[])
+    );
     assert_eq!(Value::from("value"), accessor.get_value(&handle).unwrap());
 }
 
