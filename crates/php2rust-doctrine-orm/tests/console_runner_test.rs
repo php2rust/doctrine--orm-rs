@@ -58,7 +58,10 @@ fn testCreateApplicationShouldReturnAnApplicationWithTheCorrectCommands() {
 #[test]
 fn testCreateApplicationShouldAppendGivenCommands() {
     let command = "my:lovely-command";
-    let mut app =
-        create_application(provider(), vec![Command::new(Some(command), None).unwrap()]).unwrap();
+    let mut app = create_application(
+        &provider(),
+        vec![Command::new(Some(command), None).unwrap()],
+    )
+    .unwrap();
     assert!(app.has(command).unwrap());
 }
