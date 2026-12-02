@@ -2508,7 +2508,7 @@ tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testO
 tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testOrderBySingleColumnDescending	ported	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testOrderBySingleColumnDescending
 tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testPlainFromClauseWithAlias	ported	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testPlainFromClauseWithAlias
 tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testPositionalInputParameter	ported	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testPositionalInputParameter
-tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testRejectsInvalidDQL	partial	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testRejectsInvalidDQL
+tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testRejectsInvalidDQL	ported	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testRejectsInvalidDQL
 tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testScalarExpressionInSelect	ported	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testScalarExpressionInSelect
 tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testSelectClauseSupportsAliasedNullLiteral	ported	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testSelectClauseSupportsAliasedNullLiteral
 tests/Tests/ORM/Query/LanguageRecognitionTest.php	LanguageRecognitionTest::testSelectClauseSupportsNullLiteral	ported	crates/php2rust-doctrine-orm/tests/language_recognition_test.rs::testSelectClauseSupportsNullLiteral
