@@ -75,6 +75,7 @@ crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/PostLoadEve
 crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/PreUpdateEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/PreFlushEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/OnFlushEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/LoadClassMetadataEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/PostFlushEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/OnClearEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/event/mod.rs	doctrine/orm	src/Event/OnClassMetadataNotFoundEventArgs.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -421,6 +422,7 @@ crates/php2rust-doctrine-orm/src/tools/console/command/generate_proxies_command.
 crates/php2rust-doctrine-orm/src/tools/console/command/info_command.rs	doctrine/orm	src/Tools/Console/Command/InfoCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/mapping_describe_command.rs	doctrine/orm	src/Tools/Console/Command/MappingDescribeCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/mapping_describe_command.rs	doctrine/orm	src/Tools/Console/Command/MappingDescribeCommandFormat.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/tools/console/command/run_dql_command.rs	doctrine/orm	src/Tools/Console/Command/RunDqlCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/abstract_command.rs	doctrine/orm	src/Tools/Console/Command/SchemaTool/AbstractCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/create_command.rs	doctrine/orm	src/Tools/Console/Command/SchemaTool/CreateCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/drop_command.rs	doctrine/orm	src/Tools/Console/Command/SchemaTool/DropCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -1169,6 +1171,7 @@ crates/php2rust-doctrine-orm/tests/result_cache_test.rs	doctrine/orm	tests/Tests
 crates/php2rust-doctrine-orm/tests/result_set_mapping_test.rs	doctrine/orm	tests/Tests/ORM/Hydration/ResultSetMappingTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/root_type_walker_test.rs	doctrine/orm	tests/Tests/ORM/Tools/Pagination/RootTypeWalkerTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/root_type_walker_test.rs	doctrine/orm	tests/Tests/DbalTypes/Rot13Type.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/run_dql_command_test.rs	doctrine/orm	tests/Tests/ORM/Tools/Console/Command/RunDqlCommandTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/scalar_column_hydrator_test.rs	doctrine/orm	tests/Tests/ORM/Hydration/ScalarColumnHydratorTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/scalar_hydrator_test.rs	doctrine/orm	tests/Tests/ORM/Hydration/ScalarHydratorTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/schema_tool_test.rs	doctrine/orm	tests/Tests/ORM/Tools/SchemaToolTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa

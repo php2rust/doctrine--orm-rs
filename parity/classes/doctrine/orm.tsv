@@ -62,7 +62,7 @@ src/EntityManagerInterface.php	EntityManagerInterface	44	ported	crates/php2rust-
 src/EntityNotFoundException.php	EntityNotFoundException	26	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/EntityRepository.php	EntityRepository	122	ported	crates/php2rust-doctrine-orm/src/entity_repository.rs
 src/Event/ListenersInvoker.php	ListenersInvoker	59	ported	crates/php2rust-doctrine-orm/src/event/listeners_invoker.rs
-src/Event/LoadClassMetadataEventArgs.php	LoadClassMetadataEventArgs	12	pending	
+src/Event/LoadClassMetadataEventArgs.php	LoadClassMetadataEventArgs	12	ported	crates/php2rust-doctrine-orm/src/event/mod.rs
 src/Event/OnClassMetadataNotFoundEventArgs.php	OnClassMetadataNotFoundEventArgs	28	ported	crates/php2rust-doctrine-orm/src/event/mod.rs
 src/Event/OnClearEventArgs.php	OnClearEventArgs	7	ported	crates/php2rust-doctrine-orm/src/event/mod.rs
 src/Event/OnFlushEventArgs.php	OnFlushEventArgs	7	ported	crates/php2rust-doctrine-orm/src/event/mod.rs
@@ -417,7 +417,7 @@ src/Tools/Console/Command/GenerateProxiesCommand.php	GenerateProxiesCommand	86	p
 src/Tools/Console/Command/InfoCommand.php	InfoCommand	59	ported	crates/php2rust-doctrine-orm/src/tools/console/command/info_command.rs
 src/Tools/Console/Command/MappingDescribeCommand.php	MappingDescribeCommand	289	ported	crates/php2rust-doctrine-orm/src/tools/console/command/mapping_describe_command.rs
 src/Tools/Console/Command/MappingDescribeCommandFormat.php	MappingDescribeCommandFormat	7	ported	crates/php2rust-doctrine-orm/src/tools/console/command/mapping_describe_command.rs
-src/Tools/Console/Command/RunDqlCommand.php	RunDqlCommand	90	pending	
+src/Tools/Console/Command/RunDqlCommand.php	RunDqlCommand	90	ported	crates/php2rust-doctrine-orm/src/tools/console/command/run_dql_command.rs
 src/Tools/Console/Command/SchemaTool/AbstractCommand.php	AbstractCommand	22	ported	crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/abstract_command.rs
 src/Tools/Console/Command/SchemaTool/CreateCommand.php	CreateCommand	51	ported	crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/create_command.rs
 src/Tools/Console/Command/SchemaTool/DropCommand.php	DropCommand	87	ported	crates/php2rust-doctrine-orm/src/tools/console/command/schema_tool/drop_command.rs
