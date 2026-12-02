@@ -1,6 +1,6 @@
 # Doctrine ORM remaining port plan
 
-Baseline: 2026-12-01, branch `feat/remaining-orm-tests`, commit `0fe25b5`; Doctrine ORM 3.7.5. The ledger has 3,208 upstream tests: 3,099 ported, 70 n/a and 39 pending. These counts measure test mappings, not complete behavioral parity. The metadata-cache implementation is committed; its full test run passed, with the default-feature Clippy failure corrected and separately rerun successfully.
+Baseline: 2026-12-01, branch `feat/remaining-orm-tests`, commit `0fe25b5`; Doctrine ORM 3.7.5. The ledger has 3,208 upstream tests: 3,099 ported, 70 n/a and 39 pending (since 2026-12-02, 372 of the 3,099 are `partial`; see "Audit findings" below). These counts measure test mappings, not complete behavioral parity. The metadata-cache implementation is committed; its full test run passed, with the default-feature Clippy failure corrected and separately rerun successfully.
 
 ## Scope and working rules
 
@@ -64,7 +64,9 @@ Baseline: 2026-12-01, branch `feat/remaining-orm-tests`, commit `0fe25b5`; Doctr
 
 The baseline audit is recorded in AUDIT.md, parity/ported-test-audit.tsv and parity/na-test-audit.tsv. All 3,099 mapped test rows were compared; 39 pending tests and 70 conditional or inapplicable rows remain visible in the original ledger. Audit status does not mean parity has passed.
 
-1. Repair the assertion and scenario gaps recorded in AUDIT.md, prioritizing transparent lazy access, real proxy cloning, manager/configuration identity and mutation, callback reentrancy, object parameter handling, cache key/entry equality, metadata serialization, paginator joined-column ordering, and mock call expectations. Preserve the upstream vectors and add focused regressions for the actual missing operation.
+Since 2026-12-02 the concrete gaps are tracked one per test in `parity/findings.tsv` (166 findings; 161 open across 372 tests now marked `partial` in the ledger, which reads 2,727 ported, 372 partial, 70 n/a and 39 pending). Open tests by cause: 192 test-only, 76 lazy-access, 46 manager-abstraction, 42 php-dispatch and 17 config-mutation (a test can have more than one cause). The four non-test causes are design decisions for phases 1 and 2; settle them before repairing the affected tests one by one.
+
+1. Repair the assertion and scenario gaps recorded in `parity/findings.tsv` and described in AUDIT.md, prioritizing transparent lazy access, real proxy cloning, manager/configuration identity and mutation, callback reentrancy, object parameter handling, cache key/entry equality, metadata serialization, paginator joined-column ordering, and mock call expectations. Preserve the upstream vectors and add focused regressions for the actual missing operation.
 2. Work through the 28 unmapped source files and the manager, proxy, console and exception contracts identified in the source review. Distinguish missing public APIs, equivalent representations and compatibility boundaries; update source maps only after verification.
 3. Reproduce applicable n/a cases with the relevant database, dependency and PHP versions; keep platform-only and dependency-only gaps explicit. Recheck the cache bridge with hit/miss, failure, identity, alias, inheritance, invalidation and nested mutation experiments.
 4. Complete the pending features in phases 1-5, then run the documented full gates and PHP/platform comparisons. No implementation or full test execution is implied by the audit.
