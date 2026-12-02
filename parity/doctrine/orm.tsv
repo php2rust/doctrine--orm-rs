@@ -1935,7 +1935,7 @@ tests/Tests/ORM/Mapping/BasicInheritanceMappingTest.php	BasicInheritanceMappingT
 tests/Tests/ORM/Mapping/BasicInheritanceMappingTest.php	BasicInheritanceMappingTest::testUnmappedSuperclassInHierarchy	ported	crates/php2rust-doctrine-orm/tests/basic_inheritance_mapping_test.rs::testUnmappedSuperclassInHierarchy
 tests/Tests/ORM/Mapping/ClassMetadataBuilderTest.php	ClassMetadataBuilderTest::testAddDiscriminatorMapClass	ported	crates/php2rust-doctrine-orm/tests/class_metadata_builder_test.rs::testAddDiscriminatorMapClass
 tests/Tests/ORM/Mapping/ClassMetadataBuilderTest.php	ClassMetadataBuilderTest::testAddEmbeddedWithOnlyRequiredParams	ported	crates/php2rust-doctrine-orm/tests/class_metadata_builder_test.rs::testAddEmbeddedWithOnlyRequiredParams
-tests/Tests/ORM/Mapping/ClassMetadataBuilderTest.php	ClassMetadataBuilderTest::testAddEmbeddedWithPrefix	partial	crates/php2rust-doctrine-orm/tests/class_metadata_builder_test.rs::testAddEmbeddedWithPrefix
+tests/Tests/ORM/Mapping/ClassMetadataBuilderTest.php	ClassMetadataBuilderTest::testAddEmbeddedWithPrefix	ported	crates/php2rust-doctrine-orm/tests/class_metadata_builder_test.rs::testAddEmbeddedWithPrefix
 tests/Tests/ORM/Mapping/ClassMetadataBuilderTest.php	ClassMetadataBuilderTest::testAddField	ported	crates/php2rust-doctrine-orm/tests/class_metadata_builder_test.rs::testAddField
 tests/Tests/ORM/Mapping/ClassMetadataBuilderTest.php	ClassMetadataBuilderTest::testAddIndex	ported	crates/php2rust-doctrine-orm/tests/class_metadata_builder_test.rs::testAddIndex
 tests/Tests/ORM/Mapping/ClassMetadataBuilderTest.php	ClassMetadataBuilderTest::testAddLifecycleEvent	ported	crates/php2rust-doctrine-orm/tests/class_metadata_builder_test.rs::testAddLifecycleEvent
@@ -2886,7 +2886,7 @@ tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleFromWithIndex
 tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleFromWithJoin	ported	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testMultipleFromWithJoin
 tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleFromWithMultipleJoin	ported	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testMultipleFromWithMultipleJoin
 tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleHints	ported	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testMultipleHints
-tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleIsolatedQueryConstruction	partial	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testMultipleIsolatedQueryConstruction
+tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleIsolatedQueryConstruction	ported	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testMultipleIsolatedQueryConstruction
 tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleOrWhere	ported	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testMultipleOrWhere
 tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testMultipleWhere	ported	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testMultipleWhere
 tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testNegation	ported	crates/php2rust-doctrine-orm/tests/query_builder_test.rs::testNegation
@@ -2975,8 +2975,8 @@ tests/Tests/ORM/Tools/Console/ConsoleRunnerTest.php	ConsoleRunnerTest::testCreat
 tests/Tests/ORM/Tools/Console/MetadataFilterTest.php	MetadataFilterTest::testFilterWithArray	ported	crates/php2rust-doctrine-orm/tests/metadata_filter_test.rs::testFilterWithArray
 tests/Tests/ORM/Tools/Console/MetadataFilterTest.php	MetadataFilterTest::testFilterWithEmptyArray	ported	crates/php2rust-doctrine-orm/tests/metadata_filter_test.rs::testFilterWithEmptyArray
 tests/Tests/ORM/Tools/Console/MetadataFilterTest.php	MetadataFilterTest::testFilterWithRegex	ported	crates/php2rust-doctrine-orm/tests/metadata_filter_test.rs::testFilterWithRegex
-tests/Tests/ORM/Tools/Console/MetadataFilterTest.php	MetadataFilterTest::testFilterWithString	partial	crates/php2rust-doctrine-orm/tests/metadata_filter_test.rs::testFilterWithString
-tests/Tests/ORM/Tools/Console/MetadataFilterTest.php	MetadataFilterTest::testFilterWithString2	partial	crates/php2rust-doctrine-orm/tests/metadata_filter_test.rs::testFilterWithString2
+tests/Tests/ORM/Tools/Console/MetadataFilterTest.php	MetadataFilterTest::testFilterWithString	ported	crates/php2rust-doctrine-orm/tests/metadata_filter_test.rs::testFilterWithString
+tests/Tests/ORM/Tools/Console/MetadataFilterTest.php	MetadataFilterTest::testFilterWithString2	ported	crates/php2rust-doctrine-orm/tests/metadata_filter_test.rs::testFilterWithString2
 tests/Tests/ORM/Tools/DebugTest.php	DebugTest::testCollectionsAreCastIntoArrays	ported	crates/php2rust-doctrine-orm/tests/debug_test.rs::testCollectionsAreCastIntoArrays
 tests/Tests/ORM/Tools/DebugTest.php	DebugTest::testExportArray	ported	crates/php2rust-doctrine-orm/tests/debug_test.rs::testExportArray
 tests/Tests/ORM/Tools/DebugTest.php	DebugTest::testExportArrayTraversable	ported	crates/php2rust-doctrine-orm/tests/debug_test.rs::testExportArrayTraversable
