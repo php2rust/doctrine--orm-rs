@@ -1,7 +1,7 @@
 //! Port of `TypedFieldMapperTest`, on the recorded test models
 //! (tests/common/models.rs), with the test's
 //! `CustomIntAsStringTypedFieldMapper`. `assertSame` on the arrays
-//! compares the keys in order and the values strictly.
+//! is `PhpArray` equality: the keys in order, the values by `===`.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Mapping/TypedFieldMapperTest.php tests/Tests/ORM/Mapping/TypedFieldMapper/CustomIntAsStringTypedFieldMapper.php
 
@@ -87,13 +87,6 @@ fn data_field_to_mapped_field() -> Vec<(Arc<dyn TypedFieldMapper>, &'static str,
     ]
 }
 
-fn entries(array: &PhpArray) -> Vec<(String, Value)> {
-    array
-        .iter()
-        .map(|(key, value)| (format!("{key:?}"), value.clone()))
-        .collect()
-}
-
 #[test]
 fn testValidateAndComplete() {
     models::register();
@@ -108,10 +101,6 @@ fn testValidateAndComplete() {
                 &ReflectionProperty::new(USER_TYPED, field_name).unwrap(),
             )
             .unwrap();
-        assert_eq!(
-            entries(&final_mapping),
-            entries(&actual),
-            "data set #{index}"
-        );
+        assert_eq!(final_mapping, actual, "data set #{index}");
     }
 }

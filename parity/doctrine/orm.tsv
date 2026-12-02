@@ -2179,7 +2179,7 @@ tests/Tests/ORM/Mapping/TableMappingTest.php	TableMappingTest::testDeprecationOn
 tests/Tests/ORM/Mapping/TableMappingTest.php	TableMappingTest::testDeprecationOnUniqueConstraintsPropertyIsTriggered	ported	crates/php2rust-doctrine-orm/tests/table_mapping_test.rs::testDeprecationOnUniqueConstraintsPropertyIsTriggered
 tests/Tests/ORM/Mapping/ToManyAssociationMappingTest.php	ToManyAssociationMappingTest::testItSurvivesSerialization	ported	crates/php2rust-doctrine-orm/tests/to_many_association_mapping_test.rs::testItSurvivesSerialization
 tests/Tests/ORM/Mapping/TypedEnumFieldMapperTest.php	TypedEnumFieldMapperTest::testNotBackedEnumThrows	ported	crates/php2rust-doctrine-orm/tests/typed_enum_field_mapper_test.rs::testNotBackedEnumThrows
-tests/Tests/ORM/Mapping/TypedFieldMapperTest.php	TypedFieldMapperTest::testValidateAndComplete	partial	crates/php2rust-doctrine-orm/tests/typed_field_mapper_test.rs::testValidateAndComplete
+tests/Tests/ORM/Mapping/TypedFieldMapperTest.php	TypedFieldMapperTest::testValidateAndComplete	ported	crates/php2rust-doctrine-orm/tests/typed_field_mapper_test.rs::testValidateAndComplete
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testAssociationOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testAssociationOverridesMapping
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testAssociations	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testAssociations
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testAttributeOverridesMapping	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testAttributeOverridesMapping
