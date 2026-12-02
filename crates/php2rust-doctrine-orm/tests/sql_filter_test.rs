@@ -28,6 +28,7 @@ use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::configuration::Configuration;
+use php2rust_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
@@ -519,14 +520,43 @@ async fn testSQLFilterGetSetParameter() {
 
 #[tokio::test]
 async fn testSQLFilterGetConnection() {
-    let em = get_entity_manager().await;
+    // The manager expects getConnection() exactly once.
+    struct ConnectionOnce {
+        wrapped: Arc<dyn EntityManagerInterface>,
+        get_connection_calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl EntityManagerDecorator for ConnectionOnce {
+        fn wrapped(&self) -> &Arc<dyn EntityManagerInterface> {
+            &self.wrapped
+        }
+
+        fn get_connection(&self) -> &Arc<php2rust_doctrine_dbal::Connection> {
+            self.get_connection_calls
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            self.wrapped.get_connection()
+        }
+    }
+
+    let conn = get_entity_manager().await;
+    let decorator = Arc::new(Decorated(ConnectionOnce {
+        wrapped: Arc::clone(&conn),
+        get_connection_calls: std::sync::atomic::AtomicUsize::new(0),
+    }));
+    let em: Arc<dyn EntityManagerInterface> = decorator.clone();
 
     let filter = SqlFilter::new(&em, MY_LOCALE_FILTER, Box::new(MyLocaleFilter));
 
     assert!(Arc::ptr_eq(
         &filter.get_connection().unwrap(),
-        em.get_connection()
+        conn.get_connection()
     ));
+    assert_eq!(
+        1,
+        decorator
+            .get_connection_calls
+            .load(std::sync::atomic::Ordering::SeqCst)
+    );
 }
 
 #[tokio::test]

@@ -1008,7 +1008,7 @@ tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testRepositoryFindOn
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testRetrieveListAsSingleThrowsException	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testRetrieveListAsSingleThrowsException
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testRetrieveSingleAsListThrowsException	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testRetrieveSingleAsListThrowsException
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterAddConstraint	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterAddConstraint
-tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterGetConnection	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterGetConnection
+tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterGetConnection	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterGetConnection
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterGetSetParameter	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterGetSetParameter
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterSetArrayParameterInfersType	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterSetArrayParameterInfersType
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterSetParameterInfersType	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterSetParameterInfersType
