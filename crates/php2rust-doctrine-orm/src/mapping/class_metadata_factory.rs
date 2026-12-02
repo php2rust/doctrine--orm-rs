@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rust_doctrine_event_manager::{EventDispatcher as _, EventListenerIntrospector as _};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
