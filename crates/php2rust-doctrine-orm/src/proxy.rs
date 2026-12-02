@@ -67,6 +67,8 @@ impl ProxyFactory {
         proxy_ns: Option<&str>,
         auto_generate: i64,
     ) -> Result<Self, Thrown> {
+        // Without native lazy objects the port has no LazyGhost proxies.
+        check_lazy_objects(em.get_configuration())?;
         crate::deprecations::trigger(PROXY_DEPRECATION, || {
             "Passing more than just the EntityManager to the Doctrine\\ORM\\Proxy\\ProxyFactory::__construct is deprecated and will not be possible in Doctrine ORM 4.0.".to_owned()
         });

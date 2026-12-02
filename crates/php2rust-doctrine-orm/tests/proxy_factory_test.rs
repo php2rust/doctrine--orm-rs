@@ -180,9 +180,15 @@ async fn testProxyFactoryAcceptsNullProxyArgsWhenNativeLazyObjectsAreEnabled() {
 
 #[test]
 fn testProxyFactoryThrowsIfLazyGhostsAreUnavailable() {
-    let e = orm::entity_manager_try_with(orm::connection(), |configuration| {
-        let _ = configuration.enable_native_lazy_objects(false);
-    })
+    let em = orm::entity_manager_with(orm::connection(), |_| {});
+    let _ = em.get_configuration().enable_native_lazy_objects(false);
+
+    let e = ProxyFactory::with_proxy_args(
+        &em,
+        Some(&std::env::temp_dir().to_string_lossy()),
+        Some("Proxies"),
+        php2rust_doctrine_orm::configuration::proxy_factory::AUTOGENERATE_ALWAYS,
+    )
     .unwrap_err();
 
     assert_eq!(
