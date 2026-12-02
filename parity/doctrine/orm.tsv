@@ -462,7 +462,7 @@ tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumCollectionMatchingOnOn
 tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumHydration	ported	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumHydration
 tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumHydrationArrayHydrator	ported	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumHydrationArrayHydrator
 tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumHydrationObjectHydrator	ported	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumHydrationObjectHydrator
-tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumInDtoHydration	partial	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumInDtoHydration
+tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumInDtoHydration	ported	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumInDtoHydration
 tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumMapping	ported	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumMapping
 tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumMappingWithEmbeddable	ported	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumMappingWithEmbeddable
 tests/Tests/ORM/Functional/EnumTest.php	EnumTest::testEnumSingleEntityChangeSetsObjectHydrator	ported	crates/php2rust-doctrine-orm/tests/enum_test.rs::testEnumSingleEntityChangeSetsObjectHydrator

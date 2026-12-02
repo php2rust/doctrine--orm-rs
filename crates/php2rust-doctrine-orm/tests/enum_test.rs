@@ -367,6 +367,13 @@ async fn testEnumInDtoHydration() {
     let em = set_up();
     set_up_entity_schema(&em, &[CARD, CARD_WITH_NULLABLE]).await;
 
+    // Upstream selects from CardWithNullable, which this test leaves empty:
+    // its tables outlive a test, and the row that $result[0] hydrates is
+    // the one testNullableEnumHydration() stored (suit null). Alone,
+    // $result[0] would be a warning, which fails upstream's run.
+    let left_over = card(CARD_WITH_NULLABLE, Value::Null);
+    persist_flush_clear(&em, &[&left_over]).await;
+
     let card = card(CARD, suit("Clubs"));
     persist_flush_clear(&em, &[&card]).await;
 
@@ -381,13 +388,7 @@ async fn testEnumInDtoHydration() {
         .await,
     );
 
-    // Upstream selects from CardWithNullable, whose table is empty.
-    assert!(
-        result
-            .first()
-            .map_or(Value::Null, |dto| field(dto, "suit"))
-            .is_null()
-    );
+    assert!(field(&result[0], "suit").is_null());
 }
 
 #[tokio::test]
