@@ -1120,9 +1120,9 @@ tests/Tests/ORM/Functional/SecondLevelCacheSingleTableInheritanceTest.php	Second
 tests/Tests/ORM/Functional/SecondLevelCacheSingleTableInheritanceTest.php	SecondLevelCacheSingleTableInheritanceTest::testShouldNotPutOneToManyRelationOnPersist	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_single_table_inheritance_test.rs::testShouldNotPutOneToManyRelationOnPersist
 tests/Tests/ORM/Functional/SecondLevelCacheSingleTableInheritanceTest.php	SecondLevelCacheSingleTableInheritanceTest::testUseSameRegion	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_single_table_inheritance_test.rs::testUseSameRegion
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testCachedNewEntityExists	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testCachedNewEntityExists
-tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPostFlushFailure	partial	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPostFlushFailure
-tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPostRemoveFailure	partial	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPostRemoveFailure
-tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPostUpdateFailure	partial	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPostUpdateFailure
+tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPostFlushFailure	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPostFlushFailure
+tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPostRemoveFailure	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPostRemoveFailure
+tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPostUpdateFailure	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPostUpdateFailure
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPutAndLoadEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPutAndLoadEntities
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPutOnPersist	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPutOnPersist
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testRemoveEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testRemoveEntities
@@ -2037,10 +2037,10 @@ tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testItThrowsOnI
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testItThrowsOnJoinColumnForInverseOneToOne	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testItThrowsOnJoinColumnForInverseOneToOne
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testJoinTableMappingDefaults	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testJoinTableMappingDefaults
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testLifecycleCallbackNotFound	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testLifecycleCallbackNotFound
-tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testManyToManySelfReferencingNamingStrategyDefaults	partial	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testManyToManySelfReferencingNamingStrategyDefaults
+tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testManyToManySelfReferencingNamingStrategyDefaults	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testManyToManySelfReferencingNamingStrategyDefaults
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testMapAssociationInGlobalNamespace	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testMapAssociationInGlobalNamespace
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testMapIdentifierAssociation	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testMapIdentifierAssociation
-tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testMapManyToManyJoinTableDefaults	partial	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testMapManyToManyJoinTableDefaults
+tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testMapManyToManyJoinTableDefaults	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testMapManyToManyJoinTableDefaults
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testMappingNotFound	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testMappingNotFound
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testNameIsMandatoryForDiscriminatorColumnsMappingException	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testNameIsMandatoryForDiscriminatorColumnsMappingException
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testOrphanRemovalIdentifierAssociation	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testOrphanRemovalIdentifierAssociation
