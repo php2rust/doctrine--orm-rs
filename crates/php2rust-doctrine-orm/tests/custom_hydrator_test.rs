@@ -18,6 +18,8 @@ use php2rust_doctrine_orm::internal::hydration::{
     AbstractHydrator, HydrationContext, register_hydrator_class,
 };
 
+use php2rust_doctrine_persistence::php_reflection;
+
 use crate::orm;
 
 const CUSTOM_HYDRATOR: &str = "Doctrine\\Tests\\ORM\\Hydration\\CustomHydrator";
@@ -48,17 +50,11 @@ impl AbstractHydrator for CustomHydrator {
 fn testCustomHydrator() {
     register_hydrator_class(CUSTOM_HYDRATOR, Arc::new(|_em| Box::new(CustomHydrator)));
 
-    // $em->getConfiguration()->addCustomHydrationMode(...): the port's
-    // configuration is set before the entity manager is created.
-    let em = orm::entity_manager_with(orm::connection(), |config| {
-        config.add_custom_hydration_mode("CustomHydrator", CUSTOM_HYDRATOR);
-    });
+    let em = orm::entity_manager_with(orm::connection(), |_| {});
+    let config = em.get_configuration();
+    config.add_custom_hydration_mode("CustomHydrator", CUSTOM_HYDRATOR);
 
     let hydrator = em.new_hydrator("CustomHydrator").unwrap();
-    assert_eq!(CUSTOM_HYDRATOR, hydrator.class());
-    assert!(
-        em.get_configuration()
-            .get_custom_hydration_mode("does not exist")
-            .is_none()
-    );
+    assert!(php_reflection::is_a(hydrator.class(), CUSTOM_HYDRATOR));
+    assert!(config.get_custom_hydration_mode("does not exist").is_none());
 }
