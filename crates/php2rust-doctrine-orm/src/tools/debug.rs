@@ -134,10 +134,9 @@ fn strip_tags(text: &[u8]) -> Vec<u8> {
             i += 1;
             match quote {
                 Some(q) if b == q => quote = None,
-                Some(_) => {}
                 None if b == b'"' || b == b'\'' => quote = Some(b),
                 None if b == b'>' => break,
-                None => {}
+                _ => {}
             }
         }
     }
