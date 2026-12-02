@@ -1185,8 +1185,8 @@ tests/Tests/ORM/Functional/Ticket/DDC117Test.php	DDC117Test::testRemoveComposite
 tests/Tests/ORM/Functional/Ticket/DDC117Test.php	DDC117Test::testUpdateAssociationEntity	ported	crates/php2rust-doctrine-orm/tests/ddc117_test.rs::testUpdateAssociationEntity
 tests/Tests/ORM/Functional/Ticket/DDC1181Test.php	DDC1181Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc1181_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC1193Test.php	DDC1193Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc1193_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC1209Test.php	DDC1209Test::testCompositeIdentifierCanHaveCustomType	pending	the identifier is a DateTime subclass with __toString(), which the models cannot declare
-tests/Tests/ORM/Functional/Ticket/DDC1209Test.php	DDC1209Test::testIdentifierCanHaveCustomType	pending	the identifier is a DateTime subclass with __toString(), which the models cannot declare
+tests/Tests/ORM/Functional/Ticket/DDC1209Test.php	DDC1209Test::testCompositeIdentifierCanHaveCustomType	ported	crates/php2rust-doctrine-orm/tests/ddc1209_test.rs::testCompositeIdentifierCanHaveCustomType
+tests/Tests/ORM/Functional/Ticket/DDC1209Test.php	DDC1209Test::testIdentifierCanHaveCustomType	ported	crates/php2rust-doctrine-orm/tests/ddc1209_test.rs::testIdentifierCanHaveCustomType
 tests/Tests/ORM/Functional/Ticket/DDC1225Test.php	DDC1225Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc1225_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC1228Test.php	DDC1228Test::testOneToOnePersist	partial	crates/php2rust-doctrine-orm/tests/ddc1228_test.rs::testOneToOnePersist
 tests/Tests/ORM/Functional/Ticket/DDC1228Test.php	DDC1228Test::testRefresh	partial	crates/php2rust-doctrine-orm/tests/ddc1228_test.rs::testRefresh

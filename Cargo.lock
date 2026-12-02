@@ -663,7 +663,7 @@ dependencies = [
 [[package]]
 name = "php2rust-doctrine-dbal"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/doctrine--dbal-rs?rev=4580b20681dc0349ca71219af498b825b078b06c#4580b20681dc0349ca71219af498b825b078b06c"
+source = "git+https://github.com/php2rust/doctrine--dbal-rs?rev=5da6e47dbeda5dd84bb2fbf67bf04cc5bd462fd1#5da6e47dbeda5dd84bb2fbf67bf04cc5bd462fd1"
 dependencies = [
  "libsqlite3-sys",
  "php2rust-regex",
