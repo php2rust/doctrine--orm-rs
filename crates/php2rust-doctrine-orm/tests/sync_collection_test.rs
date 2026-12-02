@@ -4,7 +4,7 @@
 //! `$type->getPhrases()->count()`.
 //!
 //! Upstream: none (the behaviour of doctrine/orm src/PersistentCollection.php
-//! and doctrine/collections AbstractLazyCollection)
+//! and doctrine/collections `AbstractLazyCollection`)
 
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_collections::{Collection, ReadableCollection};
