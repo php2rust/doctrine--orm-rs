@@ -366,13 +366,7 @@ pub fn cms_address(country: &str, zip: &str, city: &str) -> Object {
 
 /// `$address->setUser($user)` / `$user->setAddress($address)`.
 pub fn set_address(user: &Object, address: &Object) {
-    if !same_value(&get(user, "address"), address) {
-        set(user, "address", Value::Object(address.clone()));
-        if !same_value(&get(address, "user"), user) {
-            set(address, "user", Value::Object(user.clone()));
-            set(user, "address", Value::Object(address.clone()));
-        }
-    }
+    call(user, "setAddress", &[Value::Object(address.clone())]);
 }
 
 /// `new CmsEmail()`.

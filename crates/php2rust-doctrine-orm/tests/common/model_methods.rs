@@ -3,7 +3,7 @@
 //! `PhpObject::call_method()` and its lifecycle callbacks; tests call
 //! them as `$entity->method()`.
 //!
-//! Upstream: doctrine/orm tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/GH2947Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
+//! Upstream: doctrine/orm tests/Tests/Models/CMS/CmsUser.php tests/Tests/Models/CMS/CmsAddress.php tests/Tests/Models/CMS/CmsArticle.php tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/GH2947Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2931Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
 
 #![allow(dead_code, reason = "each test binary uses a part of the models")]
 
@@ -101,10 +101,16 @@ fn new_collection() -> Value {
     ArrayCollectionObject::value(PhpArray::new())
 }
 
+/// `$a !== $b`.
+fn not_identical(a: &Value, b: &Value) -> bool {
+    !a.identical(b)
+}
+
 /// Declares the bodies, once per process.
 pub fn register() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        cms();
         company();
         constructor_test();
         custom_type();
@@ -112,11 +118,52 @@ pub fn register() {
         gh2947();
         ddc1707();
         ddc2895();
+        ddc2931();
         ddc2996();
         ddc3033();
         ddc345();
         ddc3597();
     });
+}
+
+/// The `Models/CMS` classes.
+fn cms() {
+    let user = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
+    let address = "Doctrine\\Tests\\Models\\CMS\\CmsAddress";
+    let article = "Doctrine\\Tests\\Models\\CMS\\CmsArticle";
+    getter(user, "getId", "id");
+    getter(address, "getId", "id");
+    getter(article, "getId", "id");
+    // CmsUser::setAddress(CmsAddress $address): if ($this->address !==
+    // $address) { $this->address = $address; $address->setUser($this); }
+    register_method(
+        user,
+        "setAddress",
+        void_method(|this, call| {
+            let address = call.argument(0);
+            if not_identical(&prop(this, "address")?, &address) {
+                assign(this, "address", address.clone())?;
+                invoke(&obj(&address), "setUser", Call::with(&[Value::Object(this.clone())]))?;
+            }
+            Ok(())
+        }),
+    );
+    // CmsAddress::setUser(CmsUser $user): if ($this->user !== $user) {
+    // $this->user = $user; $user->setAddress($this); }
+    register_method(
+        address,
+        "setUser",
+        void_method(|this, call| {
+            let user = call.argument(0);
+            if not_identical(&prop(this, "user")?, &user) {
+                assign(this, "user", user.clone())?;
+                invoke(&obj(&user), "setAddress", Call::with(&[Value::Object(this.clone())]))?;
+            }
+            Ok(())
+        }),
+    );
+    // CmsArticle::setAuthor(CmsUser $author): $this->user = $author;
+    setter(article, "setAuthor", "user");
 }
 
 /// The `Models/Company` classes.
@@ -139,11 +186,7 @@ fn company() {
         "setSpouse",
         void_method(|this, call| {
             let spouse = call.argument(0);
-            let same = match (&spouse, &prop(this, "spouse")?) {
-                (Value::Object(a), Value::Object(b)) => std::sync::Arc::ptr_eq(a, b),
-                (a, b) => a.is_null() && b.is_null(),
-            };
-            if !same {
+            if not_identical(&spouse, &prop(this, "spouse")?) {
                 assign(this, "spouse", spouse.clone())?;
                 invoke(&obj(&spouse), "setSpouse", Call::with(&[Value::Object(this.clone())]))?;
             }
@@ -323,6 +366,24 @@ fn ddc2895() {
                 Call::with(&[now()]),
             )
             .map(drop)
+        }),
+    );
+}
+
+fn ddc2931() {
+    // DDC2931User::getRank(): int
+    // return 1 + ($this->parent ? $this->parent->getRank() : 0);
+    register_method(
+        &ticket("DDC2931User"),
+        "getRank",
+        method(|this, _| {
+            let parent = prop(this, "parent")?;
+            let rank = if parent.is_truthy() {
+                to_int(&invoke(&obj(&parent), "getRank", Call::default())?)
+            } else {
+                0
+            };
+            Ok(Value::Int(1 + rank))
         }),
     );
 }

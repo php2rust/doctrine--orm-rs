@@ -1,7 +1,7 @@
 //! Ticket/DDC2931Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
-//! `getRank()` calls the parent's `getRank()`, which initializes a lazy
-//! parent: the test initializes it.
+//! `getRank()` is the model's method (`common/model_methods.rs`); reading
+//! a lazy parent's `parent` loads it.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC2931Test.php
 
@@ -22,17 +22,6 @@ use php2rust_doctrine_orm::query::context::{HINT_REFRESH, Hint};
 use ticket::*;
 
 use crate::{orm, ticket};
-
-/// `$user->getRank()`: `1 + ($this->parent ? $this->parent->getRank() : 0)`.
-fn get_rank(user: &Object) -> i64 {
-    let mut rank = 1;
-    let mut current = get_object(user, "parent");
-    while let Some(parent) = current {
-        rank += 1;
-        current = get_object(&parent, "parent");
-    }
-    rank
-}
 
 /// Three users, each the parent of the next.
 fn users() -> (Object, Object, Object) {
@@ -62,7 +51,7 @@ async fn testIssue() {
 
     let second = find(&em, "DDC2931User", get(&second, "id")).await.unwrap();
 
-    assert_eq!(2, get_rank(&second));
+    assert!(Value::Int(2).identical(&call(&second, "getRank", &[])));
 }
 
 #[tokio::test]

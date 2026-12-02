@@ -306,7 +306,7 @@ tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testQuer
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testRefreshResetsCollection	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testRefreshResetsCollection
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testRemove	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testRemove
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testRemoveEntityByReference	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testRemoveEntityByReference
-tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testSetToOneAssociationWithGetReference	partial	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testSetToOneAssociationWithGetReference
+tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testSetToOneAssociationWithGetReference	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testSetToOneAssociationWithGetReference
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testSingleColumnQuery	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testSingleColumnQuery
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testTextColumnSaveAndRetrieve	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testTextColumnSaveAndRetrieve
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testWrongAssociationInstance	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testWrongAssociationInstance
@@ -1307,8 +1307,8 @@ tests/Tests/ORM/Functional/Ticket/DDC2825Test.php	DDC2825Test::testPersistenceOf
 tests/Tests/ORM/Functional/Ticket/DDC2862Test.php	DDC2862Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2862_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2862Test.php	DDC2862Test::testIssueReopened	ported	crates/php2rust-doctrine-orm/tests/ddc2862_test.rs::testIssueReopened
 tests/Tests/ORM/Functional/Ticket/DDC2895Test.php	DDC2895Test::testPostLoadOneToManyInheritance	ported	crates/php2rust-doctrine-orm/tests/ddc2895_test.rs::testPostLoadOneToManyInheritance
-tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testFetchJoinedEntitiesCanBeRefreshed	partial	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testFetchJoinedEntitiesCanBeRefreshed
-tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testIssue	partial	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testIssue
+tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testFetchJoinedEntitiesCanBeRefreshed	ported	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testFetchJoinedEntitiesCanBeRefreshed
+tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2943Test.php	DDC2943Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2943_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2943Test.php	DDC2943Test::testIssueNonFetchJoin	ported	crates/php2rust-doctrine-orm/tests/ddc2943_test.rs::testIssueNonFetchJoin
 tests/Tests/ORM/Functional/Ticket/DDC2984Test.php	DDC2984Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2984_test.rs::testIssue
