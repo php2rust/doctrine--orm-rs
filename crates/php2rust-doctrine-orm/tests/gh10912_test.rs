@@ -79,12 +79,13 @@ async fn testIssue() {
 
     // The EntityManager is aware that all three entities have been deleted (sanity check)
     let im = em.get_unit_of_work().get_identity_map();
+    // assertEmpty($im[$class]): the class's bucket exists and is empty.
     for short in ["GH10912Profile", "GH10912User", "GH10912Room"] {
         let class = class(short);
-        assert!(
-            im.iter()
-                .filter(|(name, _)| *name == class)
-                .all(|(_, entities)| entities.is_empty())
-        );
+        let (_, entities) = im
+            .iter()
+            .find(|(name, _)| *name == class)
+            .unwrap_or_else(|| panic!("no identity-map bucket for {class}"));
+        assert!(entities.is_empty(), "{class}: {entities:?}");
     }
 }

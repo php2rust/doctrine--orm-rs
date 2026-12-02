@@ -354,6 +354,20 @@ fn testMapAssociationInGlobalNamespace() {
     );
 }
 
+/// A `JoinTableMapping` as `assertEquals()` sees it: every property, with
+/// complete join-column mappings (`toArray()` drops their `nullable`).
+fn join_table_value(table: &JoinTableMapping) -> Value {
+    let columns = |columns: &[php2rust_doctrine_orm::mapping::JoinColumnMapping]| {
+        Value::Array(PhpArray::list(
+            columns.iter().map(|column| Value::Array(column.to_array())),
+        ))
+    };
+    let mut array = table.to_array();
+    array.insert("joinColumns", columns(&table.join_columns));
+    array.insert("inverseJoinColumns", columns(&table.inverse_join_columns));
+    Value::Array(array)
+}
+
 #[test]
 fn testMapManyToManyJoinTableDefaults() {
     let mut cm = metadata(CMS_USER);
@@ -369,25 +383,10 @@ fn testMapManyToManyJoinTableDefaults() {
     ])
     .unwrap();
     let actual = assoc.join_table.as_ref().unwrap();
-    assert_eq!(
-        (
-            &expected.name,
-            &expected.schema,
-            expected.quoted,
-            &expected.options
-        ),
-        (&actual.name, &actual.schema, actual.quoted, &actual.options)
-    );
-    let columns = |table: &JoinTableMapping| {
-        Value::Array(PhpArray::list(
-            table
-                .join_columns
-                .iter()
-                .chain(&table.inverse_join_columns)
-                .map(|column| Value::Array(column.to_array())),
-        ))
-    };
-    assert!(phpunit_equals(&columns(&expected), &columns(actual)));
+    assert!(phpunit_equals(
+        &join_table_value(&expected),
+        &join_table_value(actual)
+    ));
     assert_eq!(assoc.is_on_delete_cascade, Some(true));
 }
 
@@ -1197,12 +1196,6 @@ fn testManyToManySelfReferencingNamingStrategyDefaults() {
 
     let assoc = cm.association_mappings.get("friendsWithMe").unwrap();
     let join_table = assoc.join_table.as_ref().unwrap();
-    assert_eq!(join_table.name, "customtypeparent_customtypeparent");
-    let columns = |columns: &[php2rust_doctrine_orm::mapping::JoinColumnMapping]| {
-        Value::Array(PhpArray::list(
-            columns.iter().map(|c| Value::Array(c.to_array())),
-        ))
-    };
     let expected = JoinTableMapping::from_mapping_array(&php_array![
         "name" => "customtypeparent_customtypeparent",
         "joinColumns" => php_array![php_array!["name" => "customtypeparent_source", "referencedColumnName" => "id", "onDelete" => "CASCADE"]],
@@ -1211,12 +1204,8 @@ fn testManyToManySelfReferencingNamingStrategyDefaults() {
     .unwrap();
     // assertEquals(): `nullable` false equals null.
     assert!(phpunit_equals(
-        &columns(&expected.join_columns),
-        &columns(&join_table.join_columns)
-    ));
-    assert!(phpunit_equals(
-        &columns(&expected.inverse_join_columns),
-        &columns(&join_table.inverse_join_columns)
+        &join_table_value(&expected),
+        &join_table_value(join_table)
     ));
     assert_eq!(
         assoc.join_table_columns,

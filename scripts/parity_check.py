@@ -96,6 +96,16 @@ def check_parity(root: Path) -> int:
 
     done_file = root / "parity/done.txt"
     done = set(text(done_file).splitlines()) if done_file.is_file() else set()
+    # parity/findings.tsv lists known gaps in ported tests' assertions. A test
+    # with an open finding is `partial`, not `ported`, until it is resolved.
+    findings_file = root / "parity/findings.tsv"
+    open_findings: dict[str, None] = {}
+    if findings_file.is_file():
+        for line in text(findings_file).splitlines():
+            fields = line.split("\t")
+            if not line.startswith("#") and len(fields) > 5 and fields[5] == "open":
+                open_findings.setdefault(f"{fields[1]}\t{fields[2]}", None)
+    partials: set[str] = set()
     manifests = sorted(path for path in (root / "parity").rglob("*.tsv")
                        if len(path.relative_to(root / "parity").parts) >= 2
                        # Class manifests: scripts/classes.py checks them.
@@ -109,6 +119,7 @@ def check_parity(root: Path) -> int:
         # validation uses Bash read's whitespace rules.
         columns = [line.split("\t") for line in lines if not line.startswith("#")]
         ported = sum(len(fields) > 2 and fields[2] == "ported" for fields in columns)
+        partial = sum(len(fields) > 2 and fields[2] == "partial" for fields in columns)
         pending = sum(len(fields) > 2 and fields[2] == "pending" for fields in columns)
         for line in lines:
             if not line or line.startswith("#"):
@@ -117,26 +128,35 @@ def check_parity(root: Path) -> int:
             # Preserve that rule so malformed rows cannot bypass a check.
             fields = re.split(r"\t+", line.strip("\t"), maxsplit=3)
             fields += [""] * max(0, 4 - len(fields))
-            _, test, state, rust = fields[:4]
+            file, test, state, rust = fields[:4]
             if state == "pending":
                 pass
             elif state.startswith("n/a: ") and len(state) > len("n/a: "):
                 pass
-            elif state == "ported":
+            elif state in ("ported", "partial"):
                 rfile, _, _ = rust.partition("::")
                 rfn = rust.rsplit("::", 1)[-1]
+                if state == "partial":
+                    partials.add(f"{file}\t{test}")
+                    if f"{file}\t{test}" not in open_findings:
+                        errors.append(f"{name}: {test} is partial but has no open finding in parity/findings.tsv")
                 if not rust or rfile == rust or not (root / rfile).is_file():
-                    errors.append(f"{name}: {test} is ported but names no Rust test file ('{rust}')")
+                    errors.append(f"{name}: {test} is {state} but names no Rust test file ('{rust}')")
                 elif not re.search(r"fn " + rfn + r"\s*(<|\()", read(rfile), re.ASCII):
                     errors.append(f"{name}: {test} names {rust}, which does not exist")
                 else:
                     claims.add(rust)
             else:
                 errors.append(f"{name}: {test} has unknown status '{state}'")
-        print(f"{package:<40} {total:5} tests {ported:5} ported "
-              f"{total - ported - pending:5} n/a {pending:5} pending")
+        print(f"{package:<40} {total:5} tests {ported:5} ported {partial:5} partial "
+              f"{total - ported - partial - pending:5} n/a {pending:5} pending")
         if package in done and pending > 0:
             errors.append(f"{package} is in parity/done.txt but has {pending} pending tests")
+
+    for key in open_findings:
+        if key not in partials:
+            test = key.split("\t", 1)[1]
+            errors.append(f"parity/findings.tsv: {test} has an open finding but its ledger row is not partial")
 
     upstream_tests = re.compile(r"^//! Upstream: \S+[ \t]+(?:\S+[ \t]+)*(?:\S*/)?[Tt]ests/", re.MULTILINE)
     attribute = re.compile(r"#\[(tokio::)?test")

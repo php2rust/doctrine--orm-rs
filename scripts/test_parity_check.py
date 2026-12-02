@@ -103,6 +103,30 @@ class ReferenceParityTests(unittest.TestCase):
         self.write("crates/example/tests/test.rs", "//! Upstream: none\n")
         self.compare_parity(0)
 
+    def test_partial_rows_need_open_findings(self):
+        name = "parity/symfony/example.tsv"
+        partial = self.files[name].replace("testOne\tported", "testOne\tpartial", 1)
+        finding = "F001\tTests/ExampleTest.php\ttestOne\ttest-only\tweaker\t{}\tgap\tAUDIT.md:1\n"
+        header = "# id\tupstream file\tupstream test\tcause\tkind\tstatus\tsummary\taudit\n"
+        for manifest, findings, expected in (
+            (partial, header + finding.format("open"), 0),
+            (partial, header + finding.format("open") + finding.format("open"), 0),
+            (self.files[name], header + finding.format("resolved"), 0),
+            (partial, None, 1),
+            (partial, header + finding.format("resolved"), 1),
+            (self.files[name], header + finding.format("open"), 1),
+            (partial.replace("test.rs::testOne", "absent.rs::testOne", 1),
+             header + finding.format("open"), 1),
+        ):
+            with self.subTest(manifest=manifest, findings=findings):
+                self.write(name, manifest)
+                findings_file = self.root / "parity/findings.tsv"
+                if findings is None:
+                    findings_file.unlink(missing_ok=True)
+                else:
+                    self.write("parity/findings.tsv", findings)
+                self.compare_parity(expected)
+
     def test_unclaimed_context_and_generic_test(self):
         name = "crates/example/tests/test.rs"
         self.write(name, self.files[name] + "#[test]\n// comment\nfn testExtra<T>() {}\n")

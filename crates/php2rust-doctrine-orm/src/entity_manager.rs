@@ -6,7 +6,7 @@
 //! persisters and the repositories hold it weakly.
 //!
 //! The DBAL is async, so the methods that reach the database are `async`.
-//! The second level cache and the metadata cache are not ported. The platform is the `SQLite` platform,
+//! The platform is the `SQLite` platform,
 //! the one database the DBAL port drives.
 //!
 //! Upstream: doctrine/orm src/EntityManager.php src/Proxy/ProxyFactory.php
@@ -75,6 +75,9 @@ impl EntityManager {
         let factory_config =
             FactoryConfiguration::from_configuration(&config, driver, platform.clone());
         metadata_factory.set_entity_manager(factory_config);
+        if let Some(cache) = config.get_metadata_cache() {
+            metadata_factory.set_cache(Arc::new(crate::cache::pool::PersistencePool(cache)));
+        }
         let repository_factory = config.get_repository_factory();
         let entity_listener_resolver = config.get_entity_listener_resolver();
         let em = Arc::new_cyclic(|weak| Self {

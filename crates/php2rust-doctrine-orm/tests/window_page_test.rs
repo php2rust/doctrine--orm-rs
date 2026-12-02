@@ -25,19 +25,13 @@ fn testGetItemsAndCount() {
     let items = vec![item(1), item(2)];
     let page = WindowPage::new(items.clone(), 10, window(0, 2));
 
-    assert!(
-        items
-            .iter()
-            .zip(page.get_items())
-            .all(|(a, b)| a.identical(b))
-    );
+    // assertSame on arrays: same length, and each element identical.
+    let same = |actual: Vec<&Value>| {
+        actual.len() == items.len() && items.iter().zip(actual).all(|(a, b)| a.identical(b))
+    };
+    assert!(same(page.get_items().iter().collect()));
     assert_eq!(2, page.count());
-    assert!(
-        items
-            .iter()
-            .zip(page.get_iterator())
-            .all(|(a, b)| a.identical(b))
-    );
+    assert!(same(page.get_iterator().collect()));
 }
 
 #[test]

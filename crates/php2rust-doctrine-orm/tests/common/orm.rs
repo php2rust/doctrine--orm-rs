@@ -144,6 +144,22 @@ pub async fn create_schema(em: &Arc<EntityManager>, classes: &[&str]) {
     SchemaTool::new(em).create_schema(&metadata).await.unwrap();
 }
 
+/// `createSchemaForModels(...$models)`: a mapping error while loading the
+/// metadata is thrown, a `ToolsException` from the schema tool is ignored.
+pub async fn create_schema_for_models(
+    em: &Arc<EntityManager>,
+    models: &[&str],
+) -> Result<(), Thrown> {
+    let metadata = models
+        .iter()
+        .map(|model| em.get_class_metadata(model))
+        .collect::<Result<Vec<_>, _>>()?;
+    match SchemaTool::new(em).create_schema(&metadata).await {
+        Err(e) if e.class == "Doctrine\\ORM\\Tools\\ToolsException" => Ok(()),
+        result => result,
+    }
+}
+
 /// `new $class()` without a constructor body.
 pub fn new_object(class: &str) -> Object {
     models::register();

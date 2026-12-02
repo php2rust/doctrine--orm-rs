@@ -174,6 +174,9 @@ impl ClassMetadataFactory {
                 em.shared_platform(),
             ));
         }
+        if let Some(cache) = em.get_configuration().get_metadata_cache() {
+            self.set_cache(Arc::new(crate::cache::pool::PersistencePool(cache)));
+        }
         self.set_entity_manager_reference(em);
     }
 

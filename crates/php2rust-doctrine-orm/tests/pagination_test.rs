@@ -904,43 +904,12 @@ async fn testIterateWithFetchJoinOneToManyWithOrderByColumnFromBoth() {
     let dql = "SELECT c, d FROM Doctrine\\Tests\\Models\\Pagination\\Company c JOIN c.departments d ORDER BY c.name";
     let dql_asc = format!("{dql} ASC, d.name");
     let dql_desc = format!("{dql} DESC, d.name");
-    iterate_with_order_dql(&em, true, true, &dql_asc, "name", Order::Asc)
+    iterate_with_order(&em, true, true, &dql_asc, "name", Order::Asc)
         .await
         .unwrap();
-    iterate_with_order_dql(&em, true, true, &dql_desc, "name", Order::Desc)
+    iterate_with_order(&em, true, true, &dql_desc, "name", Order::Desc)
         .await
         .unwrap();
-}
-
-/// `iterateWithOrder()` with the whole DQL (the direction is in it).
-async fn iterate_with_order_dql(
-    em: &Arc<EntityManager>,
-    use_output_walkers: bool,
-    fetch_join_collection: bool,
-    dql: &str,
-    check_field: &str,
-    order: Order,
-) -> Result<(), Thrown> {
-    let query = em.create_query(dql);
-
-    let page = paginate(
-        OffsetPaginator::new(fetch_join_collection, Some(use_output_walkers)),
-        &query,
-        order.window(),
-    )
-    .await?;
-
-    assert_eq!(order.expected_count(), page.count(), "{dql}");
-    let first = page.get_items()[0].as_object().expect("an entity").clone();
-    assert!(
-        php_value::compare::loose_equals(
-            &get(&first, check_field),
-            &s(&format!("{check_field}{}", order.expected_first())),
-        ),
-        "{dql}: {:?}",
-        get(&first, check_field)
-    );
-    Ok(())
 }
 
 #[tokio::test]
@@ -949,10 +918,10 @@ async fn testIterateWithFetchJoinOneToManyWithOrderByColumnFromBothWithLimitWith
     let dql = "SELECT c, d FROM Doctrine\\Tests\\Models\\Pagination\\Company c JOIN c.departments d ORDER BY c.name";
     let dql_asc = format!("{dql} ASC, d.name");
     let dql_desc = format!("{dql} DESC, d.name");
-    iterate_with_order_dql(&em, true, true, &dql_asc, "name", Order::AscWithLimit)
+    iterate_with_order(&em, true, true, &dql_asc, "name", Order::AscWithLimit)
         .await
         .unwrap();
-    iterate_with_order_dql(&em, true, true, &dql_desc, "name", Order::DescWithLimit)
+    iterate_with_order(&em, true, true, &dql_desc, "name", Order::DescWithLimit)
         .await
         .unwrap();
 }
@@ -962,7 +931,7 @@ async fn testIterateWithFetchJoinOneToManyWithOrderByColumnFromBothWithLimitWith
     let em = set_up().await;
     let dql = "SELECT c, d FROM Doctrine\\Tests\\Models\\Pagination\\Company c JOIN c.departments d ORDER BY c.name";
     let dql_asc = format!("{dql} ASC, d.name");
-    let e = iterate_with_order_dql(&em, false, true, &dql_asc, "name", Order::AscWithLimit)
+    let e = iterate_with_order(&em, false, true, &dql_asc, "name", Order::AscWithLimit)
         .await
         .unwrap_err();
     assert_eq!("RuntimeException", e.class);

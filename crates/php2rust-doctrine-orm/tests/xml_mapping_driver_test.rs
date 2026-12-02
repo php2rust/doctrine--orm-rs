@@ -543,32 +543,36 @@ fn testValidateXmlSchema() {
 fn testOneToManyDefaultOrderByAsc() {
     let class = load_metadata(load_driver().as_ref(), &model("GH7141\\GH7141Article"));
 
-    assert!(phpunit_equals(
-        &sort_direction(SortDirection::Ascending),
-        class
-            .association_mappings
-            .get("tags")
-            .unwrap()
-            .order_by
-            .get(&"position".into())
-            .unwrap()
-    ));
+    // assertSame: the same enum case.
+    assert!(
+        sort_direction(SortDirection::Ascending).identical(
+            class
+                .association_mappings
+                .get("tags")
+                .unwrap()
+                .order_by
+                .get(&"position".into())
+                .unwrap()
+        )
+    );
 }
 
 #[test]
 fn testManyToManyDefaultOrderByAsc() {
     let class = load_metadata(load_driver().as_ref(), &model("GH7316\\GH7316Article"));
 
-    assert!(phpunit_equals(
-        &sort_direction(SortDirection::Ascending),
-        class
-            .association_mappings
-            .get("tags")
-            .unwrap()
-            .order_by
-            .get(&"position".into())
-            .unwrap()
-    ));
+    // assertSame: the same enum case.
+    assert!(
+        sort_direction(SortDirection::Ascending).identical(
+            class
+                .association_mappings
+                .get("tags")
+                .unwrap()
+                .order_by
+                .get(&"position".into())
+                .unwrap()
+        )
+    );
 }
 
 #[test]
@@ -598,7 +602,7 @@ fn testXmlValidationEnabled() {
         driver.load_metadata_for_class(&class, &ClassMetadata::from_info(info)),
     );
     assert!(
-        text(&error).contains("attribute 'invalid': The attribute 'invalid' is not allowed."),
+        text(&error).contains("libxml error: Element '{http://doctrine-project.org/schemas/orm/doctrine-mapping}field', attribute 'invalid': The attribute 'invalid' is not allowed."),
         "{}",
         text(&error)
     );
@@ -612,7 +616,7 @@ fn testInvalidEntityOrMappedSuperClassShouldMentionParentClasses() {
         None,
     ));
     assert!(
-        text(&error).contains("class': This element is not expected."),
+        text(&error).contains("libxml error: Element '{http://doctrine-project.org/schemas/orm/doctrine-mapping}class': This element is not expected."),
         "{}",
         text(&error)
     );

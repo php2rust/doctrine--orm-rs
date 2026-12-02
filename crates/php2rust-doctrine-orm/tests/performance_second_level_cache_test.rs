@@ -7,10 +7,13 @@
 //! next entity manager; the expected counts are those of a cached run.
 //! The timings are printed as PHP echoes them.
 //!
-//! The query log counts statements only. PHP's counts (the `performance`
-//! group, not run by default) are two more per flush than the statements
-//! these tests run; the counts asserted here are the statements: PHP's
-//! count minus two for each `flush()` (one flush in each test, three in
+//! The query log counts statements only, as upstream's `SqlLogger` does:
+//! DBAL's logging middleware logs `beginTransaction()` and `commit()`
+//! without an `sql` context, which `SqlLogger::log()` skips. PHP's counts
+//! (the `performance` group, not run by default) still include the
+//! `"START TRANSACTION"` and `"COMMIT"` entries of DBAL 2's `SQLLogger`,
+//! two per flush; the counts asserted here are PHP's count minus two for
+//! each `flush()` (one flush in each test, three in
 //! `findEntityOneToMany()`).
 
 #![allow(non_snake_case)]

@@ -209,12 +209,14 @@ pub fn id(id: i64) -> PhpArray {
     array(&[("id", Value::Int(id))])
 }
 
-/// A recorded argument: a PHP value (objects compare by identity), or a
-/// text for the Rust values (a mapping's field name, a lock mode, a
-/// criteria).
+/// A recorded argument: a PHP value (objects compare by identity), a
+/// complete cache key (compared field by field, as PHPUnit's `equalTo`
+/// compares the key object), or a text for the other Rust values (a
+/// mapping's field name, a lock mode, a criteria).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Arg {
     Value(Value),
+    Key(CacheKey),
     Text(String),
 }
 
@@ -364,7 +366,7 @@ impl RegionMock {
 
     /// The key argument.
     pub fn key(key: &CacheKey) -> Arg {
-        Arg::Text(format!("{key:?}"))
+        Arg::Key(key.clone())
     }
 
     /// The entry argument.

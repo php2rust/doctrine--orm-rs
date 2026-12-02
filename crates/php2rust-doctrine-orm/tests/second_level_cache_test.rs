@@ -290,6 +290,8 @@ async fn testPostFlushFailure() {
     let exc = f.em.flush().await.expect_err("Should throw exception");
     assert!(!id(&country).is_null());
     assert_eq!("post flush failure", orm::message(&exc));
+    // catch (RuntimeException $exc), or the broader Exception.
+    assert_eq!("RuntimeException", exc.class);
     assert!(f.contains_entity(COUNTRY, &country));
 }
 
@@ -329,6 +331,8 @@ async fn testPostUpdateFailure() {
 
     let exc = f.em.flush().await.expect_err("Should throw exception");
     assert_eq!("post update failure", orm::message(&exc));
+    // catch (RuntimeException $exc), or the broader Exception.
+    assert_eq!("RuntimeException", exc.class);
 
     f.em.clear().unwrap();
 
@@ -360,6 +364,8 @@ async fn testPostRemoveFailure() {
 
     let exc = f.em.flush().await.expect_err("Should throw exception");
     assert_eq!("post remove failure", orm::message(&exc));
+    // catch (RuntimeException $exc), or the broader Exception.
+    assert_eq!("RuntimeException", exc.class);
 
     f.em.clear().unwrap();
 

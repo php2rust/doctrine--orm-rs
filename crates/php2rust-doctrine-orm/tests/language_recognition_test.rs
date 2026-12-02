@@ -80,7 +80,7 @@ fn testSelectSingleComponentWithAsterisk() {
 
 #[test]
 fn testRejectsInvalidDQL() {
-    // `setEntityNamespaces()` is left out: the parser does not read it.
+    // `setEntityNamespaces()` is left out: nothing in ORM 3 reads it.
     for dql in [
         r"SELECT 'foo' AS foo\bar FROM Doctrine\Tests\Models\CMS\CmsUser u",
         r"SELECT \foo FROM Doctrine\Tests\Models\CMS\CmsUser \foo",

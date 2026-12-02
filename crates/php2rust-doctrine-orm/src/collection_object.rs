@@ -272,6 +272,27 @@ pub async fn first(collection: &Value) -> Result<Value, Thrown> {
     }
 }
 
+/// `$collection->last()` (`false` when empty).
+pub async fn last(collection: &Value) -> Result<Value, Thrown> {
+    match of(collection)? {
+        CollectionRef::Array(c) => Ok(c.lock().last()),
+        CollectionRef::Persistent(c) => c.last().await,
+        CollectionRef::Lazy(c) => c.with_collection(ArrayCollection::last).await,
+    }
+}
+
+/// `$collection->map($func)`: a new `ArrayCollection` object of the
+/// mapped elements, keys kept. A lazy collection is initialized first, as
+/// `AbstractLazyCollection::map()` does.
+pub async fn map(collection: &Value, func: impl FnMut(&Value) -> Value) -> Result<Value, Thrown> {
+    let mapped = match of(collection)? {
+        CollectionRef::Array(c) => c.lock().map(func),
+        CollectionRef::Persistent(c) => ArrayCollection::new(c.to_array().await?).map(func),
+        CollectionRef::Lazy(c) => c.with_collection(|c| c.map(func)).await?,
+    };
+    Ok(ArrayCollectionObject::value(mapped.to_array()))
+}
+
 /// `$collection->getValues()`.
 pub async fn get_values(collection: &Value) -> Result<Vec<Value>, Thrown> {
     Ok(to_array(collection).await?.values().cloned().collect())

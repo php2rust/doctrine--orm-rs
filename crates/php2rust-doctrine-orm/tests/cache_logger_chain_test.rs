@@ -15,12 +15,12 @@ use std::sync::{Arc, Mutex};
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::cache::logging::{CacheLogger, CacheLoggerChain};
-use php2rust_doctrine_orm::cache::{CollectionCacheKey, EntityCacheKey, QueryCacheKey};
+use php2rust_doctrine_orm::cache::{CacheKey, CollectionCacheKey, EntityCacheKey, QueryCacheKey};
 
 const STATE: &str = "Doctrine\\Tests\\Models\\Cache\\State";
 
-/// A recorded call: the method, the region name and the key's hash.
-type Call = (&'static str, String, String);
+/// A recorded call: the method, the region name and the complete key.
+type Call = (&'static str, String, CacheKey);
 
 #[derive(Debug, Default)]
 struct LoggerMock {
@@ -28,50 +28,50 @@ struct LoggerMock {
 }
 
 impl LoggerMock {
-    fn record(&self, method: &'static str, region_name: &str, hash: &str) {
+    fn record(&self, method: &'static str, region_name: &str, key: CacheKey) {
         self.calls
             .lock()
             .unwrap()
-            .push((method, region_name.to_owned(), hash.to_owned()));
+            .push((method, region_name.to_owned(), key));
     }
 
     /// `expects(self::once())->method($method)->with($name, $key)`.
-    fn assert_once(&self, method: &str, region_name: &str, hash: &str) {
+    fn assert_once(&self, method: &str, region_name: &str, key: &CacheKey) {
         let calls = self.calls.lock().unwrap();
         let matching: Vec<_> = calls.iter().filter(|(m, _, _)| *m == method).collect();
         assert_eq!(1, matching.len(), "{method}");
         assert_eq!(region_name, matching[0].1);
-        assert_eq!(hash, matching[0].2);
+        assert_eq!(key, &matching[0].2);
     }
 }
 
 impl CacheLogger for LoggerMock {
     fn entity_cache_put(&self, n: &str, k: &EntityCacheKey) {
-        self.record("entityCachePut", n, &k.hash);
+        self.record("entityCachePut", n, CacheKey::Entity(k.clone()));
     }
     fn entity_cache_hit(&self, n: &str, k: &EntityCacheKey) {
-        self.record("entityCacheHit", n, &k.hash);
+        self.record("entityCacheHit", n, CacheKey::Entity(k.clone()));
     }
     fn entity_cache_miss(&self, n: &str, k: &EntityCacheKey) {
-        self.record("entityCacheMiss", n, &k.hash);
+        self.record("entityCacheMiss", n, CacheKey::Entity(k.clone()));
     }
     fn collection_cache_put(&self, n: &str, k: &CollectionCacheKey) {
-        self.record("collectionCachePut", n, &k.hash);
+        self.record("collectionCachePut", n, CacheKey::Collection(k.clone()));
     }
     fn collection_cache_hit(&self, n: &str, k: &CollectionCacheKey) {
-        self.record("collectionCacheHit", n, &k.hash);
+        self.record("collectionCacheHit", n, CacheKey::Collection(k.clone()));
     }
     fn collection_cache_miss(&self, n: &str, k: &CollectionCacheKey) {
-        self.record("collectionCacheMiss", n, &k.hash);
+        self.record("collectionCacheMiss", n, CacheKey::Collection(k.clone()));
     }
     fn query_cache_put(&self, n: &str, k: &QueryCacheKey) {
-        self.record("queryCachePut", n, &k.hash);
+        self.record("queryCachePut", n, CacheKey::Query(k.clone()));
     }
     fn query_cache_hit(&self, n: &str, k: &QueryCacheKey) {
-        self.record("queryCacheHit", n, &k.hash);
+        self.record("queryCacheHit", n, CacheKey::Query(k.clone()));
     }
     fn query_cache_miss(&self, n: &str, k: &QueryCacheKey) {
-        self.record("queryCacheMiss", n, &k.hash);
+        self.record("queryCacheMiss", n, CacheKey::Query(k.clone()));
     }
 }
 
@@ -109,9 +109,9 @@ fn testEntityCacheChain() {
     logger.entity_cache_hit(name, &key);
     logger.entity_cache_put(name, &key);
     logger.entity_cache_miss(name, &key);
-    mock.assert_once("entityCacheHit", name, &key.hash);
-    mock.assert_once("entityCachePut", name, &key.hash);
-    mock.assert_once("entityCacheMiss", name, &key.hash);
+    mock.assert_once("entityCacheHit", name, &CacheKey::Entity(key.clone()));
+    mock.assert_once("entityCachePut", name, &CacheKey::Entity(key.clone()));
+    mock.assert_once("entityCacheMiss", name, &CacheKey::Entity(key.clone()));
 }
 
 #[test]
@@ -123,9 +123,21 @@ fn testCollectionCacheChain() {
     logger.collection_cache_hit(name, &key);
     logger.collection_cache_put(name, &key);
     logger.collection_cache_miss(name, &key);
-    mock.assert_once("collectionCacheHit", name, &key.hash);
-    mock.assert_once("collectionCachePut", name, &key.hash);
-    mock.assert_once("collectionCacheMiss", name, &key.hash);
+    mock.assert_once(
+        "collectionCacheHit",
+        name,
+        &CacheKey::Collection(key.clone()),
+    );
+    mock.assert_once(
+        "collectionCachePut",
+        name,
+        &CacheKey::Collection(key.clone()),
+    );
+    mock.assert_once(
+        "collectionCacheMiss",
+        name,
+        &CacheKey::Collection(key.clone()),
+    );
 }
 
 #[test]
@@ -137,7 +149,7 @@ fn testQueryCacheChain() {
     logger.query_cache_hit(name, &key);
     logger.query_cache_put(name, &key);
     logger.query_cache_miss(name, &key);
-    mock.assert_once("queryCacheHit", name, &key.hash);
-    mock.assert_once("queryCachePut", name, &key.hash);
-    mock.assert_once("queryCacheMiss", name, &key.hash);
+    mock.assert_once("queryCacheHit", name, &CacheKey::Query(key.clone()));
+    mock.assert_once("queryCachePut", name, &CacheKey::Query(key.clone()));
+    mock.assert_once("queryCacheMiss", name, &CacheKey::Query(key.clone()));
 }

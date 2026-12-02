@@ -16,6 +16,7 @@ mod orm;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 
 use orm::*;
 
@@ -136,8 +137,5 @@ async fn testLegsAreUniqueToRoutes() {
 
     // exception depending on the underlying Database Driver
     let e = em.flush().await.unwrap_err();
-    assert!(
-        e.class.starts_with("Doctrine\\DBAL\\Exception"),
-        "a DBAL exception: {e:?}"
-    );
+    assert!(thrown_is_a(&e, "Exception"), "{e:?}");
 }

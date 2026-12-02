@@ -71,16 +71,16 @@ fn get_price(item: &Object) -> Object {
     )
 }
 
-/// `assertEquals()` of two `DDC6573Currency` objects.
+/// `assertEquals()` of two `DDC6573Currency` objects: same class and every
+/// property loosely equal.
 fn assert_currency_equals(expected: &Object, actual: &Value) {
-    assert_eq!(get(expected, "code"), get(&obj(actual), "code"));
+    assert_loose_eq(&Value::Object(expected.clone()), actual);
 }
 
-/// `assertEquals()` of two `DDC6573Money` objects.
+/// `assertEquals()` of two `DDC6573Money` objects, including the nested
+/// currency.
 fn assert_money_equals(expected: &Object, actual: &Value) {
-    let actual = obj(actual);
-    assert_eq!(get(expected, "amount"), get(&actual, "amount"));
-    assert_currency_equals(&obj(&get(expected, "currency")), &get(&actual, "currency"));
+    assert_loose_eq(&Value::Object(expected.clone()), actual);
 }
 
 async fn set_up() -> (Arc<EntityManager>, Vec<Object>) {

@@ -4,9 +4,7 @@
 //! test, labelled. `testInArithmeticExpression2` adds its custom function
 //! to the configuration before the entity manager is created (the port's
 //! entity manager takes the configuration by value). `NoOp` is the
-//! function of `CustomFunctionsTest`. `testFunctionSqrt` is pending: the
-//! DBAL port's `SQLite` library is built without the math functions
-//! (`SQRT()`), which PHP's `pdo_sqlite` has.
+//! function of `CustomFunctionsTest`.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/QueryDqlFunctionTest.php
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/CustomFunctionsTest.php
@@ -287,6 +285,22 @@ async fn testFunctionMod() {
 }
 
 #[tokio::test]
+async fn testFunctionSqrt() {
+    let em = set_up().await;
+    let result = array_result(
+        &em,
+        "SELECT m, SQRT(m.salary) AS sqrtsalary FROM Doctrine\\Tests\\Models\\Company\\CompanyManager m ORDER BY m.salary ASC",
+    )
+    .await;
+
+    assert_eq!(result.len(), 4);
+    assert_eq!(316.0, float(&at(&result[0], "sqrtsalary")).round());
+    assert_eq!(447.0, float(&at(&result[1], "sqrtsalary")).round());
+    assert_eq!(632.0, float(&at(&result[2], "sqrtsalary")).round());
+    assert_eq!(894.0, float(&at(&result[3], "sqrtsalary")).round());
+}
+
+#[tokio::test]
 async fn testFunctionUpper() {
     let em = set_up().await;
     let result = array_result(
@@ -509,12 +523,15 @@ async fn bit_comparison(function: &str, alias: &str, op: fn(i64, i64) -> i64) {
         "SELECT m, {function}(4, 2) AS {alias},{function}( (m.salary/100000) , 2 ) AS salary_{alias} FROM Doctrine\\Tests\\Models\\Company\\CompanyManager m ORDER BY m.id "
     );
     let result = array_result(&em, &dql).await;
+    // Upstream reads $result[0] to $result[3]; a missing row is an error.
+    assert!(result.len() >= 4, "{result:?}");
+    let result = &result[..4];
 
-    for row in &result {
+    for row in result {
         assert_loose_eq(&Value::Int(op(4, 2)), &at(row, alias));
     }
 
-    for row in &result {
+    for row in result {
         // `$result[$i][0]['salary'] / 100000 | 2`
         let salary = float(&at(&at(row, 0_i64), "salary"));
         #[allow(

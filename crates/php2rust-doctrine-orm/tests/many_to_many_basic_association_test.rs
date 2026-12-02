@@ -578,8 +578,7 @@ async fn testMatchingWithLimitAndOffset() {
     let first_group = coll::first(&result).await.unwrap();
     assert_eq!(name_of(&first_group), s("Developers_1"));
 
-    // `$result->last()`.
-    let last_group = coll::get_values(&result).await.unwrap().pop().unwrap();
+    let last_group = coll::last(&result).await.unwrap();
     assert_eq!(name_of(&last_group), s("Developers_3"));
 
     assert!(
@@ -651,11 +650,12 @@ async fn testMatchingWithNotInCondition() {
 /// `->matching($criteria)->map(fn ($x) => $x->getName())->toArray()`.
 async fn matched_names(collection: &Value, criteria: &Criteria) -> Vec<Value> {
     let result = coll::matching(collection, criteria).await.unwrap();
-    coll::to_array(&result)
+    let names = coll::map(&result, name_of).await.unwrap();
+    coll::to_array(&names)
         .await
         .unwrap()
         .values()
-        .map(name_of)
+        .cloned()
         .collect()
 }
 

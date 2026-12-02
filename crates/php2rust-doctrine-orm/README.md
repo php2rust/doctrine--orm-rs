@@ -203,9 +203,7 @@ Mapping, not reproduced and so not claimed:
   entity manager's event manager: `addEventSubscriber()` is
   `ResolveTargetEntityListener::subscribe(&em)`, which adds both hooks to
   the entity manager's factory (`ClassMetadataFactory::add_*_hook()`).
-  `ResolveTargetEntityListenerTest::testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces`
-  is pending: it passes upstream only through the metadata cache that
-  `OrmTestCase` shares between tests.
+  The interface DQL test warms the metadata cache shared by upstream tests.
 - `ORMSetup` without a cache gives an `ArrayAdapter`: the port has no
   `APCu`, Memcached or Redis adapter, so the cache namespace seed is not
   used (the two `APCu` tests are `n/a`). Persistence's `MappingDriver`
@@ -242,10 +240,9 @@ Mapping, not reproduced and so not claimed:
   system temp directory (upstream's tests share one, as they run one at
   a time).
 
-Mapping pending: `ClassMetadataTest::testClassNameMappingDiscriminatorValue`
-(the static PHP driver); `RawValuePropertyAccessorTest` (PHP 8.4 property hooks);
-`QuoteStrategyTest::testConfiguration` (the entity manager and its
-`Configuration`).
+Mapping pending: `RawValuePropertyAccessorTest` (PHP 8.4 property hooks).
+`QuoteStrategyTest::testConfiguration` uses a separate configuration because
+the entity manager does not observe later configuration changes.
 
 DQL, not reproduced and so not claimed:
 
@@ -311,8 +308,7 @@ Filters, not reproduced and so not claimed:
   are checked through `isClean()`. The assertion messages with the last
   logged query (`generateMessage()`) are plain: there is no SQL logger.
 
-Filters and DQL pending: `SwitchContextTest::testSwitchContext` (single
-table inheritance); `QueryDqlFunctionTest::testFunctionSqrt` (the SQLite
+Filters and DQL pending: `QueryDqlFunctionTest::testFunctionSqrt` (the SQLite
 library of the DBAL port has no math functions: `no such function:
 SQRT`).
 
@@ -336,8 +332,7 @@ Persistence, not reproduced and so not claimed:
   `&self`; the clones share them, as PHP shares the object). The platform is `SQLitePlatform`. A pessimistic
   lock runs no `SELECT 1 ... FOR UPDATE` query (SQLite has no lock
   clause), and `find()` with a pessimistic lock loads as `NONE` does.
-- The metadata cache is not ported; partial objects are not lazy ghosts
-  of their selected fields.
+- Partial objects are not lazy ghosts of their selected fields.
 - `PersistentCollection::key()`, `current()` and `next()` are async and
   initialize the collection, as `AbstractLazyCollection`'s do.
   `unserialize(serialize($collection))` is `serialized_copy()`: the
@@ -557,11 +552,9 @@ Persistence, not reproduced and so not claimed:
 
 Other tickets pending: DDC1209Test (an identifier that is a `DateTime` subclass with
 `__toString()`);
-DDC2387Test (`DatabaseDriver` is not ported); DDC3300Test, GH10473Test
-and GH12174Test (`ResolveTargetEntityListener` is not ported);
 DDC381Test (`serialize()` of a proxy); DDC2602Test and GH10869Test
 (their `postLoad`/`postPersist` listener runs a query or `flush()`: a
-listener's call is synchronous, the query is async); GH7684Test (`DatabaseDriver` is not ported); GH7869Test
+listener's call is synchronous, the query is async); GH7869Test
 (`EntityManagerDecorator` and a mock that counts `getClassMetadata()`
 calls);
 GH7941Test (the DBAL port does not register SQLite's user-defined `SQRT()`). Upstream skips GH10462Test and GH6823Test (MySQL only),
@@ -592,8 +585,8 @@ Queries and hydration, not reproduced and so not claimed:
   hydrated result in its profile's pool, and a hit gives the values that
   were saved (the same entity objects) where PHP's serializing
   `ArrayAdapter` gives copies. The PSR-6 pool (`cache::pool`) is
-  php2rust-doctrine-dbal's, re-exported. The metadata cache pool is kept
-  (set/get only) and the metadata factory does not cache.
+  php2rust-doctrine-dbal's, re-exported. The metadata factory uses the
+  configured pool and stores copies of metadata for subsequent managers.
 - A result is read whole (the DBAL port fetches all rows), but
   `toIterable()` returns a lazy `Iterable`, upstream's generator: its
   first `next()` registers the `onClear` listener and prepares the
@@ -661,7 +654,7 @@ with a PHP initializer); `ParserResultSerializationTest` (PHP
 `RawValuePropertyAccessorTest` (property hooks);
 `LifecycleCallbackTest::testCascadedEntitiesLoadedInPostLoad` (its
 `postLoad()` counts an uninitialized collection, which a synchronous
-callback body cannot load); and the remaining ManyToManyEventTest test.
+callback body cannot load).
 
 Differences in the small functional and unit tests:
 

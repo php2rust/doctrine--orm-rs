@@ -26,6 +26,8 @@ use std::sync::Arc;
 use php_value::{Key, Object, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object as coll;
+
+const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
 use php2rust_doctrine_orm::lazy_criteria_collection::LazyCriteriaCollection;
 
 use slc_functional::{COUNTRY, STATE, assert_instance_of, get_at, id, name, set_up};
@@ -172,6 +174,7 @@ async fn testCollectionMatching() {
         .unwrap();
 
     f.assert_query_count(1);
+    assert!(orm::obj(&matching).instance_of(COLLECTION));
     assert_eq!(1, coll::count(&matching).await.unwrap());
 
     f.em.clear().unwrap();
@@ -184,5 +187,6 @@ async fn testCollectionMatching() {
         .unwrap();
 
     f.assert_query_count(0);
+    assert!(orm::obj(&matching).instance_of(COLLECTION));
     assert_eq!(1, coll::count(&matching).await.unwrap());
 }

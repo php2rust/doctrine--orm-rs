@@ -3,13 +3,6 @@
 //! hooks to the entity manager's metadata factory. `assertSame()` of two
 //! metadata compares the references.
 //!
-//! `testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces` is pending: its
-//! SQL loads the metadata of `Target`, which it does not resolve, and an
-//! interface has none. Upstream passes because `OrmTestCase`'s metadata
-//! cache is shared between the tests and still holds `ResolveTargetEntity`
-//! with `Target` resolved by an earlier test; on its own it throws, as
-//! the port does.
-//!
 //! Upstream: doctrine/orm tests/Tests/ORM/Tools/ResolveTargetEntityListenerTest.php
 
 #![allow(non_snake_case)]
@@ -122,5 +115,84 @@ fn testAssertTableColumnsAreNotAddedInManyToMany() {
     assert_eq!(
         vec!["resolvetargetentity_id".to_owned(), "target_id".to_owned()],
         meta.join_table_columns
+    );
+}
+
+#[test]
+fn testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces() {
+    use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
+
+    // OrmTestCase shares a metadata cache between tests. Its earlier
+    // listener test populates both interface mappings before this one;
+    // upstream depends on that order: alone, the SQL walker loads the
+    // metadata of the unresolved `Target` interface for the one-to-one
+    // meta column and fails, in PHP as here.
+    let cache = Arc::new(ArrayAdapter::new());
+    let warm = orm::entity_manager_with(orm::connection(), |config| {
+        config.set_metadata_cache(cache.clone());
+    });
+    let warm_listener = Arc::new(ResolveTargetEntityListener::new());
+    warm_listener.add_resolve_target_entity(RESOLVE_TARGET, RESOLVE_TARGET_ENTITY, PhpArray::new());
+    warm_listener.add_resolve_target_entity(TARGET, TARGET_ENTITY, PhpArray::new());
+    warm_listener.subscribe(&warm).unwrap();
+    warm.get_metadata_factory()
+        .get_metadata_for(RESOLVE_TARGET_ENTITY)
+        .unwrap();
+
+    let em = orm::entity_manager_with(orm::connection(), |config| {
+        config.set_metadata_cache(cache.clone());
+    });
+    let listener = Arc::new(ResolveTargetEntityListener::new());
+    listener.add_resolve_target_entity(RESOLVE_TARGET, RESOLVE_TARGET_ENTITY, PhpArray::new());
+    listener.subscribe(&em).unwrap();
+
+    let sql = em
+        .create_query("SELECT f FROM Doctrine\\Tests\\ORM\\Tools\\ResolveTarget f")
+        .get_single_sql()
+        .unwrap();
+    // assertStringMatchesFormat('SELECT%AFROM ResolveTargetEntity%A')
+    let format = php_regex::Pcre::new(br"/^SELECT.+FROM ResolveTargetEntity.+$/s").unwrap();
+    assert!(format.is_match(sql.as_bytes()).unwrap(), "{sql}");
+}
+
+#[test]
+fn metadata_cache_reuses_and_clears_resolved_mappings() {
+    use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
+    models::register();
+    let cache = Arc::new(ArrayAdapter::new());
+    let first = orm::entity_manager_with(orm::connection(), |config| {
+        config.set_metadata_cache(cache.clone());
+    });
+    let listener = Arc::new(ResolveTargetEntityListener::new());
+    listener.add_resolve_target_entity(TARGET, TARGET_ENTITY, PhpArray::new());
+    listener.subscribe(&first).unwrap();
+    assert_eq!(
+        target_entity(&first, RESOLVE_TARGET_ENTITY, "manyToMany"),
+        TARGET_ENTITY
+    );
+    // Mutating a loaded instance must not change the cached copy.
+    first
+        .get_metadata_factory()
+        .get_metadata_for(RESOLVE_TARGET_ENTITY)
+        .unwrap()
+        .write()
+        .association_mappings
+        .get_mut("manyToMany")
+        .unwrap()
+        .target_entity = "changed".into();
+    let second = orm::entity_manager_with(orm::connection(), |config| {
+        config.set_metadata_cache(cache.clone());
+    });
+    assert_eq!(
+        target_entity(&second, RESOLVE_TARGET_ENTITY, "manyToMany"),
+        TARGET_ENTITY
+    );
+    assert!(cache.clear(""));
+    let third = orm::entity_manager_with(orm::connection(), |config| {
+        config.set_metadata_cache(cache.clone());
+    });
+    assert_eq!(
+        target_entity(&third, RESOLVE_TARGET_ENTITY, "manyToMany"),
+        TARGET
     );
 }

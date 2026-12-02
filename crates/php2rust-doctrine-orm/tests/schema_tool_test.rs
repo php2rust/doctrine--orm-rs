@@ -29,6 +29,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use php_value::{PhpArray, Value, php_array};
+use php2rust_doctrine_dbal::deprecations as dbal_deprecations;
 use php2rust_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema, Table};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
@@ -767,8 +768,14 @@ fn testJoinedChildTableForeignKeyReferencesRootTableWhenIdentifierIsAnAssociatio
     {
         // The inherited identifier association and the FK to the root table share the same
         // local columns, and thus the same generated name. Only one of them must be added.
+        // expectNoDeprecationWithIdentifier(): DBAL's Table triggers it.
+        const DUPLICATE_FK: &str = "https://github.com/doctrine/dbal/pull/7125";
+        dbal_deprecations::enable_tracking_deprecations();
+        let before = dbal_deprecations::count(DUPLICATE_FK);
+
         let em = get_test_entity_manager();
         let schema = schema_of(&em, &class_names);
+        assert_eq!(before, dbal_deprecations::count(DUPLICATE_FK), "row {row}");
 
         assert_table_has_single_foreign_key(
             schema.get_table(root_table_name).unwrap(),
@@ -789,7 +796,6 @@ fn testJoinedChildTableForeignKeyReferencesRootTableWhenIdentifierIsAnAssociatio
                 Some("CASCADE"),
             );
         }
-        let _ = row;
     }
 }
 

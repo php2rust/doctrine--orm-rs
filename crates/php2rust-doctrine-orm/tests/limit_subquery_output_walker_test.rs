@@ -110,11 +110,16 @@ fn testSubqueryClonedCompletely() {
         clone.get_hint("dummy-hint"),
         Hint::Value(value) if value.identical(&Value::from("dummy-value"))
     ));
-    // `assertNotSame($query->getParameters(), ...)`: the parameters are
-    // copied values.
+    // `assertInstanceOf(Parameter::class, ...)` is the return type.
     let param = clone.get_parameter("dummy-param").expect("a Parameter");
     assert!(param.get_value().identical(&Value::Int(123)));
     assert!(!clone.is_cacheable());
+
+    // `assertNotSame($query->getParameters(), ...)`: changing the clone's
+    // parameters leaves the original's unchanged.
+    clone.set_parameter("dummy-param", 456, None);
+    let original = query.get_parameter("dummy-param").expect("a Parameter");
+    assert!(original.get_value().identical(&Value::Int(123)));
 }
 
 #[test]

@@ -31,3 +31,125 @@ impl PartialEq for CachedParserResult {
         Arc::ptr_eq(&self.0, &other.0)
     }
 }
+
+// Adapt the persistence factory's PSR-6 interface to the configured DBAL pool.
+#[derive(Clone)]
+struct MetadataCacheValue(php2rust_doctrine_persistence::cache::CacheValue);
+
+impl std::fmt::Debug for MetadataCacheValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("MetadataCacheValue")
+    }
+}
+
+impl PartialEq for MetadataCacheValue {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+fn copy_metadata(
+    value: php2rust_doctrine_persistence::cache::CacheValue,
+) -> php2rust_doctrine_persistence::cache::CacheValue {
+    if let Some(metadata) = value.downcast_ref::<Arc<crate::mapping::ClassMetadata>>() {
+        Arc::new(Arc::new(crate::mapping::ClassMetadata::from_info(
+            metadata.read().clone(),
+        )))
+    } else {
+        value
+    }
+}
+
+struct PersistenceItem {
+    item: std::sync::Mutex<CacheItem>,
+}
+
+impl php2rust_doctrine_persistence::cache::CacheItem for PersistenceItem {
+    fn get_key(&self) -> String {
+        self.item
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_key()
+            .to_owned()
+    }
+    fn get(&self) -> Option<php2rust_doctrine_persistence::cache::CacheValue> {
+        self.item
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get()
+            .and_then(|value| value.downcast_ref::<MetadataCacheValue>())
+            .map(|value| copy_metadata(value.0.clone()))
+    }
+    fn is_hit(&self) -> bool {
+        self.item
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_hit()
+    }
+    fn set(&self, value: Option<php2rust_doctrine_persistence::cache::CacheValue>) {
+        let mut item = self
+            .item
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let replacement = CacheItem::new(item.get_key(), None);
+        *item = match value {
+            Some(value) => replacement.set(PoolValue::object(MetadataCacheValue(value))),
+            None => replacement,
+        };
+    }
+}
+
+pub(crate) struct PersistencePool(pub Arc<dyn CacheItemPool>);
+
+impl php2rust_doctrine_persistence::cache::CacheItemPool for PersistencePool {
+    fn get_item(
+        &self,
+        key: &str,
+    ) -> Result<Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>, php_value::Thrown> {
+        Ok(Arc::new(PersistenceItem {
+            item: std::sync::Mutex::new(self.0.get_item(key)?),
+        }))
+    }
+    fn get_items(
+        &self,
+        keys: &[String],
+    ) -> Result<Vec<Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>>, php_value::Thrown>
+    {
+        keys.iter().map(|key| self.get_item(key)).collect()
+    }
+    fn has_item(&self, key: &str) -> Result<bool, php_value::Thrown> {
+        self.0.has_item(key)
+    }
+    fn clear(&self) -> bool {
+        self.0.clear("")
+    }
+    fn delete_item(&self, key: &str) -> Result<bool, php_value::Thrown> {
+        self.0.delete_item(key)
+    }
+    fn delete_items(&self, keys: &[String]) -> Result<bool, php_value::Thrown> {
+        for key in keys {
+            if !self.0.delete_item(key)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+    fn save(&self, item: Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>) -> bool {
+        let Some(value) = item.get() else {
+            return false;
+        };
+        self.0.save(
+            CacheItem::new(item.get_key(), None)
+                .set(PoolValue::object(MetadataCacheValue(copy_metadata(value)))),
+        )
+    }
+    fn save_deferred(
+        &self,
+        item: Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>,
+    ) -> bool {
+        self.save(item)
+    }
+    fn commit(&self) -> bool {
+        true
+    }
+}

@@ -26,10 +26,11 @@ use php2rust_doctrine_dbal::LockMode;
 use php2rust_doctrine_dbal::platforms::{
     AbstractPlatform, MySQLPlatform, OraclePlatform, PostgreSQLPlatform,
 };
+use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::query::ast::Node;
 use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::{
-    FunctionFactory, HINT_FORCE_PARTIAL_LOAD, HINT_LOCK_MODE, HYDRATE_OBJECT, Hint,
+    FunctionFactory, HINT_FORCE_PARTIAL_LOAD, HINT_LOCK_MODE, HYDRATE_OBJECT, Hint, QueryContext,
 };
 use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
 use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
@@ -37,6 +38,19 @@ use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 use dql::{TestEntityManager, thrown};
 
 const QUERY_EXCEPTION: &str = r"Doctrine\ORM\Query\QueryException";
+const CMS_GROUP: &str = r"Doctrine\Tests\Models\CMS\CmsGroup";
+const COMPANY_PERSON: &str = r"Doctrine\Tests\Models\Company\CompanyPerson";
+
+/// `new $class()` with the given public properties set.
+fn entity(class: &str, properties: &[(&str, Value)]) -> Value {
+    let object = EntityObject::object(class).unwrap_or_else(|| panic!("no class {class}"));
+    let entity = php2rust_doctrine_orm::collection_object::downcast::<EntityObject>(&object)
+        .expect("an entity object");
+    for (name, value) in properties {
+        assert!(entity.set(name, value.clone()), "no property {name}");
+    }
+    Value::Object(object)
+}
 
 /// `MyAbsFunction`.
 #[derive(Debug)]
@@ -586,14 +600,16 @@ fn testSupportsInstanceOfExpressionsInWherePartInDeepestLevel() {
 
 #[test]
 fn testSupportsInstanceOfExpressionsUsingInputParameterInWherePart() {
-    // The parameter is `getClassMetadata(CompanyEmployee::class)`; the
-    // SQL does not depend on it.
+    let entity_manager = TestEntityManager::new();
+    let employee = entity_manager
+        .get_class_metadata(r"Doctrine\Tests\Models\Company\CompanyEmployee")
+        .unwrap();
     assert_sql_generation_with(
-        &TestEntityManager::new(),
+        &entity_manager,
         r"SELECT u FROM Doctrine\Tests\Models\Company\CompanyPerson u WHERE u INSTANCE OF ?1",
         "SELECT c0_.id AS id_0, c0_.name AS name_1, c1_.title AS title_2, c2_.salary AS salary_3, c2_.department AS department_4, c2_.startDate AS startDate_5, c0_.discr AS discr_6, c0_.spouse_id AS spouse_id_7, c1_.car_id AS car_id_8 FROM company_persons c0_ LEFT JOIN company_managers c1_ ON c0_.id = c1_.id LEFT JOIN company_employees c2_ ON c0_.id = c2_.id WHERE c0_.discr IN (?)",
         &[],
-        &[("1", Value::Null)],
+        &[("1", Value::Object(employee))],
         HYDRATE_OBJECT,
     );
 }
@@ -678,30 +694,37 @@ fn testSubqueriesInComparisonExpression() {
 
 #[test]
 fn testSupportsMemberOfExpressionOneToMany() {
-    // The parameter is a `CmsPhonenumber`; the SQL does not depend on it.
+    // "Get all users who have $phone as a phonenumber." (*cough* doesnt really make sense...)
+    let phone = entity(
+        r"Doctrine\Tests\Models\CMS\CmsPhonenumber",
+        &[("phonenumber", Value::Int(101))],
+    );
     assert_get_sql(
         &TestEntityManager::new(),
         r"SELECT u.id FROM Doctrine\Tests\Models\CMS\CmsUser u WHERE :param MEMBER OF u.phonenumbers",
         "SELECT c0_.id AS id_0 FROM cms_users c0_ WHERE EXISTS (SELECT 1 FROM cms_phonenumbers c1_ WHERE c0_.id = c1_.user_id AND c1_.phonenumber = ?)",
-        &[("param", Value::Null)],
+        &[("param", phone)],
     );
 }
 
 #[test]
 fn testSupportsMemberOfExpressionManyToMany() {
-    // The parameter is a `CmsGroup`; the SQL does not depend on it.
+    // "Get all users who are members of $group."
+    let group = entity(CMS_GROUP, &[("id", Value::Int(101))]);
     assert_get_sql(
         &TestEntityManager::new(),
         r"SELECT u.id FROM Doctrine\Tests\Models\CMS\CmsUser u WHERE :param MEMBER OF u.groups",
         "SELECT c0_.id AS id_0 FROM cms_users c0_ WHERE EXISTS (SELECT 1 FROM cms_users_groups c1_ WHERE c1_.user_id = c0_.id AND c1_.group_id IN (?))",
-        &[("param", Value::Null)],
+        &[("param", group)],
     );
 }
 
 #[test]
 fn testSupportsMemberOfExpressionManyToManyParameterArray() {
-    // The parameter is two `CmsGroup`s; the SQL does not depend on them.
-    let groups = PhpArray::list([Value::Null, Value::Null]);
+    let groups = PhpArray::list([
+        entity(CMS_GROUP, &[("id", Value::Int(101))]),
+        entity(CMS_GROUP, &[("id", Value::Int(105))]),
+    ]);
     assert_get_sql(
         &TestEntityManager::new(),
         r"SELECT u.id FROM Doctrine\Tests\Models\CMS\CmsUser u WHERE :param MEMBER OF u.groups",
@@ -712,12 +735,22 @@ fn testSupportsMemberOfExpressionManyToManyParameterArray() {
 
 #[test]
 fn testSupportsMemberOfExpressionSelfReferencing() {
-    // The parameter is a `CompanyPerson`; the SQL does not depend on it.
+    let entity_manager = TestEntityManager::new();
+    let person = entity(COMPANY_PERSON, &[]);
+    let Value::Object(object) = &person else {
+        unreachable!()
+    };
+    entity_manager
+        .get_class_metadata(COMPANY_PERSON)
+        .unwrap()
+        .read()
+        .set_identifier_values(object, &PhpArray::from_iter([("id", Value::Int(101))]))
+        .unwrap();
     assert_get_sql(
-        &TestEntityManager::new(),
+        &entity_manager,
         r"SELECT p FROM Doctrine\Tests\Models\Company\CompanyPerson p WHERE :param MEMBER OF p.friends",
         "SELECT c0_.id AS id_0, c0_.name AS name_1, c1_.title AS title_2, c2_.salary AS salary_3, c2_.department AS department_4, c2_.startDate AS startDate_5, c0_.discr AS discr_6, c0_.spouse_id AS spouse_id_7, c1_.car_id AS car_id_8 FROM company_persons c0_ LEFT JOIN company_managers c1_ ON c0_.id = c1_.id LEFT JOIN company_employees c2_ ON c0_.id = c2_.id WHERE EXISTS (SELECT 1 FROM company_persons_friends c3_ WHERE c3_.person_id = c0_.id AND c3_.friend_id IN (?))",
-        &[("param", Value::Null)],
+        &[("param", person)],
     );
 }
 

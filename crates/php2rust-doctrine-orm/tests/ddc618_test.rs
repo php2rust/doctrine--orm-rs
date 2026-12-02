@@ -74,9 +74,13 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
+/// `isset($array[$key])`: the key exists and its value is not null. (On a
+/// collection, `isset()` calls `offsetExists()`, which is `containsKey()`.)
 fn has_key(value: &Value, key: impl Into<php_value::Key>) -> bool {
     match value {
-        Value::Array(array) => array.get(&key.into()).is_some(),
+        Value::Array(array) => array
+            .get(&key.into())
+            .is_some_and(|value| !matches!(value, Value::Null)),
         _ => false,
     }
 }

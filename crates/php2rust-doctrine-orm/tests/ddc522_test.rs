@@ -91,7 +91,7 @@ async fn testJoinColumnWithNullSameNameAssociationField() {
     let found = find(&em, "DDC522ForeignKeyTest", get(&fk_cust, "id"))
         .await
         .unwrap();
-    for property in ["id", "cartId", "cart"] {
-        assert_loose_eq(&get(&fk_cust, property), &get(&found, property));
-    }
+    // $expected = clone $fkCust; unset($expected->name) (the model has no
+    // such dynamic property, so the clone equals $fkCust).
+    assert_loose_eq(&Value::Object(fk_cust.clone()), &Value::Object(found));
 }
