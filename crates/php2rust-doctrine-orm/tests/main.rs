@@ -41,6 +41,9 @@ mod custom_tree_walker_join;
 mod custom_types;
 #[path = "common/database_driver_test_case.rs"]
 mod database_driver_test_case;
+#[cfg(feature = "console")]
+#[path = "common/debug_command.rs"]
+mod debug_command;
 #[path = "common/dql.rs"]
 mod dql;
 #[path = "common/dtos.rs"]
@@ -305,6 +308,8 @@ mod ddc881_test;
 mod ddc949_test;
 mod ddc960_test;
 mod ddc992_test;
+mod debug_entity_listeners_doctrine_command_test;
+mod debug_event_manager_doctrine_command_test;
 mod debug_test;
 mod debug_unit_of_work_listener_test;
 mod default_cache_factory_test;

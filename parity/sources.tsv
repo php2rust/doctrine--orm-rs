@@ -418,6 +418,9 @@ crates/php2rust-doctrine-orm/src/tools/console/command/clear_cache/metadata_comm
 crates/php2rust-doctrine-orm/src/tools/console/command/clear_cache/query_command.rs	doctrine/orm	src/Tools/Console/Command/ClearCache/QueryCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/clear_cache/query_region_command.rs	doctrine/orm	src/Tools/Console/Command/ClearCache/QueryRegionCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/clear_cache/result_command.rs	doctrine/orm	src/Tools/Console/Command/ClearCache/ResultCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/tools/console/command/debug/abstract_command.rs	doctrine/orm	src/Tools/Console/Command/Debug/AbstractCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/tools/console/command/debug/debug_entity_listeners_doctrine_command.rs	doctrine/orm	src/Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/src/tools/console/command/debug/debug_event_manager_doctrine_command.rs	doctrine/orm	src/Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/generate_proxies_command.rs	doctrine/orm	src/Tools/Console/Command/GenerateProxiesCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/info_command.rs	doctrine/orm	src/Tools/Console/Command/InfoCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/src/tools/console/command/mapping_describe_command.rs	doctrine/orm	src/Tools/Console/Command/MappingDescribeCommand.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -549,6 +552,9 @@ crates/php2rust-doctrine-orm/tests/common/custom_types.rs	doctrine/orm	tests/Tes
 crates/php2rust-doctrine-orm/tests/common/custom_types.rs	doctrine/orm	tests/Tests/DbalTypes/CustomIdObjectType.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/common/custom_types.rs	doctrine/orm	tests/Tests/Models/CustomType/CustomTypeParent.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/common/database_driver_test_case.rs	doctrine/orm	tests/Tests/ORM/Functional/DatabaseDriverTestCase.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/common/debug_command.rs	doctrine/orm	tests/Tests/ORM/Tools/Console/Command/Debug/Fixtures/FooListener.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/common/debug_command.rs	doctrine/orm	tests/Tests/ORM/Tools/Console/Command/Debug/Fixtures/BarListener.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/common/debug_command.rs	doctrine/orm	tests/Tests/ORM/Tools/Console/Command/Debug/Fixtures/BazListener.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/common/dql.rs	doctrine/orm	tests/Tests/OrmTestCase.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/common/dql.rs	doctrine/orm	tests/Tests/Mocks/EntityManagerMock.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/common/dql.rs	doctrine/orm	tests/Tests/Mocks/NullSqlWalker.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -847,6 +853,8 @@ crates/php2rust-doctrine-orm/tests/ddc881_test.rs	doctrine/orm	tests/Tests/ORM/F
 crates/php2rust-doctrine-orm/tests/ddc949_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC949Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/ddc960_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC960Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/ddc992_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC992Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/debug_entity_listeners_doctrine_command_test.rs	doctrine/orm	tests/Tests/ORM/Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommandTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/debug_event_manager_doctrine_command_test.rs	doctrine/orm	tests/Tests/ORM/Tools/Console/Command/Debug/DebugEventManagerDoctrineCommandTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/debug_test.rs	doctrine/orm	tests/Tests/ORM/Tools/DebugTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/default_cache_factory_test.rs	doctrine/orm	tests/Tests/ORM/Cache/DefaultCacheFactoryTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/default_cache_test.rs	doctrine/orm	tests/Tests/ORM/Cache/DefaultCacheTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa

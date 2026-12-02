@@ -410,9 +410,9 @@ src/Tools/Console/Command/ClearCache/MetadataCommand.php	MetadataCommand	35	port
 src/Tools/Console/Command/ClearCache/QueryCommand.php	QueryCommand	36	ported	crates/php2rust-doctrine-orm/src/tools/console/command/clear_cache/query_command.rs
 src/Tools/Console/Command/ClearCache/QueryRegionCommand.php	QueryRegionCommand	80	ported	crates/php2rust-doctrine-orm/src/tools/console/command/clear_cache/query_region_command.rs
 src/Tools/Console/Command/ClearCache/ResultCommand.php	ResultCommand	48	ported	crates/php2rust-doctrine-orm/src/tools/console/command/clear_cache/result_command.rs
-src/Tools/Console/Command/Debug/AbstractCommand.php	AbstractCommand	23	pending	
-src/Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php	DebugEntityListenersDoctrineCommand	119	pending	
-src/Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php	DebugEventManagerDoctrineCommand	87	pending	
+src/Tools/Console/Command/Debug/AbstractCommand.php	AbstractCommand	23	ported	crates/php2rust-doctrine-orm/src/tools/console/command/debug/abstract_command.rs
+src/Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php	DebugEntityListenersDoctrineCommand	119	ported	crates/php2rust-doctrine-orm/src/tools/console/command/debug/debug_entity_listeners_doctrine_command.rs
+src/Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php	DebugEventManagerDoctrineCommand	87	ported	crates/php2rust-doctrine-orm/src/tools/console/command/debug/debug_event_manager_doctrine_command.rs
 src/Tools/Console/Command/GenerateProxiesCommand.php	GenerateProxiesCommand	86	ported	crates/php2rust-doctrine-orm/src/tools/console/command/generate_proxies_command.rs
 src/Tools/Console/Command/InfoCommand.php	InfoCommand	59	ported	crates/php2rust-doctrine-orm/src/tools/console/command/info_command.rs
 src/Tools/Console/Command/MappingDescribeCommand.php	MappingDescribeCommand	289	ported	crates/php2rust-doctrine-orm/src/tools/console/command/mapping_describe_command.rs
