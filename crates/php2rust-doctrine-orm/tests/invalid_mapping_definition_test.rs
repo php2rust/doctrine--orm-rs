@@ -21,11 +21,15 @@ use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
 async fn testManyToManyRelationWithJoinTableOnTheWrongSide() {
     let em = orm::entity_manager(orm::connection(), None);
 
-    // createSchemaForModels(): the metadata is loaded first.
-    let error = em
-        .get_class_metadata("Doctrine\\Tests\\ORM\\Functional\\OwningSideEntity")
-        .and_then(|_| em.get_class_metadata("Doctrine\\Tests\\ORM\\Functional\\OwnedSideEntity"))
-        .expect_err("expected a MappingException");
+    let error = orm::create_schema_for_models(
+        &em,
+        &[
+            "Doctrine\\Tests\\ORM\\Functional\\OwningSideEntity",
+            "Doctrine\\Tests\\ORM\\Functional\\OwnedSideEntity",
+        ],
+    )
+    .await
+    .expect_err("expected a MappingException");
 
     assert!(
         thrown_is_a(&error, mapping_exception::CLASS),
