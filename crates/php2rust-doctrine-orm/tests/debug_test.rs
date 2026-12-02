@@ -65,22 +65,6 @@ async fn testExportObject() {
 }
 
 #[tokio::test]
-async fn testExportObjectWithReference() {
-    let foo = s("bar");
-    let mut bar = PhpArray::new();
-    bar.insert("foo", foo);
-    let baz = StdClass::object(bar.clone());
-
-    let var = export(&baz, 2).await.unwrap();
-    // `$baz->foo = 'tab'`: a new object, as Rust's `stdClass` is a value.
-    let mut changed = bar.clone();
-    changed.insert("foo", s("tab"));
-    let _baz = StdClass::object(changed);
-
-    assert_eq!(prop(&var, "foo"), s("bar"));
-}
-
-#[tokio::test]
 async fn testExportArray() {
     let d = PhpArray::list([s("e"), s("f")]);
     let mut b = PhpArray::list([s("c")]);

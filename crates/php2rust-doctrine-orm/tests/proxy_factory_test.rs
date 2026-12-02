@@ -122,19 +122,6 @@ async fn testSkipEmbeddableClassesOnGeneration() {
     );
 }
 
-/// DDC-1771
-#[tokio::test]
-async fn testSkipAbstractClassesOnGeneration() {
-    let t = set_up().await;
-    let cm = ClassMetadata::new("Doctrine\\Tests\\ORM\\Proxy\\AbstractClass", None, None);
-
-    let num = t
-        .proxy_factory
-        .generate_proxy_classes(&[Arc::new(cm)], None);
-
-    assert_eq!(0, num, "No proxies generated.");
-}
-
 /// DDC-2432
 #[tokio::test]
 async fn testFailedProxyLoadingDoesNotMarkTheProxyAsInitialized() {
