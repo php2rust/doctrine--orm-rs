@@ -10,6 +10,7 @@
 //! Upstream: doctrine/orm src/Tools/DebugUnitOfWorkListener.php
 
 use std::any::Any;
+use std::fmt::Write as _;
 use std::fs::OpenOptions;
 use std::io::Write;
 
@@ -76,7 +77,6 @@ fn get_type(var: &Value) -> String {
         Value::Float(_) => "double".to_owned(),
         Value::String(_) => "string".to_owned(),
         Value::Array(_) => "array".to_owned(),
-        _ => "unknown type".to_owned(),
     }
 }
 
@@ -172,61 +172,65 @@ impl DebugUnitOfWorkListener {
                         continue;
                     }
 
-                    if matches!(value, Value::Null) {
-                        fwrite(fh, " NULL\n");
-                        continue;
-                    }
-                    let collection = CollectionRef::of(&value);
-                    let uninitialized = match &collection {
-                        Some(CollectionRef::Persistent(c)) => {
-                            (!c.is_initialized()).then(|| c.unwrap())
-                        }
-                        _ => None,
-                    };
-                    let elements = if let Some(elements) = uninitialized {
-                        fwrite(
-                            fh,
-                            &format!("[PROXY] {} unknown element size\n", get_type(&value)),
-                        );
-                        elements
-                    } else {
-                        let (count, elements) = match (collection, &value) {
-                            (Some(mut c), _) => (c.count()?, c.to_array()?),
-                            (None, Value::Array(array)) => (array.len(), array.clone()),
-                            (None, other) => {
-                                return Err(Thrown::new(
-                                    "TypeError",
-                                    format!(
-                                        "count(): Argument #1 ($value) must be of type Countable|array, {} given",
-                                        value_name(other)
-                                    ),
-                                    0,
-                                ));
-                            }
-                        };
-                        fwrite(
-                            fh,
-                            &format!("[INITIALIZED] {} {count} elements\n", get_type(&value)),
-                        );
-                        elements
-                    };
-                    for obj in elements.values() {
-                        let Value::Object(obj) = obj else {
-                            return Err(Self::not_an_object(obj));
-                        };
-                        fwrite(
-                            fh,
-                            &format!(
-                                "    {} {}\n",
-                                Self::get_id_string(obj, uow)?,
-                                object_id(obj)
-                            ),
-                        );
-                    }
+                    Self::dump_to_many(fh, uow, &value)?;
                 }
             }
         }
 
+        Ok(())
+    }
+
+    /// The lines of a to-many association's value.
+    fn dump_to_many(fh: &mut dyn Write, uow: &UnitOfWork, value: &Value) -> Result<(), Thrown> {
+        if matches!(value, Value::Null) {
+            fwrite(fh, " NULL\n");
+            return Ok(());
+        }
+        let collection = CollectionRef::of(value);
+        let uninitialized = match &collection {
+            Some(CollectionRef::Persistent(c)) => (!c.is_initialized()).then(|| c.unwrap()),
+            _ => None,
+        };
+        let elements = if let Some(elements) = uninitialized {
+            fwrite(
+                fh,
+                &format!("[PROXY] {} unknown element size\n", get_type(value)),
+            );
+            elements
+        } else {
+            let (count, elements) = match (collection, value) {
+                (Some(mut c), _) => (c.count()?, c.to_array()?),
+                (None, Value::Array(array)) => (array.len(), array.clone()),
+                (None, other) => {
+                    return Err(Thrown::new(
+                        "TypeError",
+                        format!(
+                            "count(): Argument #1 ($value) must be of type Countable|array, {} given",
+                            value_name(other)
+                        ),
+                        0,
+                    ));
+                }
+            };
+            fwrite(
+                fh,
+                &format!("[INITIALIZED] {} {count} elements\n", get_type(value)),
+            );
+            elements
+        };
+        for obj in elements.values() {
+            let Value::Object(obj) = obj else {
+                return Err(Self::not_an_object(obj));
+            };
+            fwrite(
+                fh,
+                &format!(
+                    "    {} {}\n",
+                    Self::get_id_string(obj, uow)?,
+                    object_id(obj)
+                ),
+            );
+        }
         Ok(())
     }
 
@@ -247,7 +251,7 @@ impl DebugUnitOfWorkListener {
             let ids = uow.get_entity_identifier(entity)?;
             let mut idstring = String::new();
             for (k, v) in ids.iter() {
-                idstring.push_str(&format!("{}={}", to_text(&k.to_value()), to_text(v)));
+                let _ = write!(idstring, "{}={}", to_text(&k.to_value()), to_text(v));
             }
             idstring
         } else {
