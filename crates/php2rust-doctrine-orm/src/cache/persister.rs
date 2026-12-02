@@ -701,19 +701,16 @@ impl CachedPersister for AbstractEntityPersister {
     fn after_transaction_complete(&self) -> Result<(), Thrown> {
         let queued = std::mem::take(&mut *self.queued());
         if self.usage == CacheUsage::ReadWrite {
-            let mut is_changed = true;
             if let Some(update) = &queued.update {
                 self.evict_queued(update)?;
-                is_changed = true;
             }
             if let Some(delete) = &queued.delete {
                 self.evict_queued(delete)?;
-                is_changed = true;
             }
-            if is_changed {
-                self.timestamp_region
-                    .update(&self.timestamp_key.clone().into())?;
-            }
+            // Upstream's `$isChanged` starts as `true` here: the timestamp
+            // is always updated.
+            self.timestamp_region
+                .update(&self.timestamp_key.clone().into())?;
             return Ok(());
         }
 

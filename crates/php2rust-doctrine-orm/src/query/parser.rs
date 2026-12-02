@@ -746,15 +746,11 @@ impl<'a> Parser<'a> {
                 ));
             }
 
-            let mut field_type = ast::TYPE_STATE_FIELD;
-
-            if let Some(assoc) = class.association_mappings.get(&field) {
-                field_type = if assoc.is_to_one() {
-                    ast::TYPE_SINGLE_VALUED_ASSOCIATION
-                } else {
-                    ast::TYPE_COLLECTION_VALUED_ASSOCIATION
-                };
-            }
+            let field_type = match class.association_mappings.get(&field) {
+                Some(assoc) if assoc.is_to_one() => ast::TYPE_SINGLE_VALUED_ASSOCIATION,
+                Some(_) => ast::TYPE_COLLECTION_VALUED_ASSOCIATION,
+                None => ast::TYPE_STATE_FIELD,
+            };
 
             // Validate if PathExpression is one of the expected types
             let expected_type = path_expression.borrow().expected_type;
@@ -1054,9 +1050,7 @@ impl<'a> Parser<'a> {
     /// ```
     pub fn path_expression(&mut self, expected_types: i64) -> Result<SharedPathExpression, Thrown> {
         let ident_variable = self.identification_variable()?;
-        let mut field = None;
-
-        if self.is_next_token(TokenType::T_DOT) {
+        let field = if self.is_next_token(TokenType::T_DOT) {
             self.match_token(TokenType::T_DOT)?;
             self.match_token(TokenType::T_IDENTIFIER)?;
 
@@ -1068,8 +1062,10 @@ impl<'a> Parser<'a> {
                 f.push('.');
                 f.push_str(&self.matched_value());
             }
-            field = Some(f);
-        }
+            Some(f)
+        } else {
+            None
+        };
 
         // Creating AST node
         let path_expr = SharedPathExpression::new(RefCell::new(PathExpression::new(
@@ -1137,16 +1133,14 @@ impl<'a> Parser<'a> {
         let ident_variable = expression.clone();
 
         // [["AS"] AliasResultVariable]
-        let mut must_have_alias_result_variable = false;
-
-        if self.is_next_token(TokenType::T_AS) {
+        let must_have_alias_result_variable = self.is_next_token(TokenType::T_AS);
+        if must_have_alias_result_variable {
             self.match_token(TokenType::T_AS)?;
-            must_have_alias_result_variable = true;
         }
 
-        let mut alias_result_variable = None;
-
-        if must_have_alias_result_variable || self.is_next_token(TokenType::T_IDENTIFIER) {
+        let alias_result_variable = if must_have_alias_result_variable
+            || self.is_next_token(TokenType::T_IDENTIFIER)
+        {
             let token = self.lookahead();
             let alias = self.alias_result_variable()?;
 
@@ -1155,8 +1149,10 @@ impl<'a> Parser<'a> {
                 alias.clone(),
                 QueryComponent::result(Node::str(expression.clone()), self.nesting_level, token),
             );
-            alias_result_variable = Some(alias);
-        }
+            Some(alias)
+        } else {
+            None
+        };
 
         Ok(EntityAsDtoArgumentExpression::new(
             expression,
@@ -2315,35 +2311,30 @@ impl<'a> Parser<'a> {
         };
 
         // [["AS"] ["HIDDEN"] AliasResultVariable]
-        let mut must_have_alias_result_variable = false;
-
-        if self.is_next_token(TokenType::T_AS) {
+        let must_have_alias_result_variable = self.is_next_token(TokenType::T_AS);
+        if must_have_alias_result_variable {
             self.match_token(TokenType::T_AS)?;
-
-            must_have_alias_result_variable = true;
         }
 
-        let mut hidden_alias_result_variable = false;
-
-        if self.is_next_token(TokenType::T_HIDDEN) {
+        let hidden_alias_result_variable = self.is_next_token(TokenType::T_HIDDEN);
+        if hidden_alias_result_variable {
             self.match_token(TokenType::T_HIDDEN)?;
-
-            hidden_alias_result_variable = true;
         }
 
-        let mut alias_result_variable = None;
+        let alias_result_variable =
+            if must_have_alias_result_variable || self.is_next_token(TokenType::T_IDENTIFIER) {
+                let token = self.lookahead();
+                let alias = self.alias_result_variable()?;
 
-        if must_have_alias_result_variable || self.is_next_token(TokenType::T_IDENTIFIER) {
-            let token = self.lookahead();
-            let alias = self.alias_result_variable()?;
-
-            // Include AliasResultVariable in query components.
-            self.query_components.insert(
-                alias.clone(),
-                QueryComponent::result(expression.clone(), self.nesting_level, token),
-            );
-            alias_result_variable = Some(alias);
-        }
+                // Include AliasResultVariable in query components.
+                self.query_components.insert(
+                    alias.clone(),
+                    QueryComponent::result(expression.clone(), self.nesting_level, token),
+                );
+                Some(alias)
+            } else {
+                None
+            };
 
         // AST
         let expr = SharedSelectExpression::new(SelectExpression {
@@ -2525,12 +2516,9 @@ impl<'a> Parser<'a> {
     /// ConditionalFactor ::= ["NOT"] ConditionalPrimary
     /// ```
     pub fn conditional_factor(&mut self) -> Result<Node, Thrown> {
-        let mut not = false;
-
-        if self.is_next_token(TokenType::T_NOT) {
+        let not = self.is_next_token(TokenType::T_NOT);
+        if not {
             self.match_token(TokenType::T_NOT)?;
-
-            not = true;
         }
 
         let conditional_primary = self.conditional_primary()?;
@@ -2715,10 +2703,9 @@ impl<'a> Parser<'a> {
         let path_expression = self.collection_valued_path_expression()?;
         self.match_token(TokenType::T_IS)?;
 
-        let mut not = false;
-        if self.is_next_token(TokenType::T_NOT) {
+        let not = self.is_next_token(TokenType::T_NOT);
+        if not {
             self.match_token(TokenType::T_NOT)?;
-            not = true;
         }
 
         self.match_token(TokenType::T_EMPTY)?;
@@ -3224,10 +3211,9 @@ impl<'a> Parser<'a> {
     pub fn in_expression(&mut self) -> Result<Node, Thrown> {
         let expression = self.arithmetic_expression()?;
 
-        let mut not = false;
-        if self.is_next_token(TokenType::T_NOT) {
+        let not = self.is_next_token(TokenType::T_NOT);
+        if not {
             self.match_token(TokenType::T_NOT)?;
-            not = true;
         }
 
         self.match_token(TokenType::T_IN)?;
@@ -3265,10 +3251,9 @@ impl<'a> Parser<'a> {
     pub fn instance_of_expression(&mut self) -> Result<InstanceOfExpression, Thrown> {
         let identification_variable = self.identification_variable()?;
 
-        let mut not = false;
-        if self.is_next_token(TokenType::T_NOT) {
+        let not = self.is_next_token(TokenType::T_NOT);
+        if not {
             self.match_token(TokenType::T_NOT)?;
-            not = true;
         }
 
         self.match_token(TokenType::T_INSTANCE)?;
@@ -3327,11 +3312,9 @@ impl<'a> Parser<'a> {
     /// ```
     pub fn like_expression(&mut self) -> Result<LikeExpression, Thrown> {
         let string_expr = self.string_expression()?;
-        let mut not = false;
-
-        if self.is_next_token(TokenType::T_NOT) {
+        let not = self.is_next_token(TokenType::T_NOT);
+        if not {
             self.match_token(TokenType::T_NOT)?;
-            not = true;
         }
 
         self.match_token(TokenType::T_LIKE)?;
@@ -3343,17 +3326,17 @@ impl<'a> Parser<'a> {
             self.string_primary()?
         };
 
-        let mut escape_char = None;
-
-        if self.lookahead_type() == Some(TokenType::T_ESCAPE) {
+        let escape_char = if self.lookahead_type() == Some(TokenType::T_ESCAPE) {
             self.match_token(TokenType::T_ESCAPE)?;
             self.match_token(TokenType::T_STRING)?;
 
-            escape_char = Some(Literal {
+            Some(Literal {
                 type_: ast::LITERAL_STRING,
                 value: self.token_value(),
-            });
-        }
+            })
+        } else {
+            None
+        };
 
         Ok(LikeExpression {
             string_expression: string_expr,
@@ -3410,11 +3393,9 @@ impl<'a> Parser<'a> {
 
         self.match_token(TokenType::T_IS)?;
 
-        let mut not = false;
-        if self.is_next_token(TokenType::T_NOT) {
+        let not = self.is_next_token(TokenType::T_NOT);
+        if not {
             self.match_token(TokenType::T_NOT)?;
-
-            not = true;
         }
 
         self.match_token(TokenType::T_NULL)?;
@@ -3429,11 +3410,9 @@ impl<'a> Parser<'a> {
     /// ExistsExpression ::= ["NOT"] "EXISTS" "(" Subselect ")"
     /// ```
     pub fn exists_expression(&mut self) -> Result<ExistsExpression, Thrown> {
-        let mut not = false;
-
-        if self.is_next_token(TokenType::T_NOT) {
+        let not = self.is_next_token(TokenType::T_NOT);
+        if not {
             self.match_token(TokenType::T_NOT)?;
-            not = true;
         }
 
         self.match_token(TokenType::T_EXISTS)?;

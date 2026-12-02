@@ -1638,12 +1638,13 @@ impl BasicEntityPersister {
             join_sql = self.get_select_many_to_many_join_sql(em, assoc)?;
         }
 
-        let mut order_by = order_by.cloned();
-        if let Some(assoc) = assoc
+        let order_by = if let Some(assoc) = assoc
             && assoc.is_ordered()
         {
-            order_by = Some(assoc.order_by().clone());
-        }
+            Some(assoc.order_by().clone())
+        } else {
+            order_by.cloned()
+        };
 
         if let Some(order_by) = order_by.filter(|o| !o.is_empty()) {
             let alias = self.get_sql_table_alias(&self.class.read().name.clone(), "");
@@ -2136,17 +2137,17 @@ impl BasicEntityPersister {
         let column_types = self.st().column_types.clone();
         let mut placeholders = Vec::new();
         for column in &unique {
-            let mut placeholder = "?".to_owned();
-            if let Some(field) = info.field_names.get(column)
+            let placeholder = if let Some(field) = info.field_names.get(column)
                 && let Some(ty) = column_types.get(field)
                 && info.field_mappings.contains_key(field)
             {
                 let ty = types::get_type(ty).map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
-                placeholder = ty
-                    .convert_to_database_value_sql(b"?", platform)
+                ty.convert_to_database_value_sql(b"?", platform)
                     .to_string_lossy()
-                    .into_owned();
-            }
+                    .into_owned()
+            } else {
+                "?".to_owned()
+            };
             placeholders.push(placeholder);
         }
         Ok(format!(

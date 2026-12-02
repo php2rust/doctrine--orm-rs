@@ -90,6 +90,8 @@ or_fun_call = "warn"
 significant_drop_in_scrutinee = "warn"
 # `&` instead of `&mut` for a parameter that is not mutated.
 needless_pass_by_ref_mut = "warn"
+# `let x = if ... { a } else { b };` instead of a mutable default.
+useless_let_if_seq = "warn"
 
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from

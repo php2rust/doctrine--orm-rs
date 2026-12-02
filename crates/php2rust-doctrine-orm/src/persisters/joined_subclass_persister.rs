@@ -355,17 +355,19 @@ impl BasicEntityPersister {
         // If the current class in the root entity, add the filters
         append_filter_sql(&mut condition_sql, &filter_sql);
 
-        let mut order_by = order_by.cloned();
-        if let Some(assoc) = assoc
+        let order_by = if let Some(assoc) = assoc
             && assoc.is_ordered()
         {
-            order_by = Some(assoc.order_by().clone());
-        }
+            Some(assoc.order_by().clone())
+        } else {
+            order_by.cloned()
+        };
 
-        let mut order_by_sql = String::new();
-        if let Some(order_by) = order_by.filter(|o| !o.is_empty()) {
-            order_by_sql = self.get_order_by_sql(em, &order_by, &base_table_alias)?;
-        }
+        let order_by_sql = if let Some(order_by) = order_by.filter(|o| !o.is_empty()) {
+            self.get_order_by_sql(em, &order_by, &base_table_alias)?
+        } else {
+            String::new()
+        };
 
         let table_name = self
             .quote_strategy

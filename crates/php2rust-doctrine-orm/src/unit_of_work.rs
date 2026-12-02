@@ -1436,13 +1436,14 @@ impl UnitOfWork {
         };
         for id_field in id_fields {
             let orig_value = class.read().get_field_value(entity, &id_field)?;
-            let mut value = Value::Null;
-            if assoc_fields.contains(&id_field)
+            let value = if assoc_fields.contains(&id_field)
                 && let Value::Object(related) = &orig_value
             {
                 // we have a temporary identifier
-                value = self.get_single_identifier_value(related)?;
-            }
+                self.get_single_identifier_value(related)?
+            } else {
+                Value::Null
+            };
             identifier.insert(
                 id_field.as_str(),
                 if value.is_null() {
@@ -2633,11 +2634,10 @@ impl UnitOfWork {
         // get rid of it there just to be sure
         {
             let mut st = self.st();
-            let mut emptied = false;
-            if let Some(map) = st.eager_loading_entities.get_mut(&root) {
+            let emptied = st.eager_loading_entities.get_mut(&root).is_some_and(|map| {
                 map.remove(&id_hash);
-                emptied = map.is_empty();
-            }
+                map.is_empty()
+            });
             if emptied {
                 st.eager_loading_entities.remove(&root);
             }

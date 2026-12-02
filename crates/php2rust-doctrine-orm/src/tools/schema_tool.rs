@@ -811,10 +811,12 @@ impl SchemaTool {
 
         let mut options = PhpArray::new();
         let mut length = mapping.length;
-        let mut notnull = mapping.nullable.is_none_or(|n| !n);
-        if class.is_inheritance_type_single_table() && !class.parent_classes.is_empty() {
-            notnull = false;
-        }
+        let notnull =
+            if class.is_inheritance_type_single_table() && !class.parent_classes.is_empty() {
+                false
+            } else {
+                mapping.nullable.is_none_or(|n| !n)
+            };
         let mut platform_options = PhpArray::new();
         platform_options.insert(
             "version",
