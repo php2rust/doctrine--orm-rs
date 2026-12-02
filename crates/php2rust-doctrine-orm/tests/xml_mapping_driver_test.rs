@@ -602,7 +602,7 @@ fn testXmlValidationEnabled() {
         driver.load_metadata_for_class(&class, &ClassMetadata::from_info(info)),
     );
     assert!(
-        text(&error).contains("attribute 'invalid': The attribute 'invalid' is not allowed."),
+        text(&error).contains("libxml error: Element '{http://doctrine-project.org/schemas/orm/doctrine-mapping}field', attribute 'invalid': The attribute 'invalid' is not allowed."),
         "{}",
         text(&error)
     );
@@ -616,7 +616,7 @@ fn testInvalidEntityOrMappedSuperClassShouldMentionParentClasses() {
         None,
     ));
     assert!(
-        text(&error).contains("class': This element is not expected."),
+        text(&error).contains("libxml error: Element '{http://doctrine-project.org/schemas/orm/doctrine-mapping}class': This element is not expected."),
         "{}",
         text(&error)
     );
