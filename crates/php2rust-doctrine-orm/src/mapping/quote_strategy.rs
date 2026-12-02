@@ -16,7 +16,7 @@ use crate::mapping::join_column_mapping::JoinColumnMapping;
 use crate::mapping::property_value as pv;
 
 /// `Doctrine\ORM\Mapping\QuoteStrategy`.
-pub trait QuoteStrategy: Send + Sync + fmt::Debug {
+pub trait QuoteStrategy: std::any::Any + Send + Sync + fmt::Debug {
     /// Gets the (possibly quoted) column name for safe use in an SQL
     /// statement.
     fn get_column_name(

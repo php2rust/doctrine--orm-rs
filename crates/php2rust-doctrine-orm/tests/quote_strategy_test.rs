@@ -9,18 +9,18 @@
 )]
 #![allow(non_snake_case)]
 
+use std::any::Any;
 use std::sync::Arc;
 
 use php_value::{PhpArray, php_array};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
-use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
 use php2rust_doctrine_orm::mapping::{
     AssociationMapping, DefaultQuoteStrategy, JoinColumnMapping, QuoteStrategy,
 };
 use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
 
-use crate::models;
+use crate::{models, orm};
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 const CMS_ADDRESS: &str = "Doctrine\\Tests\\Models\\CMS\\CmsAddress";
@@ -278,14 +278,15 @@ impl QuoteStrategy for MyQuoteStrategy {
 /// strategy's class is its `Debug` name.
 #[test]
 fn testConfiguration() {
-    let config = Configuration::new();
+    let em = orm::entity_manager_with(orm::connection(), |_| {});
+    let config = em.get_configuration();
 
-    assert_eq!(
-        "DefaultQuoteStrategy",
-        format!("{:?}", config.get_quote_strategy())
-    );
+    // assertInstanceOf(QuoteStrategy::class, ...): the type of the getter.
+    let strategy: Arc<dyn QuoteStrategy> = config.get_quote_strategy();
+    assert!((strategy.as_ref() as &dyn Any).is::<DefaultQuoteStrategy>());
 
     config.set_quote_strategy(Arc::new(MyQuoteStrategy(DefaultQuoteStrategy)));
 
-    assert!(format!("{:?}", config.get_quote_strategy()).starts_with("MyQuoteStrategy"));
+    let strategy: Arc<dyn QuoteStrategy> = config.get_quote_strategy();
+    assert!((strategy.as_ref() as &dyn Any).is::<MyQuoteStrategy>());
 }

@@ -2100,7 +2100,7 @@ tests/Tests/ORM/Mapping/PropertyAccessors/ReadOnlyAccessorTest.php	ReadOnlyAcces
 tests/Tests/ORM/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessorTest.php	TypedNoDefaultPropertyAccessorTest::testSetNullWithoutDefault	ported	crates/php2rust-doctrine-orm/tests/typed_no_default_property_accessor_test.rs::testSetNullWithoutDefault
 tests/Tests/ORM/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessorTest.php	TypedNoDefaultPropertyAccessorTest::testSetValueWithoutDefault	ported	crates/php2rust-doctrine-orm/tests/typed_no_default_property_accessor_test.rs::testSetValueWithoutDefault
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testColumnAlias	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testColumnAlias
-tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testConfiguration	partial	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testConfiguration
+tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testConfiguration	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testConfiguration
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testGetColumnName	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testGetColumnName
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testGetTableName	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testGetTableName
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testIdentifierColumnNames	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testIdentifierColumnNames
