@@ -304,6 +304,7 @@ mod ddc949_test;
 mod ddc960_test;
 mod ddc992_test;
 mod debug_test;
+mod debug_unit_of_work_listener_test;
 mod default_cache_factory_test;
 mod default_cache_test;
 mod default_collection_hydrator_test;

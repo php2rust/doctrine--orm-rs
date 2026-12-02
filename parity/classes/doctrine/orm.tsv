@@ -430,7 +430,7 @@ src/Tools/Console/EntityManagerProvider/SingleManagerProvider.php	SingleManagerP
 src/Tools/Console/EntityManagerProvider/UnknownManagerException.php	UnknownManagerException	16	ported	crates/php2rust-doctrine-orm/src/tools/console/entity_manager_provider.rs
 src/Tools/Console/MetadataFilter.php	MetadataFilter	56	ported	crates/php2rust-doctrine-orm/src/tools/console/metadata_filter.rs
 src/Tools/Debug.php	Debug	104	ported	crates/php2rust-doctrine-orm/src/tools/debug.rs
-src/Tools/DebugUnitOfWorkListener.php	DebugUnitOfWorkListener	106	pending	
+src/Tools/DebugUnitOfWorkListener.php	DebugUnitOfWorkListener	106	ported	crates/php2rust-doctrine-orm/src/tools/debug_unit_of_work_listener.rs
 src/Tools/Event/GenerateSchemaEventArgs.php	GenerateSchemaEventArgs	33	ported	crates/php2rust-doctrine-orm/src/tools/event.rs
 src/Tools/Event/GenerateSchemaTableEventArgs.php	GenerateSchemaTableEventArgs	55	ported	crates/php2rust-doctrine-orm/src/tools/event.rs
 src/Tools/Exception/MissingColumnException.php	MissingColumnException	17	ported	crates/php2rust-doctrine-orm/src/tools/schema_tool.rs
