@@ -123,9 +123,21 @@ fn testCollectionCacheChain() {
     logger.collection_cache_hit(name, &key);
     logger.collection_cache_put(name, &key);
     logger.collection_cache_miss(name, &key);
-    mock.assert_once("collectionCacheHit", name, &CacheKey::Collection(key.clone()));
-    mock.assert_once("collectionCachePut", name, &CacheKey::Collection(key.clone()));
-    mock.assert_once("collectionCacheMiss", name, &CacheKey::Collection(key.clone()));
+    mock.assert_once(
+        "collectionCacheHit",
+        name,
+        &CacheKey::Collection(key.clone()),
+    );
+    mock.assert_once(
+        "collectionCachePut",
+        name,
+        &CacheKey::Collection(key.clone()),
+    );
+    mock.assert_once(
+        "collectionCacheMiss",
+        name,
+        &CacheKey::Collection(key.clone()),
+    );
 }
 
 #[test]
