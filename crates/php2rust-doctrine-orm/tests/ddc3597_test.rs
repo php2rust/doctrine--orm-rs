@@ -1,8 +1,8 @@
 //! Ticket/DDC3597Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (the Models/DDC3597 models).
 //!
-//! The lifecycle callbacks of `DDC3597Root` are registered with
-//! `register_method`.
+//! The lifecycle callbacks of `DDC3597Root` are the model's methods
+//! (`common/model_methods.rs`).
 //!
 //! Upstream: doctrine/orm tests/Tests/Models/DDC3597/DDC3597Root.php
 //!
@@ -15,12 +15,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::sync::Arc;
-
 use orm::*;
 use php_value::Value;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php2rust_doctrine_orm::object::register_method;
 
 use crate::orm;
 
@@ -28,33 +24,6 @@ const ROOT: &str = "Doctrine\\Tests\\Models\\DDC3597\\DDC3597Root";
 const MEDIA: &str = "Doctrine\\Tests\\Models\\DDC3597\\DDC3597Media";
 const IMAGE: &str = "Doctrine\\Tests\\Models\\DDC3597\\DDC3597Image";
 const DIMENSION: &str = "Doctrine\\Tests\\Models\\DDC3597\\Embeddable\\DDC3597Dimension";
-
-fn register_callbacks() {
-    // $this->updatedAt = $this->createdAt = new DateTime();
-    register_method(
-        ROOT,
-        "prePersist",
-        Arc::new(|entity, _| {
-            let now = DateTime::object(DateTimeImmutable::now(TimeZone::Utc));
-            set(entity, "createdAt", now.clone());
-            set(entity, "updatedAt", now);
-            Ok(())
-        }),
-    );
-    // $this->updatedAt = new DateTime();
-    register_method(
-        ROOT,
-        "preUpdate",
-        Arc::new(|entity, _| {
-            set(
-                entity,
-                "updatedAt",
-                DateTime::object(DateTimeImmutable::now(TimeZone::Utc)),
-            );
-            Ok(())
-        }),
-    );
-}
 
 /// `DDC3597Root::getId()`: `(int) $this->id` (the deletion sets a
 /// generated identifier to `null`).
@@ -68,7 +37,6 @@ fn get_id(entity: &php_value::Object) -> Value {
 #[tokio::test]
 async fn testSaveImageEntity() {
     let em = orm::set_up(&[ROOT, MEDIA, IMAGE]).await;
-    register_callbacks();
 
     // new DDC3597Image('foobar')
     let image_entity = new_object(IMAGE);

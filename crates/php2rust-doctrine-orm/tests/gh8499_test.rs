@@ -18,7 +18,7 @@ use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
 use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -30,11 +30,11 @@ fn date_time(value: &Value) -> Arc<DateTime> {
     }
 }
 
-async fn create_schema(em: &Arc<EntityManager>) {
+async fn create_schema(em: &Arc<dyn EntityManagerInterface>) {
     orm::create_schema(em, &[&class("GH8499VersionableEntity")]).await;
 }
 
-async fn optimistic_timestamp_sets_default_value(em: &Arc<EntityManager>) -> Object {
+async fn optimistic_timestamp_sets_default_value(em: &Arc<dyn EntityManagerInterface>) -> Object {
     create_schema(em).await;
     let entity = new("GH8499VersionableEntity");
     set(&entity, "name", s("Test Entity"));

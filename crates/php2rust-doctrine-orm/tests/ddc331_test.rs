@@ -12,11 +12,11 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{company, orm};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     company::register_listeners();
     orm::set_up(&company::COMPANY_MODELS).await
 }

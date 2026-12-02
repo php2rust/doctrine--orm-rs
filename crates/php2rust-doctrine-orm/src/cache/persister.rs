@@ -33,7 +33,7 @@ use super::{
     Cache, CacheEntry, CollectionCacheKey, EntityCacheKey, Lock, MODE_NORMAL, QueryCacheKey,
     Region, TimestampCacheKey, TimestampRegion,
 };
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::class_metadata::{
     CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_ONLY, CACHE_USAGE_READ_WRITE, FETCH_EAGER,
 };
@@ -166,7 +166,7 @@ pub struct AbstractEntityPersister {
     usage: CacheUsage,
     persister: Arc<dyn EntityPersisterInterface>,
     region: Arc<dyn Region>,
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     class: Arc<ClassMetadata>,
     queued_cache: Mutex<QueuedCache>,
     timestamp_region: Arc<dyn TimestampRegion>,
@@ -195,7 +195,7 @@ impl AbstractEntityPersister {
         usage: CacheUsage,
         persister: Arc<dyn EntityPersisterInterface>,
         region: Arc<dyn Region>,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         class: Arc<ClassMetadata>,
     ) -> Result<Self, Thrown> {
         let configuration = em.get_configuration();
@@ -245,7 +245,7 @@ impl AbstractEntityPersister {
         self.queued_cache.lock().ignore_poison()
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         em_of(&self.em)
     }
 
@@ -258,7 +258,11 @@ impl AbstractEntityPersister {
     }
 
     /// The metadata of an entity's class (`DefaultProxyClassNameResolver::getClass()`).
-    fn class_of(&self, em: &EntityManager, entity: &Object) -> Result<Arc<ClassMetadata>, Thrown> {
+    fn class_of(
+        &self,
+        em: &dyn EntityManagerInterface,
+        entity: &Object,
+    ) -> Result<Arc<ClassMetadata>, Thrown> {
         if entity.class() == self.class.read().name {
             return Ok(Arc::clone(&self.class));
         }
@@ -527,7 +531,7 @@ impl AbstractEntityPersister {
             return Ok(None);
         };
 
-        let class = self.class_of(&em, &entity)?;
+        let class = self.class_of(&*em, &entity)?;
         let cache_entry = self
             .hydrator
             .build_cache_entry(&class, &cache_key, &entity)?;
@@ -641,7 +645,7 @@ impl AbstractEntityPersister {
             )
         })?;
         let owner_id = uow.get_entity_identifier(&owner)?;
-        let key = Self::build_collection_cache_key(&em, assoc, &owner_id)?;
+        let key = Self::build_collection_cache_key(&*em, assoc, &owner_id)?;
         if let Some(list) = persister.load_collection_cache(collection, &key).await? {
             if let Some(logger) = self.logger() {
                 logger.collection_cache_hit(&persister.get_cache_region().get_name(), &key);
@@ -671,7 +675,7 @@ impl AbstractEntityPersister {
 
     /// `buildCollectionCacheKey()`, with the SQL filters' hash.
     fn build_collection_cache_key(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         association: &AssociationMapping,
         owner_id: &PhpArray,
     ) -> Result<CollectionCacheKey, Thrown> {
@@ -760,7 +764,7 @@ impl CachedEntityPersister for AbstractEntityPersister {
 
     fn store_entity_cache(&self, entity: &Object, key: &EntityCacheKey) -> Result<bool, Thrown> {
         let em = self.em()?;
-        let class = self.class_of(&em, entity)?;
+        let class = self.class_of(&*em, entity)?;
         let entry = self.hydrator.build_cache_entry(&class, key, entity)?;
         let cached = self.region.put(&key.clone().into(), entry.into(), None)?;
         if cached && let Some(logger) = self.logger() {

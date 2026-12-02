@@ -14,12 +14,12 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::Object;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&[
         "DDC2759Qualification",
         "DDC2759Category",

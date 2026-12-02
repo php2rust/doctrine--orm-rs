@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use php_value::Thrown;
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::poison::IgnorePoison;
 use crate::query::filter::{SqlFilter, new_filter};
 
@@ -35,7 +35,7 @@ struct CollectionState {
 /// `Doctrine\ORM\Query\FilterCollection`.
 #[derive(Debug)]
 pub struct FilterCollection {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     state: Mutex<CollectionState>,
 }
 
@@ -46,7 +46,7 @@ fn invalid_argument(message: String) -> Thrown {
 impl FilterCollection {
     pub const CLASS: &'static str = "Doctrine\\ORM\\Query\\FilterCollection";
 
-    pub fn new(em: Weak<EntityManager>) -> Self {
+    pub fn new(em: Weak<dyn EntityManagerInterface>) -> Self {
         Self {
             em,
             state: Mutex::new(CollectionState {
@@ -62,7 +62,7 @@ impl FilterCollection {
         self.state.lock().ignore_poison()
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em.upgrade().ok_or_else(|| {
             Thrown::new(
                 "Error",

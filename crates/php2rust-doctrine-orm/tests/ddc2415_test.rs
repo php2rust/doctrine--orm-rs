@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use md5::{Digest, Md5};
 use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_persistence::mapping::driver::{StaticPHPDriver, StaticPHPDriverPaths};
 
 use crate::{models, orm, ticket};
@@ -16,7 +16,7 @@ use crate::{models, orm, ticket};
     clippy::unnecessary_wraps,
     reason = "custom generator callback signature"
 )]
-fn generate_id(_em: &EntityManager, entity: Option<&Object>) -> Result<Value, Thrown> {
+fn generate_id(_em: &dyn EntityManagerInterface, entity: Option<&Object>) -> Result<Value, Thrown> {
     let name = orm::get(entity.expect("entity"), "name")
         .to_php_string()
         .expect("name");

@@ -24,7 +24,8 @@ use crate::{orm, php_test};
 /// The entity manager, on a database with the schema of the models, so
 /// that the queries of inverse one-to-one associations find no rows (as
 /// the mocked connection of upstream).
-async fn entity_manager() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn entity_manager()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     orm::set_up(&[
         "Doctrine\\Tests\\Models\\CMS\\CmsUser",
         "Doctrine\\Tests\\Models\\CMS\\CmsAddress",

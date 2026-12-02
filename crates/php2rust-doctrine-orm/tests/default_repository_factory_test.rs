@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
 use php2rust_doctrine_orm::repository::{DefaultRepositoryFactory, RepositoryFactory};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
@@ -43,7 +43,7 @@ fn build_class_metadata(class_name: &str) -> ClassMetadataInfo {
 
 /// `createEntityManager()`, whose `getClassMetadata()` returns
 /// `$metadata` for the test class.
-fn create_entity_manager(metadata: ClassMetadataInfo) -> Arc<EntityManager> {
+fn create_entity_manager(metadata: ClassMetadataInfo) -> Arc<dyn EntityManagerInterface> {
     let em = orm::entity_manager_with(orm::connection(), |config| {
         config
             .set_default_repository_class_name(DDC869_PAYMENT_REPOSITORY)
@@ -103,12 +103,11 @@ fn testCreatesRepositoryFromDefaultRepositoryClass() {
     let entity_manager = create_entity_manager(build_class_metadata(SELF));
     let repository_factory = DefaultRepositoryFactory::new();
 
-    assert_eq!(
-        DDC869_PAYMENT_REPOSITORY,
+    assert!(
         repository_factory
             .get_repository(&entity_manager, SELF)
             .unwrap()
-            .get_repository_class()
+            .instance_of(DDC869_PAYMENT_REPOSITORY)
     );
 }
 
@@ -135,12 +134,11 @@ fn testCreatesRepositoryFromCustomClassMetadata() {
     let entity_manager = create_entity_manager(custom_metadata);
     let repository_factory = DefaultRepositoryFactory::new();
 
-    assert_eq!(
-        DDC753_DEFAULT_REPOSITORY,
+    assert!(
         repository_factory
             .get_repository(&entity_manager, SELF)
             .unwrap()
-            .get_repository_class()
+            .instance_of(DDC753_DEFAULT_REPOSITORY)
     );
 }
 

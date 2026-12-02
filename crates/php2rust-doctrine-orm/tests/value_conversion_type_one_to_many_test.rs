@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use orm::s;
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use vct::*;
 
 use crate::{orm, vct};
@@ -29,7 +29,7 @@ fn owning() -> String {
     class("OwningManyToOneEntity")
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = vct::set_up(&[inversed(), owning()]).await;
 
     let inv = entity_with_collection(
@@ -41,7 +41,7 @@ async fn set_up() -> Arc<EntityManager> {
     add(&inv, &own);
     orm::set_obj(&own, "associatedEntity", &inv);
 
-    persist_flush_clear(&em, &[&inv, &own]).await;
+    persist_flush_clear(&*em, &[&inv, &own]).await;
     em
 }
 
@@ -54,20 +54,20 @@ async fn testThatTheValueOfIdentifiersAreConvertedInTheDatabase() {
     let em = set_up().await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("nop"),
         "SELECT id1 FROM vct_inversed_onetomany LIMIT 1",
     )
     .await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("qrs"),
         "SELECT id2 FROM vct_owning_manytoone LIMIT 1",
     )
     .await;
     assert_fetch_one(
-        &em,
+        &*em,
         s("nop"),
         "SELECT associated_id FROM vct_owning_manytoone LIMIT 1",
     )
@@ -78,8 +78,8 @@ async fn testThatTheValueOfIdentifiersAreConvertedInTheDatabase() {
 async fn testThatEntitiesAreFetchedFromTheDatabase() {
     let em = set_up().await;
 
-    let inv = find(&em, &inversed(), inversed_id()).await;
-    let own = find(&em, &owning(), owning_id()).await;
+    let inv = find(&*em, &inversed(), inversed_id()).await;
+    let own = find(&*em, &owning(), owning_id()).await;
 
     assert_instance_of(&inversed(), &inv);
     assert_instance_of(&owning(), &own);
@@ -89,8 +89,8 @@ async fn testThatEntitiesAreFetchedFromTheDatabase() {
 async fn testThatTheValueOfIdentifiersAreConvertedBackAfterBeingFetchedFromTheDatabase() {
     let em = set_up().await;
 
-    let inv = find(&em, &inversed(), inversed_id()).await;
-    let own = find(&em, &owning(), owning_id()).await;
+    let inv = find(&*em, &inversed(), inversed_id()).await;
+    let own = find(&*em, &owning(), owning_id()).await;
 
     assert_field("abc", &inv, "id1");
     assert_field("def", &own, "id2");
@@ -99,7 +99,7 @@ async fn testThatTheValueOfIdentifiersAreConvertedBackAfterBeingFetchedFromTheDa
 #[tokio::test]
 async fn testThatTheProxyFromOwningToInversedIsLoaded() {
     let em = set_up().await;
-    let own = find(&em, &owning(), owning_id()).await;
+    let own = find(&*em, &owning(), owning_id()).await;
 
     let inversed_proxy = orm::get_object(&own, "associatedEntity").unwrap();
 
@@ -109,7 +109,7 @@ async fn testThatTheProxyFromOwningToInversedIsLoaded() {
 #[tokio::test]
 async fn testThatTheCollectionFromInversedToOwningIsLoaded() {
     let em = set_up().await;
-    let inv = find(&em, &inversed(), inversed_id()).await;
+    let inv = find(&*em, &inversed(), inversed_id()).await;
 
     assert_collection_count(1, &inv).await;
 }

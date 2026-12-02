@@ -13,12 +13,12 @@ use std::sync::Arc;
 
 use orm::{CMS_MODELS, cms_user, cms_user_with};
 use php_value::{PhpArray, Thrown};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::exception::ORM_INVALID_ARGUMENT_EXCEPTION;
 
 use crate::orm;
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&CMS_MODELS).await
 }
 

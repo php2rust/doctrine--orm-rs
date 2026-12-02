@@ -18,7 +18,7 @@ use super::{
     AssociationCacheEntry, CacheEntry, CollectionCacheEntry, CollectionCacheKey, EntityCacheEntry,
     EntityCacheKey,
 };
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
 use crate::mapping::class_metadata::FETCH_EAGER;
 use crate::persistent_collection::PersistentCollection;
@@ -47,7 +47,9 @@ pub trait EntityHydrator: Debug + Send + Sync {
     ) -> Fut<'a, Option<Object>>;
 }
 
-pub(crate) fn em_of(em: &Weak<EntityManager>) -> Result<Arc<EntityManager>, Thrown> {
+pub(crate) fn em_of(
+    em: &Weak<dyn EntityManagerInterface>,
+) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
     em.upgrade()
         .ok_or_else(|| Thrown::new("Error", "The EntityManager is gone.", 0))
 }
@@ -61,7 +63,7 @@ fn isset<'a>(data: &'a PhpArray, name: &str) -> Option<&'a Value> {
 /// each `AssociationCacheEntry` replaced by a reference.
 pub async fn resolve_association_entries(
     entry: &EntityCacheEntry,
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
 ) -> Result<PhpArray, Thrown> {
     let mut data = PhpArray::new();
     for (key, value) in &entry.data {
@@ -93,11 +95,11 @@ pub(crate) fn cache_hints() -> Hints {
 /// for entities.
 #[derive(Debug)]
 pub struct DefaultEntityHydrator {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
 }
 
 impl DefaultEntityHydrator {
-    pub fn new(em: &Arc<EntityManager>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             em: Arc::downgrade(em),
         }
@@ -106,7 +108,7 @@ impl DefaultEntityHydrator {
     /// The identifier of an association that is not cached, as the
     /// owning side's join columns.
     fn put_association_ids(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         data: &mut PhpArray,
         assoc: &crate::mapping::AssociationMapping,
         value: &Value,
@@ -192,7 +194,7 @@ impl EntityHydrator for DefaultEntityHydrator {
             }
 
             if assoc.cache.is_none() {
-                Self::put_association_ids(&em, &mut data, assoc, &value)?;
+                Self::put_association_ids(&*em, &mut data, assoc, &value)?;
                 continue;
             }
 
@@ -313,7 +315,7 @@ impl EntityHydrator for DefaultEntityHydrator {
                 else {
                     return Ok(None);
                 };
-                let assoc_data = resolve_association_entries(&assoc_entry, &em).await?;
+                let assoc_data = resolve_association_entries(&assoc_entry, &*em).await?;
                 let created = uow
                     .create_entity(&assoc_entry.class, assoc_data, &mut hints)
                     .await?;
@@ -358,11 +360,11 @@ pub trait CollectionHydrator: Debug + Send + Sync {
 /// cache for collections.
 #[derive(Debug)]
 pub struct DefaultCollectionHydrator {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
 }
 
 impl DefaultCollectionHydrator {
-    pub fn new(em: &Arc<EntityManager>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             em: Arc::downgrade(em),
         }
@@ -440,7 +442,7 @@ impl CollectionHydrator for DefaultCollectionHydrator {
                         0,
                     ));
                 };
-                let data = resolve_association_entries(&entity_entry, &em).await?;
+                let data = resolve_association_entries(&entity_entry, &*em).await?;
                 let mut hints = cache_hints();
                 let entity = uow
                     .create_entity(&entity_entry.class, data, &mut hints)

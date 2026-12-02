@@ -98,8 +98,14 @@ fn testAttributeConfiguration() {
             .unwrap()
     });
 
-    assert_eq!(Some(sys_get_temp_dir().as_str()), config.get_proxy_dir());
-    assert_eq!(Some("DoctrineProxies"), config.get_proxy_namespace());
+    assert_eq!(
+        Some(sys_get_temp_dir().as_str()),
+        config.get_proxy_dir().as_deref()
+    );
+    assert_eq!(
+        Some("DoctrineProxies"),
+        config.get_proxy_namespace().as_deref()
+    );
     assert!(is_attribute_driver(&config));
 }
 
@@ -147,7 +153,7 @@ fn testConfigureProxyDir() {
         None,
     )
     .unwrap();
-    assert_eq!(Some("/foo"), config.get_proxy_dir());
+    assert_eq!(Some("/foo"), config.get_proxy_dir().as_deref());
 }
 
 #[test]

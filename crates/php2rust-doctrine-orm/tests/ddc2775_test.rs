@@ -48,7 +48,7 @@ async fn testIssueCascadeRemove() {
     // Need to clear so that associations are lazy-loaded
     em.clear().unwrap();
 
-    let user = find(&em, "User", get(&user, "id")).await.unwrap();
+    let user = find(&*em, "User", get(&user, "id")).await.unwrap();
 
     em.remove(&user).await.unwrap();
     em.flush().await.unwrap();

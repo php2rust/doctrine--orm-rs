@@ -221,7 +221,9 @@ pub trait QueryContext {
     /// The entity manager behind the handle, when it is one (the tests'
     /// stand-ins are not): what `QueryBuilder::getQuery()` creates its
     /// `Query` with.
-    fn as_entity_manager(self: Arc<Self>) -> Option<Arc<crate::entity_manager::EntityManager>> {
+    fn as_entity_manager(
+        self: Arc<Self>,
+    ) -> Option<Arc<dyn crate::entity_manager_interface::EntityManagerInterface>> {
         None
     }
 
@@ -402,7 +404,9 @@ fn function_class(class_name: Option<String>) -> Option<FunctionFactory> {
 
 /// The entity manager as the parser and the walkers see it.
 impl QueryContext for crate::entity_manager::EntityManager {
-    fn as_entity_manager(self: Arc<Self>) -> Option<Arc<crate::entity_manager::EntityManager>> {
+    fn as_entity_manager(
+        self: Arc<Self>,
+    ) -> Option<Arc<dyn crate::entity_manager_interface::EntityManagerInterface>> {
         Some(self)
     }
 

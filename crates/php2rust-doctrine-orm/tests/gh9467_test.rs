@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -32,7 +32,7 @@ fn class(short: &str) -> String {
     format!("{NS}{short}")
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[
         &class("JoinedInheritanceRoot"),
         &class("JoinedInheritanceChild"),
@@ -45,7 +45,7 @@ async fn set_up() -> Arc<EntityManager> {
 }
 
 /// `$this->_em->find($class, $id)`, asserted to be an instance of it.
-async fn find_of(em: &EntityManager, short: &str, id: Value) -> php_value::Object {
+async fn find_of(em: &dyn EntityManagerInterface, short: &str, id: Value) -> php_value::Object {
     let entity = em.find(&class(short), id).await.unwrap();
     let entity = entity.unwrap_or_else(|| panic!("a {short}"));
     assert!(entity.instance_of(&class(short)));
@@ -56,7 +56,7 @@ fn assert_field(expected: &str, entity: &php_value::Object, field: &str) {
     assert_loose_eq(&s(expected), &get(entity, field));
 }
 
-async fn root_columns_insert(em: &EntityManager) -> Value {
+async fn root_columns_insert(em: &dyn EntityManagerInterface) -> Value {
     let entity = new_object(&class("JoinedInheritanceChild"));
     set(&entity, "rootWritableContent", s("foo"));
     set(&entity, "rootNonWritableContent", s("foo"));
@@ -86,16 +86,16 @@ async fn root_columns_insert(em: &EntityManager) -> Value {
 #[tokio::test]
 async fn testRootColumnsInsert() {
     let em = set_up().await;
-    root_columns_insert(&em).await;
+    root_columns_insert(&*em).await;
 }
 
 #[tokio::test]
 async fn testRootColumnsUpdate() {
     let em = set_up().await;
-    let entity_id = root_columns_insert(&em).await;
+    let entity_id = root_columns_insert(&*em).await;
     em.clear().unwrap();
 
-    let entity = find_of(&em, "JoinedInheritanceChild", entity_id).await;
+    let entity = find_of(&*em, "JoinedInheritanceChild", entity_id).await;
 
     // update exist entity
     set(&entity, "rootWritableContent", s("bar"));
@@ -114,7 +114,7 @@ async fn testRootColumnsUpdate() {
 
     // check other process get same state
     em.clear().unwrap();
-    let entity = find_of(&em, "JoinedInheritanceChild", get(&entity, "id")).await;
+    let entity = find_of(&*em, "JoinedInheritanceChild", get(&entity, "id")).await;
     assert_field("bar", &entity, "rootWritableContent");
     assert_field("dbDefault", &entity, "rootNonWritableContent");
     assert_field("bar", &entity, "rootNonInsertableContent");
@@ -124,7 +124,7 @@ async fn testRootColumnsUpdate() {
 /// The `testChild*ColumnInsert()` tests: `$expected` is the content after
 /// the INSERT of `'foo'`.
 async fn child_column_insert(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     short: &str,
     field: &str,
     expected: &str,
@@ -149,7 +149,7 @@ async fn child_column_insert(
 /// the UPDATE to `'bar'`; `$touch_root` also changes `rootField` to ensure
 /// an UPDATE query is done.
 async fn child_column_update(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     entity_id: Value,
     short: &str,
     field: &str,
@@ -188,7 +188,7 @@ async fn testChildWritableColumnInsert() {
     let em = set_up().await;
     // check INSERT query doesn't change insertable entity property
     child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceWritableColumn",
         "writableContent",
         "foo",
@@ -200,7 +200,7 @@ async fn testChildWritableColumnInsert() {
 async fn testChildWritableColumnUpdate() {
     let em = set_up().await;
     let entity_id = child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceWritableColumn",
         "writableContent",
         "foo",
@@ -209,7 +209,7 @@ async fn testChildWritableColumnUpdate() {
     em.clear().unwrap();
     // check UPDATE query doesn't change updatable entity property
     child_column_update(
-        &em,
+        &*em,
         entity_id,
         "JoinedInheritanceWritableColumn",
         "writableContent",
@@ -224,7 +224,7 @@ async fn testChildNonWritableColumnInsert() {
     let em = set_up().await;
     // check INSERT query cause set database value into non-insertable entity property
     child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceNonWritableColumn",
         "nonWritableContent",
         "dbDefault",
@@ -236,7 +236,7 @@ async fn testChildNonWritableColumnInsert() {
 async fn testChildNonWritableColumnUpdate() {
     let em = set_up().await;
     let entity_id = child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceNonWritableColumn",
         "nonWritableContent",
         "dbDefault",
@@ -245,7 +245,7 @@ async fn testChildNonWritableColumnUpdate() {
     em.clear().unwrap();
     // check UPDATE query cause set database value into non-updatable entity property
     child_column_update(
-        &em,
+        &*em,
         entity_id,
         "JoinedInheritanceNonWritableColumn",
         "nonWritableContent",
@@ -260,7 +260,7 @@ async fn testChildNonInsertableColumnInsert() {
     let em = set_up().await;
     // check INSERT query cause set database value into non-insertable entity property
     child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceNonInsertableColumn",
         "nonInsertableContent",
         "dbDefault",
@@ -272,7 +272,7 @@ async fn testChildNonInsertableColumnInsert() {
 async fn testChildNonInsertableColumnUpdate() {
     let em = set_up().await;
     let entity_id = child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceNonInsertableColumn",
         "nonInsertableContent",
         "dbDefault",
@@ -281,7 +281,7 @@ async fn testChildNonInsertableColumnUpdate() {
     em.clear().unwrap();
     // check UPDATE query doesn't change updatable entity property
     child_column_update(
-        &em,
+        &*em,
         entity_id,
         "JoinedInheritanceNonInsertableColumn",
         "nonInsertableContent",
@@ -296,7 +296,7 @@ async fn testChildNonUpdatableColumnInsert() {
     let em = set_up().await;
     // check INSERT query doesn't change insertable entity property
     child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceNonUpdatableColumn",
         "nonUpdatableContent",
         "foo",
@@ -308,7 +308,7 @@ async fn testChildNonUpdatableColumnInsert() {
 async fn testChildNonUpdatableColumnUpdate() {
     let em = set_up().await;
     let entity_id = child_column_insert(
-        &em,
+        &*em,
         "JoinedInheritanceNonUpdatableColumn",
         "nonUpdatableContent",
         "foo",
@@ -316,7 +316,7 @@ async fn testChildNonUpdatableColumnUpdate() {
     .await;
     em.clear().unwrap();
     let entity = find_of(
-        &em,
+        &*em,
         "JoinedInheritanceNonUpdatableColumn",
         entity_id.clone(),
     )
@@ -324,7 +324,7 @@ async fn testChildNonUpdatableColumnUpdate() {
     assert_field("foo", &entity, "nonUpdatableContent");
     // check UPDATE query cause set database value into non-updatable entity property
     child_column_update(
-        &em,
+        &*em,
         entity_id,
         "JoinedInheritanceNonUpdatableColumn",
         "nonUpdatableContent",

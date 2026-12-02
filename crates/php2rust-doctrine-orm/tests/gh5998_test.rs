@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -40,7 +40,7 @@ async fn testIssue() {
     class_tests(&em, "GH5998Basic").await;
 }
 
-async fn class_tests(em: &Arc<EntityManager>, short: &str) {
+async fn class_tests(em: &Arc<dyn EntityManagerInterface>, short: &str) {
     let class_name = class(short);
 
     // Test insert

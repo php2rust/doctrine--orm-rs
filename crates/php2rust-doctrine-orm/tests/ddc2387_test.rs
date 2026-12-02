@@ -40,7 +40,7 @@ async fn testCompositeAssociationKeyDetection() {
         )],
     );
 
-    let metadata_list = convert_to_class_metadata(&em, vec![product, attributes], vec![]).await;
+    let metadata_list = convert_to_class_metadata(&*em, vec![product, attributes], vec![]).await;
 
     assert_eq!(
         cm::GENERATOR_TYPE_NONE,

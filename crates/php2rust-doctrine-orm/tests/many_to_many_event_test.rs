@@ -19,7 +19,7 @@ use php_value::Object;
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError, undefined_method,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::events;
 
 use crate::orm;
@@ -44,7 +44,7 @@ impl EventListener for PostUpdateListener {
 }
 
 /// `setUp()`.
-async fn set_up() -> (Arc<EntityManager>, Arc<PostUpdateListener>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<PostUpdateListener>) {
     let listener = Arc::new(PostUpdateListener::default());
     let mut evm = EventManager::new();
     evm.add_event_listener(&[events::POST_UPDATE], listener.clone());

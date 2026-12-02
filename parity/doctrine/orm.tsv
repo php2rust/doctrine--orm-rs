@@ -238,7 +238,7 @@ tests/Tests/ORM/ConfigurationTest.php	ConfigurationTest::testSetGetQueryCache	po
 tests/Tests/ORM/ConfigurationTest.php	ConfigurationTest::testSetGetQuoteStrategy	ported	crates/php2rust-doctrine-orm/tests/configuration_test.rs::testSetGetQuoteStrategy
 tests/Tests/ORM/ConfigurationTest.php	ConfigurationTest::testSetGetSecondLevelCacheConfig	ported	crates/php2rust-doctrine-orm/tests/configuration_test.rs::testSetGetSecondLevelCacheConfig
 tests/Tests/ORM/ConfigurationTest.php	ConfigurationTest::testSetGetTypedFieldMapper	ported	crates/php2rust-doctrine-orm/tests/configuration_test.rs::testSetGetTypedFieldMapper
-tests/Tests/ORM/Entity/ConstructorTest.php	ConstructorTest::testFieldInitializationInConstructor	partial	crates/php2rust-doctrine-orm/tests/constructor_test.rs::testFieldInitializationInConstructor
+tests/Tests/ORM/Entity/ConstructorTest.php	ConstructorTest::testFieldInitializationInConstructor	ported	crates/php2rust-doctrine-orm/tests/constructor_test.rs::testFieldInitializationInConstructor
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testAffectedByErrorIfClosedException	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testAffectedByErrorIfClosedException
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testCreateNativeQuery	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testCreateNativeQuery
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testCreateQuery	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testCreateQuery
@@ -259,7 +259,7 @@ tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionAc
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionReThrowsThrowables	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testWrapInTransactionReThrowsThrowables
 tests/Tests/ORM/EntityNotFoundExceptionTest.php	EntityNotFoundExceptionTest::testFromClassNameAndIdentifier	ported	crates/php2rust-doctrine-orm/tests/entity_not_found_exception_test.rs::testFromClassNameAndIdentifier
 tests/Tests/ORM/EntityNotFoundExceptionTest.php	EntityNotFoundExceptionTest::testNoIdentifierFound	ported	crates/php2rust-doctrine-orm/tests/entity_not_found_exception_test.rs::testNoIdentifierFound
-tests/Tests/ORM/EntityRepositoryTest.php	EntityRepositoryTest::testExpr	partial	crates/php2rust-doctrine-orm/tests/orm_entity_repository_test.rs::testExpr
+tests/Tests/ORM/EntityRepositoryTest.php	EntityRepositoryTest::testExpr	ported	crates/php2rust-doctrine-orm/tests/orm_entity_repository_test.rs::testExpr
 tests/Tests/ORM/Event/OnClassMetadataNotFoundEventArgsTest.php	OnClassMetadataNotFoundEventArgsTest::testEventArgsMutability	ported	crates/php2rust-doctrine-orm/tests/on_class_metadata_not_found_event_args_test.rs::testEventArgsMutability
 tests/Tests/ORM/Functional/AbstractFetchEagerTest.php	AbstractFetchEagerTest::testWithAbstractFetchEager	partial	crates/php2rust-doctrine-orm/tests/abstract_fetch_eager_test.rs::testWithAbstractFetchEager
 tests/Tests/ORM/Functional/AdvancedAssociationTest.php	AdvancedAssociationTest::testIssue	ported	crates/php2rust-doctrine-orm/tests/advanced_association_test.rs::testIssue
@@ -306,7 +306,7 @@ tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testQuer
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testRefreshResetsCollection	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testRefreshResetsCollection
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testRemove	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testRemove
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testRemoveEntityByReference	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testRemoveEntityByReference
-tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testSetToOneAssociationWithGetReference	partial	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testSetToOneAssociationWithGetReference
+tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testSetToOneAssociationWithGetReference	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testSetToOneAssociationWithGetReference
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testSingleColumnQuery	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testSingleColumnQuery
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testTextColumnSaveAndRetrieve	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testTextColumnSaveAndRetrieve
 tests/Tests/ORM/Functional/BasicFunctionalTest.php	BasicFunctionalTest::testWrongAssociationInstance	ported	crates/php2rust-doctrine-orm/tests/basic_functional_test.rs::testWrongAssociationInstance
@@ -349,8 +349,8 @@ tests/Tests/ORM/Functional/CustomForeignKeyNameTest.php	CustomForeignKeyNameTest
 tests/Tests/ORM/Functional/CustomForeignKeyNameTest.php	CustomForeignKeyNameTest::testManyToOneGeneratesCustomForeignKeyName	ported	crates/php2rust-doctrine-orm/tests/custom_foreign_key_name_test.rs::testManyToOneGeneratesCustomForeignKeyName
 tests/Tests/ORM/Functional/CustomForeignKeyNameTest.php	CustomForeignKeyNameTest::testMultipleCompositeFKNamesThrowsException	ported	crates/php2rust-doctrine-orm/tests/custom_foreign_key_name_test.rs::testMultipleCompositeFKNamesThrowsException
 tests/Tests/ORM/Functional/CustomForeignKeyNameTest.php	CustomForeignKeyNameTest::testPartialCompositeFKNamesIsValid	ported	crates/php2rust-doctrine-orm/tests/custom_foreign_key_name_test.rs::testPartialCompositeFKNamesIsValid
-tests/Tests/ORM/Functional/CustomFunctionsTest.php	CustomFunctionsTest::testCustomFunctionDefinedWithCallback	partial	crates/php2rust-doctrine-orm/tests/custom_functions_test.rs::testCustomFunctionDefinedWithCallback
-tests/Tests/ORM/Functional/CustomFunctionsTest.php	CustomFunctionsTest::testCustomFunctionOverride	partial	crates/php2rust-doctrine-orm/tests/custom_functions_test.rs::testCustomFunctionOverride
+tests/Tests/ORM/Functional/CustomFunctionsTest.php	CustomFunctionsTest::testCustomFunctionDefinedWithCallback	ported	crates/php2rust-doctrine-orm/tests/custom_functions_test.rs::testCustomFunctionDefinedWithCallback
+tests/Tests/ORM/Functional/CustomFunctionsTest.php	CustomFunctionsTest::testCustomFunctionOverride	ported	crates/php2rust-doctrine-orm/tests/custom_functions_test.rs::testCustomFunctionOverride
 tests/Tests/ORM/Functional/CustomIdObjectTypeTest.php	CustomIdObjectTypeTest::testFetchJoinCustomIdObject	ported	crates/php2rust-doctrine-orm/tests/custom_id_object_type_test.rs::testFetchJoinCustomIdObject
 tests/Tests/ORM/Functional/CustomIdObjectTypeTest.php	CustomIdObjectTypeTest::testFetchJoinWhereCustomIdObject	ported	crates/php2rust-doctrine-orm/tests/custom_id_object_type_test.rs::testFetchJoinWhereCustomIdObject
 tests/Tests/ORM/Functional/CustomIdObjectTypeTest.php	CustomIdObjectTypeTest::testFindByCustomIdObject	ported	crates/php2rust-doctrine-orm/tests/custom_id_object_type_test.rs::testFindByCustomIdObject
@@ -397,7 +397,7 @@ tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCa
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCount	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testCount
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCountBy	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testCountBy
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testCreateResultSetMappingBuilder	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testCreateResultSetMappingBuilder
-tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testDefaultRepositoryClassName	partial	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testDefaultRepositoryClassName
+tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testDefaultRepositoryClassName	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testDefaultRepositoryClassName
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testExceptionIsThrownWhenCallingFindByWithoutParameter	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testExceptionIsThrownWhenCallingFindByWithoutParameter
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testExceptionIsThrownWhenUsingInvalidFieldName	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testExceptionIsThrownWhenUsingInvalidFieldName
 tests/Tests/ORM/Functional/EntityRepositoryTest.php	EntityRepositoryTest::testFindAll	ported	crates/php2rust-doctrine-orm/tests/entity_repository_test.rs::testFindAll
@@ -512,8 +512,8 @@ tests/Tests/ORM/Functional/ExtraLazyCollectionTest.php	ExtraLazyCollectionTest::
 tests/Tests/ORM/Functional/ExtraLazyCollectionTest.php	ExtraLazyCollectionTest::testSliceInverseCollection	ported	crates/php2rust-doctrine-orm/tests/extra_lazy_collection_test.rs::testSliceInverseCollection
 tests/Tests/ORM/Functional/ExtraLazyCollectionTest.php	ExtraLazyCollectionTest::testSliceOnDirtyCollection	ported	crates/php2rust-doctrine-orm/tests/extra_lazy_collection_test.rs::testSliceOnDirtyCollection
 tests/Tests/ORM/Functional/ExtraLazyCollectionTest.php	ExtraLazyCollectionTest::testSliceOneToMany	ported	crates/php2rust-doctrine-orm/tests/extra_lazy_collection_test.rs::testSliceOneToMany
-tests/Tests/ORM/Functional/FlushEventTest.php	FlushEventTest::testPersistNewEntitiesOnPreFlush	partial	crates/php2rust-doctrine-orm/tests/flush_event_test.rs::testPersistNewEntitiesOnPreFlush
-tests/Tests/ORM/Functional/FlushEventTest.php	FlushEventTest::testPreAndOnFlushCalledAlways	partial	crates/php2rust-doctrine-orm/tests/flush_event_test.rs::testPreAndOnFlushCalledAlways
+tests/Tests/ORM/Functional/FlushEventTest.php	FlushEventTest::testPersistNewEntitiesOnPreFlush	ported	crates/php2rust-doctrine-orm/tests/flush_event_test.rs::testPersistNewEntitiesOnPreFlush
+tests/Tests/ORM/Functional/FlushEventTest.php	FlushEventTest::testPreAndOnFlushCalledAlways	ported	crates/php2rust-doctrine-orm/tests/flush_event_test.rs::testPreAndOnFlushCalledAlways
 tests/Tests/ORM/Functional/GH11345Test.php	GH11345Test::testUpdateSqlStatementsAreIssuedInAlphabeticOrderByEntityClass	ported	crates/php2rust-doctrine-orm/tests/gh11345_test.rs::testUpdateSqlStatementsAreIssuedInAlphabeticOrderByEntityClass
 tests/Tests/ORM/Functional/GH11345Test.php	GH11345Test::testUpdateSqlStatementsAreIssuedInAlphabeticOrderByEntityIdForSameClassName	ported	crates/php2rust-doctrine-orm/tests/gh11345_test.rs::testUpdateSqlStatementsAreIssuedInAlphabeticOrderByEntityIdForSameClassName
 tests/Tests/ORM/Functional/GH7877Test.php	GH7877Test::testCrossReferenceWithApplicationGeneratedIdMayBeNotNullable	ported	crates/php2rust-doctrine-orm/tests/gh7877_test.rs::testCrossReferenceWithApplicationGeneratedIdMayBeNotNullable
@@ -764,7 +764,7 @@ tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountSimpleWit
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountWithComplexScalarOrderBy	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCountWithComplexScalarOrderBy
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountWithCountSubqueryInWhereClauseWithOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCountWithCountSubqueryInWhereClauseWithOutputWalker
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCountWithFetchJoin	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCountWithFetchJoin
-tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCustomIdTypeWithoutOutputWalker	partial	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCustomIdTypeWithoutOutputWalker
+tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testCustomIdTypeWithoutOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testCustomIdTypeWithoutOutputWalker
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testDetectOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testDetectOutputWalker
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testDifferentResultLengthsDoNotRequireExtraQueryCacheEntries	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testDifferentResultLengthsDoNotRequireExtraQueryCacheEntries
 tests/Tests/ORM/Functional/PaginationTest.php	PaginationTest::testIterateComplexWithOutputWalker	ported	crates/php2rust-doctrine-orm/tests/pagination_test.rs::testIterateComplexWithOutputWalker
@@ -1008,7 +1008,7 @@ tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testRepositoryFindOn
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testRetrieveListAsSingleThrowsException	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testRetrieveListAsSingleThrowsException
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testRetrieveSingleAsListThrowsException	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testRetrieveSingleAsListThrowsException
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterAddConstraint	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterAddConstraint
-tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterGetConnection	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterGetConnection
+tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterGetConnection	ported	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterGetConnection
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterGetSetParameter	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterGetSetParameter
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterSetArrayParameterInfersType	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterSetArrayParameterInfersType
 tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testSQLFilterSetParameterInfersType	partial	crates/php2rust-doctrine-orm/tests/sql_filter_test.rs::testSQLFilterSetParameterInfersType
@@ -1130,28 +1130,28 @@ tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testUp
 tests/Tests/ORM/Functional/SequenceGeneratorTest.php	SequenceGeneratorTest::testHighAllocationSizeSequence	n/a: upstream skips it on SQLite (Only working for Databases that support sequences.)	
 tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testInsertWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testInsertWithCompositeKey
 tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testUpdateWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testUpdateWithCompositeKey
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testChildClassLifecycleRemove	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testChildClassLifecycleRemove
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testChildClassLifecycleUpdate	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testChildClassLifecycleUpdate
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testDeleteByBaseClassCondition	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testDeleteByBaseClassCondition
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testDeleteByChildClassCondition	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testDeleteByChildClassCondition
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testDeleteJoinTableRecords	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testDeleteJoinTableRecords
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testEagerLoadInheritanceHierarchy	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testEagerLoadInheritanceHierarchy
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindAllForAbstractBaseClass	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindAllForAbstractBaseClass
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindAllForChildClass	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindAllForChildClass
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindByAssociation	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindByAssociation
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindForAbstractBaseClass	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindForAbstractBaseClass
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testGetReferenceEntityWithSubclasses	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testGetReferenceEntityWithSubclasses
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testInheritanceMatching	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testInheritanceMatching
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testMatchingNonObjectOnAssocationThrowsException	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testMatchingNonObjectOnAssocationThrowsException
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testPersistChildOfBaseClass	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testPersistChildOfBaseClass
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testPersistDeepChildOfBaseClass	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testPersistDeepChildOfBaseClass
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryBaseClassWithJoin	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryBaseClassWithJoin
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryChildClassWithCondition	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryChildClassWithCondition
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryForAbstractBaseClass	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryForAbstractBaseClass
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryForChildClass	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryForChildClass
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryScalarWithDiscriminatorValue	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryScalarWithDiscriminatorValue
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testUpdateBaseClassWithCondition	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testUpdateBaseClassWithCondition
-tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testUpdateChildClassWithCondition	partial	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testUpdateChildClassWithCondition
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testChildClassLifecycleRemove	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testChildClassLifecycleRemove
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testChildClassLifecycleUpdate	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testChildClassLifecycleUpdate
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testDeleteByBaseClassCondition	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testDeleteByBaseClassCondition
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testDeleteByChildClassCondition	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testDeleteByChildClassCondition
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testDeleteJoinTableRecords	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testDeleteJoinTableRecords
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testEagerLoadInheritanceHierarchy	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testEagerLoadInheritanceHierarchy
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindAllForAbstractBaseClass	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindAllForAbstractBaseClass
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindAllForChildClass	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindAllForChildClass
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindByAssociation	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindByAssociation
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testFindForAbstractBaseClass	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testFindForAbstractBaseClass
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testGetReferenceEntityWithSubclasses	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testGetReferenceEntityWithSubclasses
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testInheritanceMatching	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testInheritanceMatching
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testMatchingNonObjectOnAssocationThrowsException	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testMatchingNonObjectOnAssocationThrowsException
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testPersistChildOfBaseClass	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testPersistChildOfBaseClass
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testPersistDeepChildOfBaseClass	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testPersistDeepChildOfBaseClass
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryBaseClassWithJoin	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryBaseClassWithJoin
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryChildClassWithCondition	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryChildClassWithCondition
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryForAbstractBaseClass	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryForAbstractBaseClass
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryForChildClass	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryForChildClass
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testQueryScalarWithDiscriminatorValue	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testQueryScalarWithDiscriminatorValue
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testUpdateBaseClassWithCondition	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testUpdateBaseClassWithCondition
+tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testUpdateChildClassWithCondition	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testUpdateChildClassWithCondition
 tests/Tests/ORM/Functional/StandardEntityPersisterTest.php	StandardEntityPersisterTest::testAcceptsForeignKeysAsCriteria	ported	crates/php2rust-doctrine-orm/tests/standard_entity_persister_test.rs::testAcceptsForeignKeysAsCriteria
 tests/Tests/ORM/Functional/StandardEntityPersisterTest.php	StandardEntityPersisterTest::testAddPersistRetrieve	ported	crates/php2rust-doctrine-orm/tests/standard_entity_persister_test.rs::testAddPersistRetrieve
 tests/Tests/ORM/Functional/StandardEntityPersisterTest.php	StandardEntityPersisterTest::testPersistLazyGhost	pending	needs ReflectionClass::newLazyGhost() with a PHP initializer closure; the port's lazy objects are the ORM's own ghosts, with no user initializer
@@ -1235,8 +1235,8 @@ tests/Tests/ORM/Functional/Ticket/DDC1654Test.php	DDC1654Test::testManyToManyCle
 tests/Tests/ORM/Functional/Ticket/DDC1654Test.php	DDC1654Test::testManyToManyRemoveElementFromCollectionOrphanRemoval	ported	crates/php2rust-doctrine-orm/tests/ddc1654_test.rs::testManyToManyRemoveElementFromCollectionOrphanRemoval
 tests/Tests/ORM/Functional/Ticket/DDC1654Test.php	DDC1654Test::testManyToManyRemoveElementFromReAddToCollectionOrphanRemoval	ported	crates/php2rust-doctrine-orm/tests/ddc1654_test.rs::testManyToManyRemoveElementFromReAddToCollectionOrphanRemoval
 tests/Tests/ORM/Functional/Ticket/DDC1654Test.php	DDC1654Test::testManyToManyRemoveFromCollectionOrphanRemoval	ported	crates/php2rust-doctrine-orm/tests/ddc1654_test.rs::testManyToManyRemoveFromCollectionOrphanRemoval
-tests/Tests/ORM/Functional/Ticket/DDC1655Test.php	DDC1655Test::testPostLoadInheritanceChild	partial	crates/php2rust-doctrine-orm/tests/ddc1655_test.rs::testPostLoadInheritanceChild
-tests/Tests/ORM/Functional/Ticket/DDC1655Test.php	DDC1655Test::testPostLoadOneToManyInheritance	partial	crates/php2rust-doctrine-orm/tests/ddc1655_test.rs::testPostLoadOneToManyInheritance
+tests/Tests/ORM/Functional/Ticket/DDC1655Test.php	DDC1655Test::testPostLoadInheritanceChild	ported	crates/php2rust-doctrine-orm/tests/ddc1655_test.rs::testPostLoadInheritanceChild
+tests/Tests/ORM/Functional/Ticket/DDC1655Test.php	DDC1655Test::testPostLoadOneToManyInheritance	ported	crates/php2rust-doctrine-orm/tests/ddc1655_test.rs::testPostLoadOneToManyInheritance
 tests/Tests/ORM/Functional/Ticket/DDC1666Test.php	DDC1666Test::testGivenOrphanRemovalOneToOneWhenReplacingThenNoUniqueConstraintError	ported	crates/php2rust-doctrine-orm/tests/ddc1666_test.rs::testGivenOrphanRemovalOneToOneWhenReplacingThenNoUniqueConstraintError
 tests/Tests/ORM/Functional/Ticket/DDC1685Test.php	DDC1685Test::testPaginateCount	ported	crates/php2rust-doctrine-orm/tests/ddc1685_test.rs::testPaginateCount
 tests/Tests/ORM/Functional/Ticket/DDC1685Test.php	DDC1685Test::testPaginateCountNoOutputWalkers	ported	crates/php2rust-doctrine-orm/tests/ddc1685_test.rs::testPaginateCountNoOutputWalkers
@@ -1244,7 +1244,7 @@ tests/Tests/ORM/Functional/Ticket/DDC1685Test.php	DDC1685Test::testPaginateItera
 tests/Tests/ORM/Functional/Ticket/DDC1685Test.php	DDC1685Test::testPaginateIterateNoOutputWalkers	ported	crates/php2rust-doctrine-orm/tests/ddc1685_test.rs::testPaginateIterateNoOutputWalkers
 tests/Tests/ORM/Functional/Ticket/DDC168Test.php	DDC168Test::testJoinedSubclassPersisterRequiresSpecificOrderOfMetadataReflFieldsArray	ported	crates/php2rust-doctrine-orm/tests/ddc168_test.rs::testJoinedSubclassPersisterRequiresSpecificOrderOfMetadataReflFieldsArray
 tests/Tests/ORM/Functional/Ticket/DDC1695Test.php	DDC1695Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc1695_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC1707Test.php	DDC1707Test::testPostLoadOnChild	partial	crates/php2rust-doctrine-orm/tests/ddc1707_test.rs::testPostLoadOnChild
+tests/Tests/ORM/Functional/Ticket/DDC1707Test.php	DDC1707Test::testPostLoadOnChild	ported	crates/php2rust-doctrine-orm/tests/ddc1707_test.rs::testPostLoadOnChild
 tests/Tests/ORM/Functional/Ticket/DDC1719Test.php	DDC1719Test::testCreateRetrieveUpdateDelete	ported	crates/php2rust-doctrine-orm/tests/ddc1719_test.rs::testCreateRetrieveUpdateDelete
 tests/Tests/ORM/Functional/Ticket/DDC1757Test.php	DDC1757Test::testFailingCase	ported	crates/php2rust-doctrine-orm/tests/ddc1757_test.rs::testFailingCase
 tests/Tests/ORM/Functional/Ticket/DDC1778Test.php	DDC1778Test::testClear	ported	crates/php2rust-doctrine-orm/tests/ddc1778_test.rs::testClear
@@ -1306,14 +1306,14 @@ tests/Tests/ORM/Functional/Ticket/DDC279Test.php	DDC279Test::testDDC279	ported	c
 tests/Tests/ORM/Functional/Ticket/DDC2825Test.php	DDC2825Test::testPersistenceOfEntityWithSchemaMapping	n/a: skipped upstream: SQLite does not support schemas	
 tests/Tests/ORM/Functional/Ticket/DDC2862Test.php	DDC2862Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2862_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2862Test.php	DDC2862Test::testIssueReopened	ported	crates/php2rust-doctrine-orm/tests/ddc2862_test.rs::testIssueReopened
-tests/Tests/ORM/Functional/Ticket/DDC2895Test.php	DDC2895Test::testPostLoadOneToManyInheritance	partial	crates/php2rust-doctrine-orm/tests/ddc2895_test.rs::testPostLoadOneToManyInheritance
-tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testFetchJoinedEntitiesCanBeRefreshed	partial	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testFetchJoinedEntitiesCanBeRefreshed
-tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testIssue	partial	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testIssue
+tests/Tests/ORM/Functional/Ticket/DDC2895Test.php	DDC2895Test::testPostLoadOneToManyInheritance	ported	crates/php2rust-doctrine-orm/tests/ddc2895_test.rs::testPostLoadOneToManyInheritance
+tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testFetchJoinedEntitiesCanBeRefreshed	ported	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testFetchJoinedEntitiesCanBeRefreshed
+tests/Tests/ORM/Functional/Ticket/DDC2931Test.php	DDC2931Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2931_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2943Test.php	DDC2943Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2943_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2943Test.php	DDC2943Test::testIssueNonFetchJoin	ported	crates/php2rust-doctrine-orm/tests/ddc2943_test.rs::testIssueNonFetchJoin
 tests/Tests/ORM/Functional/Ticket/DDC2984Test.php	DDC2984Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2984_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC2996Test.php	DDC2996Test::testIssue	partial	crates/php2rust-doctrine-orm/tests/ddc2996_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC3033Test.php	DDC3033Test::testIssue	partial	crates/php2rust-doctrine-orm/tests/ddc3033_test.rs::testIssue
+tests/Tests/ORM/Functional/Ticket/DDC2996Test.php	DDC2996Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2996_test.rs::testIssue
+tests/Tests/ORM/Functional/Ticket/DDC3033Test.php	DDC3033Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc3033_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC3042Test.php	DDC3042Test::testSQLGenerationDoesNotProvokeAliasCollisions	ported	crates/php2rust-doctrine-orm/tests/ddc3042_test.rs::testSQLGenerationDoesNotProvokeAliasCollisions
 tests/Tests/ORM/Functional/Ticket/DDC3068Test.php	DDC3068Test::testFindUsingAnArrayOfObjectAsPrimaryKey	ported	crates/php2rust-doctrine-orm/tests/ddc3068_test.rs::testFindUsingAnArrayOfObjectAsPrimaryKey
 tests/Tests/ORM/Functional/Ticket/DDC309Test.php	DDC309Test::testTwoToIterableHydrations	ported	crates/php2rust-doctrine-orm/tests/ddc309_test.rs::testTwoToIterableHydrations
@@ -1330,11 +1330,11 @@ tests/Tests/ORM/Functional/Ticket/DDC3330Test.php	DDC3330Test::testIssueCollecti
 tests/Tests/ORM/Functional/Ticket/DDC3346Test.php	DDC3346Test::testFindLimitedWithEagerFetchWillNotHydrateLimitedCollection	ported	crates/php2rust-doctrine-orm/tests/ddc3346_test.rs::testFindLimitedWithEagerFetchWillNotHydrateLimitedCollection
 tests/Tests/ORM/Functional/Ticket/DDC3346Test.php	DDC3346Test::testFindOneWithEagerFetchWillNotHydrateLimitedCollection	ported	crates/php2rust-doctrine-orm/tests/ddc3346_test.rs::testFindOneWithEagerFetchWillNotHydrateLimitedCollection
 tests/Tests/ORM/Functional/Ticket/DDC3346Test.php	DDC3346Test::testFindWithEagerFetchAndOffsetWillNotHydrateLimitedCollection	ported	crates/php2rust-doctrine-orm/tests/ddc3346_test.rs::testFindWithEagerFetchAndOffsetWillNotHydrateLimitedCollection
-tests/Tests/ORM/Functional/Ticket/DDC345Test.php	DDC345Test::testTwoIterateHydrations	partial	crates/php2rust-doctrine-orm/tests/ddc345_test.rs::testTwoIterateHydrations
+tests/Tests/ORM/Functional/Ticket/DDC345Test.php	DDC345Test::testTwoIterateHydrations	ported	crates/php2rust-doctrine-orm/tests/ddc345_test.rs::testTwoIterateHydrations
 tests/Tests/ORM/Functional/Ticket/DDC353Test.php	DDC353Test::testFailingCase	ported	crates/php2rust-doctrine-orm/tests/ddc353_test.rs::testFailingCase
 tests/Tests/ORM/Functional/Ticket/DDC353Test.php	DDC353Test::testWorkingCase	ported	crates/php2rust-doctrine-orm/tests/ddc353_test.rs::testWorkingCase
 tests/Tests/ORM/Functional/Ticket/DDC3582Test.php	DDC3582Test::testNestedEmbeddablesAreHydratedWithProperClass	ported	crates/php2rust-doctrine-orm/tests/ddc3582_test.rs::testNestedEmbeddablesAreHydratedWithProperClass
-tests/Tests/ORM/Functional/Ticket/DDC3597Test.php	DDC3597Test::testSaveImageEntity	partial	crates/php2rust-doctrine-orm/tests/ddc3597_test.rs::testSaveImageEntity
+tests/Tests/ORM/Functional/Ticket/DDC3597Test.php	DDC3597Test::testSaveImageEntity	ported	crates/php2rust-doctrine-orm/tests/ddc3597_test.rs::testSaveImageEntity
 tests/Tests/ORM/Functional/Ticket/DDC3634Test.php	DDC3634Test::testSavesIntegerAutoGeneratedValue	ported	crates/php2rust-doctrine-orm/tests/ddc3634_test.rs::testSavesIntegerAutoGeneratedValue
 tests/Tests/ORM/Functional/Ticket/DDC3634Test.php	DDC3634Test::testSavesIntegerAutoGeneratedValueWithJoinedInheritance	ported	crates/php2rust-doctrine-orm/tests/ddc3634_test.rs::testSavesIntegerAutoGeneratedValueWithJoinedInheritance
 tests/Tests/ORM/Functional/Ticket/DDC3634Test.php	DDC3634Test::testSavesVeryLargeIntegerAutoGeneratedValue	ported	crates/php2rust-doctrine-orm/tests/ddc3634_test.rs::testSavesVeryLargeIntegerAutoGeneratedValue
@@ -1413,7 +1413,7 @@ tests/Tests/ORM/Functional/Ticket/DDC960Test.php	DDC960Test::testUpdateRootVersi
 tests/Tests/ORM/Functional/Ticket/DDC992Test.php	DDC992Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc992_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC992Test.php	DDC992Test::testOneToManyChild	ported	crates/php2rust-doctrine-orm/tests/ddc992_test.rs::testOneToManyChild
 tests/Tests/ORM/Functional/Ticket/EagerSecondLevelCacheCollectionTest.php	EagerSecondLevelCacheCollectionTest::testEagerCollectionIsNotDuplicatedAfterSecondLevelCacheHit	ported	crates/php2rust-doctrine-orm/tests/eager_second_level_cache_collection_test.rs::testEagerCollectionIsNotDuplicatedAfterSecondLevelCacheHit
-tests/Tests/ORM/Functional/Ticket/GH10049/GH10049Test.php	GH10049Test::testInheritedReadOnlyPropertyValueCanBeSet	partial	crates/php2rust-doctrine-orm/tests/gh10049_test.rs::testInheritedReadOnlyPropertyValueCanBeSet
+tests/Tests/ORM/Functional/Ticket/GH10049/GH10049Test.php	GH10049Test::testInheritedReadOnlyPropertyValueCanBeSet	ported	crates/php2rust-doctrine-orm/tests/gh10049_test.rs::testInheritedReadOnlyPropertyValueCanBeSet
 tests/Tests/ORM/Functional/Ticket/GH10132Test.php	GH10132Test::testQueryBackedEnumInCompositeKeyJoin	ported	crates/php2rust-doctrine-orm/tests/gh10132_test.rs::testQueryBackedEnumInCompositeKeyJoin
 tests/Tests/ORM/Functional/Ticket/GH10288Test.php	GH10288Test::testEnumDiscriminatorWithCustomEnumType	ported	crates/php2rust-doctrine-orm/tests/gh10288_test.rs::testEnumDiscriminatorWithCustomEnumType
 tests/Tests/ORM/Functional/Ticket/GH10288Test.php	GH10288Test::testEnumDiscriminatorWithEnumType	ported	crates/php2rust-doctrine-orm/tests/gh10288_test.rs::testEnumDiscriminatorWithEnumType
@@ -1477,7 +1477,7 @@ tests/Tests/ORM/Functional/Ticket/GH11501Test.php	GH11501Test::testDeleteOneToMa
 tests/Tests/ORM/Functional/Ticket/GH11524Test.php	GH11524Test::testPostLoadCalledOnProxy	ported	crates/php2rust-doctrine-orm/tests/gh11524_test.rs::testPostLoadCalledOnProxy
 tests/Tests/ORM/Functional/Ticket/GH11982Test.php	GH11982Test::testSchema	ported	crates/php2rust-doctrine-orm/tests/gh11982_test.rs::testSchema
 tests/Tests/ORM/Functional/Ticket/GH11982Test.php	GH11982Test::testSchemaLegacyDbal	n/a: upstream skips it on doctrine/dbal 4.3 and later	
-tests/Tests/ORM/Functional/Ticket/GH12166/GH12166Test.php	GH12166Test::testProxyWithReadonlyIdIsNotInitializedImmediately	partial	crates/php2rust-doctrine-orm/tests/gh12166_test.rs::testProxyWithReadonlyIdIsNotInitializedImmediately
+tests/Tests/ORM/Functional/Ticket/GH12166/GH12166Test.php	GH12166Test::testProxyWithReadonlyIdIsNotInitializedImmediately	ported	crates/php2rust-doctrine-orm/tests/gh12166_test.rs::testProxyWithReadonlyIdIsNotInitializedImmediately
 tests/Tests/ORM/Functional/Ticket/GH12172Test.php	GH12172Test::testInitializeObjectNoOpForCustomNonEntityClass	ported	crates/php2rust-doctrine-orm/tests/gh12172_test.rs::testInitializeObjectNoOpForCustomNonEntityClass
 tests/Tests/ORM/Functional/Ticket/GH12172Test.php	GH12172Test::testInitializeObjectNoOpForNonManagedObjects	ported	crates/php2rust-doctrine-orm/tests/gh12172_test.rs::testInitializeObjectNoOpForNonManagedObjects
 tests/Tests/ORM/Functional/Ticket/GH12172Test.php	GH12172Test::testInitializeObjectNoOpForNonManagedObjectsWithMappingDriverChain	ported	crates/php2rust-doctrine-orm/tests/gh12172_test.rs::testInitializeObjectNoOpForNonManagedObjectsWithMappingDriverChain
@@ -1496,7 +1496,7 @@ tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchAll	port
 tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchWithJoinCondition	ported	crates/php2rust-doctrine-orm/tests/gh12438_test.rs::testFetchWithJoinCondition
 tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchWithJoinConditionWithoutAssociation	ported	crates/php2rust-doctrine-orm/tests/gh12438_test.rs::testFetchWithJoinConditionWithoutAssociation
 tests/Tests/ORM/Functional/Ticket/GH12505/GH12505Test.php	GH12505Test::testHydrateManyToManyIndexedByInheritedIdAfterFilterChange	ported	crates/php2rust-doctrine-orm/tests/gh12505_test.rs::testHydrateManyToManyIndexedByInheritedIdAfterFilterChange
-tests/Tests/ORM/Functional/Ticket/GH2947Test.php	GH2947Test::testIssue	partial	crates/php2rust-doctrine-orm/tests/gh2947_test.rs::testIssue
+tests/Tests/ORM/Functional/Ticket/GH2947Test.php	GH2947Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/gh2947_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/GH5562Test.php	GH5562Test::testCacheShouldBeUpdatedWhenAssociationChanges	ported	crates/php2rust-doctrine-orm/tests/gh5562_test.rs::testCacheShouldBeUpdatedWhenAssociationChanges
 tests/Tests/ORM/Functional/Ticket/GH5742Test.php	GH5742Test::testManyToManyCollectionUpdateBeforeRemoval	ported	crates/php2rust-doctrine-orm/tests/gh5742_test.rs::testManyToManyCollectionUpdateBeforeRemoval
 tests/Tests/ORM/Functional/Ticket/GH5742Test.php	GH5742Test::testUpdateOneToOneToNewEntityBeforePreviousEntityCanBeRemoved	ported	crates/php2rust-doctrine-orm/tests/gh5742_test.rs::testUpdateOneToOneToNewEntityBeforePreviousEntityCanBeRemoved
@@ -1548,8 +1548,8 @@ tests/Tests/ORM/Functional/Ticket/GH7180Test.php	GH7180Test::testIssue	ported	cr
 tests/Tests/ORM/Functional/Ticket/GH7180Test.php	GH7180Test::testIssue3NodeCycle	ported	crates/php2rust-doctrine-orm/tests/gh7180_test.rs::testIssue3NodeCycle
 tests/Tests/ORM/Functional/Ticket/GH7259Test.php	GH7259Test::testPersistFileAfterVersion	ported	crates/php2rust-doctrine-orm/tests/gh7259_test.rs::testPersistFileAfterVersion
 tests/Tests/ORM/Functional/Ticket/GH7259Test.php	GH7259Test::testPersistFileBeforeVersion	ported	crates/php2rust-doctrine-orm/tests/gh7259_test.rs::testPersistFileBeforeVersion
-tests/Tests/ORM/Functional/Ticket/GH7286Test.php	GH7286Test::testAggregateExpressionInFunction	partial	crates/php2rust-doctrine-orm/tests/gh7286_test.rs::testAggregateExpressionInFunction
-tests/Tests/ORM/Functional/Ticket/GH7286Test.php	GH7286Test::testAggregateFunctionInCustomFunction	partial	crates/php2rust-doctrine-orm/tests/gh7286_test.rs::testAggregateFunctionInCustomFunction
+tests/Tests/ORM/Functional/Ticket/GH7286Test.php	GH7286Test::testAggregateExpressionInFunction	ported	crates/php2rust-doctrine-orm/tests/gh7286_test.rs::testAggregateExpressionInFunction
+tests/Tests/ORM/Functional/Ticket/GH7286Test.php	GH7286Test::testAggregateFunctionInCustomFunction	ported	crates/php2rust-doctrine-orm/tests/gh7286_test.rs::testAggregateFunctionInCustomFunction
 tests/Tests/ORM/Functional/Ticket/GH7366Test.php	GH7366Test::testOptimisticLockNoExceptionOnFind	ported	crates/php2rust-doctrine-orm/tests/gh7366_test.rs::testOptimisticLockNoExceptionOnFind
 tests/Tests/ORM/Functional/Ticket/GH7496WithToIterableTest.php	GH7496WithToIterableTest::testNonUniqueObjectHydrationDuringIteration	ported	crates/php2rust-doctrine-orm/tests/gh7496_with_to_iterable_test.rs::testNonUniqueObjectHydrationDuringIteration
 tests/Tests/ORM/Functional/Ticket/GH7505Test.php	GH7505Test::testSimpleArrayTypeHydratedCorrectly	ported	crates/php2rust-doctrine-orm/tests/gh7505_test.rs::testSimpleArrayTypeHydratedCorrectly
@@ -1565,17 +1565,17 @@ tests/Tests/ORM/Functional/Ticket/GH7761Test.php	GH7761Test::testCollectionClear
 tests/Tests/ORM/Functional/Ticket/GH7761Test.php	GH7761Test::testCollectionClearDoesNotClearIfNotPersisted	ported	crates/php2rust-doctrine-orm/tests/gh7761_test.rs::testCollectionClearDoesNotClearIfNotPersisted
 tests/Tests/ORM/Functional/Ticket/GH7767Test.php	GH7767Test::testMatchingOverrulesCollectionOrdering	ported	crates/php2rust-doctrine-orm/tests/gh7767_test.rs::testMatchingOverrulesCollectionOrdering
 tests/Tests/ORM/Functional/Ticket/GH7767Test.php	GH7767Test::testMatchingRespectsCollectionOrdering	ported	crates/php2rust-doctrine-orm/tests/gh7767_test.rs::testMatchingRespectsCollectionOrdering
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorDoesNotForceCacheToUpdateEntries	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorDoesNotForceCacheToUpdateEntries
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorQueriesWillBeCached	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorQueriesWillBeCached
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginator	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginator
-tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginatorEvenWithCachedQueryParsing	partial	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginatorEvenWithCachedQueryParsing
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorDoesNotForceCacheToUpdateEntries	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorDoesNotForceCacheToUpdateEntries
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testPaginatorQueriesWillBeCached	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testPaginatorQueriesWillBeCached
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginator	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginator
+tests/Tests/ORM/Functional/Ticket/GH7820Test.php	GH7820Test::testWillFindSongsInPaginatorEvenWithCachedQueryParsing	ported	crates/php2rust-doctrine-orm/tests/gh7820_test.rs::testWillFindSongsInPaginatorEvenWithCachedQueryParsing
 tests/Tests/ORM/Functional/Ticket/GH7829Test.php	GH7829Test::testPaginatorWithLimitSubquery	ported	crates/php2rust-doctrine-orm/tests/gh7829_test.rs::testPaginatorWithLimitSubquery
 tests/Tests/ORM/Functional/Ticket/GH7829Test.php	GH7829Test::testPaginatorWithLimitSubquerySkipped	ported	crates/php2rust-doctrine-orm/tests/gh7829_test.rs::testPaginatorWithLimitSubquerySkipped
 tests/Tests/ORM/Functional/Ticket/GH7836Test.php	GH7836Test::testMatchingKeepsOrderOfCriteriaOrderingKeys	ported	crates/php2rust-doctrine-orm/tests/gh7836_test.rs::testMatchingKeepsOrderOfCriteriaOrderingKeys
 tests/Tests/ORM/Functional/Ticket/GH7836Test.php	GH7836Test::testMatchingOverrulesCollectionOrdering	ported	crates/php2rust-doctrine-orm/tests/gh7836_test.rs::testMatchingOverrulesCollectionOrdering
 tests/Tests/ORM/Functional/Ticket/GH7836Test.php	GH7836Test::testMatchingRespectsCollectionOrdering	ported	crates/php2rust-doctrine-orm/tests/gh7836_test.rs::testMatchingRespectsCollectionOrdering
 tests/Tests/ORM/Functional/Ticket/GH7864Test.php	GH7864Test::testExtraLazyRemoveElement	ported	crates/php2rust-doctrine-orm/tests/gh7864_test.rs::testExtraLazyRemoveElement
-tests/Tests/ORM/Functional/Ticket/GH7869Test.php	GH7869Test::testDQLDeferredEagerLoad	pending	needs EntityManagerDecorator and a mock that counts getClassMetadata() calls
+tests/Tests/ORM/Functional/Ticket/GH7869Test.php	GH7869Test::testDQLDeferredEagerLoad	ported	crates/php2rust-doctrine-orm/tests/gh7869_test.rs::testDQLDeferredEagerLoad
 tests/Tests/ORM/Functional/Ticket/GH7875Test.php	GH7875Test::testUpdateSchemaSql	partial	crates/php2rust-doctrine-orm/tests/gh7875_test.rs::testUpdateSchemaSql
 tests/Tests/ORM/Functional/Ticket/GH7875Test.php	GH7875Test::testUpdateSchemaSqlWithSchemaAssetFilter	partial	crates/php2rust-doctrine-orm/tests/gh7875_test.rs::testUpdateSchemaSqlWithSchemaAssetFilter
 tests/Tests/ORM/Functional/Ticket/GH7941Test.php	GH7941Test::typesShouldBeConvertedForDQLFunctions	ported	crates/php2rust-doctrine-orm/tests/gh7941_test.rs::typesShouldBeConvertedForDQLFunctions
@@ -1608,7 +1608,7 @@ tests/Tests/ORM/Functional/Ticket/GH9467/GH9467Test.php	GH9467Test::testChildWri
 tests/Tests/ORM/Functional/Ticket/GH9467/GH9467Test.php	GH9467Test::testRootColumnsInsert	ported	crates/php2rust-doctrine-orm/tests/gh9467_test.rs::testRootColumnsInsert
 tests/Tests/ORM/Functional/Ticket/GH9467/GH9467Test.php	GH9467Test::testRootColumnsUpdate	ported	crates/php2rust-doctrine-orm/tests/gh9467_test.rs::testRootColumnsUpdate
 tests/Tests/ORM/Functional/Ticket/GH9516Test.php	GH9516Test::testEntityCanHaveInverseOneToManyAssociationWithChildMappedSuperclass	ported	crates/php2rust-doctrine-orm/tests/gh9516_test.rs::testEntityCanHaveInverseOneToManyAssociationWithChildMappedSuperclass
-tests/Tests/ORM/Functional/Ticket/GH9538Test.php	GH9538Test::testCanRemoveEntityWithReadonlyId	partial	crates/php2rust-doctrine-orm/tests/gh9538_test.rs::testCanRemoveEntityWithReadonlyId
+tests/Tests/ORM/Functional/Ticket/GH9538Test.php	GH9538Test::testCanRemoveEntityWithReadonlyId	ported	crates/php2rust-doctrine-orm/tests/gh9538_test.rs::testCanRemoveEntityWithReadonlyId
 tests/Tests/ORM/Functional/Ticket/GH9579Test.php	GH9579Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/gh9579_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/GH9807Test.php	GH9807Test::testHydrateJoinedCollectionWithFirstNullishRow	ported	crates/php2rust-doctrine-orm/tests/gh9807_test.rs::testHydrateJoinedCollectionWithFirstNullishRow
 tests/Tests/ORM/Functional/Ticket/Issue5989Test.php	Issue5989Test::testSimpleArrayTypeHydratedCorrectlyInJoinedInheritance	ported	crates/php2rust-doctrine-orm/tests/issue5989_test.rs::testSimpleArrayTypeHydratedCorrectlyInJoinedInheritance
@@ -1618,7 +1618,7 @@ tests/Tests/ORM/Functional/Ticket/LazyEagerCollectionTest.php	LazyEagerCollectio
 tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilter/ChangeFiltersTest.php	ChangeFiltersTest::testUseChangeFilterParameters	ported	crates/php2rust-doctrine-orm/tests/change_filters_test.rs::testUseChangeFilterParameters
 tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilter/ChangeFiltersTest.php	ChangeFiltersTest::testUseEnableDisableFilter	ported	crates/php2rust-doctrine-orm/tests/change_filters_test.rs::testUseEnableDisableFilter
 tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilter/ChangeFiltersTest.php	ChangeFiltersTest::testUseQueryBuilder	ported	crates/php2rust-doctrine-orm/tests/change_filters_test.rs::testUseQueryBuilder
-tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilter/SwitchContextTest.php	SwitchContextTest::testSwitchContext	partial	crates/php2rust-doctrine-orm/tests/switch_context_test.rs::testSwitchContext
+tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilter/SwitchContextTest.php	SwitchContextTest::testSwitchContext	ported	crates/php2rust-doctrine-orm/tests/switch_context_test.rs::testSwitchContext
 tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilterAndIndexedRelation/ChangeFiltersTest.php	ChangeFiltersTest::testIndexAliasUpdatedWithUpdatedFilter	ported	crates/php2rust-doctrine-orm/tests/change_filters_indexed_relation_test.rs::testIndexAliasUpdatedWithUpdatedFilter
 tests/Tests/ORM/Functional/Ticket/Ticket2481Test.php	Ticket2481Test::testEmptyInsert	ported	crates/php2rust-doctrine-orm/tests/ticket2481_test.rs::testEmptyInsert
 tests/Tests/ORM/Functional/Ticket/Ticket4646InstanceOfAbstractTest.php	Ticket4646InstanceOfAbstractTest::testInstanceOf	ported	crates/php2rust-doctrine-orm/tests/ticket4646_instance_of_abstract_test.rs::testInstanceOf
@@ -1749,7 +1749,7 @@ tests/Tests/ORM/Hydration/ArrayHydratorTest.php	ArrayHydratorTest::testSimpleMul
 tests/Tests/ORM/Hydration/ArrayHydratorTest.php	ArrayHydratorTest::testSimpleMultipleRootEntityQueryWithAliasedEntities	ported	crates/php2rust-doctrine-orm/tests/array_hydrator_test.rs::testSimpleMultipleRootEntityQueryWithAliasedEntities
 tests/Tests/ORM/Hydration/ArrayHydratorTest.php	ArrayHydratorTest::testSimpleMultipleRootEntityQueryWithAliasedUserEntity	ported	crates/php2rust-doctrine-orm/tests/array_hydrator_test.rs::testSimpleMultipleRootEntityQueryWithAliasedUserEntity
 tests/Tests/ORM/Hydration/ArrayHydratorTest.php	ArrayHydratorTest::testSkipUnknownColumns	ported	crates/php2rust-doctrine-orm/tests/array_hydrator_test.rs::testSkipUnknownColumns
-tests/Tests/ORM/Hydration/CustomHydratorTest.php	CustomHydratorTest::testCustomHydrator	partial	crates/php2rust-doctrine-orm/tests/custom_hydrator_test.rs::testCustomHydrator
+tests/Tests/ORM/Hydration/CustomHydratorTest.php	CustomHydratorTest::testCustomHydrator	ported	crates/php2rust-doctrine-orm/tests/custom_hydrator_test.rs::testCustomHydrator
 tests/Tests/ORM/Hydration/ObjectHydratorTest.php	ObjectHydratorTest::testChainedJoinWithEmptyCollections	ported	crates/php2rust-doctrine-orm/tests/object_hydrator_test.rs::testChainedJoinWithEmptyCollections
 tests/Tests/ORM/Hydration/ObjectHydratorTest.php	ObjectHydratorTest::testChainedJoinWithEmptyCollectionsWithAliasedUserEntity	ported	crates/php2rust-doctrine-orm/tests/object_hydrator_test.rs::testChainedJoinWithEmptyCollectionsWithAliasedUserEntity
 tests/Tests/ORM/Hydration/ObjectHydratorTest.php	ObjectHydratorTest::testCreatesProxyForLazyLoadingWithForeignKeys	partial	crates/php2rust-doctrine-orm/tests/object_hydrator_test.rs::testCreatesProxyForLazyLoadingWithForeignKeys
@@ -1901,8 +1901,8 @@ tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testLifecyc
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testLifecycleCallbacksSupportMultipleMethodNames	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testLifecycleCallbacksSupportMultipleMethodNames
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testManyToManyAssociationWithCascadeAll	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testManyToManyAssociationWithCascadeAll
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testManyToManyAssociationWithNestedJoinColumns	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testManyToManyAssociationWithNestedJoinColumns
-tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testMappedSuperclassWithRepository	partial	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testMappedSuperclassWithRepository
-tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testNamingStrategy	partial	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testNamingStrategy
+tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testMappedSuperclassWithRepository	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testMappedSuperclassWithRepository
+tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testNamingStrategy	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testNamingStrategy
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testOrderByWithInvalidDirection	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testOrderByWithInvalidDirection
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testOrderByWithStringValues	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testOrderByWithStringValues
 tests/Tests/ORM/Mapping/AttributeDriverTest.php	AttributeDriverTest::testOriginallyNestedAttributesDeclaredWithoutOriginalParent	ported	crates/php2rust-doctrine-orm/tests/attribute_driver_test.rs::testOriginallyNestedAttributesDeclaredWithoutOriginalParent
@@ -1986,7 +1986,7 @@ tests/Tests/ORM/Mapping/ClassMetadataFactoryTest.php	ClassMetadataFactoryTest::t
 tests/Tests/ORM/Mapping/ClassMetadataFactoryTest.php	ClassMetadataFactoryTest::testPostgresSticksWithSequencesWhenDbal3IsUsed	n/a: upstream skips it on DBAL 4	
 tests/Tests/ORM/Mapping/ClassMetadataFactoryTest.php	ClassMetadataFactoryTest::testPostgresSwitchesToIdentityColumnsWhenDbal4IsUsed	ported	crates/php2rust-doctrine-orm/tests/class_metadata_factory_test.rs::testPostgresSwitchesToIdentityColumnsWhenDbal4IsUsed
 tests/Tests/ORM/Mapping/ClassMetadataFactoryTest.php	ClassMetadataFactoryTest::testQuoteMetadata	ported	crates/php2rust-doctrine-orm/tests/class_metadata_factory_test.rs::testQuoteMetadata
-tests/Tests/ORM/Mapping/ClassMetadataLoadEventTest.php	ClassMetadataLoadEventTest::testEvent	partial	crates/php2rust-doctrine-orm/tests/class_metadata_load_event_test.rs::testEvent
+tests/Tests/ORM/Mapping/ClassMetadataLoadEventTest.php	ClassMetadataLoadEventTest::testEvent	ported	crates/php2rust-doctrine-orm/tests/class_metadata_load_event_test.rs::testEvent
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testAssociationOverrideCanOverrideCascade	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testAssociationOverrideCanOverrideCascade
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testAssociationOverrideKeepsDeclaringClass	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testAssociationOverrideKeepsDeclaringClass
 tests/Tests/ORM/Mapping/ClassMetadataTest.php	ClassMetadataTest::testAttributeOverrideKeepsDeclaringClass	ported	crates/php2rust-doctrine-orm/tests/class_metadata_test.rs::testAttributeOverrideKeepsDeclaringClass
@@ -2091,7 +2091,7 @@ tests/Tests/ORM/Mapping/PropertyAccessors/EnumPropertyAccessorTest.php	EnumPrope
 tests/Tests/ORM/Mapping/PropertyAccessors/EnumPropertyAccessorTest.php	EnumPropertyAccessorTest::testEnumSetDatabaseGetValue	ported	crates/php2rust-doctrine-orm/tests/enum_property_accessor_test.rs::testEnumSetDatabaseGetValue
 tests/Tests/ORM/Mapping/PropertyAccessors/EnumPropertyAccessorTest.php	EnumPropertyAccessorTest::testEnumSetEnumGetValue	ported	crates/php2rust-doctrine-orm/tests/enum_property_accessor_test.rs::testEnumSetEnumGetValue
 tests/Tests/ORM/Mapping/PropertyAccessors/ObjectCastPropertyAccessorTest.php	ObjectCastPropertyAccessorTest::testSetGetInternalProxyValue	ported	crates/php2rust-doctrine-orm/tests/object_cast_property_accessor_test.rs::testSetGetInternalProxyValue
-tests/Tests/ORM/Mapping/PropertyAccessors/ObjectCastPropertyAccessorTest.php	ObjectCastPropertyAccessorTest::testSetGetPrivatePropertyValue	partial	crates/php2rust-doctrine-orm/tests/object_cast_property_accessor_test.rs::testSetGetPrivatePropertyValue
+tests/Tests/ORM/Mapping/PropertyAccessors/ObjectCastPropertyAccessorTest.php	ObjectCastPropertyAccessorTest::testSetGetPrivatePropertyValue	ported	crates/php2rust-doctrine-orm/tests/object_cast_property_accessor_test.rs::testSetGetPrivatePropertyValue
 tests/Tests/ORM/Mapping/PropertyAccessors/ObjectCastPropertyAccessorTest.php	ObjectCastPropertyAccessorTest::testSetGetPublicPropertyValue	ported	crates/php2rust-doctrine-orm/tests/object_cast_property_accessor_test.rs::testSetGetPublicPropertyValue
 tests/Tests/ORM/Mapping/PropertyAccessors/RawValuePropertyAccessorTest.php	RawValuePropertyAccessorTest::testSetGetValue	pending	needs PHP 8.4 property hooks on PropertyHooks\User (the raw value bypasses the hook bodies); the recorded models have no hook bodies and EntityObject has no hooks
 tests/Tests/ORM/Mapping/PropertyAccessors/RawValuePropertyAccessorTest.php	RawValuePropertyAccessorTest::testSetGetValueWithLanguage	pending	needs PHP 8.4 property hooks on PropertyHooks\User (the raw value bypasses the hook bodies); the recorded models have no hook bodies and EntityObject has no hooks
@@ -2100,7 +2100,7 @@ tests/Tests/ORM/Mapping/PropertyAccessors/ReadOnlyAccessorTest.php	ReadOnlyAcces
 tests/Tests/ORM/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessorTest.php	TypedNoDefaultPropertyAccessorTest::testSetNullWithoutDefault	ported	crates/php2rust-doctrine-orm/tests/typed_no_default_property_accessor_test.rs::testSetNullWithoutDefault
 tests/Tests/ORM/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessorTest.php	TypedNoDefaultPropertyAccessorTest::testSetValueWithoutDefault	ported	crates/php2rust-doctrine-orm/tests/typed_no_default_property_accessor_test.rs::testSetValueWithoutDefault
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testColumnAlias	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testColumnAlias
-tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testConfiguration	partial	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testConfiguration
+tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testConfiguration	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testConfiguration
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testGetColumnName	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testGetColumnName
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testGetTableName	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testGetTableName
 tests/Tests/ORM/Mapping/QuoteStrategyTest.php	QuoteStrategyTest::testIdentifierColumnNames	ported	crates/php2rust-doctrine-orm/tests/quote_strategy_test.rs::testIdentifierColumnNames
@@ -2158,8 +2158,8 @@ tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTes
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testLifecycleCallbacks	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testLifecycleCallbacks
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testLifecycleCallbacksSupportMultipleMethodNames	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testLifecycleCallbacksSupportMultipleMethodNames
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testManyToManyAssociationWithCascadeAll	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testManyToManyAssociationWithCascadeAll
-tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testMappedSuperclassWithRepository	partial	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testMappedSuperclassWithRepository
-tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testNamingStrategy	partial	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testNamingStrategy
+tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testMappedSuperclassWithRepository	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testMappedSuperclassWithRepository
+tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testNamingStrategy	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testNamingStrategy
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testOrderByWithInvalidDirection	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testOrderByWithInvalidDirection
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testOrderByWithStringValues	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testOrderByWithStringValues
 tests/Tests/ORM/Mapping/StaticPHPMappingDriverTest.php	StaticPHPMappingDriverTest::testOwningOneToOneAssociation	ported	crates/php2rust-doctrine-orm/tests/static_php_mapping_driver_test.rs::testOwningOneToOneAssociation
@@ -2238,8 +2238,8 @@ tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testLifec
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testLifecycleCallbacksSupportMultipleMethodNames	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testLifecycleCallbacksSupportMultipleMethodNames
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testManyToManyAssociationWithCascadeAll	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testManyToManyAssociationWithCascadeAll
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testManyToManyDefaultOrderByAsc	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testManyToManyDefaultOrderByAsc
-tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testMappedSuperclassWithRepository	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testMappedSuperclassWithRepository
-tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testNamingStrategy	partial	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testNamingStrategy
+tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testMappedSuperclassWithRepository	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testMappedSuperclassWithRepository
+tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testNamingStrategy	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testNamingStrategy
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOneToManyDefaultOrderByAsc	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOneToManyDefaultOrderByAsc
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOrderByWithInvalidDirection	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOrderByWithInvalidDirection
 tests/Tests/ORM/Mapping/XmlMappingDriverTest.php	XmlMappingDriverTest::testOrderByWithStringValues	ported	crates/php2rust-doctrine-orm/tests/xml_mapping_driver_test.rs::testOrderByWithStringValues
@@ -2312,7 +2312,7 @@ tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testFailedProxyLoad
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyClonesParentFields	n/a: upstream marks it skipped: This test is not relevant when native lazy objects are enabled	
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyFactoryAcceptsNullProxyArgsWhenNativeLazyObjectsAreEnabled	ported	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testProxyFactoryAcceptsNullProxyArgsWhenNativeLazyObjectsAreEnabled
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyFactoryDoesNotTriggerDeprecationWhenNativeLazyObjectsAreDisabled	n/a: upstream skips it on PHP 8.4 (RequiresPhp < 8.4.0)	
-tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyFactoryThrowsIfLazyGhostsAreUnavailable	partial	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testProxyFactoryThrowsIfLazyGhostsAreUnavailable
+tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyFactoryThrowsIfLazyGhostsAreUnavailable	ported	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testProxyFactoryThrowsIfLazyGhostsAreUnavailable
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyFactoryTriggersDeprecationWhenNativeLazyObjectsAreDisabled	n/a: upstream skips it without ProxyHelper::generateLazyGhost(), which symfony/var-exporter 8 (the version installed on PHP 8.4) removed	
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testReferenceProxyDelegatesLoadingToThePersister	ported	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testReferenceProxyDelegatesLoadingToThePersister
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testSkipAbstractClassesOnGeneration	partial	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testSkipAbstractClassesOnGeneration
@@ -2572,9 +2572,9 @@ tests/Tests/ORM/Query/QueryExpressionVisitorTest.php	QueryExpressionVisitorTest:
 tests/Tests/ORM/Query/QueryExpressionVisitorTest.php	QueryExpressionVisitorTest::testWalkValue	ported	crates/php2rust-doctrine-orm/tests/query_expression_visitor_test.rs::testWalkValue
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testClone	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testClone
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testCollectionParameters	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testCollectionParameters
-tests/Tests/ORM/Query/QueryTest.php	QueryTest::testDefaultQueryHints	partial	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testDefaultQueryHints
+tests/Tests/ORM/Query/QueryTest.php	QueryTest::testDefaultQueryHints	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testDefaultQueryHints
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testExplicitCollectionParameters	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testExplicitCollectionParameters
-tests/Tests/ORM/Query/QueryTest.php	QueryTest::testFluentQueryInterface	partial	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testFluentQueryInterface
+tests/Tests/ORM/Query/QueryTest.php	QueryTest::testFluentQueryInterface	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testFluentQueryInterface
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testFree	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testFree
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testGetParameterColonNormalize	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testGetParameterColonNormalize
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testGetParameterTypeJuggling	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testGetParameterTypeJuggling
@@ -2928,8 +2928,8 @@ tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testWhereInWithStringLite
 tests/Tests/ORM/QueryBuilderTest.php	QueryBuilderTest::testWhereWithUnexpectedNamedArguments	n/a: Rust has no named arguments	
 tests/Tests/ORM/Repository/DefaultRepositoryFactoryTest.php	DefaultRepositoryFactoryTest::testCachesDistinctRepositoriesPerDistinctEntityManager	ported	crates/php2rust-doctrine-orm/tests/default_repository_factory_test.rs::testCachesDistinctRepositoriesPerDistinctEntityManager
 tests/Tests/ORM/Repository/DefaultRepositoryFactoryTest.php	DefaultRepositoryFactoryTest::testCreatedRepositoriesAreCached	ported	crates/php2rust-doctrine-orm/tests/default_repository_factory_test.rs::testCreatedRepositoriesAreCached
-tests/Tests/ORM/Repository/DefaultRepositoryFactoryTest.php	DefaultRepositoryFactoryTest::testCreatesRepositoryFromCustomClassMetadata	partial	crates/php2rust-doctrine-orm/tests/default_repository_factory_test.rs::testCreatesRepositoryFromCustomClassMetadata
-tests/Tests/ORM/Repository/DefaultRepositoryFactoryTest.php	DefaultRepositoryFactoryTest::testCreatesRepositoryFromDefaultRepositoryClass	partial	crates/php2rust-doctrine-orm/tests/default_repository_factory_test.rs::testCreatesRepositoryFromDefaultRepositoryClass
+tests/Tests/ORM/Repository/DefaultRepositoryFactoryTest.php	DefaultRepositoryFactoryTest::testCreatesRepositoryFromCustomClassMetadata	ported	crates/php2rust-doctrine-orm/tests/default_repository_factory_test.rs::testCreatesRepositoryFromCustomClassMetadata
+tests/Tests/ORM/Repository/DefaultRepositoryFactoryTest.php	DefaultRepositoryFactoryTest::testCreatesRepositoryFromDefaultRepositoryClass	ported	crates/php2rust-doctrine-orm/tests/default_repository_factory_test.rs::testCreatesRepositoryFromDefaultRepositoryClass
 tests/Tests/ORM/Tools/AttachEntityListenersListenerTest.php	AttachEntityListenersListenerTest::testAttachEntityListeners	ported	crates/php2rust-doctrine-orm/tests/attach_entity_listeners_listener_test.rs::testAttachEntityListeners
 tests/Tests/ORM/Tools/AttachEntityListenersListenerTest.php	AttachEntityListenersListenerTest::testAttachToExistingEntityListeners	ported	crates/php2rust-doctrine-orm/tests/attach_entity_listeners_listener_test.rs::testAttachToExistingEntityListeners
 tests/Tests/ORM/Tools/AttachEntityListenersListenerTest.php	AttachEntityListenersListenerTest::testAttachWithoutSpecifyingAnEventName	ported	crates/php2rust-doctrine-orm/tests/attach_entity_listeners_listener_test.rs::testAttachWithoutSpecifyingAnEventName
@@ -3131,7 +3131,7 @@ tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testAddUniqueIndexForUn
 tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testAttributeOptionsArgument	ported	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testAttributeOptionsArgument
 tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testCompositeFulltextAndUniqueIndexesOnSameColumnsArePreserved	ported	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testCompositeFulltextAndUniqueIndexesOnSameColumnsArePreserved
 tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testCompositeIdPositionRespectedInSchema	ported	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testCompositeIdPositionRespectedInSchema
-tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testConfigurationSchemaIgnoredEntity	partial	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testConfigurationSchemaIgnoredEntity
+tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testConfigurationSchemaIgnoredEntity	ported	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testConfigurationSchemaIgnoredEntity
 tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testConflictingSingleTableInheritanceAssociationIndexesAreAddedOnce	ported	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testConflictingSingleTableInheritanceAssociationIndexesAreAddedOnce
 tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testConflictingSingleTableInheritanceAssociationsTargetingSameEntityStillGenerateForeignKey	ported	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testConflictingSingleTableInheritanceAssociationsTargetingSameEntityStillGenerateForeignKey
 tests/Tests/ORM/Tools/SchemaToolTest.php	SchemaToolTest::testDerivedCompositeKey	ported	crates/php2rust-doctrine-orm/tests/schema_tool_test.rs::testDerivedCompositeKey

@@ -20,7 +20,7 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_inflector::InflectorFactory;
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::mapping::ClassMetadata;
@@ -52,7 +52,7 @@ pub fn register_repository_method(class: &str, method: &str, implementation: Rep
 /// `Doctrine\ORM\EntityRepository`.
 pub struct EntityRepository {
     entity_name: String,
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     class: Arc<ClassMetadata>,
     repository_class: String,
 }
@@ -68,7 +68,7 @@ impl fmt::Debug for EntityRepository {
 
 impl EntityRepository {
     /// Initializes a new `EntityRepository`.
-    pub fn new(em: &Arc<EntityManager>, class: Arc<ClassMetadata>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>, class: Arc<ClassMetadata>) -> Self {
         Self::with_class(
             em,
             class,
@@ -78,7 +78,7 @@ impl EntityRepository {
 
     /// A repository of the given repository class.
     pub fn with_class(
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         class: Arc<ClassMetadata>,
         repository_class: String,
     ) -> Self {
@@ -96,12 +96,28 @@ impl EntityRepository {
         &self.repository_class
     }
 
+    /// `$repository instanceof $class`: its own class, a parent of a
+    /// registered custom repository class (D2), or an interface
+    /// `EntityRepository` implements.
+    pub fn instance_of(&self, class: &str) -> bool {
+        let class = class.trim_start_matches('\\');
+        [
+            "Doctrine\\ORM\\EntityRepository",
+            "Doctrine\\Persistence\\ObjectRepository",
+            "Doctrine\\Common\\Collections\\Selectable",
+        ]
+        .iter()
+        .chain(std::iter::once(&self.repository_class.as_str()))
+        .any(|known| known.eq_ignore_ascii_case(class))
+            || php2rust_doctrine_persistence::php_reflection::is_a(&self.repository_class, class)
+    }
+
     /// Whether its entity manager is still alive.
     pub(crate) fn is_bound(&self) -> bool {
         self.em.strong_count() > 0
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em
             .upgrade()
             .ok_or_else(|| Thrown::new("Error", "The entity manager is gone", 0))
@@ -120,7 +136,7 @@ impl EntityRepository {
         lock_version: Option<Value>,
     ) -> Result<Option<Object>, Thrown> {
         self.em()?
-            .find_with_lock(&self.entity_name, id, lock_mode, lock_version)
+            .find_with_lock(&self.entity_name, id, Some(lock_mode), lock_version)
             .await
     }
 
@@ -224,7 +240,7 @@ impl EntityRepository {
         self.get_entity_name()
     }
 
-    pub fn get_entity_manager(&self) -> Result<Arc<EntityManager>, Thrown> {
+    pub fn get_entity_manager(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em()
     }
 
@@ -355,5 +371,35 @@ impl EntityRepository {
             .select(vec![Value::from(alias)])?
             .from(&self.entity_name, alias, index_by)?;
         Ok(query_builder)
+    }
+}
+
+/// Persistence's synchronous `ObjectRepository`: the finders run through
+/// [`crate::run_now::run_now`] (PLAN.md, D1).
+impl php2rust_doctrine_persistence::ObjectRepository for EntityRepository {
+    fn find(&self, id: &Value) -> Result<Option<Object>, Thrown> {
+        crate::run_now::run_now(Self::find(self, id.clone()))
+    }
+
+    fn find_all(&self) -> Result<Vec<Object>, Thrown> {
+        crate::run_now::run_now(Self::find_all(self))
+    }
+
+    fn find_by(
+        &self,
+        criteria: &PhpArray,
+        order_by: Option<&PhpArray>,
+        limit: Option<i64>,
+        offset: Option<i64>,
+    ) -> Result<Vec<Object>, Thrown> {
+        crate::run_now::run_now(Self::find_by(self, criteria, order_by, limit, offset))
+    }
+
+    fn find_one_by(&self, criteria: &PhpArray) -> Result<Option<Object>, Thrown> {
+        crate::run_now::run_now(Self::find_one_by(self, criteria, None))
+    }
+
+    fn get_class_name(&self) -> String {
+        Self::get_class_name(self).to_owned()
     }
 }

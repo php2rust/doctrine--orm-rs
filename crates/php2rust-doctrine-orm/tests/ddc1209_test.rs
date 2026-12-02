@@ -18,7 +18,7 @@ use std::sync::Arc;
 use orm::{get, set};
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::{class, new};
 
 use crate::{orm, ticket};
@@ -65,7 +65,7 @@ fn date_time2() -> Value {
     Value::Object(Arc::new(DateTime2(DateTime::new(now))))
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     ticket::set_up(&["DDC1209One", "DDC1209Two", "DDC1209Three"]).await
 }
 

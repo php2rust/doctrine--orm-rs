@@ -18,6 +18,7 @@ use std::sync::Arc;
 
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::query::Parser;
 use php2rust_doctrine_orm::query::ast::functions::AbsFunction;
@@ -30,14 +31,14 @@ use crate::{models, orm};
 
 /// The part of `Query` the parser reads, over the entity manager.
 struct Query<'em> {
-    em: &'em EntityManager,
+    em: &'em dyn EntityManagerInterface,
     dql: String,
     hints: RefCell<HashMap<String, Hint>>,
 }
 
 impl DqlQuery for Query<'_> {
     fn get_entity_manager(&self) -> &dyn QueryContext {
-        self.em
+        self.em.query_context()
     }
 
     fn get_dql(&self) -> String {
@@ -57,7 +58,7 @@ impl DqlQuery for Query<'_> {
     }
 }
 
-fn get_sql(em: &EntityManager, dql: &str) -> String {
+fn get_sql(em: &dyn EntityManagerInterface, dql: &str) -> String {
     let query = Query {
         em,
         dql: dql.to_owned(),
@@ -71,13 +72,13 @@ fn get_sql(em: &EntityManager, dql: &str) -> String {
     }
 }
 
-async fn entity_manager() -> Arc<EntityManager> {
+async fn entity_manager() -> Arc<dyn EntityManagerInterface> {
     models::register();
     register_function_class(
         "Doctrine\\Tests\\ORM\\Query\\MyAbsFunction",
         Arc::new(|name| Box::new(AbsFunction::new(name))),
     );
-    let mut config = Configuration::new();
+    let config = Configuration::new();
     config.set_metadata_driver_impl(Arc::new(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));
@@ -94,7 +95,7 @@ async fn selects_with_a_join_and_a_string_literal() {
     assert_eq!(
         "SELECT c0_.id AS id_0, c0_.status AS status_1, c0_.username AS username_2, c0_.name AS name_3, c1_.phonenumber AS phonenumber_4, c0_.email_id AS email_id_5, c1_.user_id AS user_id_6 FROM cms_users c0_ INNER JOIN cms_phonenumbers c1_ ON c0_.id = c1_.user_id WHERE c0_.name = 'O''Neil'",
         get_sql(
-            &em,
+            &*em,
             "SELECT u, p FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u JOIN u.phonenumbers p WHERE u.name = 'O''Neil'"
         )
     );
@@ -106,7 +107,7 @@ async fn resolves_a_custom_function_by_its_class() {
     assert_eq!(
         "SELECT ABS(c0_.phonenumber) AS sclr_0 FROM cms_phonenumbers c0_",
         get_sql(
-            &em,
+            &*em,
             "SELECT MYABS(p.phonenumber) FROM Doctrine\\Tests\\Models\\CMS\\CmsPhonenumber p"
         )
     );

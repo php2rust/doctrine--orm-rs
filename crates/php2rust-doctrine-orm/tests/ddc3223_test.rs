@@ -34,7 +34,7 @@ async fn testIssueGetId() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let participant = find(&em, "Participant", get(&participant, "id"))
+    let participant = find(&*em, "Participant", get(&participant, "id"))
         .await
         .unwrap();
 

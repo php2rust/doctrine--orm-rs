@@ -22,21 +22,21 @@ use std::sync::Arc;
 use company::*;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::{company, orm};
 
 const ECOMMERCE_PRODUCT2: &str = "Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct2";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_listeners();
     let mut classes: Vec<&str> = ECOMMERCE_MODELS.to_vec();
     classes.extend(COMPANY_MODELS);
     orm::set_up(&classes).await
 }
 
-async fn create_product(em: &Arc<EntityManager>) -> Value {
+async fn create_product(em: &Arc<dyn EntityManagerInterface>) -> Value {
     let product = ecommerce_product("Doctrine Cookbook");
     em.persist(&product).unwrap();
 
@@ -46,7 +46,7 @@ async fn create_product(em: &Arc<EntityManager>) -> Value {
     get(&product, "id")
 }
 
-async fn create_auction(em: &Arc<EntityManager>) -> Value {
+async fn create_auction(em: &Arc<dyn EntityManagerInterface>) -> Value {
     let event = company_event(COMPANY_AUCTION, "Doctrine Cookbook");
     em.persist(&event).unwrap();
 
@@ -56,7 +56,7 @@ async fn create_auction(em: &Arc<EntityManager>) -> Value {
     get(&event, "id")
 }
 
-async fn reference(em: &Arc<EntityManager>, class: &str, id: Value) -> Object {
+async fn reference(em: &Arc<dyn EntityManagerInterface>, class: &str, id: Value) -> Object {
     em.get_reference(class, id).await.unwrap().unwrap()
 }
 
@@ -65,12 +65,12 @@ fn name(entity: &Object) -> Value {
     get(entity, "name")
 }
 
-fn is_uninitialized(em: &Arc<EntityManager>, entity: &Object) -> bool {
+fn is_uninitialized(em: &Arc<dyn EntityManagerInterface>, entity: &Object) -> bool {
     em.is_uninitialized_object(&Value::Object(entity.clone()))
 }
 
 /// `clone $entity`.
-async fn clone_entity(em: &Arc<EntityManager>, entity: &Object) -> Object {
+async fn clone_entity(em: &Arc<dyn EntityManagerInterface>, entity: &Object) -> Object {
     em.initialize_object(entity).await.unwrap();
     let clone = new_object(entity.class());
     for (key, value) in entity.properties().iter() {

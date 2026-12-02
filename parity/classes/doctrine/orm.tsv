@@ -56,9 +56,9 @@ src/Cache/TimestampCacheKey.php	TimestampCacheKey	9	ported	crates/php2rust-doctr
 src/Cache/TimestampQueryCacheValidator.php	TimestampQueryCacheValidator	27	ported	crates/php2rust-doctrine-orm/src/cache/configuration.rs
 src/Cache/TimestampRegion.php	TimestampRegion	6	ported	crates/php2rust-doctrine-orm/src/cache/region.rs
 src/Configuration.php	Configuration	408	ported	crates/php2rust-doctrine-orm/src/configuration.rs
-src/Decorator/EntityManagerDecorator.php	EntityManagerDecorator	137	pending	
+src/Decorator/EntityManagerDecorator.php	EntityManagerDecorator	137	ported	crates/php2rust-doctrine-orm/src/decorator/entity_manager_decorator.rs
 src/EntityManager.php	EntityManager	397	ported	crates/php2rust-doctrine-orm/src/entity_manager.rs
-src/EntityManagerInterface.php	EntityManagerInterface	44	pending	
+src/EntityManagerInterface.php	EntityManagerInterface	44	ported	crates/php2rust-doctrine-orm/src/entity_manager_interface.rs
 src/EntityNotFoundException.php	EntityNotFoundException	26	ported	crates/php2rust-doctrine-orm/src/exception.rs
 src/EntityRepository.php	EntityRepository	122	ported	crates/php2rust-doctrine-orm/src/entity_repository.rs
 src/Event/ListenersInvoker.php	ListenersInvoker	59	ported	crates/php2rust-doctrine-orm/src/event/listeners_invoker.rs

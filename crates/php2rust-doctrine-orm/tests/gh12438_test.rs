@@ -20,7 +20,7 @@ use orm::*;
 use php_value::datetime::{DateTimeImmutable, Fields, TimeZone};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::SortDirection;
 use php2rust_doctrine_orm::query::expr::Join;
 
@@ -63,7 +63,7 @@ fn version(id: i64, version_date: Value, versionable: &Object) -> Object {
 }
 
 /// `setUp()` with `generateFixture()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = orm::set_up(&[VERSIONABLE_ENTITY, VERSION_ENTITY]).await;
 
     let versionable1 = versionable(1);

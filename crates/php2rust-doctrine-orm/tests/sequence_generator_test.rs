@@ -208,7 +208,7 @@ async fn testGeneration() {
     for i in 0..42_i64 {
         shared.i.store(i, Ordering::SeqCst);
         let id = sequence_generator
-            .generate_id(&entity_manager, None)
+            .generate_id(&*entity_manager, None)
             .await
             .unwrap();
 

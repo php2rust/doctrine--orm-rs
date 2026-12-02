@@ -21,13 +21,13 @@ use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_persistence::php_reflection;
 
 use crate::{company, orm};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_listeners();
     orm::set_up(&COMPANY_MODELS).await
 }

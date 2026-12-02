@@ -20,8 +20,7 @@ use std::sync::Arc;
 
 use orm::{CMS_MODELS, cms_user, s, same_value, set};
 use php_value::{Thrown, Value};
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ast::AggregateExpression;
 use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
 use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, register_function_class};
@@ -65,42 +64,41 @@ impl FunctionNode for CustomCount {
     }
 }
 
-async fn set_up(configure: impl FnOnce(&mut Configuration)) -> Arc<EntityManager> {
-    let em = orm::entity_manager_with(orm::connection(), configure);
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
+    let em = orm::entity_manager_with(orm::connection(), |_| {});
     orm::create_schema(&em, &CMS_MODELS).await;
     em
 }
 
 #[tokio::test]
 async fn testCustomFunctionDefinedWithCallback() {
-    let em = set_up(|config| {
-        // Instead of defining the function with the class name, we use a callback
-        config.add_custom_string_function_callable(
-            "FOO",
-            Arc::new(|func_name| {
-                Box::new(no_op::NoOp {
-                    name: func_name.to_owned(),
-                    field: None,
-                })
-            }),
-        );
-        config.add_custom_numeric_function_callable(
-            "BAR",
-            Arc::new(|func_name| {
-                Box::new(no_op::NoOp {
-                    name: func_name.to_owned(),
-                    field: None,
-                })
-            }),
-        );
-    })
-    .await;
+    let em = set_up().await;
 
     let user = cms_user();
     set(&user, "name", s("Bob"));
     set(&user, "username", s("Dylan"));
     em.persist(&user).unwrap();
     em.flush().await.unwrap();
+
+    // Instead of defining the function with the class name, we use a callback
+    em.get_configuration().add_custom_string_function_callable(
+        "FOO",
+        Arc::new(|func_name| {
+            Box::new(no_op::NoOp {
+                name: func_name.to_owned(),
+                field: None,
+            })
+        }),
+    );
+    em.get_configuration().add_custom_numeric_function_callable(
+        "BAR",
+        Arc::new(|func_name| {
+            Box::new(no_op::NoOp {
+                name: func_name.to_owned(),
+                field: None,
+            })
+        }),
+    );
 
     let query = em.create_query(
         "SELECT u FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u WHERE FOO(u.name) = 'Bob' AND BAR(1) = 1",
@@ -126,16 +124,16 @@ async fn testCustomFunctionOverride() {
             })
         }),
     );
-    let em = set_up(|config| {
-        config.add_custom_string_function("COUNT", CUSTOM_COUNT);
-    })
-    .await;
+    let em = set_up().await;
 
     let user = cms_user();
     set(&user, "name", s("Bob"));
     set(&user, "username", s("Dylan"));
     em.persist(&user).unwrap();
     em.flush().await.unwrap();
+
+    em.get_configuration()
+        .add_custom_string_function("COUNT", CUSTOM_COUNT);
 
     let query =
         em.create_query("SELECT COUNT(DISTINCT u.id) FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u");

@@ -30,7 +30,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let obt = find(&em, "DDC1548Rel", get(&rel, "id")).await.unwrap();
+    let obt = find(&*em, "DDC1548Rel", get(&rel, "id")).await.unwrap();
 
     assert_eq!(Value::Null, get(&obt, "e2"));
 }

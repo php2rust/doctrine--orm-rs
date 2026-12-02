@@ -16,7 +16,7 @@
 use std::sync::Arc;
 
 use php_value::Thrown;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
@@ -35,7 +35,7 @@ macro_rules! tools {
 const BIG_INTEGERS: &str = "Doctrine\\Tests\\Models\\BigIntegers\\BigIntegers";
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     validator: SchemaValidator,
 }
 

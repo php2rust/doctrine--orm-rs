@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::{get, new_object, s, set};
 use php_value::compare::loose_equals;
 use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use crate::orm;
@@ -29,7 +29,7 @@ const DDC6303_BASE_CLASS: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC6
 const DDC6303_CHILD_A: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC6303ChildA";
 const DDC6303_CHILD_B: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC6303ChildB";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[DDC6303_BASE_CLASS, DDC6303_CHILD_A, DDC6303_CHILD_B]).await
 }
 
@@ -77,7 +77,7 @@ async fn testEmptyValuesInJoinedInheritance() {
 
 /// `$persistedEntities` indexed by identifier.
 async fn assert_hydrated_entities_same_to_persisted_ones(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     persisted_entities: Vec<Object>,
 ) {
     for entity in &persisted_entities {

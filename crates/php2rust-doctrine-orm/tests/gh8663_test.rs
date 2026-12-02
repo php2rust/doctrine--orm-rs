@@ -23,7 +23,7 @@ async fn testDeletedEntity() {
         .find_with_lock(
             &class("GH8663VersionedEntity"),
             Value::Int(1),
-            LockMode::Optimistic,
+            Some(LockMode::Optimistic),
             None,
         )
         .await

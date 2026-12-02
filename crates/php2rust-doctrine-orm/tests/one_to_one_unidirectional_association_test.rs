@@ -17,7 +17,7 @@ use orm::{
     fetch_one_with, get, list, new_object, obj, s, set, set_obj,
 };
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY;
 use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, Hint};
 use php2rust_doctrine_orm::query::dql_query::HINT_FORCE_PARTIAL_LOAD;
@@ -25,7 +25,7 @@ use php2rust_doctrine_orm::query::dql_query::HINT_FORCE_PARTIAL_LOAD;
 use crate::orm;
 
 struct Test {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     product: Object,
     shipping: Object,
 }
@@ -58,7 +58,7 @@ impl Test {
 
     async fn assert_foreign_key_is(&self, value: &Value) {
         let foreign_key = fetch_one_with(
-            &self.em,
+            &*self.em,
             "SELECT shipping_id FROM ecommerce_products WHERE id=?",
             vec![get(&self.product, "id")],
         )

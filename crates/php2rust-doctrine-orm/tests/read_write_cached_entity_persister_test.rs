@@ -16,7 +16,7 @@ use std::sync::Arc;
 use php2rust_doctrine_orm::cache::{
     AbstractEntityPersister, CacheKey, CacheUsage, CachedPersister, EntityCacheKey, Lock, Region,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::persisters::{CommitPersister, EntityPersisterInterface};
 use slc::{Arg, RegionMock, Ret};
@@ -24,7 +24,7 @@ use slc::{Arg, RegionMock, Ret};
 use crate::{entity_persister_test_case, slc};
 
 fn create_persister(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     persister: Arc<dyn EntityPersisterInterface>,
     region: Arc<dyn Region>,
     metadata: Arc<ClassMetadata>,

@@ -18,12 +18,12 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     ticket::set_up(&[
         "GH6531User",
         "GH6531Address",
@@ -47,9 +47,9 @@ async fn testSimpleDerivedIdentity() {
     em.persist(&address).unwrap();
     em.flush().await.unwrap();
 
-    let found = find(&em, "GH6531User", get(&user, "id")).await.unwrap();
+    let found = find(&*em, "GH6531User", get(&user, "id")).await.unwrap();
     assert!(same(&user, &found));
-    let found = find(&em, "GH6531Address", Value::Object(user.clone()))
+    let found = find(&*em, "GH6531Address", Value::Object(user.clone()))
         .await
         .unwrap();
     assert!(same(&address, &found));
@@ -81,7 +81,7 @@ async fn testDynamicAttributes() {
     em.flush().await.unwrap();
 
     let found = find(
-        &em,
+        &*em,
         "GH6531ArticleAttribute",
         array(&[
             ("article", Value::Object(article.clone())),
@@ -122,7 +122,7 @@ async fn testJoinTableWithMetadata() {
     em.flush().await.unwrap();
 
     let found = find(
-        &em,
+        &*em,
         "GH6531OrderItem",
         array(&[
             ("product", Value::Object(product.clone())),

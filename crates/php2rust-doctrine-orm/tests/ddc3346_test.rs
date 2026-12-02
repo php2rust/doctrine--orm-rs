@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use orm::{append, count_of, new_object, s, set, set_obj};
 use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -22,7 +22,7 @@ const AUTHOR: &str = "Doctrine\\Tests\\Models\\DDC3346\\DDC3346Author";
 const ARTICLE: &str = "Doctrine\\Tests\\Models\\DDC3346\\DDC3346Article";
 
 /// `setUp()` with `useModelSet('ddc3346')` and `loadAuthorFixture()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = orm::set_up(&[AUTHOR, ARTICLE]).await;
 
     let user = new_object(AUTHOR);

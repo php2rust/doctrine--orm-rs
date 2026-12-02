@@ -15,14 +15,14 @@
 use std::sync::Arc;
 
 use orm::*;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_orm::query::ResultSetMappingBuilder;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["DDC2660Product", "DDC2660Customer", "DDC2660CustomerOrder"]).await;
 
     for i in 0..5 {
@@ -46,7 +46,7 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
-async fn assert_orders(em: &Arc<EntityManager>, sql: &str) {
+async fn assert_orders(em: &Arc<dyn EntityManagerInterface>, sql: &str) {
     let mut rsm = ResultSetMappingBuilder::new(em, None);
     rsm.add_root_entity_from_class_metadata(
         &class("DDC2660CustomerOrder"),

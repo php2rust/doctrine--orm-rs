@@ -35,7 +35,7 @@ async fn testEmployeeIsPopulated() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let persisted_developer = find(&em, "DDC6558Person", get(&developer, "id"))
+    let persisted_developer = find(&*em, "DDC6558Person", get(&developer, "id"))
         .await
         .unwrap();
 

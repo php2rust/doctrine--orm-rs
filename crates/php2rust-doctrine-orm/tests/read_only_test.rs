@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use orm::{get, new_object, s, set};
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::{HINT_READ_ONLY, Hint};
 
 use crate::orm;
@@ -22,7 +22,7 @@ use crate::orm;
 const READ_ONLY_ENTITY: &str = "Doctrine\\Tests\\ORM\\Functional\\ReadOnlyEntity";
 
 /// `setUp()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[READ_ONLY_ENTITY]).await
 }
 
@@ -37,7 +37,7 @@ fn read_only_entity(name: &str, numeric_value: i64) -> Object {
 /// `SELECT u FROM ReadOnlyEntity u WHERE u.id = ?1` with the read-only
 /// hint, `getSingleResult()`.
 async fn single_result_with_read_only_hint(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     id: Value,
     read_only: bool,
 ) -> Object {

@@ -1,6 +1,7 @@
 //! Functional/Ticket/SwitchContextWithFilter/SwitchContextTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
-//! on `SQLite` (`tests/common/orm.rs`). `getPrimaryInsurances()` and
-//! `getSecondaryInsurances()` filter the collection's values by class.
+//! on `SQLite` (`tests/common/orm.rs`). The models' constructors and
+//! `getPrimaryInsurances()`/`getSecondaryInsurances()` are their methods
+//! (D2); the filter loads the lazy collection through `run_now`.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilter/SwitchContextTest.php
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/SwitchContextWithFilter/AbstractTestCase.php
@@ -24,10 +25,15 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
+use php2rust_doctrine_orm::object::{
+    construct as construct_object, method, register_method, void_method,
+};
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
+use php2rust_doctrine_orm::run_now::run_now;
 
+use crate::model_methods::{assign, prop};
 use crate::orm;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\SwitchContextWithFilter\\Entity\\";
@@ -69,7 +75,7 @@ impl FilterConstraint for PracticeContextSqlFilter {
     }
 }
 
-async fn set_up() -> (Arc<EntityManager>, Arc<SqlFilter>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<SqlFilter>) {
     register_filter_class(
         PRACTICE_CONTEXT_SQL_FILTER,
         Arc::new(|em| {
@@ -98,49 +104,128 @@ async fn set_up() -> (Arc<EntityManager>, Arc<SqlFilter>) {
     (em, sql_filter)
 }
 
+/// The models' methods (D2).
+fn register_methods() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        // Practice::__construct(string $name)
+        register_method(
+            &class("Practice"),
+            "__construct",
+            void_method(|this, call| assign(this, "name", call.argument(0))),
+        );
+        // Insurance::__construct(Practice $practice, string $name)
+        register_method(
+            &class("Insurance"),
+            "__construct",
+            void_method(|this, call| {
+                assign(this, "practice", call.argument(0))?;
+                assign(this, "name", call.argument(1))
+            }),
+        );
+        // PatientInsurance::__construct(Patient $patient, Insurance $insurance)
+        register_method(
+            &class("PatientInsurance"),
+            "__construct",
+            void_method(|this, call| {
+                assign(this, "patient", call.argument(0))?;
+                assign(this, "insurance", call.argument(1))
+            }),
+        );
+        // Patient::__construct(string $name)
+        register_method(
+            &class("Patient"),
+            "__construct",
+            void_method(|this, call| {
+                assign(this, "name", call.argument(0))?;
+                assign(
+                    this,
+                    "insurances",
+                    ArrayCollectionObject::value(PhpArray::new()),
+                )
+            }),
+        );
+        // return $this->insurances->filter(static fn (PatientInsurance
+        // $insurances) => $insurances instanceof $class);
+        for (name, short) in [
+            ("getPrimaryInsurances", "PrimaryPatInsurance"),
+            ("getSecondaryInsurances", "SecondaryPatInsurance"),
+        ] {
+            let filtered = class(short);
+            register_method(
+                &class("Patient"),
+                name,
+                method(move |this, _| {
+                    let mut matching = PhpArray::new();
+                    let insurances = prop(this, "insurances")?;
+                    for (key, value) in run_now(coll::to_array(&insurances))?.iter() {
+                        if matches!(value, Value::Object(o) if o.instance_of(&filtered)) {
+                            matching.insert(key.clone(), value.clone());
+                        }
+                    }
+                    Ok(ArrayCollectionObject::value(matching))
+                }),
+            );
+        }
+        // $this->insurances[] = new $class($this, $insurance);
+        for (name, short) in [
+            ("addPrimaryInsurance", "PrimaryPatInsurance"),
+            ("addSecondaryInsurance", "SecondaryPatInsurance"),
+        ] {
+            let insurance_class = class(short);
+            register_method(
+                &class("Patient"),
+                name,
+                void_method(move |this, call| {
+                    let insurance = construct_object(
+                        &insurance_class,
+                        &[Value::Object(this.clone()), call.argument(0)],
+                    )?;
+                    coll::add(&prop(this, "insurances")?, Value::Object(insurance))
+                }),
+            );
+        }
+    });
+}
+
 /// `new Practice($name)`.
 fn practice(name: &str) -> Object {
-    let practice = new_object(&class("Practice"));
-    set(&practice, "name", s(name));
-    practice
+    register_methods();
+    construct(&class("Practice"), &[s(name)])
 }
 
 /// `new Insurance($practice, $name)`.
 fn insurance(practice: &Object, name: &str) -> Object {
-    let insurance = new_object(&class("Insurance"));
-    set_obj(&insurance, "practice", practice);
-    set(&insurance, "name", s(name));
-    insurance
+    construct(
+        &class("Insurance"),
+        &[Value::Object(practice.clone()), s(name)],
+    )
 }
 
 /// `new Patient($name)`.
 fn patient(name: &str) -> Object {
-    let patient = new_object(&class("Patient"));
-    set(&patient, "name", s(name));
-    set(
-        &patient,
-        "insurances",
-        ArrayCollectionObject::value(PhpArray::new()),
-    );
-    patient
+    register_methods();
+    construct(&class("Patient"), &[s(name)])
 }
 
-/// `$patient->insurances[] = new $class($patient, $insurance)`.
+/// `$patient->addPrimaryInsurance($insurance)` (or the secondary one).
 fn add_insurance(patient: &Object, class_name: &str, insurance: &Object) {
-    let patient_insurance = new_object(&class(class_name));
-    set_obj(&patient_insurance, "patient", patient);
-    set_obj(&patient_insurance, "insurance", insurance);
-    append(patient, "insurances", Value::Object(patient_insurance));
+    let method = if class_name == "PrimaryPatInsurance" {
+        "addPrimaryInsurance"
+    } else {
+        "addSecondaryInsurance"
+    };
+    call(patient, method, &[Value::Object(insurance.clone())]);
 }
 
 /// `$patient->getPrimaryInsurances()->first()` (or the secondary ones).
 async fn first_insurance(patient: &Object, class_name: &str) -> Object {
-    let values = coll::get_values(&get(patient, "insurances")).await.unwrap();
-    values
-        .into_iter()
-        .map(|value| obj(&value))
-        .find(|insurance| insurance.instance_of(&class(class_name)))
-        .expect("an insurance of the class")
+    let method = if class_name == "PrimaryPatInsurance" {
+        "getPrimaryInsurances"
+    } else {
+        "getSecondaryInsurances"
+    };
+    obj(&coll::first(&call(patient, method, &[])).await.unwrap())
 }
 
 async fn insurance_name(patient: &Object, class_name: &str) -> Value {
@@ -148,7 +233,7 @@ async fn insurance_name(patient: &Object, class_name: &str) -> Value {
     get(&insurance, "name")
 }
 
-async fn fixture_generate(em: &Arc<EntityManager>) -> (Object, Object) {
+async fn fixture_generate(em: &Arc<dyn EntityManagerInterface>) -> (Object, Object) {
     let practice_a = practice("Practice A");
     let practice_b = practice("Practice B");
     let insurance_aetna = insurance(&practice_a, "Aetna in Practice A");
@@ -190,13 +275,13 @@ async fn fixture_generate(em: &Arc<EntityManager>) -> (Object, Object) {
 }
 
 /// `clearCachedData(...$entities)`.
-async fn clear_cached_data(em: &EntityManager, entities: &[&Object]) {
+async fn clear_cached_data(em: &dyn EntityManagerInterface, entities: &[&Object]) {
     for entity in entities {
         em.refresh(entity).await.unwrap();
     }
 }
 
-async fn find_practice(em: &Arc<EntityManager>, name: &str) -> Object {
+async fn find_practice(em: &Arc<dyn EntityManagerInterface>, name: &str) -> Object {
     let mut criteria = PhpArray::new();
     criteria.insert("name", s(name));
     em.get_repository(&class("Practice"))
@@ -219,7 +304,7 @@ async fn testSwitchContext() {
     sql_filter
         .set_parameter("practiceId", get(&practice_a, "id"), None)
         .unwrap();
-    clear_cached_data(&em, &[&patent_gena, &patient_egor]).await;
+    clear_cached_data(&*em, &[&patent_gena, &patient_egor]).await;
     assert_eq!(
         1,
         coll::count(&get(&patient_egor, "insurances"))
@@ -243,7 +328,7 @@ async fn testSwitchContext() {
     sql_filter
         .set_parameter("practiceId", get(&practice_b, "id"), None)
         .unwrap();
-    clear_cached_data(&em, &[&patent_gena, &patient_egor]).await;
+    clear_cached_data(&*em, &[&patent_gena, &patient_egor]).await;
     assert_eq!(
         1,
         coll::count(&get(&patient_egor, "insurances"))

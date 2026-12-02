@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -73,7 +73,7 @@ async fn testEntityWithAssociationKeyIdentityCanBeUpdated() {
     verify_ranking(&em).await;
 }
 
-async fn create_initial_ranking_with_related_entities(em: &Arc<EntityManager>) {
+async fn create_initial_ranking_with_related_entities(em: &Arc<dyn EntityManagerInterface>) {
     let team = with_id("GH7062Team", TEAM_ID);
     let season = with_id("GH7062Season", SEASON_ID);
 
@@ -89,8 +89,10 @@ async fn create_initial_ranking_with_related_entities(em: &Arc<EntityManager>) {
     }
 }
 
-async fn modify_ranking(em: &Arc<EntityManager>) {
-    let ranking = find(em, "GH7062Ranking", s(SEASON_ID)).await.unwrap();
+async fn modify_ranking(em: &Arc<dyn EntityManagerInterface>) {
+    let ranking = find(em.as_ref(), "GH7062Ranking", s(SEASON_ID))
+        .await
+        .unwrap();
 
     for position in positions(&ranking).await {
         let Value::Int(points) = get(&position, "points") else {
@@ -103,8 +105,10 @@ async fn modify_ranking(em: &Arc<EntityManager>) {
     em.clear().unwrap();
 }
 
-async fn verify_ranking(em: &Arc<EntityManager>) {
-    let season = find(em, "GH7062Season", s(SEASON_ID)).await.unwrap();
+async fn verify_ranking(em: &Arc<dyn EntityManagerInterface>) {
+    let season = find(em.as_ref(), "GH7062Season", s(SEASON_ID))
+        .await
+        .unwrap();
     assert_instance_of("GH7062Season", &Value::Object(season.clone()));
 
     let ranking = get(&season, "ranking");

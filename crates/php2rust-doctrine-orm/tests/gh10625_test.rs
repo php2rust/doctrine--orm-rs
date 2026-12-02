@@ -33,7 +33,7 @@ async fn testLoadFieldsFromAllClassesInHierarchy() {
         em.flush().await.unwrap();
         em.clear().unwrap();
 
-        let loaded_entity = find(&em, query_class, orm::get(&entity, "id")).await;
+        let loaded_entity = find(&*em, query_class, orm::get(&entity, "id")).await;
         let loaded_entity = loaded_entity.unwrap_or_else(|| panic!("{name}"));
         assert_instance_of("GH10625Leaf", &php_value::Value::Object(loaded_entity));
     }

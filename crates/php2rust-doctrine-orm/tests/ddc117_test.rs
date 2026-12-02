@@ -26,7 +26,7 @@ use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW};
 
@@ -153,7 +153,7 @@ fn approve_changes(details: &Object, reference: &Object, translation: &Object) -
 }
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     article1: Object,
     article2: Object,
     translation: Object,
@@ -243,7 +243,11 @@ fn is_initialized(collection: &Value) -> bool {
         .is_initialized()
 }
 
-async fn single_result(em: &Arc<EntityManager>, dql: &str, parameters: &[Value]) -> Object {
+async fn single_result(
+    em: &Arc<dyn EntityManagerInterface>,
+    dql: &str,
+    parameters: &[Value],
+) -> Object {
     let query = em.create_query(dql);
     for (i, parameter) in parameters.iter().enumerate() {
         query.set_parameter(i64::try_from(i).unwrap() + 1, parameter.clone(), None);

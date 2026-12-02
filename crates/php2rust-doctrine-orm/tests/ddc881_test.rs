@@ -88,11 +88,11 @@ async fn testIssue() {
 
     assert_eq!(2, phone_calls.len());
     assert!(!is_uninitialized(
-        &em,
+        &*em,
         &get(&obj(&phone_calls[0]), "phonenumber")
     ));
     assert!(!is_uninitialized(
-        &em,
+        &*em,
         &get(&obj(&phone_calls[1]), "phonenumber")
     ));
 

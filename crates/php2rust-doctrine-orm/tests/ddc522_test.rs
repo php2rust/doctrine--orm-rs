@@ -19,7 +19,8 @@ use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::set_up(&["DDC522Customer", "DDC522Cart", "DDC522ForeignKeyTest"]).await
 }
 
@@ -53,7 +54,7 @@ async fn testJoinColumnWithSameNameAsAssociationField() {
     assert_instance_of("DDC522Cart", &r[0]);
     let r0 = obj(&r[0]);
     assert_instance_of("DDC522Customer", &get(&r0, "customer"));
-    assert!(!is_uninitialized(&em, &get(&r0, "customer")));
+    assert!(!is_uninitialized(&*em, &get(&r0, "customer")));
     assert_eq!(s("name"), get(&obj(&get(&r0, "customer")), "name"));
 
     let fkt = new("DDC522ForeignKeyTest");
@@ -64,11 +65,11 @@ async fn testJoinColumnWithSameNameAsAssociationField() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let fkt2 = find(&em, "DDC522ForeignKeyTest", get(&fkt, "id"))
+    let fkt2 = find(&*em, "DDC522ForeignKeyTest", get(&fkt, "id"))
         .await
         .unwrap();
     assert_loose_eq(&get(&obj(&get(&fkt, "cart")), "id"), &get(&fkt2, "cartId"));
-    assert!(is_uninitialized(&em, &get(&fkt2, "cart")));
+    assert!(is_uninitialized(&*em, &get(&fkt2, "cart")));
 }
 
 #[tokio::test]
@@ -82,7 +83,7 @@ async fn testJoinColumnWithNullSameNameAssociationField() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let found = find(&em, "DDC522ForeignKeyTest", get(&fk_cust, "id"))
+    let found = find(&*em, "DDC522ForeignKeyTest", get(&fk_cust, "id"))
         .await
         .unwrap();
     // $expected = clone $fkCust; unset($expected->name) (the model has no

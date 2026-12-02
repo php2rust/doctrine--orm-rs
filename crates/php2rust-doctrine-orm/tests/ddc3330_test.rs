@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 use ticket::*;
 
@@ -43,7 +43,7 @@ async fn testIssueCollectionOrderWithPaginator() {
 }
 
 /// Create a building and 10 halls
-async fn create_building_and_halls(em: &Arc<EntityManager>) {
+async fn create_building_and_halls(em: &Arc<dyn EntityManagerInterface>) {
     let building = new("DDC3330Building");
 
     for i in 0..10 {

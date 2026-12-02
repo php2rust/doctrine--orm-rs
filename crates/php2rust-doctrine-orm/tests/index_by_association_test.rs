@@ -16,7 +16,7 @@ use std::sync::Arc;
 use orm::{get, new_object, obj, s, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -84,7 +84,7 @@ fn bond(name: &str) -> Object {
 }
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     market_id: Value,
     bond_id: Value,
 }
@@ -128,7 +128,7 @@ async fn assert_indexed_by_symbol(owner: &Object) {
     }
 }
 
-async fn single_result(em: &Arc<EntityManager>, dql: &str, id: &Value) -> Object {
+async fn single_result(em: &Arc<dyn EntityManagerInterface>, dql: &str, id: &Value) -> Object {
     let query = em.create_query(dql);
     query.set_parameter(1, id.clone(), None);
     obj(&query.get_single_result(None).await.unwrap())

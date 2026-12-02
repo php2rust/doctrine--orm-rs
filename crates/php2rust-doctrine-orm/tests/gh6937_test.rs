@@ -15,13 +15,13 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
 /// `setUp()` and the persisted manager's id.
-async fn set_up_with_manager() -> (Arc<EntityManager>, Value) {
+async fn set_up_with_manager() -> (Arc<dyn EntityManagerInterface>, Value) {
     let em = ticket::set_up(&["GH6937Person", "GH6937Employee", "GH6937Manager"]).await;
 
     let manager = new("GH6937Manager");
@@ -44,7 +44,11 @@ fn assert_manager(persisted_manager: &Object) {
 }
 
 /// `getRepository(GH6937Person::class)->createQueryBuilder('e')->where('e.id = :id')`.
-async fn query_by_id(em: &Arc<EntityManager>, id: Value, hydration_mode: Option<i64>) -> Object {
+async fn query_by_id(
+    em: &Arc<dyn EntityManagerInterface>,
+    id: Value,
+    hydration_mode: Option<i64>,
+) -> Object {
     let repository = em.get_repository(&class("GH6937Person")).unwrap();
     let mut qb = repository.create_query_builder("e", None).unwrap();
     qb.r#where(vec![s("e.id = :id")])
@@ -62,7 +66,7 @@ async fn query_by_id(em: &Arc<EntityManager>, id: Value, hydration_mode: Option<
 async fn testPhoneNumberIsPopulatedWithFind() {
     let (em, id) = set_up_with_manager().await;
 
-    let persisted_manager = find(&em, "GH6937Person", id).await.unwrap();
+    let persisted_manager = find(&*em, "GH6937Person", id).await.unwrap();
 
     assert_manager(&persisted_manager);
 }

@@ -11,11 +11,11 @@
 use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
-async fn count(em: &EntityManager, first: Value, second: Value) -> usize {
+async fn count(em: &dyn EntityManagerInterface, first: Value, second: Value) -> usize {
     count_foreign_keys(
         em,
         "ecommerce_products_related",
@@ -52,11 +52,11 @@ async fn testSavesAManyToManyAssociationWithCascadeSaveSet() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&first_related, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&first_related, "id")).await,
         1
     );
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&second_related, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&second_related, "id")).await,
         1
     );
 }
@@ -75,17 +75,17 @@ async fn testRemovesAManyToManyAssociation() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&first_related, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&first_related, "id")).await,
         0
     );
     assert_eq!(
-        count(&em, get(&first_product, "id"), get(&second_related, "id")).await,
+        count(&*em, get(&first_product, "id"), get(&second_related, "id")).await,
         1
     );
 }
 
 /// `setUp()` and `createLoadingFixture()`.
-async fn create_loading_fixture() -> std::sync::Arc<EntityManager> {
+async fn create_loading_fixture() -> std::sync::Arc<dyn EntityManagerInterface> {
     let em = set_up(&ECOMMERCE_MODELS).await;
     let first_product = unnamed_product();
     let second_product = unnamed_product();

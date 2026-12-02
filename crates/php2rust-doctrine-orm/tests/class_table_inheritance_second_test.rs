@@ -16,7 +16,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_persistence::php_reflection;
 
@@ -27,7 +27,7 @@ const CTI_CHILD: &str = "Doctrine\\Tests\\ORM\\Functional\\CTIChild";
 const CTI_RELATED: &str = "Doctrine\\Tests\\ORM\\Functional\\CTIRelated";
 const CTI_RELATED2: &str = "Doctrine\\Tests\\ORM\\Functional\\CTIRelated2";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[CTI_PARENT, CTI_CHILD, CTI_RELATED, CTI_RELATED2]).await
 }
 

@@ -13,7 +13,7 @@ use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::types;
 
 use super::ResultSetMapping;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::quote_strategy::get_sql_result_casing;
 use crate::utility::get_type_of_column;
@@ -26,7 +26,7 @@ fn invalid_argument(message: String) -> Thrown {
 #[derive(Debug, Clone)]
 pub struct ResultSetMappingBuilder {
     rsm: ResultSetMapping,
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     default_rename_mode: i64,
     sql_counter: i64,
 }
@@ -62,7 +62,7 @@ impl ResultSetMappingBuilder {
     /// SELECT clause for you.
     pub const COLUMN_RENAMING_INCREMENT: i64 = 3;
 
-    pub fn new(em: &Arc<EntityManager>, default_rename_mode: Option<i64>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>, default_rename_mode: Option<i64>) -> Self {
         Self {
             rsm: ResultSetMapping::new(),
             em: Arc::clone(em),
@@ -177,7 +177,7 @@ impl ResultSetMappingBuilder {
                 let column_type = get_type_of_column(
                     &join_column.referenced_column_name,
                     &target_class.read(),
-                    &self.em,
+                    &*self.em,
                 )?;
 
                 if self.rsm.meta_mappings.contains_key(&column_alias) {

@@ -26,7 +26,7 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_event_manager::EventDispatcher;
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::{
     AssociationMapping, ClassMetadata, ClassMetadataInfo, FieldMapping, JoinColumnMapping,
     QuoteStrategy,
@@ -51,7 +51,7 @@ struct AddedFk {
 
 /// `Doctrine\ORM\Tools\SchemaTool`.
 pub struct SchemaTool {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     quote_strategy: Arc<dyn QuoteStrategy>,
 }
 
@@ -78,7 +78,7 @@ fn missing_column(column: &str, source: &str, target: &str) -> Thrown {
 impl SchemaTool {
     /// Initializes a new `SchemaTool` instance that uses the connection of
     /// the provided `EntityManager`.
-    pub fn new(em: &Arc<EntityManager>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             em: em.clone(),
             quote_strategy: em.get_configuration().get_quote_strategy(),

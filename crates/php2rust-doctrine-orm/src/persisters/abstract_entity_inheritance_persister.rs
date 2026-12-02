@@ -13,7 +13,7 @@ use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::types;
 
 use super::basic_entity_persister::{BasicEntityPersister, PersisterKind};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
 
 impl BasicEntityPersister {
@@ -21,7 +21,7 @@ impl BasicEntityPersister {
     /// column populated.
     pub(super) fn inheritance_prepare_insert_data(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         entity: &Object,
     ) -> Result<PhpArray, Thrown> {
         let mut data = self.prepare_update_data(em, entity, true)?;
@@ -39,7 +39,10 @@ impl BasicEntityPersister {
         self.st()
             .column_types
             .insert(discr_name.clone(), discr_type);
-        let table = Key::from(self.get_discriminator_column_table_name(em)?.as_str());
+        let table = Key::from(
+            self.get_discriminator_column_table_name(em.as_ref())?
+                .as_str(),
+        );
         let mut table_data = match data.get(&table) {
             Some(Value::Array(table_data)) => table_data.clone(),
             _ => PhpArray::new(),
@@ -52,7 +55,7 @@ impl BasicEntityPersister {
     /// Gets the name of the table that contains the discriminator column.
     pub(super) fn get_discriminator_column_table_name(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
     ) -> Result<String, Thrown> {
         match self.kind {
             PersisterKind::JoinedSubclass => {
@@ -73,7 +76,7 @@ impl BasicEntityPersister {
     /// `AbstractEntityInheritancePersister::getSelectColumnSQL()`.
     pub(super) fn inheritance_get_select_column_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         field: &str,
         class: &ClassMetadata,
         alias: &str,
@@ -112,7 +115,7 @@ impl BasicEntityPersister {
         };
         let column_alias = match known {
             Some(column_alias) => column_alias,
-            None => self.get_sql_column_alias(em, &column_name),
+            None => self.get_sql_column_alias(em.as_ref(), &column_name),
         };
         self.st()
             .ctx()
@@ -127,7 +130,7 @@ impl BasicEntityPersister {
     /// `getSelectJoinColumnSQL()`.
     pub(super) fn get_select_join_column_sql(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         table_alias: &str,
         join_column_name: &str,
         quoted_column_name: &str,

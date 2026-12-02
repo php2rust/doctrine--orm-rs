@@ -41,7 +41,7 @@ async fn testTheORMRemovesReferencedEmployeeBeforeReferencingEmployee() {
     em.persist(&company).unwrap();
     em.flush().await.unwrap();
 
-    let company = find(&em, "GH10348Company", get(&company, "id"))
+    let company = find(&*em, "GH10348Company", get(&company, "id"))
         .await
         .unwrap();
     em.remove(&company).await.unwrap();

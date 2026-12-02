@@ -15,13 +15,13 @@ use orm::{CMS_MODELS, CMS_USER, cms_user, get, s, set};
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query_builder::QueryBuilder;
 
 use crate::orm;
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     user_id: Value,
 }
 
@@ -65,7 +65,7 @@ fn assert_same(expected: &Value, actual: &Value) {
 }
 
 /// `->from(CmsUser::class, 'u')->select('u.name')->where($where)`.
-fn builder(em: &Arc<EntityManager>, r#where: &str) -> QueryBuilder {
+fn builder(em: &Arc<dyn EntityManagerInterface>, r#where: &str) -> QueryBuilder {
     let mut qb = em.create_query_builder();
     qb.from(CMS_USER, "u", None)
         .unwrap()

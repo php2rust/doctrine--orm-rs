@@ -9,7 +9,7 @@ use php_value::{Key, PhpArray, Thrown};
 use php2rust_doctrine_dbal::ParameterTypes;
 
 use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::poison::IgnorePoison;
 use crate::query::ParameterTypeInferer;
 
@@ -29,7 +29,7 @@ impl std::fmt::Debug for NativeQuery {
 
 impl NativeQuery {
     /// `new NativeQuery($em)`.
-    pub fn new(em: &Arc<EntityManager>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             state: QueryState::new(em),
             sql: Mutex::new(String::new()),

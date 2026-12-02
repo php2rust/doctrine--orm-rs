@@ -19,7 +19,7 @@ use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::Parameter;
 
 use crate::{company, orm};
@@ -48,7 +48,7 @@ fn yesterday() -> Value {
 /// `$qb->update(CompanyEmployee::class, 'e')->set(...)->where(...)
 /// ->setParameters(...)->getQuery()->useQueryCache(true)->execute()`.
 async fn update(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     placeholders: [&str; 3],
     names: [&str; 3],
     employee: &Object,
@@ -72,7 +72,7 @@ async fn update(
 }
 
 async fn assert_employees(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     employee1: &Object,
     employee2: &Object,
     date1: &Value,

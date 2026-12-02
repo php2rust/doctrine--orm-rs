@@ -23,7 +23,7 @@ use std::sync::Arc;
 
 use orm::{get, get_object, new_object, s, set};
 use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 
@@ -78,7 +78,7 @@ fn order(user: &Object) -> Object {
     order
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_filter_class(
         COMPANY_SQL_FILTER,
         Arc::new(|em| SqlFilter::new(em, COMPANY_SQL_FILTER, Box::new(CompanySqlFilter))),
@@ -91,7 +91,7 @@ struct Ids {
     user_id: Value,
 }
 
-async fn prepare_data(em: &Arc<EntityManager>) -> (Ids, Ids) {
+async fn prepare_data(em: &Arc<dyn EntityManagerInterface>) -> (Ids, Ids) {
     let user1 = user(COMPANY_A);
     let order1 = order(&user1);
     let user2 = user(COMPANY_B);
@@ -116,19 +116,19 @@ async fn prepare_data(em: &Arc<EntityManager>) -> (Ids, Ids) {
     )
 }
 
-fn add_filter(em: &EntityManager) {
+fn add_filter(em: &dyn EntityManagerInterface) {
     em.get_configuration()
         .add_filter(COMPANY_SQL_FILTER, COMPANY_SQL_FILTER);
 }
 
-async fn find_order(em: &Arc<EntityManager>, id: &Value) -> Object {
+async fn find_order(em: &Arc<dyn EntityManagerInterface>, id: &Value) -> Object {
     em.find(ORDER, id.clone()).await.unwrap().expect("an order")
 }
 
 #[tokio::test]
 async fn testUseEnableDisableFilter() {
     let em = set_up().await;
-    add_filter(&em);
+    add_filter(&*em);
     em.get_filters()
         .enable(COMPANY_SQL_FILTER)
         .unwrap()
@@ -166,7 +166,7 @@ async fn testUseEnableDisableFilter() {
 #[tokio::test]
 async fn testUseChangeFilterParameters() {
     let em = set_up().await;
-    add_filter(&em);
+    add_filter(&*em);
     let filter = em.get_filters().enable(COMPANY_SQL_FILTER).unwrap();
 
     let (company_a, company_b) = prepare_data(&em).await;
@@ -195,7 +195,10 @@ async fn testUseChangeFilterParameters() {
 }
 
 /// `$getOrderByIdCache($orderId)`.
-async fn get_order_by_id_cache(em: &Arc<EntityManager>, order_id: &Value) -> Option<Object> {
+async fn get_order_by_id_cache(
+    em: &Arc<dyn EntityManagerInterface>,
+    order_id: &Value,
+) -> Option<Object> {
     let mut qb = em.create_query_builder();
     qb.select(vec![s("orderMaster, user")])
         .unwrap()
@@ -231,7 +234,7 @@ fn assert_order(order: Option<&Object>, user_id: &Value) {
 #[tokio::test]
 async fn testUseQueryBuilder() {
     let em = set_up().await;
-    add_filter(&em);
+    add_filter(&*em);
     let filter = em.get_filters().enable(COMPANY_SQL_FILTER).unwrap();
 
     let (company_a, company_b) = prepare_data(&em).await;

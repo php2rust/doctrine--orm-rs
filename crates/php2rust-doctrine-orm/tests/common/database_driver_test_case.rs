@@ -12,7 +12,7 @@ use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, PrimaryKeyConstraint, Table,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::DatabaseDriver;
 use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
@@ -62,7 +62,7 @@ pub fn foreign_key(local: &[&str], foreign_table: &str, foreign: &[&str]) -> For
 }
 
 /// `new DatabaseDriver($this->createSchemaManager())`.
-pub async fn driver(em: &EntityManager) -> DatabaseDriver {
+pub async fn driver(em: &dyn EntityManagerInterface) -> DatabaseDriver {
     let sm = em.get_connection().create_schema_manager().await.unwrap();
     DatabaseDriver::new(&sm).await.unwrap()
 }
@@ -76,7 +76,7 @@ fn load(driver: &DatabaseDriver, class_name: &str) -> ClassMetadataInfo {
 
 /// `convertToClassMetadata()`.
 pub async fn convert_to_class_metadata(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     entity_tables: Vec<Table>,
     many_tables: Vec<Table>,
 ) -> Vec<(String, ClassMetadataInfo)> {
@@ -96,7 +96,7 @@ pub async fn convert_to_class_metadata(
 
 /// `extractClassMetadata()`.
 pub async fn extract_class_metadata(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     class_names: &[&str],
 ) -> Vec<(String, ClassMetadataInfo)> {
     let class_names: Vec<String> = class_names.iter().map(|c| c.to_lowercase()).collect();
@@ -141,7 +141,7 @@ pub fn metadata<'a>(
 }
 
 /// `dropAndCreateTable()`.
-pub async fn drop_and_create_table(em: &EntityManager, table: &Table) {
+pub async fn drop_and_create_table(em: &dyn EntityManagerInterface, table: &Table) {
     let sm = em.get_connection().create_schema_manager().await.unwrap();
     let name = table.get_name();
     if sm.table_exists(&name).await.unwrap() {

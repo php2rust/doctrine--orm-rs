@@ -74,7 +74,7 @@ fn set_up_before_class() {
 
 /// `testIssue()`, which returns its query.
 fn test_issue() -> (
-    Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     Query,
 ) {
     set_up_before_class();

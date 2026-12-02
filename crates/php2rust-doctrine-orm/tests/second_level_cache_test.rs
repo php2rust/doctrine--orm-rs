@@ -38,7 +38,7 @@ impl EventListener for ListenerSecondLevelCacheTest {
 }
 
 fn add_listener(
-    em: &php2rust_doctrine_orm::entity_manager::EntityManager,
+    em: &dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
     event: &'static str,
     message: &'static str,
 ) {
@@ -270,7 +270,7 @@ async fn testUpdateEntities() {
 #[tokio::test]
 async fn testPostFlushFailure() {
     let f = set_up().await;
-    add_listener(&f.em, events::POST_FLUSH, "post flush failure");
+    add_listener(&*f.em, events::POST_FLUSH, "post flush failure");
 
     let country = slc::country("Brazil");
 
@@ -292,7 +292,7 @@ async fn testPostUpdateFailure() {
     f.load_fixtures_states().await;
     f.em.clear().unwrap();
 
-    add_listener(&f.em, events::POST_UPDATE, "post update failure");
+    add_listener(&*f.em, events::POST_UPDATE, "post update failure");
 
     f.cache.evict_entity_region(STATE).unwrap();
 
@@ -340,7 +340,7 @@ async fn testPostRemoveFailure() {
     f.load_fixtures_countries().await;
     f.em.clear().unwrap();
 
-    add_listener(&f.em, events::POST_REMOVE, "post remove failure");
+    add_listener(&*f.em, events::POST_REMOVE, "post remove failure");
 
     f.cache.evict_entity_region(COUNTRY).unwrap();
 

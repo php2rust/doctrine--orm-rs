@@ -52,6 +52,8 @@ mod hydration;
 mod legacy;
 #[path = "common/load_metadata.rs"]
 mod load_metadata;
+#[path = "common/model_methods.rs"]
+mod model_methods;
 #[path = "common/models.rs"]
 mod models;
 #[path = "common/naming.rs"]
@@ -435,6 +437,7 @@ mod gh7820_test;
 mod gh7829_test;
 mod gh7836_test;
 mod gh7864_test;
+mod gh7869_test;
 mod gh7875_test;
 mod gh7877_test;
 mod gh7941_test;

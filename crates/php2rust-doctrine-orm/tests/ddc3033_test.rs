@@ -1,8 +1,7 @@
 //! Ticket/DDC3033Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
 //!
-//! `postUpdate()` calls the async `computeChangeSet()` from the sync
-//! callback by polling it once: it does not wait on the database here.
+//! `postUpdate()` is the model's method (`common/model_methods.rs`).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC3033Test.php
 
@@ -13,61 +12,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::any::Any;
-use std::sync::Arc;
-use std::task::{Context, Poll, Waker};
-
 use orm::*;
-use php_value::{PhpArray, Thrown, Value};
+use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::event::LifecycleEventArgs;
-use php2rust_doctrine_orm::object::register_method;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-/// `DDC3033Product::postUpdate($eventArgs)`.
-fn register_callbacks() {
-    register_method(
-        &class("DDC3033Product"),
-        "preUpdate",
-        Arc::new(|_, _| Ok(())),
-    );
-    register_method(
-        &class("DDC3033Product"),
-        "postUpdate",
-        Arc::new(|this, event_args| {
-            let event_args = (event_args as &dyn Any)
-                .downcast_ref::<LifecycleEventArgs>()
-                .ok_or_else(|| Thrown::new("TypeError", "a PostUpdateEventArgs", 0))?;
-            let em = event_args.get_object_manager();
-            let uow = em.get_unit_of_work();
-            let entity = event_args.get_object();
-            let class_metadata = em.get_class_metadata(entity.class())?;
-            let mut compute = uow.compute_change_set(&class_metadata, entity);
-            match compute
-                .as_mut()
-                .poll(&mut Context::from_waker(Waker::noop()))
-            {
-                Poll::Ready(result) => result?,
-                Poll::Pending => {
-                    return Err(Thrown::new("LogicException", "computeChangeSet() waits", 0));
-                }
-            }
-            set(
-                this,
-                "changeSet",
-                Value::Array(uow.get_entity_change_set(entity)),
-            );
-            Ok(())
-        }),
-    );
-}
-
 #[tokio::test]
 async fn testIssue() {
     let em = ticket::set_up(&["DDC3033User", "DDC3033Product"]).await;
-    register_callbacks();
 
     let user = new("DDC3033User");
     set(&user, "name", s("Test User"));

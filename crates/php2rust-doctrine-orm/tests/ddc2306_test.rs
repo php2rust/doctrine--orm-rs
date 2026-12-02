@@ -60,13 +60,13 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let address = find(&em, "DDC2306Address", get(&address, "id"))
+    let address = find(&*em, "DDC2306Address", get(&address, "id"))
         .await
         .unwrap();
     let first = coll::first(&get(&address, "users")).await.unwrap();
     let user = get(&obj(&first), "user");
 
-    assert!(is_uninitialized(&em, &user));
+    assert!(is_uninitialized(&*em, &user));
     assert_instance_of("DDC2306User", &user);
 
     let user = obj(&user);

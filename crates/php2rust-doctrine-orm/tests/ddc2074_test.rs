@@ -18,7 +18,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::ArrayCollection;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::orm;
@@ -55,7 +55,7 @@ async fn clone_product(product: &Object) -> Object {
 
 #[tokio::test]
 async fn testShouldNotScheduleDeletionOnClonedInstances() {
-    let em: Arc<EntityManager> = orm::set_up(&ECOMMERCE_MODELS).await;
+    let em: Arc<dyn EntityManagerInterface> = orm::set_up(&ECOMMERCE_MODELS).await;
     let class = em.get_class_metadata(ECOMMERCE_PRODUCT).unwrap();
     let product = product();
     let category = ecommerce_category("");

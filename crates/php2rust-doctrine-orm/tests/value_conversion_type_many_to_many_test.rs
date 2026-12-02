@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use orm::s;
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use vct::*;
 
 use crate::{orm, vct};
@@ -28,7 +28,7 @@ fn owning() -> String {
     class("OwningManyToManyEntity")
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = vct::set_up(&[inversed(), owning()]).await;
 
     let inv = entity_with_collection(&inversed(), &[("id1", "abc")]);
@@ -37,7 +37,7 @@ async fn set_up() -> Arc<EntityManager> {
     add(&inv, &own);
     add(&own, &inv);
 
-    persist_flush_clear(&em, &[&inv, &own]).await;
+    persist_flush_clear(&*em, &[&inv, &own]).await;
     em
 }
 
@@ -46,27 +46,27 @@ async fn testThatTheValueOfIdentifiersAreConvertedInTheDatabase() {
     let em = set_up().await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("nop"),
         "SELECT id1 FROM vct_inversed_manytomany LIMIT 1",
     )
     .await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("qrs"),
         "SELECT id2 FROM vct_owning_manytomany LIMIT 1",
     )
     .await;
 
     assert_fetch_one(
-        &em,
+        &*em,
         s("nop"),
         "SELECT inversed_id FROM vct_xref_manytomany LIMIT 1",
     )
     .await;
     assert_fetch_one(
-        &em,
+        &*em,
         s("qrs"),
         "SELECT owning_id FROM vct_xref_manytomany LIMIT 1",
     )
@@ -77,8 +77,8 @@ async fn testThatTheValueOfIdentifiersAreConvertedInTheDatabase() {
 async fn testThatEntitiesAreFetchedFromTheDatabase() {
     let em = set_up().await;
 
-    let inv = find(&em, &inversed(), s("abc")).await;
-    let own = find(&em, &owning(), s("def")).await;
+    let inv = find(&*em, &inversed(), s("abc")).await;
+    let own = find(&*em, &owning(), s("def")).await;
 
     assert_instance_of(&inversed(), &inv);
     assert_instance_of(&owning(), &own);
@@ -88,8 +88,8 @@ async fn testThatEntitiesAreFetchedFromTheDatabase() {
 async fn testThatTheValueOfIdentifiersAreConvertedBackAfterBeingFetchedFromTheDatabase() {
     let em = set_up().await;
 
-    let inv = find(&em, &inversed(), s("abc")).await;
-    let own = find(&em, &owning(), s("def")).await;
+    let inv = find(&*em, &inversed(), s("abc")).await;
+    let own = find(&*em, &owning(), s("def")).await;
 
     assert_field("abc", &inv, "id1");
     assert_field("def", &own, "id2");
@@ -98,7 +98,7 @@ async fn testThatTheValueOfIdentifiersAreConvertedBackAfterBeingFetchedFromTheDa
 #[tokio::test]
 async fn testThatTheCollectionFromOwningToInversedIsLoaded() {
     let em = set_up().await;
-    let own = find(&em, &owning(), s("def")).await;
+    let own = find(&*em, &owning(), s("def")).await;
 
     assert_collection_count(1, &own).await;
 }
@@ -106,7 +106,7 @@ async fn testThatTheCollectionFromOwningToInversedIsLoaded() {
 #[tokio::test]
 async fn testThatTheCollectionFromInversedToOwningIsLoaded() {
     let em = set_up().await;
-    let inv = find(&em, &inversed(), s("abc")).await;
+    let inv = find(&*em, &inversed(), s("abc")).await;
 
     assert_collection_count(1, &inv).await;
 }
@@ -117,7 +117,7 @@ async fn testThatTheJoinTableRowsAreRemovedWhenRemovingTheAssociation() {
 
     // remove association
 
-    let inv = find(&em, &inversed(), s("abc")).await;
+    let inv = find(&*em, &inversed(), s("abc")).await;
 
     for own in orm::elements(&inv, "associatedEntities").await {
         orm::remove_element(&inv, "associatedEntities", &own).await;
@@ -130,7 +130,7 @@ async fn testThatTheJoinTableRowsAreRemovedWhenRemovingTheAssociation() {
     // test association is removed
 
     assert_fetch_one(
-        &em,
+        &*em,
         Value::Int(0),
         "SELECT COUNT(*) FROM vct_xref_manytomany",
     )

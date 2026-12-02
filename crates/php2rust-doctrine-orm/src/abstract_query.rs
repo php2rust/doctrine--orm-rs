@@ -24,7 +24,7 @@ use php2rust_doctrine_dbal::WrapperParameterType;
 use php2rust_doctrine_dbal::cache::{CacheItemPool, PoolValue, QueryCacheProfile};
 
 use crate::collection_object::ArrayCollectionObject;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::hydration::{self, HydrationHints};
 use crate::persistent_collection::PersistentCollection;
 use crate::poison::IgnorePoison;
@@ -154,7 +154,7 @@ struct Inner {
 
 /// The state of an `AbstractQuery`.
 pub struct QueryState {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     inner: Mutex<Inner>,
 }
 
@@ -172,7 +172,7 @@ fn isset(hint: Option<&Hint>) -> bool {
     }
 }
 
-fn default_hints(em: &EntityManager) -> Vec<(String, Hint)> {
+fn default_hints(em: &dyn EntityManagerInterface) -> Vec<(String, Hint)> {
     em.get_configuration()
         .get_default_query_hints()
         .iter()
@@ -182,11 +182,11 @@ fn default_hints(em: &EntityManager) -> Vec<(String, Hint)> {
 
 impl QueryState {
     /// `new AbstractQuery($em)`.
-    pub fn new(em: &Arc<EntityManager>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             em: em.clone(),
             inner: Mutex::new(Inner {
-                hints: default_hints(em),
+                hints: default_hints(em.as_ref()),
                 hydration_mode: crate::query::context::HYDRATE_OBJECT,
                 ..Inner::default()
             }),
@@ -205,7 +205,7 @@ impl QueryState {
             em: self.em.clone(),
             inner: Mutex::new(Inner {
                 parameters: Vec::new(),
-                hints: default_hints(&self.em),
+                hints: default_hints(&*self.em),
                 hydration_mode: st.hydration_mode,
                 changes: 0,
                 result_set_mapping: st.result_set_mapping.clone(),
@@ -221,7 +221,7 @@ impl QueryState {
     }
 
     /// Retrieves the associated `EntityManager` of this query instance.
-    pub fn get_entity_manager(&self) -> &Arc<EntityManager> {
+    pub fn get_entity_manager(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.em
     }
 
@@ -948,7 +948,9 @@ impl QueryState {
 macro_rules! abstract_query_methods {
     () => {
         /// Retrieves the associated `EntityManager` of this query instance.
-        pub fn get_entity_manager(&self) -> &std::sync::Arc<$crate::entity_manager::EntityManager> {
+        pub fn get_entity_manager(
+            &self,
+        ) -> &std::sync::Arc<dyn $crate::entity_manager_interface::EntityManagerInterface> {
             self.state().get_entity_manager()
         }
 

@@ -18,7 +18,7 @@ use orm::{get, new_object, s, same_value, set, set_obj};
 use php_value::datetime::{DateTimeImmutable, TimeZone};
 use php_value::{Key, Value, php_array};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::utility::flatten_identifier;
 
 use crate::orm;
@@ -29,7 +29,7 @@ const SECOND_RELATED_ENTITY: &str =
 const FLIGHT: &str = "Doctrine\\Tests\\Models\\Cache\\Flight";
 const CITY: &str = "Doctrine\\Tests\\Models\\Cache\\City";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[FIRST_RELATED_ENTITY, SECOND_RELATED_ENTITY, FLIGHT, CITY]).await
 }
 
@@ -100,7 +100,7 @@ async fn testFlattenIdentifierWithOneToOneId() {
         "The entity should be an instance of SecondRelatedEntity"
     );
 
-    let flat_ids = flatten_identifier(&em, &class.read(), &id).unwrap();
+    let flat_ids = flatten_identifier(&*em, &class.read(), &id).unwrap();
 
     assert_eq!(flat_ids.len(), 1, "We should have 1 flattened id");
 
@@ -152,7 +152,7 @@ async fn testFlattenIdentifierWithMutlipleIds() {
     assert!(same_value(id.get(&key("leavingFrom")).unwrap(), &leeds));
     assert!(same_value(id.get(&key("goingTo")).unwrap(), &london));
 
-    let flat_ids = flatten_identifier(&em, &class.read(), &id).unwrap();
+    let flat_ids = flatten_identifier(&*em, &class.read(), &id).unwrap();
 
     assert_eq!(flat_ids.len(), 2);
 

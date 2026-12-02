@@ -15,12 +15,12 @@ use std::sync::Arc;
 use orm::*;
 use php_value::PhpArray;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["GH9579Container", "GH9579Item", "GH9579Part"]).await;
 
     let container = new("GH9579Container");

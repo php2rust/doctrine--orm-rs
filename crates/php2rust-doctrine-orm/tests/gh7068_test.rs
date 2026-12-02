@@ -30,7 +30,7 @@ async fn testLockModeIsRespected() {
         .find_with_lock(
             &class("SomeEntity"),
             Value::Int(1),
-            LockMode::PessimisticWrite,
+            Some(LockMode::PessimisticWrite),
             None,
         )
         .await

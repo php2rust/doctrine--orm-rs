@@ -20,13 +20,13 @@ use company::{
 };
 use orm::{get, s, set};
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use query_log::QueryLog;
 
 use crate::{company, orm, query_log};
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     log: Arc<QueryLog>,
     employee_id: Value,
     manager_id: Value,
@@ -64,7 +64,7 @@ async fn set_up() -> Fixture {
     fixture
 }
 
-async fn find(em: &EntityManager, class: &str, id: &Value) -> Object {
+async fn find(em: &dyn EntityManagerInterface, class: &str, id: &Value) -> Object {
     em.find(class, id.clone())
         .await
         .unwrap()
@@ -84,9 +84,9 @@ fn updates(log: &QueryLog) -> Vec<(String, Vec<Value>)> {
 async fn testUpdateSqlStatementsAreIssuedInAlphabeticOrderByEntityClass() {
     let f = set_up().await;
     // Load entities in an order that is not alphabetical
-    let manager = find(&f.em, COMPANY_MANAGER, &f.manager_id).await;
-    let employee = find(&f.em, COMPANY_EMPLOYEE, &f.employee_id).await;
-    let auction = find(&f.em, COMPANY_AUCTION, &f.auction1_id).await;
+    let manager = find(&*f.em, COMPANY_MANAGER, &f.manager_id).await;
+    let employee = find(&*f.em, COMPANY_EMPLOYEE, &f.employee_id).await;
+    let auction = find(&*f.em, COMPANY_AUCTION, &f.auction1_id).await;
 
     // Make some changes to the entities
     set(&manager, "title", s("new title"));
@@ -126,9 +126,9 @@ async fn testUpdateSqlStatementsAreIssuedInAlphabeticOrderByEntityClass() {
 async fn testUpdateSqlStatementsAreIssuedInAlphabeticOrderByEntityIdForSameClassName() {
     let f = set_up().await;
     // Load entities in an order that is not alphabetical
-    let auction2 = find(&f.em, COMPANY_AUCTION, &f.auction2_id).await;
-    let auction1 = find(&f.em, COMPANY_AUCTION, &f.auction1_id).await;
-    let auction3 = find(&f.em, COMPANY_AUCTION, &f.auction3_id).await;
+    let auction2 = find(&*f.em, COMPANY_AUCTION, &f.auction2_id).await;
+    let auction1 = find(&*f.em, COMPANY_AUCTION, &f.auction1_id).await;
+    let auction3 = find(&*f.em, COMPANY_AUCTION, &f.auction3_id).await;
 
     // Make some changes to the entities
     set(&auction1, "data", s("new data"));

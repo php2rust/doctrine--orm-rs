@@ -82,6 +82,9 @@ No design decision needed; start immediately.
 
 **Exit:** 1 pending and 63 partial tests become `ported`.
 
+**Status (2026-12-02).** Steps 1 and 2 are done; GH7869Test is ported. Step 3 resolved 13 findings (F004, F013, F069, F082, F083, F088, F089, F117, F139, F146, F151, F154, F160), so 19 partial tests became `ported`. 49 tests keep 18 open findings; each finding's summary says why. They need a concrete type replaced by a seam: DBAL's `Connection` (`rollBack()`, `quote()`, mocks), DBAL's `Configuration` setters on a live connection (F070), the `UnitOfWork`, hydrators chosen outside `newHydrator()`, `AbstractQuery` and `DefaultCacheFactory` subclasses, and PSR-6 `CacheItem` identity (F108).
+One deviation from the decision: `EntityManagerInterface` does not extend `ObjectManager`. On a trait object a method a supertrait also names is ambiguous (E0034), so `EntityManager` and `Decorated<T>` implement `ObjectManager` separately and `as_object_manager()` gives it.
+
 ## Phase 3: Lazy loading and lifecycle reentrancy (after D1)
 
 1. Implement the D1 design for proxies, lazy collections and entity-manager ghosts: one-time initialization, property skip rules, exceptions and retry, identity, and clone behavior. Port `EntityManagerTest::testLazyGhostEntityManager`, `StandardEntityPersisterTest::testPersistLazyGhost` and `PropertyHooksTest::testTriggerLazyLoadingWhenAccessingPropertyHooks` (if D2 keeps property hooks).
@@ -95,6 +98,8 @@ No design decision needed; start immediately.
 
 1. Implement the dispatch model decided in D2 for constructors, getters, setters, string conversion, clone hooks and lifecycle callbacks, in compatibility-tools or persistence as appropriate. Repair the 42 `php-dispatch` findings so tests call entity methods instead of reading or writing fields.
 2. For each of the ten PHP-artifact pending tests, either port it under the D2 decision (PHP serialization vectors, proxy reattachment, autoloader, property hooks and raw values) or move it to `n/a` with the owner's recorded sign-off and the replacement behavior a ported application needs.
+
+**Progress (2026-12-02).** Entity methods dispatch through `PhpObject::call_method()` (`object::register_method()`, `invoke()`, `construct()`, `__toString()`); test models declare their bodies in `tests/common/model_methods.rs`. Resolved: F012, F025, F028, F033, F047, F055, F059, F075, F135, F143, F158 (39 tests). Open: F002, F006, F039, F046, F052, F053, F072, F091, F098, F118, F121, F148, F155, and the ten artifact tests.
 
 **Exit:** 42 partial tests become `ported`; all ten artifact tests are `ported` or carry a recorded `n/a` decision.
 

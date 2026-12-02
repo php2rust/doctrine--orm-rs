@@ -18,7 +18,7 @@ use legacy::*;
 use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use query_log::QueryLog;
@@ -26,7 +26,7 @@ use query_log::QueryLog;
 use crate::{legacy, orm, query_log};
 
 struct T {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     log: Arc<QueryLog>,
     user_id: Value,
 }
@@ -40,11 +40,11 @@ async fn set_up() -> T {
             class.association_mappings.get_mut(field).unwrap().fetch = Some(FETCH_EXTRA_LAZY);
         }
     }
-    let user_id = load_fixture(&em).await;
+    let user_id = load_fixture(&*em).await;
     T { em, log, user_id }
 }
 
-async fn load_fixture(em: &EntityManager) -> Value {
+async fn load_fixture(em: &dyn EntityManagerInterface) -> Value {
     let user1 = legacy_user("beberlei", "Benjamin");
     let user2 = legacy_user("jwage", "Jonathan");
     let user3 = legacy_user("romanb", "Roman");

@@ -15,12 +15,13 @@ use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_dbal::LockMode;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::exception::{
     INVALID_FIND_BY_CALL, INVALID_MAGIC_METHOD_CALL, INVALID_ORIENTATION,
     OPTIMISTIC_LOCK_EXCEPTION, TRANSACTION_REQUIRED_EXCEPTION, UNRECOGNIZED_FIELD,
     UNRECOGNIZED_IDENTIFIER_FIELDS,
 };
+use php2rust_doctrine_persistence::php_reflection;
 
 use crate::{orm, query_log};
 
@@ -36,7 +37,7 @@ fn list(values: impl IntoIterator<Item = Value>) -> Value {
     Value::Array(PhpArray::list(values))
 }
 
-async fn load_fixture(em: &EntityManager) -> Value {
+async fn load_fixture(em: &dyn EntityManagerInterface) -> Value {
     let user = cms_user_with("Roman", "romanb", "freak");
     em.persist(&user).unwrap();
     let user2 = cms_user_with("Guilherme", "gblanco", "dev");
@@ -52,7 +53,7 @@ async fn load_fixture(em: &EntityManager) -> Value {
     user1_id
 }
 
-async fn load_associated_fixture(em: &EntityManager) -> (Value, Value) {
+async fn load_associated_fixture(em: &dyn EntityManagerInterface) -> (Value, Value) {
     let address = cms_address("Germany", "12345", "Berlin");
     set(&address, "street", s("Foostreet"));
     let user = cms_user_with("Roman", "romanb", "freak");
@@ -64,7 +65,7 @@ async fn load_associated_fixture(em: &EntityManager) -> (Value, Value) {
     (get(&user, "id"), get(&address, "id"))
 }
 
-async fn load_fixture_user_email(em: &EntityManager) -> Vec<Object> {
+async fn load_fixture_user_email(em: &dyn EntityManagerInterface) -> Vec<Object> {
     let mut users = Vec::new();
     for i in 1..=3 {
         let user = cms_user_with(&format!("Test {i}"), &format!("test{i}"), "active");
@@ -84,7 +85,7 @@ async fn load_fixture_user_email(em: &EntityManager) -> Vec<Object> {
 }
 
 async fn build_user(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     name: &str,
     username: &str,
     status: &str,
@@ -98,7 +99,7 @@ async fn build_user(
 }
 
 async fn build_address(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     country: &str,
     city: &str,
     street: &str,
@@ -111,13 +112,22 @@ async fn build_address(
     address
 }
 
-async fn three_users_with_addresses(em: &Arc<EntityManager>) -> (Object, Object, Object) {
-    let address1 = build_address(em, "Germany", "Berlim", "Foo st.", "123456").await;
-    let user1 = build_user(em, "Benjamin", "beberlei", "dev", &address1).await;
-    let address2 = build_address(em, "Brazil", "São Paulo", "Bar st.", "654321").await;
-    let user2 = build_user(em, "Guilherme", "guilhermeblanco", "freak", &address2).await;
-    let address3 = build_address(em, "USA", "Nashville", "Woo st.", "321654").await;
-    let user3 = build_user(em, "Jonathan", "jwage", "dev", &address3).await;
+async fn three_users_with_addresses(
+    em: &Arc<dyn EntityManagerInterface>,
+) -> (Object, Object, Object) {
+    let address1 = build_address(em.as_ref(), "Germany", "Berlim", "Foo st.", "123456").await;
+    let user1 = build_user(em.as_ref(), "Benjamin", "beberlei", "dev", &address1).await;
+    let address2 = build_address(em.as_ref(), "Brazil", "São Paulo", "Bar st.", "654321").await;
+    let user2 = build_user(
+        em.as_ref(),
+        "Guilherme",
+        "guilhermeblanco",
+        "freak",
+        &address2,
+    )
+    .await;
+    let address3 = build_address(em.as_ref(), "USA", "Nashville", "Woo st.", "321654").await;
+    let user3 = build_user(em.as_ref(), "Jonathan", "jwage", "dev", &address3).await;
     em.clear().unwrap();
     (user1, user2, user3)
 }
@@ -138,7 +148,7 @@ fn objects(value: Value) -> Vec<Object> {
 #[tokio::test]
 async fn testBasicFind() {
     let em = set_up(&CMS_MODELS).await;
-    let user1_id = load_fixture(&em).await;
+    let user1_id = load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let user = repos.find(user1_id).await.unwrap().unwrap();
@@ -150,7 +160,7 @@ async fn testBasicFind() {
 #[tokio::test]
 async fn testFindByField() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let users = repos
@@ -198,7 +208,7 @@ async fn testFindByAssociationWithObjectAsParameter() {
 #[tokio::test]
 async fn testFindFieldByMagicCall() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let users = objects(repos.call("findByStatus", vec![s("dev")]).await.unwrap());
@@ -211,7 +221,7 @@ async fn testFindFieldByMagicCall() {
 #[tokio::test]
 async fn testFindAll() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     assert_eq!(repos.find_all().await.unwrap().len(), 4);
@@ -220,7 +230,7 @@ async fn testFindAll() {
 #[tokio::test]
 async fn testCount() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     assert_eq!(repos.count(&PhpArray::new()).await.unwrap(), 4);
@@ -240,7 +250,7 @@ async fn testCount() {
 #[tokio::test]
 async fn testCountBy() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     assert_eq!(
@@ -325,7 +335,7 @@ async fn testIdentityMappedOptimisticLockUnversionedEntityThrowsException() {
     em.find(CMS_USER, user_id.clone()).await.unwrap();
 
     let e = em
-        .find_with_lock(CMS_USER, user_id, LockMode::Optimistic, None)
+        .find_with_lock(CMS_USER, user_id, Some(LockMode::Optimistic), None)
         .await
         .unwrap_err();
     assert_eq!(e.class, OPTIMISTIC_LOCK_EXCEPTION);
@@ -335,7 +345,7 @@ async fn testIdentityMappedOptimisticLockUnversionedEntityThrowsException() {
 #[tokio::test]
 async fn testFindMagicCallByNullValue() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let users = objects(repos.call("findByStatus", vec![Value::Null]).await.unwrap());
@@ -355,7 +365,7 @@ async fn testInvalidMagicCall() {
 #[tokio::test]
 async fn testFindByAssociationKeyExceptionOnInverseSide() {
     let em = set_up(&CMS_MODELS).await;
-    let (_user_id, address_id) = load_associated_fixture(&em).await;
+    let (_user_id, address_id) = load_associated_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let e = repos
@@ -373,7 +383,7 @@ async fn testFindByAssociationKeyExceptionOnInverseSide() {
 #[tokio::test]
 async fn testFindOneByAssociationKey() {
     let em = set_up(&CMS_MODELS).await;
-    let (user_id, address_id) = load_associated_fixture(&em).await;
+    let (user_id, address_id) = load_associated_fixture(&*em).await;
     let repos = em.get_repository(CMS_ADDRESS).unwrap();
     let address = repos
         .find_one_by(&array([("user", user_id)]), None)
@@ -389,7 +399,7 @@ async fn testFindOneByAssociationKey() {
 #[tokio::test]
 async fn testFindOneByOrderBy() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let repos = em.get_repository(CMS_USER).unwrap();
     let user_asc = repos
@@ -410,7 +420,7 @@ async fn testFindOneByOrderBy() {
 #[tokio::test]
 async fn testFindByAssociationKey() {
     let em = set_up(&CMS_MODELS).await;
-    let (user_id, address_id) = load_associated_fixture(&em).await;
+    let (user_id, address_id) = load_associated_fixture(&*em).await;
     let repos = em.get_repository(CMS_ADDRESS).unwrap();
     let addresses = repos
         .find_by(&array([("user", user_id)]), None, None, None)
@@ -426,7 +436,7 @@ async fn testFindByAssociationKey() {
 #[tokio::test]
 async fn testFindAssociationByMagicCall() {
     let em = set_up(&CMS_MODELS).await;
-    let (user_id, address_id) = load_associated_fixture(&em).await;
+    let (user_id, address_id) = load_associated_fixture(&*em).await;
     let repos = em.get_repository(CMS_ADDRESS).unwrap();
     let addresses = objects(repos.call("findByUser", vec![user_id]).await.unwrap());
 
@@ -439,7 +449,7 @@ async fn testFindAssociationByMagicCall() {
 #[tokio::test]
 async fn testFindOneAssociationByMagicCall() {
     let em = set_up(&CMS_MODELS).await;
-    let (user_id, address_id) = load_associated_fixture(&em).await;
+    let (user_id, address_id) = load_associated_fixture(&*em).await;
     let repos = em.get_repository(CMS_ADDRESS).unwrap();
     let Value::Object(address) = repos.call("findOneByUser", vec![user_id]).await.unwrap() else {
         panic!("an address");
@@ -452,7 +462,7 @@ async fn testFindOneAssociationByMagicCall() {
 #[tokio::test]
 async fn testFindByLimitOffset() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let users1 = repos
@@ -480,7 +490,7 @@ async fn testFindByLimitOffset() {
 #[tokio::test]
 async fn testFindByOrderBy() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
     let users_asc = repos
         .find_by(
@@ -518,7 +528,7 @@ async fn testFindByOrderBy() {
 #[tokio::test]
 async fn testFindByOrderByAssociation() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture_user_email(&em).await;
+    load_fixture_user_email(&*em).await;
 
     let repository = em.get_repository(CMS_USER).unwrap();
     let result_asc = repository
@@ -555,7 +565,7 @@ async fn testFindByOrderByAssociation() {
 #[tokio::test]
 async fn testFindFieldByMagicCallOrderBy() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let users_asc = objects(
@@ -591,7 +601,7 @@ async fn testFindFieldByMagicCallOrderBy() {
 #[tokio::test]
 async fn testFindFieldByMagicCallLimitOffset() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
 
     let empty = Value::Array(PhpArray::new());
@@ -793,7 +803,7 @@ async fn testFindByNullValueInInCondition() {
 // Criteria and matching()
 
 /// `$repository->matching(Criteria::create()->where($expression))`.
-fn matching(em: &Arc<EntityManager>, class: &str, criteria: &Criteria) -> Value {
+fn matching(em: &Arc<dyn EntityManagerInterface>, class: &str, criteria: &Criteria) -> Value {
     em.get_repository(class)
         .unwrap()
         .matching(criteria)
@@ -844,7 +854,7 @@ fn loose(a: &Value, b: &Value) -> bool {
 #[tokio::test]
 async fn testIsNullCriteria() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let repos = em.get_repository(CMS_USER).unwrap();
 
@@ -858,7 +868,7 @@ async fn testIsNullCriteria() {
 #[tokio::test]
 async fn testMatchingEmptyCriteria() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(&em, CMS_USER, &Criteria::create());
 
@@ -868,7 +878,7 @@ async fn testMatchingEmptyCriteria() {
 #[tokio::test]
 async fn testMatchingCriteriaEqComparison() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -882,7 +892,7 @@ async fn testMatchingCriteriaEqComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaNeqComparison() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -896,7 +906,7 @@ async fn testMatchingCriteriaNeqComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaInComparison() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -912,7 +922,7 @@ async fn testMatchingCriteriaInComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaNotInComparison() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -936,7 +946,7 @@ fn plus(id: &Value, n: i64) -> Value {
 #[tokio::test]
 async fn testMatchingCriteriaLtComparison() {
     let em = set_up(&CMS_MODELS).await;
-    let first_user_id = load_fixture(&em).await;
+    let first_user_id = load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -950,7 +960,7 @@ async fn testMatchingCriteriaLtComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaLeComparison() {
     let em = set_up(&CMS_MODELS).await;
-    let first_user_id = load_fixture(&em).await;
+    let first_user_id = load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -964,7 +974,7 @@ async fn testMatchingCriteriaLeComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaGtComparison() {
     let em = set_up(&CMS_MODELS).await;
-    let first_user_id = load_fixture(&em).await;
+    let first_user_id = load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -978,7 +988,7 @@ async fn testMatchingCriteriaGtComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaGteComparison() {
     let em = set_up(&CMS_MODELS).await;
-    let first_user_id = load_fixture(&em).await;
+    let first_user_id = load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -992,7 +1002,7 @@ async fn testMatchingCriteriaGteComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaAssocationByObjectInMemory() {
     let em = set_up(&CMS_MODELS).await;
-    let (user_id, _address_id) = load_associated_fixture(&em).await;
+    let (user_id, _address_id) = load_associated_fixture(&*em).await;
 
     let user = em.find(CMS_USER, user_id).await.unwrap().unwrap();
 
@@ -1020,7 +1030,7 @@ async fn testMatchingCriteriaAssocationByObjectInMemory() {
 #[tokio::test]
 async fn testMatchingCriteriaAssocationInWithArray() {
     let em = set_up(&CMS_MODELS).await;
-    let (user_id, _address_id) = load_associated_fixture(&em).await;
+    let (user_id, _address_id) = load_associated_fixture(&*em).await;
 
     let user = em.find(CMS_USER, user_id).await.unwrap().unwrap();
 
@@ -1049,7 +1059,7 @@ async fn testMatchingCriteriaAssocationInWithArray() {
 #[tokio::test]
 async fn testMatchingCriteriaContainsComparison() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -1076,7 +1086,7 @@ async fn testMatchingCriteriaContainsComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaStartsWithComparison() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -1103,7 +1113,7 @@ async fn testMatchingCriteriaStartsWithComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaEndsWithComparison() {
     let em = set_up(&CMS_MODELS).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let users = matching(
         &em,
@@ -1130,7 +1140,7 @@ async fn testMatchingCriteriaEndsWithComparison() {
 #[tokio::test]
 async fn testMatchingCriteriaNullAssocComparison() {
     let em = set_up(&CMS_MODELS).await;
-    let fixtures = load_fixture_user_email(&em).await;
+    let fixtures = load_fixture_user_email(&*em).await;
     let user = em
         .find(CMS_USER, get(&fixtures[0], "id"))
         .await
@@ -1266,47 +1276,82 @@ async fn testFindMultipleByNullValueInMultipleInCriteriaValues() {
     }
 }
 
-/// The configuration is the entity manager's own here, which cannot change
-/// after it is created: the default repository class is set on the one an
-/// entity manager is created with. `isDefaultRepository()` and
-/// `isCustomRepository()` (which return `true`) are PHP methods of the
-/// repository classes: the repository's class is what is compared.
+/// `isDefaultRepository()` and `isCustomRepository()` of the DDC753
+/// repository classes.
+fn register_ddc753_repository_methods() {
+    php2rust_doctrine_orm::entity_repository::register_repository_method(
+        "Doctrine\\Tests\\Models\\DDC753\\DDC753DefaultRepository",
+        "isDefaultRepository",
+        |_, _| Box::pin(async { Ok(Value::Bool(true)) }),
+    );
+    php2rust_doctrine_orm::entity_repository::register_repository_method(
+        "Doctrine\\Tests\\Models\\DDC753\\DDC753CustomRepository",
+        "isCustomRepository",
+        |_, _| Box::pin(async { Ok(Value::Bool(true)) }),
+    );
+}
+
 #[tokio::test]
 async fn testDefaultRepositoryClassName() {
     const ENTITY_REPOSITORY: &str = "Doctrine\\ORM\\EntityRepository";
     const DDC753: &str = "Doctrine\\Tests\\Models\\DDC753\\";
     let default_repository = format!("{DDC753}DDC753DefaultRepository");
+    let custom_repository = format!("{DDC753}DDC753CustomRepository");
+    register_ddc753_repository_methods();
 
     let em = orm::entity_manager(orm::connection(), None);
+    let config = em.get_configuration();
     assert_eq!(
-        em.get_configuration().get_default_repository_class_name(),
+        config.get_default_repository_class_name(),
         ENTITY_REPOSITORY
     );
-    let em = entity_manager_with(orm::connection(), |config| {
-        config
-            .set_default_repository_class_name(&default_repository)
-            .unwrap();
-    });
+    config
+        .set_default_repository_class_name(&default_repository)
+        .unwrap();
     assert_eq!(
-        em.get_configuration().get_default_repository_class_name(),
+        config.get_default_repository_class_name(),
         default_repository
     );
 
     let repos = em
         .get_repository(&format!("{DDC753}DDC753EntityWithDefaultCustomRepository"))
         .unwrap();
-    assert_eq!(repos.get_repository_class(), default_repository);
+    assert!(php_reflection::is_a(
+        repos.get_repository_class(),
+        &default_repository
+    ));
+    assert!(
+        repos
+            .call("isDefaultRepository", vec![])
+            .await
+            .unwrap()
+            .identical(&Value::Bool(true))
+    );
 
     let repos = em
         .get_repository(&format!("{DDC753}DDC753EntityWithCustomRepository"))
         .unwrap();
-    assert_eq!(
+    assert!(php_reflection::is_a(
         repos.get_repository_class(),
-        format!("{DDC753}DDC753CustomRepository")
+        &custom_repository
+    ));
+    assert!(
+        repos
+            .call("isCustomRepository", vec![])
+            .await
+            .unwrap()
+            .identical(&Value::Bool(true))
     );
 
     assert_eq!(
-        em.get_configuration().get_default_repository_class_name(),
+        config.get_default_repository_class_name(),
         default_repository
+    );
+    config
+        .set_default_repository_class_name(ENTITY_REPOSITORY)
+        .unwrap();
+    assert_eq!(
+        config.get_default_repository_class_name(),
+        ENTITY_REPOSITORY
     );
 }

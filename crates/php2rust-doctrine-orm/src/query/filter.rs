@@ -18,7 +18,7 @@ use php_value::{PhpArray, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, ConnectionStandIn, WrapperParameterType};
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception::from_dbal;
 use crate::mapping::ClassMetadataInfo;
 use crate::poison::IgnorePoison;
@@ -116,7 +116,7 @@ pub trait FilterConstraint: Send + Sync {
 }
 
 /// `new $filterClass($em)`: the constructor a filter class registers.
-pub type FilterFactory = Arc<dyn Fn(&Arc<EntityManager>) -> SqlFilter + Send + Sync>;
+pub type FilterFactory = Arc<dyn Fn(&Arc<dyn EntityManagerInterface>) -> SqlFilter + Send + Sync>;
 
 fn filter_classes() -> &'static RwLock<HashMap<String, FilterFactory>> {
     static CLASSES: OnceLock<RwLock<HashMap<String, FilterFactory>>> = OnceLock::new();
@@ -133,7 +133,10 @@ pub fn register_filter_class(class_name: &str, factory: FilterFactory) {
 }
 
 /// `new $filterClass($em)` for a registered filter class.
-pub(crate) fn new_filter(class_name: &str, em: &Arc<EntityManager>) -> Result<SqlFilter, Thrown> {
+pub(crate) fn new_filter(
+    class_name: &str,
+    em: &Arc<dyn EntityManagerInterface>,
+) -> Result<SqlFilter, Thrown> {
     let factory = filter_classes()
         .read()
         .ignore_poison()
@@ -154,7 +157,7 @@ pub(crate) fn new_filter(class_name: &str, em: &Arc<EntityManager>) -> Result<Sq
 /// Handles the setting and escaping of parameters.
 pub struct SqlFilter {
     class: String,
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     /// Parameters for the filter, sorted by name.
     parameters: Mutex<BTreeMap<String, Parameter>>,
     constraint: Box<dyn FilterConstraint>,
@@ -173,7 +176,7 @@ impl SqlFilter {
     /// `new $class($em)`: the filter of class `class` (a subclass of
     /// `SQLFilter`) whose `addFilterConstraint()` is `constraint`.
     pub fn new(
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         class: &str,
         constraint: Box<dyn FilterConstraint>,
     ) -> Self {
@@ -194,7 +197,7 @@ impl SqlFilter {
         self.parameters.lock().ignore_poison()
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em
             .upgrade()
             .ok_or_else(|| Thrown::new("Error", "The entity manager of the filter is gone", 0))

@@ -20,7 +20,7 @@ use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::exec::SqlStatements;
 use ticket::*;
 
@@ -51,13 +51,13 @@ fn add_product(order: &Object, value: f64) {
     coll::add(&get(order, "products"), Value::Object(product)).unwrap();
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["DDC1430Order", "DDC1430OrderProduct"]).await;
-    load_fixtures(&em).await;
+    load_fixtures(&*em).await;
     em
 }
 
-async fn load_fixtures(em: &EntityManager) {
+async fn load_fixtures(em: &dyn EntityManagerInterface) {
     let o1 = order("NEW");
     let o2 = order("OK");
 

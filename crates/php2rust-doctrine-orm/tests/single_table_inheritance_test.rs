@@ -19,14 +19,14 @@ use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
 use php2rust_doctrine_persistence::php_reflection;
 
 use crate::{company, orm};
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     sales_person: Object,
     engineers: Vec<Object>,
     fix: Option<Object>,
@@ -48,7 +48,7 @@ impl Fixture {
     }
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_listeners();
     orm::set_up(&COMPANY_MODELS).await
 }
@@ -84,26 +84,38 @@ async fn load_full_fixture() -> Fixture {
     let mut f = persist_related_employees().await;
 
     let fix = company_contract(COMPANY_FIX_CONTRACT);
-    set(&fix, "fixPrice", Value::Int(1000));
-    set_obj(&fix, "salesPerson", &f.sales_person);
+    call(&fix, "setFixPrice", &[Value::Int(1000)]);
+    call(
+        &fix,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
     add_engineer(&fix, &f.engineers[0]);
     add_engineer(&fix, &f.engineers[1]);
     mark_completed(&fix);
 
     let flex = company_contract(COMPANY_FLEX_CONTRACT);
-    set_obj(&flex, "salesPerson", &f.sales_person);
-    set(&flex, "hoursWorked", Value::Int(100));
-    set(&flex, "pricePerHour", Value::Int(100));
+    call(
+        &flex,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
+    call(&flex, "setHoursWorked", &[Value::Int(100)]);
+    call(&flex, "setPricePerHour", &[Value::Int(100)]);
     add_engineer(&flex, &f.engineers[2]);
     add_engineer(&flex, &f.engineers[1]);
     add_engineer(&flex, &f.engineers[3]);
     mark_completed(&flex);
 
     let ultra = company_contract(COMPANY_FLEX_ULTRA_CONTRACT);
-    set_obj(&ultra, "salesPerson", &f.sales_person);
-    set(&ultra, "hoursWorked", Value::Int(150));
-    set(&ultra, "pricePerHour", Value::Int(150));
-    set(&ultra, "maxPrice", Value::Int(7000));
+    call(
+        &ultra,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
+    call(&ultra, "setHoursWorked", &[Value::Int(150)]);
+    call(&ultra, "setPricePerHour", &[Value::Int(150)]);
+    call(&ultra, "setMaxPrice", &[Value::Int(7000)]);
     add_engineer(&ultra, &f.engineers[3]);
     add_engineer(&ultra, &f.engineers[0]);
 
@@ -119,7 +131,7 @@ async fn load_full_fixture() -> Fixture {
     f
 }
 
-async fn find(em: &EntityManager, class: &str, id: Value) -> Option<Object> {
+async fn find(em: &dyn EntityManagerInterface, class: &str, id: Value) -> Option<Object> {
     em.find(class, id).await.unwrap()
 }
 
@@ -143,7 +155,7 @@ fn objects(value: &Value) -> Vec<Object> {
     list(value).iter().map(obj).collect()
 }
 
-async fn query_result(em: &Arc<EntityManager>, dql: &str) -> Vec<Object> {
+async fn query_result(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> Vec<Object> {
     objects(
         &em.create_query(dql)
             .get_result(HYDRATE_OBJECT)
@@ -152,7 +164,7 @@ async fn query_result(em: &Arc<EntityManager>, dql: &str) -> Vec<Object> {
     )
 }
 
-async fn execute(em: &Arc<EntityManager>, dql: &str) -> Value {
+async fn execute(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> Value {
     em.create_query(dql).execute(None, None).await.unwrap()
 }
 
@@ -167,22 +179,30 @@ async fn testPersistChildOfBaseClass() {
     let f = persist_related_employees().await;
 
     let fix_contract = company_contract(COMPANY_FIX_CONTRACT);
-    set(&fix_contract, "fixPrice", Value::Int(1000));
-    set_obj(&fix_contract, "salesPerson", &f.sales_person);
+    call(&fix_contract, "setFixPrice", &[Value::Int(1000)]);
+    call(
+        &fix_contract,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
 
     f.em.persist(&fix_contract).unwrap();
     f.em.flush().await.unwrap();
     f.em.clear().unwrap();
 
-    let contract = find(&f.em, COMPANY_FIX_CONTRACT, get(&fix_contract, "id"))
-        .await
-        .unwrap();
+    let contract = find(
+        &*f.em,
+        COMPANY_FIX_CONTRACT,
+        call(&fix_contract, "getId", &[]),
+    )
+    .await
+    .unwrap();
 
     assert_instance_of(COMPANY_FIX_CONTRACT, &contract);
-    assert_loose_eq(&Value::Int(1000), &get(&contract, "fixPrice"));
+    assert_loose_eq(&Value::Int(1000), &call(&contract, "getFixPrice", &[]));
     assert_loose_eq(
-        &get(&f.sales_person, "id"),
-        &get(&get_object(&contract, "salesPerson").unwrap(), "id"),
+        &call(&f.sales_person, "getId", &[]),
+        &call(&obj(&call(&contract, "getSalesPerson", &[])), "getId", &[]),
     );
 }
 
@@ -191,59 +211,63 @@ async fn testPersistDeepChildOfBaseClass() {
     let f = persist_related_employees().await;
 
     let ultra_contract = company_contract(COMPANY_FLEX_ULTRA_CONTRACT);
-    set_obj(&ultra_contract, "salesPerson", &f.sales_person);
-    set(&ultra_contract, "hoursWorked", Value::Int(100));
-    set(&ultra_contract, "pricePerHour", Value::Int(50));
-    set(&ultra_contract, "maxPrice", Value::Int(7000));
+    call(
+        &ultra_contract,
+        "setSalesPerson",
+        &[Value::Object(f.sales_person.clone())],
+    );
+    call(&ultra_contract, "setHoursWorked", &[Value::Int(100)]);
+    call(&ultra_contract, "setPricePerHour", &[Value::Int(50)]);
+    call(&ultra_contract, "setMaxPrice", &[Value::Int(7000)]);
 
     f.em.persist(&ultra_contract).unwrap();
     f.em.flush().await.unwrap();
     f.em.clear().unwrap();
 
     let contract = find(
-        &f.em,
+        &*f.em,
         COMPANY_FLEX_ULTRA_CONTRACT,
-        get(&ultra_contract, "id"),
+        call(&ultra_contract, "getId", &[]),
     )
     .await
     .unwrap();
 
     assert_instance_of(COMPANY_FLEX_ULTRA_CONTRACT, &contract);
-    assert_loose_eq(&Value::Int(7000), &get(&contract, "maxPrice"));
-    assert_loose_eq(&Value::Int(100), &get(&contract, "hoursWorked"));
-    assert_loose_eq(&Value::Int(50), &get(&contract, "pricePerHour"));
+    assert_loose_eq(&Value::Int(7000), &call(&contract, "getMaxPrice", &[]));
+    assert_loose_eq(&Value::Int(100), &call(&contract, "getHoursWorked", &[]));
+    assert_loose_eq(&Value::Int(50), &call(&contract, "getPricePerHour", &[]));
 }
 
 #[tokio::test]
 async fn testChildClassLifecycleUpdate() {
     let f = load_full_fixture().await;
 
-    let fix = find(&f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
+    let fix = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
-    set(&fix, "fixPrice", Value::Int(2500));
+    call(&fix, "setFixPrice", &[Value::Int(2500)]);
 
     f.em.flush().await.unwrap();
     f.em.clear().unwrap();
 
-    let new_fix = find(&f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
+    let new_fix = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
-    assert_loose_eq(&Value::Int(2500), &get(&new_fix, "fixPrice"));
+    assert_loose_eq(&Value::Int(2500), &call(&new_fix, "getFixPrice", &[]));
 }
 
 #[tokio::test]
 async fn testChildClassLifecycleRemove() {
     let f = load_full_fixture().await;
 
-    let fix = find(&f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
+    let fix = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
     f.em.remove(&fix).await.unwrap();
     f.em.flush().await.unwrap();
 
     assert!(
-        find(&f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
+        find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
             .await
             .is_none()
     );
@@ -286,12 +310,12 @@ async fn testFindAllForChildClass() {
 async fn testFindForAbstractBaseClass() {
     let f = load_full_fixture().await;
 
-    let contract = find(&f.em, COMPANY_CONTRACT, get(f.fix(), "id"))
+    let contract = find(&*f.em, COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
         .await
         .unwrap();
 
     assert_instance_of(COMPANY_FIX_CONTRACT, &contract);
-    assert_loose_eq(&Value::Int(1000), &get(&contract, "fixPrice"));
+    assert_loose_eq(&Value::Int(1000), &call(&contract, "getFixPrice", &[]));
 }
 
 #[tokio::test]
@@ -389,7 +413,7 @@ async fn testQueryChildClassWithCondition() {
     let contract = obj(&query.get_single_result(None).await.unwrap());
 
     assert_instance_of(COMPANY_FIX_CONTRACT, &contract);
-    assert_loose_eq(&Value::Int(1000), &get(&contract, "fixPrice"));
+    assert_loose_eq(&Value::Int(1000), &call(&contract, "getFixPrice", &[]));
 }
 
 #[tokio::test]
@@ -401,15 +425,21 @@ async fn testUpdateChildClassWithCondition() {
 
     assert_loose_eq(&Value::Int(1), &affected);
 
-    let flex_contract = find(&f.em, COMPANY_CONTRACT, get(f.flex(), "id"))
+    let flex_contract = find(&*f.em, COMPANY_CONTRACT, call(f.flex(), "getId", &[]))
         .await
         .unwrap();
-    let ultra_contract = find(&f.em, COMPANY_CONTRACT, get(f.ultra(), "id"))
+    let ultra_contract = find(&*f.em, COMPANY_CONTRACT, call(f.ultra(), "getId", &[]))
         .await
         .unwrap();
 
-    assert_loose_eq(&Value::Int(300), &get(&ultra_contract, "hoursWorked"));
-    assert_loose_eq(&Value::Int(100), &get(&flex_contract, "hoursWorked"));
+    assert_loose_eq(
+        &Value::Int(300),
+        &call(&ultra_contract, "getHoursWorked", &[]),
+    );
+    assert_loose_eq(
+        &Value::Int(100),
+        &call(&flex_contract, "getHoursWorked", &[]),
+    );
 }
 
 #[tokio::test]
@@ -454,7 +484,7 @@ async fn testDeleteByBaseClassCondition() {
     assert_eq!(contracts.len(), 1);
 
     assert!(
-        !get(&contracts[0], "completed").is_truthy(),
+        !call(&contracts[0], "isCompleted", &[]).is_truthy(),
         "Only non completed contracts should be left."
     );
 }
@@ -465,12 +495,16 @@ async fn testDeleteJoinTableRecords() {
 
     // remove managed copy of the fix contract
     let class = f.fix().class().to_owned();
-    let fix = find(&f.em, &class, get(f.fix(), "id")).await.unwrap();
+    let fix = find(&*f.em, &class, call(f.fix(), "getId", &[]))
+        .await
+        .unwrap();
     f.em.remove(&fix).await.unwrap();
     f.em.flush().await.unwrap();
 
     assert!(
-        find(&f.em, &class, get(f.fix(), "id")).await.is_none(),
+        find(&*f.em, &class, call(f.fix(), "getId", &[]))
+            .await
+            .is_none(),
         "Contract should not be present in the database anymore."
     );
 }
@@ -478,7 +512,7 @@ async fn testDeleteJoinTableRecords() {
 #[tokio::test]
 async fn testFindByAssociation() {
     let f = load_full_fixture().await;
-    let sales_person_id = get(&f.sales_person, "id");
+    let sales_person_id = call(&f.sales_person, "getId", &[]);
 
     for (class, count) in [
         (COMPANY_CONTRACT, 3),
@@ -531,7 +565,10 @@ async fn testMatchingNonObjectOnAssocationThrowsException() {
     let repository = f.em.get_repository(COMPANY_CONTRACT).unwrap();
 
     let contracts = repository
-        .matching(&criteria_eq("salesPerson", get(&f.sales_person, "id")))
+        .matching(&criteria_eq(
+            "salesPerson",
+            call(&f.sales_person, "getId", &[]),
+        ))
         .unwrap()
         .value();
 
@@ -551,7 +588,7 @@ async fn testGetReferenceEntityWithSubclasses() {
     let f = load_full_fixture().await;
 
     let reference =
-        f.em.get_reference(COMPANY_CONTRACT, get(f.fix(), "id"))
+        f.em.get_reference(COMPANY_CONTRACT, call(f.fix(), "getId", &[]))
             .await
             .unwrap()
             .unwrap();
@@ -568,7 +605,7 @@ async fn testGetReferenceEntityWithSubclasses() {
     f.em.clear().unwrap();
 
     let reference =
-        f.em.get_reference(COMPANY_FIX_CONTRACT, get(f.fix(), "id"))
+        f.em.get_reference(COMPANY_FIX_CONTRACT, call(f.fix(), "getId", &[]))
             .await
             .unwrap()
             .unwrap();
@@ -587,8 +624,11 @@ async fn testEagerLoadInheritanceHierarchy() {
         "SELECT f FROM Doctrine\\Tests\\Models\\Company\\CompanyFixContract f WHERE f.id = ?1";
     let query = f.em.create_query(dql);
     query.set_fetch_mode(COMPANY_FIX_CONTRACT, "salesPerson", FETCH_EAGER);
-    query.set_parameter(1, get(f.fix(), "id"), None);
+    query.set_parameter(1, call(f.fix(), "getId", &[]), None);
     let contract = obj(&query.get_single_result(None).await.unwrap());
 
-    assert!(!f.em.is_uninitialized_object(&get(&contract, "salesPerson")));
+    assert!(
+        !f.em
+            .is_uninitialized_object(&call(&contract, "getSalesPerson", &[]))
+    );
 }

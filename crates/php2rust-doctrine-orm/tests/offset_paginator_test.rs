@@ -21,7 +21,7 @@
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::Query;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
 use recording_connection::{SharedRecorder, recording_connection, row};
@@ -29,7 +29,7 @@ use recording_connection::{SharedRecorder, recording_connection, row};
 use crate::{orm, recording_connection};
 
 struct SetUp {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     recorder: SharedRecorder,
 }
 

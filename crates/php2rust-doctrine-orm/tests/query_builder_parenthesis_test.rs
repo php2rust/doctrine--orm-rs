@@ -14,14 +14,14 @@ use std::sync::Arc;
 
 use orm::s;
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use crate::orm;
 
 const ENTITY: &str = "Doctrine\\Tests\\ORM\\Functional\\QueryBuilderParenthesisEntity";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[ENTITY]).await
 }
 

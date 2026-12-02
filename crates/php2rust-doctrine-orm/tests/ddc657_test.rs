@@ -17,7 +17,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::Value;
 use php_value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -47,14 +47,14 @@ fn date_time(
     ))
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     // useModelSet('generic')
     let em = orm::set_up(&[BOOLEAN_MODEL, DATE_TIME_MODEL, DECIMAL_MODEL]).await;
-    load_fixtures(&em).await;
+    load_fixtures(&*em).await;
     em
 }
 
-async fn load_fixtures(em: &EntityManager) {
+async fn load_fixtures(em: &dyn EntityManagerInterface) {
     let date_time1 = new_object(DATE_TIME_MODEL);
     let date_time2 = new_object(DATE_TIME_MODEL);
 

@@ -37,7 +37,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let foo = find(&em, "DDC2214Foo", get(&foo, "id")).await.unwrap();
+    let foo = find(&*em, "DDC2214Foo", get(&foo, "id")).await.unwrap();
     let bar = get(&foo, "bar");
 
     let query = em.create_query(&format!(

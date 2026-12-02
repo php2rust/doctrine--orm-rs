@@ -24,7 +24,7 @@ use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{ConversionError, Type};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
@@ -177,7 +177,7 @@ impl ClassLocator for ModelsLocator {
 }
 
 /// `createEntityManager()`.
-async fn create_entity_manager() -> Arc<EntityManager> {
+async fn create_entity_manager() -> Arc<dyn EntityManagerInterface> {
     if !php2rust_doctrine_dbal::types::has_type(BINARY_ID_TYPE_NAME) {
         ticket::add_type(BINARY_ID_TYPE_NAME, Arc::new(BinaryIdType));
     }
@@ -197,7 +197,7 @@ async fn create_entity_manager() -> Arc<EntityManager> {
 
 /// `createDummyBlogData()`.
 async fn create_dummy_blog_data(
-    entity_manager: &EntityManager,
+    entity_manager: &dyn EntityManagerInterface,
     category_count: usize,
     category_parents_count: usize,
 ) {
@@ -222,7 +222,7 @@ async fn create_dummy_blog_data(
 async fn testOneToManyWithEagerFetchMode() {
     let entity_manager = create_entity_manager().await;
 
-    create_dummy_blog_data(&entity_manager, 3, 0).await;
+    create_dummy_blog_data(&*entity_manager, 3, 0).await;
 
     let mut qb = entity_manager.create_query_builder();
     qb.select(vec![s("category")])

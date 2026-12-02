@@ -26,7 +26,7 @@ async fn testChangeIsPersistedAfterEntityIsInitializedWithoutGoingThroughCreateE
     set(&reference, "name", s("new name"));
     em.flush().await.unwrap();
     let name = fetch_one_with(
-        &em,
+        &*em,
         "SELECT name FROM gh12403_scalar_entity WHERE id = ?",
         vec![id],
     )

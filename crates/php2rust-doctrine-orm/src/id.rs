@@ -14,7 +14,7 @@ use crate::poison::IgnorePoison;
 
 /// A registered custom generator's `generateId()` implementation.
 pub type CustomIdGenerator = fn(
-    &crate::entity_manager::EntityManager,
+    &dyn crate::entity_manager_interface::EntityManagerInterface,
     Option<&php_value::Object>,
 ) -> Result<php_value::Value, php_value::Thrown>;
 
@@ -95,7 +95,7 @@ impl AssignedGenerator {
     )]
     pub fn generate_id(
         self,
-        em: &crate::entity_manager::EntityManager,
+        em: &dyn crate::entity_manager_interface::EntityManagerInterface,
         entity: &php_value::Object,
     ) -> Result<php_value::PhpArray, php_value::Thrown> {
         em.get_unit_of_work().generate_assigned_id(em, entity)
@@ -128,7 +128,7 @@ impl SequenceGenerator {
     /// `generateId($em, $entity)`.
     pub async fn generate_id(
         &self,
-        em: &crate::entity_manager::EntityManager,
+        em: &dyn crate::entity_manager_interface::EntityManagerInterface,
         _entity: Option<&php_value::Object>,
     ) -> Result<i64, php_value::Thrown> {
         let (next_value, max_value) = *self.values();
