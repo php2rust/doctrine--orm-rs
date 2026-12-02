@@ -111,7 +111,7 @@ fn testEntityCacheChain() {
     logger.entity_cache_miss(name, &key);
     mock.assert_once("entityCacheHit", name, &CacheKey::Entity(key.clone()));
     mock.assert_once("entityCachePut", name, &CacheKey::Entity(key.clone()));
-    mock.assert_once("entityCacheMiss", name, &CacheKey::Entity(key.clone()));
+    mock.assert_once("entityCacheMiss", name, &CacheKey::Entity(key));
 }
 
 #[test]
@@ -133,11 +133,7 @@ fn testCollectionCacheChain() {
         name,
         &CacheKey::Collection(key.clone()),
     );
-    mock.assert_once(
-        "collectionCacheMiss",
-        name,
-        &CacheKey::Collection(key.clone()),
-    );
+    mock.assert_once("collectionCacheMiss", name, &CacheKey::Collection(key));
 }
 
 #[test]
@@ -151,5 +147,5 @@ fn testQueryCacheChain() {
     logger.query_cache_miss(name, &key);
     mock.assert_once("queryCacheHit", name, &CacheKey::Query(key.clone()));
     mock.assert_once("queryCachePut", name, &CacheKey::Query(key.clone()));
-    mock.assert_once("queryCacheMiss", name, &CacheKey::Query(key.clone()));
+    mock.assert_once("queryCacheMiss", name, &CacheKey::Query(key));
 }

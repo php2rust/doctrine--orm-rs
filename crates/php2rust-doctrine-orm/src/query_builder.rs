@@ -202,6 +202,10 @@ impl QueryBuilder {
     ///
     /// Upstream asks the entity manager (`getExpressionBuilder()`); `Expr`
     /// has no state, so this is a new one.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn expr(&self) -> Expr {
         Expr::new()
     }

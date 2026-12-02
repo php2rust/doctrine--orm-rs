@@ -2091,12 +2091,11 @@ impl BasicEntityPersister {
                 .get_join_table_name(&association, &info, platform);
         let join_table = association
             .join_table
-            .clone()
             .unwrap_or_else(|| crate::mapping::JoinTableMapping::new(""));
         let join_columns: Vec<JoinColumnMapping> = if many_to_many.is_owning_side() {
-            join_table.inverse_join_columns.clone()
+            join_table.inverse_join_columns
         } else {
-            join_table.join_columns.clone()
+            join_table.join_columns
         };
         for join_column in &join_columns {
             let quoted_source_column =
@@ -2448,7 +2447,6 @@ impl BasicEntityPersister {
                         .get_join_table_name(&association, &info, platform);
                 let join_table = association
                     .join_table
-                    .clone()
                     .unwrap_or_else(|| crate::mapping::JoinTableMapping::new(""));
                 let join_columns = if assoc.is_owning_side() {
                     join_table.join_columns

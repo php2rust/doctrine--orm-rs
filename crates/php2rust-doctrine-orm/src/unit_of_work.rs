@@ -3613,6 +3613,10 @@ impl UnitOfWork {
 
     /// Helper method to show if an object is an uninitialized lazy object
     /// (a proxy).
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn is_uninitialized_object(&self, obj: &Value) -> bool {
         let Value::Object(object) = obj else {
             return false;

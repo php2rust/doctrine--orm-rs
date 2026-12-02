@@ -115,6 +115,10 @@ impl ProxyFactory {
 
     /// Generates proxy classes for all given classes: none with native lazy
     /// objects.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn generate_proxy_classes(
         &self,
         _classes: &[Arc<ClassMetadata>],

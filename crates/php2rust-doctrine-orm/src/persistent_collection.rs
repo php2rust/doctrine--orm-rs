@@ -36,6 +36,10 @@ use crate::utility::to_text;
 pub const CLASS: &str = "Doctrine\\ORM\\PersistentCollection";
 
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct State {
     collection: ArrayCollection,
     initialized: bool,

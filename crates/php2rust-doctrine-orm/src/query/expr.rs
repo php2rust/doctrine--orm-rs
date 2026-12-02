@@ -55,6 +55,10 @@ fn list(values: Vec<Value>) -> Value {
     Value::Array(PhpArray::list(values))
 }
 
+#[expect(
+    clippy::unused_self,
+    reason = "instance methods in PHP; callers keep the $qb->expr()->eq() call shape"
+)]
 impl Expr {
     pub const CLASS: &'static str = "Doctrine\\ORM\\Query\\Expr";
 
@@ -113,79 +117,79 @@ impl Expr {
     /// Creates a conjunction of the given boolean expressions
     /// (`Comparison`, `Func`, `Andx`, `Orx` or strings; see
     /// [`Expr::boolean_expressions`] for other values).
-    pub fn and_x(&self, x: Vec<Value>) -> Result<Andx, Thrown> {
+    pub fn and_x(self, x: Vec<Value>) -> Result<Andx, Thrown> {
         Andx::new(Self::boolean_expressions("andX", x)?)
     }
 
     /// Creates a disjunction of the given boolean expressions
     /// (`Comparison`, `Func`, `Andx`, `Orx` or strings; see
     /// [`Expr::boolean_expressions`] for other values).
-    pub fn or_x(&self, x: Vec<Value>) -> Result<Orx, Thrown> {
+    pub fn or_x(self, x: Vec<Value>) -> Result<Orx, Thrown> {
         Orx::new(Self::boolean_expressions("orX", x)?)
     }
 
     /// Creates an ASCending order expression.
-    pub fn asc(&self, expr: &str) -> OrderBy {
+    pub fn asc(self, expr: &str) -> OrderBy {
         OrderBy::new(Some(expr), SortDirection::Ascending)
     }
 
     /// Creates a DESCending order expression.
-    pub fn desc(&self, expr: &str) -> OrderBy {
+    pub fn desc(self, expr: &str) -> OrderBy {
         OrderBy::new(Some(expr), SortDirection::Descending)
     }
 
     /// Creates an equality comparison expression with the given arguments.
-    pub fn eq(&self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
+    pub fn eq(self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, Comparison::EQ, y)
     }
 
     /// Creates an instance of Expr\Comparison, with the given arguments.
-    pub fn neq(&self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
+    pub fn neq(self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, Comparison::NEQ, y)
     }
 
     /// Creates an instance of Expr\Comparison, with the given arguments.
-    pub fn lt(&self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
+    pub fn lt(self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, Comparison::LT, y)
     }
 
     /// Creates an instance of Expr\Comparison, with the given arguments.
-    pub fn lte(&self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
+    pub fn lte(self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, Comparison::LTE, y)
     }
 
     /// Creates an instance of Expr\Comparison, with the given arguments.
-    pub fn gt(&self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
+    pub fn gt(self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, Comparison::GT, y)
     }
 
     /// Creates an instance of Expr\Comparison, with the given arguments.
-    pub fn gte(&self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
+    pub fn gte(self, x: impl Into<Value>, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, Comparison::GTE, y)
     }
 
     /// Creates an instance of AVG() function, with the given argument.
-    pub fn avg(&self, x: impl Into<Value>) -> Func {
+    pub fn avg(self, x: impl Into<Value>) -> Func {
         Func::new("AVG", list(vec![x.into()]))
     }
 
     /// Creates an instance of MAX() function, with the given argument.
-    pub fn max(&self, x: impl Into<Value>) -> Func {
+    pub fn max(self, x: impl Into<Value>) -> Func {
         Func::new("MAX", list(vec![x.into()]))
     }
 
     /// Creates an instance of MIN() function, with the given argument.
-    pub fn min(&self, x: impl Into<Value>) -> Func {
+    pub fn min(self, x: impl Into<Value>) -> Func {
         Func::new("MIN", list(vec![x.into()]))
     }
 
     /// Creates an instance of COUNT() function, with the given argument.
-    pub fn count(&self, x: impl Into<Value>) -> Func {
+    pub fn count(self, x: impl Into<Value>) -> Func {
         Func::new("COUNT", list(vec![x.into()]))
     }
 
     /// Creates an instance of COUNT(DISTINCT) function, with the given argument.
-    pub fn count_distinct(&self, x: &[Value]) -> Result<PhpString, Thrown> {
+    pub fn count_distinct(self, x: &[Value]) -> Result<PhpString, Thrown> {
         Ok(php::concat(&[
             b"COUNT(DISTINCT ",
             php::implode(", ", x)?.as_bytes(),
@@ -194,62 +198,62 @@ impl Expr {
     }
 
     /// Creates an instance of EXISTS() function, with the given DQL Subquery.
-    pub fn exists(&self, subquery: impl Into<Value>) -> Func {
+    pub fn exists(self, subquery: impl Into<Value>) -> Func {
         Func::new("EXISTS", list(vec![subquery.into()]))
     }
 
     /// Creates an instance of ALL() function, with the given DQL Subquery.
-    pub fn all(&self, subquery: impl Into<Value>) -> Func {
+    pub fn all(self, subquery: impl Into<Value>) -> Func {
         Func::new("ALL", list(vec![subquery.into()]))
     }
 
     /// Creates a SOME() function expression with the given DQL subquery.
-    pub fn some(&self, subquery: impl Into<Value>) -> Func {
+    pub fn some(self, subquery: impl Into<Value>) -> Func {
         Func::new("SOME", list(vec![subquery.into()]))
     }
 
     /// Creates an ANY() function expression with the given DQL subquery.
-    pub fn any(&self, subquery: impl Into<Value>) -> Func {
+    pub fn any(self, subquery: impl Into<Value>) -> Func {
         Func::new("ANY", list(vec![subquery.into()]))
     }
 
     /// Creates a negation expression of the given restriction.
-    pub fn not(&self, restriction: impl Into<Value>) -> Func {
+    pub fn not(self, restriction: impl Into<Value>) -> Func {
         Func::new("NOT", list(vec![restriction.into()]))
     }
 
     /// Creates an ABS() function expression with the given argument.
-    pub fn abs(&self, x: impl Into<Value>) -> Func {
+    pub fn abs(self, x: impl Into<Value>) -> Func {
         Func::new("ABS", list(vec![x.into()]))
     }
 
     /// Creates a MOD($x, $y) function expression to return the remainder of $x divided by $y.
-    pub fn r#mod(&self, x: impl Into<Value>, y: impl Into<Value>) -> Func {
+    pub fn r#mod(self, x: impl Into<Value>, y: impl Into<Value>) -> Func {
         Func::new("MOD", list(vec![x.into(), y.into()]))
     }
 
     /// Creates a product mathematical expression with the given arguments.
-    pub fn prod(&self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
+    pub fn prod(self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
         Math::new(x, "*", y)
     }
 
     /// Creates a difference mathematical expression with the given arguments.
-    pub fn diff(&self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
+    pub fn diff(self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
         Math::new(x, "-", y)
     }
 
     /// Creates a sum mathematical expression with the given arguments.
-    pub fn sum(&self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
+    pub fn sum(self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
         Math::new(x, "+", y)
     }
 
     /// Creates a quotient mathematical expression with the given arguments.
-    pub fn quot(&self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
+    pub fn quot(self, x: impl Into<Value>, y: impl Into<Value>) -> Math {
         Math::new(x, "/", y)
     }
 
     /// Creates a SQRT() function expression with the given argument.
-    pub fn sqrt(&self, x: impl Into<Value>) -> Func {
+    pub fn sqrt(self, x: impl Into<Value>) -> Func {
         Func::new("SQRT", list(vec![x.into()]))
     }
 
@@ -280,7 +284,7 @@ impl Expr {
     }
 
     /// Creates an IN() expression with the given arguments.
-    pub fn r#in(&self, x: &str, y: impl Into<Value>) -> Result<Func, Thrown> {
+    pub fn r#in(self, x: &str, y: impl Into<Value>) -> Result<Func, Thrown> {
         Ok(Func::new(
             format!("{x} IN"),
             Self::quote_iterable(y.into())?,
@@ -288,7 +292,7 @@ impl Expr {
     }
 
     /// Creates a NOT IN() expression with the given arguments.
-    pub fn not_in(&self, x: &str, y: impl Into<Value>) -> Result<Func, Thrown> {
+    pub fn not_in(self, x: &str, y: impl Into<Value>) -> Result<Func, Thrown> {
         Ok(Func::new(
             format!("{x} NOT IN"),
             Self::quote_iterable(y.into())?,
@@ -296,32 +300,32 @@ impl Expr {
     }
 
     /// Creates an IS NULL expression with the given arguments.
-    pub fn is_null(&self, x: &str) -> String {
+    pub fn is_null(self, x: &str) -> String {
         format!("{x} IS NULL")
     }
 
     /// Creates an IS NOT NULL expression with the given arguments.
-    pub fn is_not_null(&self, x: &str) -> String {
+    pub fn is_not_null(self, x: &str) -> String {
         format!("{x} IS NOT NULL")
     }
 
     /// Creates a LIKE() comparison expression with the given arguments.
-    pub fn like(&self, x: &str, y: impl Into<Value>) -> Comparison {
+    pub fn like(self, x: &str, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, "LIKE", y)
     }
 
     /// Creates a NOT LIKE() comparison expression with the given arguments.
-    pub fn not_like(&self, x: &str, y: impl Into<Value>) -> Comparison {
+    pub fn not_like(self, x: &str, y: impl Into<Value>) -> Comparison {
         Comparison::new(x, "NOT LIKE", y)
     }
 
     /// Creates a CONCAT() function expression with the given arguments.
-    pub fn concat(&self, x: Vec<Value>) -> Func {
+    pub fn concat(self, x: Vec<Value>) -> Func {
         Func::new("CONCAT", list(x))
     }
 
     /// Creates a SUBSTRING() function expression with the given arguments.
-    pub fn substring(&self, x: impl Into<Value>, from: i64, len: Option<i64>) -> Func {
+    pub fn substring(self, x: impl Into<Value>, from: i64, len: Option<i64>) -> Func {
         let mut args = vec![x.into(), Value::Int(from)];
         if let Some(len) = len {
             args.push(Value::Int(len));
@@ -330,17 +334,17 @@ impl Expr {
     }
 
     /// Creates a LOWER() function expression with the given argument.
-    pub fn lower(&self, x: impl Into<Value>) -> Func {
+    pub fn lower(self, x: impl Into<Value>) -> Func {
         Func::new("LOWER", list(vec![x.into()]))
     }
 
     /// Creates an UPPER() function expression with the given argument.
-    pub fn upper(&self, x: impl Into<Value>) -> Func {
+    pub fn upper(self, x: impl Into<Value>) -> Func {
         Func::new("UPPER", list(vec![x.into()]))
     }
 
     /// Creates a LENGTH() function expression with the given argument.
-    pub fn length(&self, x: impl Into<Value>) -> Func {
+    pub fn length(self, x: impl Into<Value>) -> Func {
         Func::new("LENGTH", list(vec![x.into()]))
     }
 
@@ -348,7 +352,7 @@ impl Expr {
     /// int or float; a `\Stringable` object becomes its string, as for a
     /// caller without `declare(strict_types=1)`; PHP's `TypeError` for
     /// anything else).
-    pub fn literal(&self, literal: impl Into<Value>) -> Result<Literal, Thrown> {
+    pub fn literal(self, literal: impl Into<Value>) -> Result<Literal, Thrown> {
         let literal = match literal.into() {
             Value::Object(o) if o.is_stringable() || php::as_expression(o.as_ref()).is_some() => {
                 Value::String(php::to_string(&Value::Object(o))?)
@@ -390,7 +394,7 @@ impl Expr {
     /// Creates an instance of BETWEEN() function, with the given argument
     /// (`$x` and `$y` are ints or strings).
     pub fn between(
-        &self,
+        self,
         val: impl Into<Value>,
         x: impl Into<Value>,
         y: impl Into<Value>,
@@ -405,17 +409,17 @@ impl Expr {
     }
 
     /// Creates an instance of TRIM() function, with the given argument.
-    pub fn trim(&self, x: impl Into<Value>) -> Func {
+    pub fn trim(self, x: impl Into<Value>) -> Func {
         Func::new("TRIM", x)
     }
 
     /// Creates an instance of MEMBER OF function, with the given arguments.
-    pub fn is_member_of(&self, x: &str, y: &str) -> Comparison {
+    pub fn is_member_of(self, x: &str, y: &str) -> Comparison {
         Comparison::new(x, "MEMBER OF", y)
     }
 
     /// Creates an instance of INSTANCE OF function, with the given arguments.
-    pub fn is_instance_of(&self, x: &str, y: &str) -> Comparison {
+    pub fn is_instance_of(self, x: &str, y: &str) -> Comparison {
         Comparison::new(x, "INSTANCE OF", y)
     }
 }

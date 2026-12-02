@@ -431,6 +431,10 @@ impl AssociationMapping {
 
     /// `ToOneOwningSideMapping::fromMappingArrayAndName()`. `table_is_set`
     /// is whether the class metadata's table is not empty.
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of the PHP method"
+    )]
     pub fn to_one_owning_side_from_mapping_array_and_name(
         kind: AssociationKind,
         mapping_array: &PhpArray,

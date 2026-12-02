@@ -77,6 +77,10 @@ impl ORMSetup {
     }
 
     /// `createXMLMetadataConfiguration()` (deprecated on PHP 8.4).
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of the PHP method"
+    )]
     pub fn create_xml_metadata_configuration(
         paths: Vec<String>,
         is_dev_mode: bool,
@@ -97,6 +101,10 @@ impl ORMSetup {
     }
 
     /// `createXMLMetadataConfig()`.
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of the PHP method"
+    )]
     pub fn create_xml_metadata_config(
         paths: Vec<String>,
         is_dev_mode: bool,

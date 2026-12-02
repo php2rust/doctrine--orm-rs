@@ -1298,6 +1298,10 @@ impl<'a> Parser<'a> {
     /// ```text
     /// FromClause ::= "FROM" IdentificationVariableDeclaration {"," IdentificationVariableDeclaration}*
     /// ```
+    #[expect(
+        clippy::wrong_self_convention,
+        reason = "the name mirrors the PHP method"
+    )]
     pub fn from_clause(&mut self) -> Result<FromClause, Thrown> {
         self.match_token(TokenType::T_FROM)?;
 

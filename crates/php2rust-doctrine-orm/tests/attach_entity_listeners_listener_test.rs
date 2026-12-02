@@ -91,7 +91,7 @@ fn testAttachEntityListeners() {
 
     // Can reattach entity listeners even class metadata factory recreated.
     let factory2 = ClassMetadataFactory::new();
-    factory2.set_entity_manager(test.configuration.clone());
+    factory2.set_entity_manager(test.configuration);
 
     let metadata2 = factory2
         .get_metadata_for(&class("AttachEntityListenersListenerTestFooEntity"))

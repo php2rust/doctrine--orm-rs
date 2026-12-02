@@ -155,7 +155,7 @@ async fn testDefersPostLoadOfEntityOnlyOnce() {
 
         let listeners_invoker = MockListenersInvoker::new(&[&metadata], listeners_flag);
 
-        handler.defer_post_load_invoking(&listeners_invoker, metadata.clone(), entity);
+        handler.defer_post_load_invoking(&listeners_invoker, metadata, entity);
 
         handler
             .hydration_complete(&listeners_invoker, &entity_manager)

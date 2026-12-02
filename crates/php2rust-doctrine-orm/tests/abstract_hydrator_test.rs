@@ -93,6 +93,10 @@ fn testEnumCastsIntegerBackedEnumArrayValues() {
 
 /// `DummyHydrator`.
 #[derive(Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the test double's state"
+)]
 struct DummyHydrator {
     throw_exception: bool,
     has_listener: bool,

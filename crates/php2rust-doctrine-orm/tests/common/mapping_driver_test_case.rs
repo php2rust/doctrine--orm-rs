@@ -220,7 +220,6 @@ pub fn testEntitySequence() {
     let class = user();
     let definition = class
         .sequence_generator_definition
-        .clone()
         .expect("No Sequence Definition set on this driver.");
     assert_equals(
         &Value::Array(php_array! {
@@ -242,7 +241,7 @@ pub fn testEntityCustomGenerator() {
     );
     assert_equals(
         &Value::Array(php_array! { "class" => "stdClass" }),
-        &Value::Array(class.custom_generator_definition.clone().unwrap()),
+        &Value::Array(class.custom_generator_definition.unwrap()),
     );
 }
 

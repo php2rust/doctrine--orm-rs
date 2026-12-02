@@ -14,6 +14,10 @@ use crate::mapping::ordered_map::OrderedMap;
 
 /// `Doctrine\ORM\Query\ResultSetMapping`.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct ResultSetMapping {
     /// Whether the result is mixed (contains scalar values together with
     /// field values).

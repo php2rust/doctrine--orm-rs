@@ -580,6 +580,10 @@ impl ClassMetadataInfo {
 
     /// `initializeReflection()`: initializes a new `ClassMetadata`
     /// instance from the reflection service.
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "keeps the fallible signature its callers propagate, as PHP's method may throw"
+    )]
     pub fn initialize_reflection(
         &mut self,
         refl_service: &dyn ReflectionService,
@@ -1977,6 +1981,10 @@ impl ClassMetadataInfo {
     }
 
     /// `fullyQualifiedClassName(null)`: deprecated, gives null.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn fully_qualified_null_class_name(&self) -> Option<String> {
         deprecations::trigger(NULL_CLASS_NAME_DEPRECATION, || {
             format!(

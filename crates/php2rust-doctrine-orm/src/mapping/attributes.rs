@@ -229,6 +229,10 @@ pub struct UniqueConstraint {
     clippy::struct_excessive_bools,
     reason = "the attribute's constructor parameters"
 )]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct Column {
     pub name: Option<String>,
     pub r#type: Option<String>,
@@ -418,6 +422,10 @@ impl ManyToMany {
 /// The properties of `JoinColumnProperties`, which `JoinColumn` and
 /// `InverseJoinColumn` use.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct JoinColumnProperties {
     pub name: Option<String>,
     pub referenced_column_name: Option<String>,

@@ -1245,7 +1245,6 @@ fn get_on_condition_sql(
     let association = em.get_metadata_factory().get_owning_side(mapping)?;
     let join_table = association
         .join_table
-        .clone()
         .unwrap_or_else(|| crate::mapping::JoinTableMapping::new(""));
     let join_columns = if mapping.is_owning_side() {
         join_table.inverse_join_columns

@@ -59,6 +59,10 @@ impl EventListener for OnClearListener {
 /// `cleanup()`'s part that does not wait: the listener is removed (and,
 /// for the object hydrators, `hydrationComplete()` runs) also when the
 /// generator is dropped before its end.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct CleanupGuard {
     em: Arc<EntityManager>,
     listener: Arc<dyn EventListener>,
@@ -252,7 +256,7 @@ impl Iterable {
     }
 
     /// `iterator_to_array($iterable, false)`.
-    pub async fn to_vec(mut self) -> Result<Vec<Value>, Thrown> {
+    pub async fn into_vec(mut self) -> Result<Vec<Value>, Thrown> {
         let mut values = Vec::new();
         while let Some(value) = self.next().await {
             values.push(value?);
@@ -261,7 +265,7 @@ impl Iterable {
     }
 
     /// The yielded values with their keys, to the end.
-    pub async fn to_vec_with_keys(mut self) -> Result<Vec<(Key, Value)>, Thrown> {
+    pub async fn into_vec_with_keys(mut self) -> Result<Vec<(Key, Value)>, Thrown> {
         let mut values = Vec::new();
         while let Some(value) = self.next_with_key().await {
             values.push(value?);
@@ -270,9 +274,9 @@ impl Iterable {
     }
 
     /// `iterator_to_array($iterable, true)`.
-    pub async fn to_array(self) -> Result<PhpArray, Thrown> {
+    pub async fn into_array(self) -> Result<PhpArray, Thrown> {
         let mut array = PhpArray::new();
-        for (key, value) in self.to_vec_with_keys().await? {
+        for (key, value) in self.into_vec_with_keys().await? {
             array.insert(key, value);
         }
         Ok(array)

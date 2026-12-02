@@ -448,6 +448,10 @@ fn cascade_all() -> PhpArray {
     php_array! { 0 => "remove", 1 => "persist", 2 => "refresh", 3 => "detach" }
 }
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of the upstream test helper"
+)]
 fn group_join_column(nullable: bool, unique: bool) -> PhpArray {
     php_array! {
         0 => php_array! {

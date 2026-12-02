@@ -487,6 +487,10 @@ impl Order {
 }
 
 /// `iterateWithOrder*($useOutputWalkers, $fetchJoinCollection, $baseDql, $checkField)`.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of the upstream test helper"
+)]
 async fn iterate_with_order(
     em: &Arc<EntityManager>,
     use_output_walkers: bool,

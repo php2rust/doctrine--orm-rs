@@ -561,7 +561,7 @@ impl BasicEntityPersister {
         // Add discriminator column (DO NOT ALIAS, see
         // AbstractEntityInheritancePersister#processSQLResult).
         let table_alias = if root_name == class_name {
-            base_table_alias.clone()
+            base_table_alias
         } else {
             self.get_sql_table_alias(&root_name, "")
         };

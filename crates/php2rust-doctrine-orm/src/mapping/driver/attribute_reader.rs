@@ -94,18 +94,30 @@ impl AttributeReader {
     }
 
     /// `getClassAttributes()`.
-    pub fn get_class_attributes(&self, class: &ReflectionClass) -> AttributeSet {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn get_class_attributes(self, class: &ReflectionClass) -> AttributeSet {
         convert_to_attribute_instances(&attributes::class_attributes(class.get_name()))
     }
 
     /// `getMethodAttributes()`: `class` is the class that declares the
     /// method.
-    pub fn get_method_attributes(&self, class: &str, method: &str) -> AttributeSet {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn get_method_attributes(self, class: &str, method: &str) -> AttributeSet {
         convert_to_attribute_instances(&attributes::method_attributes(class, method))
     }
 
     /// `getPropertyAttributes()`.
-    pub fn get_property_attributes(&self, property: &ReflectionProperty) -> AttributeSet {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn get_property_attributes(self, property: &ReflectionProperty) -> AttributeSet {
         convert_to_attribute_instances(&attributes::property_attributes(
             property.class(),
             property.get_name(),
@@ -114,7 +126,7 @@ impl AttributeReader {
 
     /// `getPropertyAttribute()`.
     pub fn get_property_attribute<T: AttributeClass + Clone>(
-        &self,
+        self,
         property: &ReflectionProperty,
     ) -> Result<Option<T>, Thrown> {
         if T::REPEATABLE {
@@ -132,7 +144,7 @@ impl AttributeReader {
 
     /// `getPropertyAttributeCollection()`.
     pub fn get_property_attribute_collection<T: AttributeClass + Clone>(
-        &self,
+        self,
         property: &ReflectionProperty,
     ) -> Result<Vec<T>, Thrown> {
         if !T::REPEATABLE {

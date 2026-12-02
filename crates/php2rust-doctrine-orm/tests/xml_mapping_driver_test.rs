@@ -359,7 +359,7 @@ fn testClassTableInheritanceDiscriminatorMap() {
     assert_eq!(3, class.discriminator_map.len());
     assert!(phpunit_equals(
         &Value::Array(expected_map),
-        &Value::Array(class.discriminator_map.clone())
+        &Value::Array(class.discriminator_map)
     ));
 }
 

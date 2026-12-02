@@ -53,6 +53,10 @@ pub const STATE_CLEAN: i64 = 1;
 /// `Query::STATE_DIRTY`.
 pub const STATE_DIRTY: i64 = 2;
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct DqlState {
     dql: Option<String>,
     first_result: i64,
@@ -523,7 +527,7 @@ impl Query {
     ) -> Result<PhpArray, Thrown> {
         self.to_iterable(parameters, hydration_mode)
             .await?
-            .to_array()
+            .into_array()
             .await
     }
 

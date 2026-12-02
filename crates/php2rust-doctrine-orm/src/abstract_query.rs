@@ -132,6 +132,10 @@ pub enum Executed {
 }
 
 #[derive(Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct Inner {
     parameters: Vec<Parameter>,
     hints: Vec<(String, Hint)>,

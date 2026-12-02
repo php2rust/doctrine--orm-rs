@@ -288,6 +288,10 @@ pub struct ArithmeticTerm {
 }
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct BetweenExpression {
     pub expression: ArithmeticExpression,
     pub left_between_expression: ArithmeticExpression,
@@ -485,6 +489,10 @@ pub const JOIN_TYPE_LEFTOUTER: i64 = 2;
 pub const JOIN_TYPE_INNER: i64 = 3;
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct Join {
     pub join_type: i64,
     /// A `RangeVariableDeclaration` or a `JoinAssociationDeclaration`.
@@ -681,6 +689,10 @@ pub struct SelectExpression {
 }
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct SelectStatement {
     pub select_clause: SelectClause,
     pub from_clause: FromClause,
@@ -722,6 +734,10 @@ pub struct SimpleWhenClause {
 }
 
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the field names mirror PHP's properties"
+)]
 pub struct Subselect {
     pub simple_select_clause: SimpleSelectClause,
     pub subselect_from_clause: SubselectFromClause,

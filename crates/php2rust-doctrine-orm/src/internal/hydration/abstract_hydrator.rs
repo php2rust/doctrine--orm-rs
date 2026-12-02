@@ -295,6 +295,10 @@ fn get_type(name: &str) -> Result<Arc<dyn Type>, Thrown> {
 
 /// The state every hydrator keeps: the entity manager, the result set
 /// mapping, and the caches of column information and class metadata.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub(crate) struct Columns<'a> {
     pub em: &'a Arc<EntityManager>,
     pub rsm: &'a ResultSetMapping,
@@ -541,7 +545,7 @@ impl<'a> Columns<'a> {
                 ColumnKind::NewObjectParameter => {
                     let value = Self::enum_value(&info, self.convert(info.ty.as_ref(), value)?)?;
                     let obj_index = info.obj_index.clone().unwrap_or(Key::Int(0));
-                    let arg_index = info.arg_index.clone().unwrap_or(Key::Int(0));
+                    let arg_index = info.arg_index.unwrap_or(Key::Int(0));
                     if let Some((_, args)) =
                         new_object_args.iter_mut().find(|(k, _)| *k == obj_index)
                     {
@@ -557,7 +561,7 @@ impl<'a> Columns<'a> {
                     row_data
                         .scalars
                         .get_or_insert_with(PhpArray::new)
-                        .insert(info.field_name.clone(), value);
+                        .insert(info.field_name, value);
                 }
                 ColumnKind::Field | ColumnKind::MetaColumn | ColumnKind::ForcedScalar => {
                     let dql_alias = info.dql_alias.clone();

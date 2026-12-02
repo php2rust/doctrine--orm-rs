@@ -423,7 +423,7 @@ async fn testIterateResultAsArrayAndParams() {
         .to_iterable(Some(&parameters), HYDRATE_ARRAY)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 
@@ -492,7 +492,7 @@ async fn testToIterableWithMultipleSelectElements() {
         .to_iterable(None, HYDRATE_OBJECT)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 
@@ -517,7 +517,7 @@ async fn testToIterableWithMixedResultEntityScalars() {
         .to_iterable(None, HYDRATE_OBJECT)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 
@@ -540,7 +540,7 @@ async fn testToIterableWithMixedResultArbitraryJoinsScalars() {
         .to_iterable(None, HYDRATE_OBJECT)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 
@@ -565,7 +565,7 @@ async fn testToIterableWithMixedResultScalarsOnly() {
         .to_iterable(None, HYDRATE_OBJECT)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 

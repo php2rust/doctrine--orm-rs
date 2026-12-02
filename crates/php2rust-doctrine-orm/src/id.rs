@@ -88,8 +88,12 @@ impl AssignedGenerator {
     }
 
     /// Returns the identifier assigned to the given entity.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn generate_id(
-        &self,
+        self,
         em: &crate::entity_manager::EntityManager,
         entity: &php_value::Object,
     ) -> Result<php_value::PhpArray, php_value::Thrown> {

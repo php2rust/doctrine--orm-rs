@@ -449,7 +449,7 @@ pub async fn to_iterable(
         hints.clone(),
         extra,
     )
-    .to_vec()
+    .into_vec()
     .await
 }
 
@@ -472,6 +472,6 @@ pub async fn to_iterable_with_keys(
         hints.clone(),
         extra,
     )
-    .to_vec_with_keys()
+    .into_vec_with_keys()
     .await
 }

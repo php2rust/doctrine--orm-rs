@@ -373,6 +373,10 @@ async fn testItThrowsWhenApplicationProvidedIdsCollide() {
 
 /// The recorded calls of an `EntityPersisterMock`.
 #[derive(Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the test double's state"
+)]
 struct MockState {
     count_of_execute_insert_calls: usize,
     inserts: Vec<Object>,

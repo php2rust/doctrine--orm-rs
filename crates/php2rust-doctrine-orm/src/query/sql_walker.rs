@@ -2617,10 +2617,9 @@ pub mod base {
                             &field_mapping.r#type,
                         );
                     });
-                    w.walker_state_mut().scalar_fields.insert(
-                        (dql_alias.to_owned(), field_name.clone()),
-                        column_alias.clone(),
-                    );
+                    w.walker_state_mut()
+                        .scalar_fields
+                        .insert((dql_alias.to_owned(), field_name), column_alias.clone());
 
                     if let Some(enum_type) =
                         field_mapping.enum_type.as_deref().filter(|e| truthy(e))
@@ -3415,7 +3414,7 @@ pub mod base {
                 quote_strategy.get_table_name(&target_class.read(), platform)
             );
 
-            let mapped_by = assoc.mapped_by.clone().unwrap_or_default();
+            let mapped_by = assoc.mapped_by.unwrap_or_default();
             let owning_assoc = target_class
                 .read()
                 .association_mappings

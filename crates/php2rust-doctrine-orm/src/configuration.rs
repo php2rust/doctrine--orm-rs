@@ -668,6 +668,10 @@ impl Configuration {
     /// symfony/var-exporter 8, which removed them), so a proxy factory,
     /// and so an entity manager, refuses a configuration without native
     /// lazy objects.
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "keeps the fallible signature its callers propagate, as PHP's method may throw"
+    )]
     pub fn enable_native_lazy_objects(&mut self, native_lazy_objects: bool) -> Result<(), Thrown> {
         if !native_lazy_objects {
             crate::deprecations::trigger(PROXY_DEPRECATION, || {

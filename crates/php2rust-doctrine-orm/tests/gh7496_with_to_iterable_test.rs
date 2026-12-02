@@ -56,7 +56,7 @@ async fn testNonUniqueObjectHydrationDuringIteration() {
         .to_iterable(None, HYDRATE_OBJECT)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 
@@ -70,7 +70,7 @@ async fn testNonUniqueObjectHydrationDuringIteration() {
         .to_iterable(None, HYDRATE_ARRAY)
         .await
         .unwrap()
-        .to_vec()
+        .into_vec()
         .await
         .unwrap();
 
