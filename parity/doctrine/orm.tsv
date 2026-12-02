@@ -1413,7 +1413,7 @@ tests/Tests/ORM/Functional/Ticket/DDC960Test.php	DDC960Test::testUpdateRootVersi
 tests/Tests/ORM/Functional/Ticket/DDC992Test.php	DDC992Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc992_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC992Test.php	DDC992Test::testOneToManyChild	ported	crates/php2rust-doctrine-orm/tests/ddc992_test.rs::testOneToManyChild
 tests/Tests/ORM/Functional/Ticket/EagerSecondLevelCacheCollectionTest.php	EagerSecondLevelCacheCollectionTest::testEagerCollectionIsNotDuplicatedAfterSecondLevelCacheHit	ported	crates/php2rust-doctrine-orm/tests/eager_second_level_cache_collection_test.rs::testEagerCollectionIsNotDuplicatedAfterSecondLevelCacheHit
-tests/Tests/ORM/Functional/Ticket/GH10049/GH10049Test.php	GH10049Test::testInheritedReadOnlyPropertyValueCanBeSet	partial	crates/php2rust-doctrine-orm/tests/gh10049_test.rs::testInheritedReadOnlyPropertyValueCanBeSet
+tests/Tests/ORM/Functional/Ticket/GH10049/GH10049Test.php	GH10049Test::testInheritedReadOnlyPropertyValueCanBeSet	ported	crates/php2rust-doctrine-orm/tests/gh10049_test.rs::testInheritedReadOnlyPropertyValueCanBeSet
 tests/Tests/ORM/Functional/Ticket/GH10132Test.php	GH10132Test::testQueryBackedEnumInCompositeKeyJoin	ported	crates/php2rust-doctrine-orm/tests/gh10132_test.rs::testQueryBackedEnumInCompositeKeyJoin
 tests/Tests/ORM/Functional/Ticket/GH10288Test.php	GH10288Test::testEnumDiscriminatorWithCustomEnumType	ported	crates/php2rust-doctrine-orm/tests/gh10288_test.rs::testEnumDiscriminatorWithCustomEnumType
 tests/Tests/ORM/Functional/Ticket/GH10288Test.php	GH10288Test::testEnumDiscriminatorWithEnumType	ported	crates/php2rust-doctrine-orm/tests/gh10288_test.rs::testEnumDiscriminatorWithEnumType
@@ -1477,7 +1477,7 @@ tests/Tests/ORM/Functional/Ticket/GH11501Test.php	GH11501Test::testDeleteOneToMa
 tests/Tests/ORM/Functional/Ticket/GH11524Test.php	GH11524Test::testPostLoadCalledOnProxy	ported	crates/php2rust-doctrine-orm/tests/gh11524_test.rs::testPostLoadCalledOnProxy
 tests/Tests/ORM/Functional/Ticket/GH11982Test.php	GH11982Test::testSchema	ported	crates/php2rust-doctrine-orm/tests/gh11982_test.rs::testSchema
 tests/Tests/ORM/Functional/Ticket/GH11982Test.php	GH11982Test::testSchemaLegacyDbal	n/a: upstream skips it on doctrine/dbal 4.3 and later	
-tests/Tests/ORM/Functional/Ticket/GH12166/GH12166Test.php	GH12166Test::testProxyWithReadonlyIdIsNotInitializedImmediately	partial	crates/php2rust-doctrine-orm/tests/gh12166_test.rs::testProxyWithReadonlyIdIsNotInitializedImmediately
+tests/Tests/ORM/Functional/Ticket/GH12166/GH12166Test.php	GH12166Test::testProxyWithReadonlyIdIsNotInitializedImmediately	ported	crates/php2rust-doctrine-orm/tests/gh12166_test.rs::testProxyWithReadonlyIdIsNotInitializedImmediately
 tests/Tests/ORM/Functional/Ticket/GH12172Test.php	GH12172Test::testInitializeObjectNoOpForCustomNonEntityClass	ported	crates/php2rust-doctrine-orm/tests/gh12172_test.rs::testInitializeObjectNoOpForCustomNonEntityClass
 tests/Tests/ORM/Functional/Ticket/GH12172Test.php	GH12172Test::testInitializeObjectNoOpForNonManagedObjects	ported	crates/php2rust-doctrine-orm/tests/gh12172_test.rs::testInitializeObjectNoOpForNonManagedObjects
 tests/Tests/ORM/Functional/Ticket/GH12172Test.php	GH12172Test::testInitializeObjectNoOpForNonManagedObjectsWithMappingDriverChain	ported	crates/php2rust-doctrine-orm/tests/gh12172_test.rs::testInitializeObjectNoOpForNonManagedObjectsWithMappingDriverChain
@@ -1608,7 +1608,7 @@ tests/Tests/ORM/Functional/Ticket/GH9467/GH9467Test.php	GH9467Test::testChildWri
 tests/Tests/ORM/Functional/Ticket/GH9467/GH9467Test.php	GH9467Test::testRootColumnsInsert	ported	crates/php2rust-doctrine-orm/tests/gh9467_test.rs::testRootColumnsInsert
 tests/Tests/ORM/Functional/Ticket/GH9467/GH9467Test.php	GH9467Test::testRootColumnsUpdate	ported	crates/php2rust-doctrine-orm/tests/gh9467_test.rs::testRootColumnsUpdate
 tests/Tests/ORM/Functional/Ticket/GH9516Test.php	GH9516Test::testEntityCanHaveInverseOneToManyAssociationWithChildMappedSuperclass	ported	crates/php2rust-doctrine-orm/tests/gh9516_test.rs::testEntityCanHaveInverseOneToManyAssociationWithChildMappedSuperclass
-tests/Tests/ORM/Functional/Ticket/GH9538Test.php	GH9538Test::testCanRemoveEntityWithReadonlyId	partial	crates/php2rust-doctrine-orm/tests/gh9538_test.rs::testCanRemoveEntityWithReadonlyId
+tests/Tests/ORM/Functional/Ticket/GH9538Test.php	GH9538Test::testCanRemoveEntityWithReadonlyId	ported	crates/php2rust-doctrine-orm/tests/gh9538_test.rs::testCanRemoveEntityWithReadonlyId
 tests/Tests/ORM/Functional/Ticket/GH9579Test.php	GH9579Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/gh9579_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/GH9807Test.php	GH9807Test::testHydrateJoinedCollectionWithFirstNullishRow	ported	crates/php2rust-doctrine-orm/tests/gh9807_test.rs::testHydrateJoinedCollectionWithFirstNullishRow
 tests/Tests/ORM/Functional/Ticket/Issue5989Test.php	Issue5989Test::testSimpleArrayTypeHydratedCorrectlyInJoinedInheritance	ported	crates/php2rust-doctrine-orm/tests/issue5989_test.rs::testSimpleArrayTypeHydratedCorrectlyInJoinedInheritance

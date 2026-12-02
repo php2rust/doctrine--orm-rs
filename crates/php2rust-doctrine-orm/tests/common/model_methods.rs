@@ -3,7 +3,7 @@
 //! `PhpObject::call_method()` and its lifecycle callbacks; tests call
 //! them as `$entity->method()`.
 //!
-//! Upstream: doctrine/orm tests/Tests/Models/CMS/CmsUser.php tests/Tests/Models/CMS/CmsAddress.php tests/Tests/Models/CMS/CmsArticle.php tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Mapping/PropertyAccessors/ObjectCastPropertyAccessorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/GH2947Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2931Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php
+//! Upstream: doctrine/orm tests/Tests/Models/CMS/CmsUser.php tests/Tests/Models/CMS/CmsAddress.php tests/Tests/Models/CMS/CmsArticle.php tests/Tests/Models/Company/CompanyPerson.php tests/Tests/Models/Company/CompanyEmployee.php tests/Tests/Models/Company/CompanyManager.php tests/Tests/Models/Company/CompanyContract.php tests/Tests/Models/Company/CompanyFixContract.php tests/Tests/Models/Company/CompanyFlexContract.php tests/Tests/Models/Company/CompanyFlexUltraContract.php tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php tests/Tests/ORM/Entity/ConstructorTest.php tests/Tests/ORM/Mapping/PropertyAccessors/ObjectCastPropertyAccessorTest.php tests/Tests/ORM/Functional/Ticket/DDC1707Test.php tests/Tests/ORM/Functional/Ticket/GH2947Test.php tests/Tests/ORM/Functional/Ticket/DDC1655Test.php tests/Tests/ORM/Functional/Ticket/DDC2895Test.php tests/Tests/ORM/Functional/Ticket/DDC2931Test.php tests/Tests/ORM/Functional/Ticket/DDC2996Test.php tests/Tests/ORM/Functional/Ticket/DDC3033Test.php tests/Tests/ORM/Functional/Ticket/DDC345Test.php tests/Tests/Models/DDC3597/DDC3597Root.php tests/Tests/ORM/Functional/Ticket/GH10049/ReadOnlyPropertyOwner.php tests/Tests/ORM/Functional/Ticket/GH12166/LazyEntityWithReadonlyId.php
 
 #![allow(dead_code, reason = "each test binary uses a part of the models")]
 
@@ -124,6 +124,7 @@ pub fn register() {
         ddc2996();
         ddc3033();
         ddc345();
+        readonly_models();
         ddc3597();
     });
 }
@@ -491,6 +492,28 @@ fn ddc345() {
             Ok(())
         }),
     );
+}
+
+fn readonly_models() {
+    // ReadOnlyPropertyOwner::__construct(public readonly int $id)
+    setter(
+        "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH10049\\ReadOnlyPropertyOwner",
+        "__construct",
+        "id",
+    );
+    let lazy = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\GH12166\\LazyEntityWithReadonlyId";
+    // LazyEntityWithReadonlyId::__construct(int $id, string $name)
+    register_method(
+        lazy,
+        "__construct",
+        void_method(|this, call| {
+            assign(this, "id", call.argument(0))?;
+            assign(this, "name", call.argument(1))
+        }),
+    );
+    getter(lazy, "getId", "id");
+    getter(lazy, "getName", "name");
+    setter(lazy, "setName", "name");
 }
 
 fn ddc3597() {

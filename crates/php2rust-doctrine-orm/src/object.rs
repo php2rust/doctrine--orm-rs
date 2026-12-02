@@ -47,6 +47,8 @@ pub struct EntityObject {
     /// The declared properties; `None` is an uninitialized typed
     /// property.
     properties: RwLock<Vec<(String, Option<Value>)>>,
+    /// The `readonly` properties, with the class that declares each.
+    readonly: Vec<(String, String)>,
     proxy: Option<RwLock<ProxyState>>,
     /// PHP 8.4's lazy ghost state (`ReflectionClass::newLazyGhost()`):
     /// `true` while the object is an uninitialized lazy object.
@@ -79,6 +81,7 @@ impl EntityObject {
         register_reflection_object::<Self>();
         let info = php_reflection::class_info(class)?;
         let mut properties: Vec<(String, Option<Value>)> = Vec::new();
+        let mut readonly: Vec<(String, String)> = Vec::new();
         let mut current = Some(info.clone());
         let mut depth = 0;
         while let Some(class_info) = current {
@@ -92,6 +95,9 @@ impl EntityObject {
                 };
                 if reflection.is_static() {
                     continue;
+                }
+                if reflection.is_readonly() {
+                    readonly.push((name.to_owned(), class_info.name().to_owned()));
                 }
                 let value = reflection
                     .has_default_value()
@@ -111,6 +117,7 @@ impl EntityObject {
             class: info.name().to_owned(),
             this: this.clone(),
             properties: RwLock::new(properties),
+            readonly,
             proxy,
             lazy: RwLock::new(LazyProperties::default()),
             initializer: RwLock::new(None),
@@ -155,7 +162,26 @@ impl EntityObject {
     /// What the initializer throws.
     pub fn assign(&self, name: &str, value: Value) -> Result<bool, Thrown> {
         self.initialize_for(name)?;
+        self.check_readonly(name, "modify")?;
         Ok(self.set(name, value))
+    }
+
+    /// PHP's `Error` for a write (`modify`) or `unset` of a `readonly`
+    /// property that is initialized already.
+    fn check_readonly(&self, name: &str, action: &str) -> Result<(), Thrown> {
+        match self.readonly.iter().find(|(known, _)| known == name) {
+            Some((_, class)) if self.is_initialized(name) => Err(Thrown::new(
+                "Error",
+                format!("Cannot {action} readonly property {class}::${name}"),
+                0,
+            )),
+            _ => Ok(()),
+        }
+    }
+
+    /// Whether a declared property is `readonly`.
+    pub fn is_readonly(&self, name: &str) -> bool {
+        self.readonly.iter().any(|(known, _)| known == name)
     }
 
     /// Sets the initializer of a lazy ghost.
@@ -457,6 +483,9 @@ impl RawProperties for EntityObject {
 
 impl ReflectionObject for EntityObject {
     fn set_raw_property(&self, name: &str, value: Value) -> Option<Result<(), Thrown>> {
+        if let Err(error) = self.check_readonly(name, "modify") {
+            return Some(Err(error));
+        }
         let result = self.write(name, Some(value));
         if matches!(result, Some(Ok(()))) {
             self.lazy.write().ignore_poison().complete_property(name);
@@ -465,6 +494,9 @@ impl ReflectionObject for EntityObject {
     }
 
     fn unset_raw_property(&self, name: &str) -> Option<Result<(), Thrown>> {
+        if let Err(error) = self.check_readonly(name, "unset") {
+            return Some(Err(error));
+        }
         self.write(name, None)
     }
 
