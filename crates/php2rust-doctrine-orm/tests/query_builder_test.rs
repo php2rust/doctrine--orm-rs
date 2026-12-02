@@ -65,7 +65,7 @@ fn set_up() -> SetUp {
     params.insert("driver", Value::string("pdo_sqlite"));
     params.insert("memory", Value::Bool(true));
     let conn = Arc::new(DriverManager::get_connection(params, None).unwrap());
-    let mut config = Configuration::new();
+    let config = Configuration::new();
     config.set_metadata_driver_impl(Arc::new(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));

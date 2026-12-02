@@ -65,6 +65,11 @@ pub struct FactoryConfiguration {
     pub load_class_metadata: Vec<LoadClassMetadataHook>,
     /// The `onClassMetadataNotFound` listeners.
     pub on_class_metadata_not_found: Vec<ClassMetadataNotFoundHook>,
+    /// `$this->em->getConfiguration()`: when set, the strategies, the
+    /// typed field mapper, the identity generation preferences and the
+    /// driver are read from it each time the factory uses them, so a
+    /// change after the entity manager was created applies.
+    pub live: Option<crate::configuration::Configuration>,
 }
 
 impl fmt::Debug for FactoryConfiguration {
@@ -90,6 +95,7 @@ impl FactoryConfiguration {
             platform: Arc::new(SQLitePlatform::new()),
             load_class_metadata: Vec::new(),
             on_class_metadata_not_found: Vec::new(),
+            live: None,
         }
     }
 
@@ -109,9 +115,26 @@ impl FactoryConfiguration {
             .unwrap_or_else(|| Arc::new(DefaultTypedFieldMapper::default()));
         factory_config.quote_strategy = config.get_quote_strategy();
         factory_config.identity_generation_preferences =
-            config.get_identity_generation_preferences().to_vec();
+            config.get_identity_generation_preferences();
         factory_config.platform = platform;
+        factory_config.live = Some(config.clone());
         factory_config
+    }
+
+    /// Reads the settings of the live configuration (see [`Self::live`]).
+    fn refreshed(mut self) -> Self {
+        if let Some(config) = &self.live {
+            self.naming_strategy = config.get_naming_strategy();
+            self.typed_field_mapper = config
+                .get_typed_field_mapper()
+                .unwrap_or_else(|| Arc::new(DefaultTypedFieldMapper::default()));
+            self.quote_strategy = config.get_quote_strategy();
+            self.identity_generation_preferences = config.get_identity_generation_preferences();
+            if let Some(driver) = config.get_metadata_driver_impl() {
+                self.metadata_driver = Some(driver);
+            }
+        }
+        self
     }
 }
 
@@ -165,7 +188,7 @@ impl ClassMetadataFactory {
     /// it and reads the parts of its configuration it needs (a missing
     /// metadata driver leaves the configuration unset).
     pub fn set_entity_manager_instance(&self, em: &Arc<crate::entity_manager::EntityManager>) {
-        if let Some(driver) = em.get_configuration().get_metadata_driver_impl().cloned() {
+        if let Some(driver) = em.get_configuration().get_metadata_driver_impl() {
             self.set_entity_manager(FactoryConfiguration::from_configuration(
                 em.get_configuration(),
                 driver,
@@ -229,6 +252,7 @@ impl ClassMetadataFactory {
             .read()
             .ignore_poison()
             .clone()
+            .map(FactoryConfiguration::refreshed)
             .ok_or_else(not_set)
     }
 

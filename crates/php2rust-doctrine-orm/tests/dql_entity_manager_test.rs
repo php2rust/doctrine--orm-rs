@@ -77,7 +77,7 @@ async fn entity_manager() -> Arc<EntityManager> {
         "Doctrine\\Tests\\ORM\\Query\\MyAbsFunction",
         Arc::new(|name| Box::new(AbsFunction::new(name))),
     );
-    let mut config = Configuration::new();
+    let config = Configuration::new();
     config.set_metadata_driver_impl(Arc::new(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));

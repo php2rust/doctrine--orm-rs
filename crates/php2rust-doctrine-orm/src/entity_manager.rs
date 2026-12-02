@@ -66,7 +66,7 @@ impl EntityManager {
         config: Configuration,
         event_manager: Option<EventManager>,
     ) -> Result<Arc<Self>, Thrown> {
-        let Some(driver) = config.get_metadata_driver_impl().cloned() else {
+        let Some(driver) = config.get_metadata_driver_impl() else {
             return Err(exception::missing_mapping_driver_implementation());
         };
         // `$this->proxyFactory = new ProxyFactory($this, ...)`.
@@ -184,7 +184,7 @@ impl EntityManager {
         hydration_mode: &str,
     ) -> Result<Box<dyn crate::internal::hydration::AbstractHydrator>, Thrown> {
         if let Some(class) = self.config.get_custom_hydration_mode(hydration_mode) {
-            return crate::internal::hydration::new_hydrator_of_class(class, self);
+            return crate::internal::hydration::new_hydrator_of_class(&class, self);
         }
 
         Err(exception::invalid_hydration_mode(hydration_mode))

@@ -1,20 +1,18 @@
 //! Configuration container for all configuration options of Doctrine.
 //! It combines all configuration options from DBAL & ORM.
 //!
-//! The entity manager takes the configuration by value and shares it
-//! (PHP shares the object, and changes after the entity manager was
-//! created are seen by it; here they are not, except the filters, which
-//! the clones share, and the query, result, hydration and metadata
-//! caches, which they share too). Only the query cache is read (by
-//! `Query`); the result and hydration caches need DBAL's
-//! `QueryCacheProfile`, which is not ported, and the metadata factory
-//! does not cache. The custom DQL functions are class names, as upstream
-//! keeps them.
+//! A `Configuration` is a shared handle, as PHP's object is: `Clone`
+//! shares it (`$a = $b`), [`Configuration::deep_clone`] copies it (PHP's
+//! `clone`), and every setter takes `&self`. The entity manager and its
+//! subsystems read the settings where they use them, so a change made
+//! after `EntityManager::create()` applies to later queries, hydrations,
+//! metadata loads and repositories. Getters return owned values. The
+//! custom DQL functions are class names, as upstream keeps them.
 //!
 //! Upstream: doctrine/orm src/Configuration.php
 
 use std::fmt;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use php_value::{PhpArray, Thrown};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
@@ -68,13 +66,17 @@ pub const CLASS_METADATA_FACTORY_CLASS: &str = "Doctrine\\ORM\\Mapping\\ClassMet
 /// `Doctrine\ORM\EntityRepository`, the default repository class.
 pub const ENTITY_REPOSITORY_CLASS: &str = "Doctrine\\ORM\\EntityRepository";
 
-/// `Doctrine\ORM\Configuration`.
+/// `Doctrine\ORM\Configuration`: a shared handle (see the module docs).
+#[derive(Clone)]
+pub struct Configuration(Arc<RwLock<Settings>>);
+
+/// The settings behind a [`Configuration`] (PHP's `$attributes`).
 #[derive(Clone)]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "upstream's configuration flags"
 )]
-pub struct Configuration {
+struct Settings {
     identity_generation_preferences: Vec<(String, i64)>,
     proxy_dir: Option<String>,
     proxy_namespace: Option<String>,
@@ -109,15 +111,11 @@ pub struct Configuration {
     reject_id_collision: bool,
     eager_fetch_batch_size: Option<i64>,
     default_string_type_schema_length: Option<i64>,
-    /// `addFilter()`: name → class name, shared by the clones (PHP shares
-    /// the configuration object, so a filter added after the entity
-    /// manager was created is seen by it).
-    filters: Arc<RwLock<Vec<(String, String)>>>,
-    /// The query, result, hydration and metadata cache pools, shared by
-    /// the clones (set on PHP's shared configuration object).
-    caches: Arc<RwLock<Caches>>,
-    /// `getEntityListenerResolver()`: the resolver, shared by the clones
-    /// (`??= new DefaultEntityListenerResolver()` on the shared object).
+    /// `addFilter()`: name → class name.
+    filters: Vec<(String, String)>,
+    /// The query, result, hydration and metadata cache pools.
+    caches: Caches,
+    /// `getEntityListenerResolver()`.
     entity_listener_resolver: Arc<dyn EntityListenerResolver>,
     /// The custom functions given as a callable (`callable(string):
     /// FunctionNode`) instead of a class name: lowercased name → factory.
@@ -127,7 +125,7 @@ pub struct Configuration {
 }
 
 /// The cache pools of a configuration.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Caches {
     query: Option<Arc<dyn CacheItemPool>>,
     result: Option<Arc<dyn CacheItemPool>>,
@@ -168,7 +166,7 @@ impl From<i64> for AutoGenerate {
 
 impl Configuration {
     pub fn new() -> Self {
-        Self {
+        Self(Arc::new(RwLock::new(Settings {
             identity_generation_preferences: Vec::new(),
             proxy_dir: None,
             proxy_namespace: None,
@@ -199,60 +197,81 @@ impl Configuration {
             reject_id_collision: true,
             eager_fetch_batch_size: None,
             default_string_type_schema_length: None,
-            filters: Arc::default(),
-            caches: Arc::default(),
+            filters: Vec::new(),
+            caches: Caches::default(),
             entity_listener_resolver: Arc::new(DefaultEntityListenerResolver::new()),
-        }
+        })))
+    }
+
+    /// PHP's `clone $configuration`: a new configuration with a copy of
+    /// the settings (the objects they hold stay shared, as in PHP).
+    #[must_use]
+    pub fn deep_clone(&self) -> Self {
+        Self(Arc::new(RwLock::new(self.read().clone())))
+    }
+
+    /// Whether both handles are the same configuration (`===`).
+    pub fn ptr_eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    fn read(&self) -> RwLockReadGuard<'_, Settings> {
+        self.0.read().ignore_poison()
+    }
+
+    fn write(&self) -> RwLockWriteGuard<'_, Settings> {
+        self.0.write().ignore_poison()
     }
 
     /// `setIdentityGenerationPreferences()`: platform class → generator
     /// type.
-    pub fn set_identity_generation_preferences(&mut self, value: Vec<(String, i64)>) {
-        self.identity_generation_preferences = value;
+    pub fn set_identity_generation_preferences(&self, value: Vec<(String, i64)>) {
+        self.write().identity_generation_preferences = value;
     }
 
-    pub fn get_identity_generation_preferences(&self) -> &[(String, i64)] {
-        &self.identity_generation_preferences
+    pub fn get_identity_generation_preferences(&self) -> Vec<(String, i64)> {
+        self.read().identity_generation_preferences.clone()
     }
 
     /// Set the entity listener resolver.
-    pub fn set_entity_listener_resolver(&mut self, resolver: Arc<dyn EntityListenerResolver>) {
-        self.entity_listener_resolver = resolver;
+    pub fn set_entity_listener_resolver(&self, resolver: Arc<dyn EntityListenerResolver>) {
+        self.write().entity_listener_resolver = resolver;
     }
 
     /// Get the entity listener resolver.
     pub fn get_entity_listener_resolver(&self) -> Arc<dyn EntityListenerResolver> {
-        Arc::clone(&self.entity_listener_resolver)
+        Arc::clone(&self.read().entity_listener_resolver)
     }
 
     /// Sets the directory where Doctrine generates any necessary proxy
     /// class files (deprecated on PHP 8.4).
-    pub fn set_proxy_dir(&mut self, dir: impl Into<String>) {
+    pub fn set_proxy_dir(&self, dir: impl Into<String>) {
         proxy_deprecation("setProxyDir");
-        self.proxy_dir = Some(dir.into());
+        self.write().proxy_dir = Some(dir.into());
     }
 
     /// Gets the directory where Doctrine generates any necessary proxy
     /// class files (deprecated on PHP 8.4).
-    pub fn get_proxy_dir(&self) -> Option<&str> {
+    pub fn get_proxy_dir(&self) -> Option<String> {
         proxy_deprecation("getProxyDir");
-        self.proxy_dir.as_deref()
+        self.read().proxy_dir.clone()
     }
 
     /// Gets the strategy for automatically generating proxy classes
     /// (deprecated on PHP 8.4).
     pub fn get_auto_generate_proxy_classes(&self) -> i64 {
         proxy_deprecation("getAutoGenerateProxyClasses");
-        self.auto_generate_proxy_classes
+        self.read()
+            .auto_generate_proxy_classes
             .unwrap_or(proxy_factory::AUTOGENERATE_ALWAYS)
     }
 
     /// Sets the strategy for automatically generating proxy classes
     /// (deprecated on PHP 8.4): `true` is `AUTOGENERATE_ALWAYS`, `false`
     /// `AUTOGENERATE_NEVER` (`(int) $autoGenerate`).
-    pub fn set_auto_generate_proxy_classes(&mut self, auto_generate: impl Into<AutoGenerate>) {
+    pub fn set_auto_generate_proxy_classes(&self, auto_generate: impl Into<AutoGenerate>) {
         proxy_deprecation("setAutoGenerateProxyClasses");
-        self.auto_generate_proxy_classes = Some(match auto_generate.into() {
+        self.write().auto_generate_proxy_classes = Some(match auto_generate.into() {
             AutoGenerate::Bool(flag) => i64::from(flag),
             AutoGenerate::Int(mode) => mode,
         });
@@ -260,21 +279,21 @@ impl Configuration {
 
     /// Gets the namespace where proxy classes reside (deprecated on PHP
     /// 8.4).
-    pub fn get_proxy_namespace(&self) -> Option<&str> {
+    pub fn get_proxy_namespace(&self) -> Option<String> {
         proxy_deprecation("getProxyNamespace");
-        self.proxy_namespace.as_deref()
+        self.read().proxy_namespace.clone()
     }
 
     /// Sets the namespace where proxy classes reside (deprecated on PHP
     /// 8.4).
-    pub fn set_proxy_namespace(&mut self, ns: impl Into<String>) {
+    pub fn set_proxy_namespace(&self, ns: impl Into<String>) {
         proxy_deprecation("setProxyNamespace");
-        self.proxy_namespace = Some(ns.into());
+        self.write().proxy_namespace = Some(ns.into());
     }
 
     /// Sets the custom hydrator modes in one pass.
-    pub fn set_custom_hydration_modes(&mut self, modes: &[(&str, &str)]) {
-        self.custom_hydration_modes = Vec::new();
+    pub fn set_custom_hydration_modes(&self, modes: &[(&str, &str)]) {
+        self.write().custom_hydration_modes = Vec::new();
 
         for (mode_name, hydrator) in modes {
             self.add_custom_hydration_mode(mode_name, hydrator);
@@ -282,59 +301,57 @@ impl Configuration {
     }
 
     /// Gets the hydrator class for the given hydration mode name.
-    pub fn get_custom_hydration_mode(&self, mode_name: &str) -> Option<&str> {
-        self.custom_hydration_modes
+    pub fn get_custom_hydration_mode(&self, mode_name: &str) -> Option<String> {
+        self.read()
+            .custom_hydration_modes
             .iter()
             .find(|(name, _)| name == mode_name)
-            .map(|(_, hydrator)| hydrator.as_str())
+            .map(|(_, hydrator)| hydrator.clone())
     }
 
     /// Adds a custom hydration mode.
-    pub fn add_custom_hydration_mode(&mut self, mode_name: &str, hydrator: &str) {
-        match self
-            .custom_hydration_modes
-            .iter_mut()
-            .find(|(name, _)| name == mode_name)
-        {
+    pub fn add_custom_hydration_mode(&self, mode_name: &str, hydrator: &str) {
+        let modes = &mut self.write().custom_hydration_modes;
+        match modes.iter_mut().find(|(name, _)| name == mode_name) {
             Some(entry) => hydrator.clone_into(&mut entry.1),
-            None => self
-                .custom_hydration_modes
-                .push((mode_name.to_owned(), hydrator.to_owned())),
+            None => modes.push((mode_name.to_owned(), hydrator.to_owned())),
         }
     }
 
     /// Sets a class metadata factory.
-    pub fn set_class_metadata_factory_name(&mut self, cmf_name: &str) {
-        self.class_metadata_factory_name = Some(cmf_name.to_owned());
+    pub fn set_class_metadata_factory_name(&self, cmf_name: &str) {
+        self.write().class_metadata_factory_name = Some(cmf_name.to_owned());
     }
 
-    pub fn get_class_metadata_factory_name(&mut self) -> &str {
-        self.class_metadata_factory_name
+    pub fn get_class_metadata_factory_name(&self) -> String {
+        self.write()
+            .class_metadata_factory_name
             .get_or_insert_with(|| CLASS_METADATA_FACTORY_CLASS.to_owned())
+            .clone()
     }
 
     pub fn get_use_dbal_editor_api(&self) -> bool {
-        self.use_dbal_editor_api
+        self.read().use_dbal_editor_api
     }
 
-    pub fn set_use_dbal_editor_api(&mut self, use_api: bool) {
-        self.use_dbal_editor_api = use_api;
+    pub fn set_use_dbal_editor_api(&self, use_api: bool) {
+        self.write().use_dbal_editor_api = use_api;
     }
 
-    pub fn set_metadata_driver_impl(&mut self, driver: Arc<dyn MappingDriver>) {
-        self.metadata_driver_impl = Some(driver);
+    pub fn set_metadata_driver_impl(&self, driver: Arc<dyn MappingDriver>) {
+        self.write().metadata_driver_impl = Some(driver);
     }
 
-    pub fn get_metadata_driver_impl(&self) -> Option<&Arc<dyn MappingDriver>> {
-        self.metadata_driver_impl.as_ref()
+    pub fn get_metadata_driver_impl(&self) -> Option<Arc<dyn MappingDriver>> {
+        self.read().metadata_driver_impl.clone()
     }
 
-    pub fn set_entity_namespaces(&mut self, namespaces: Vec<(String, String)>) {
-        self.entity_namespaces = namespaces;
+    pub fn set_entity_namespaces(&self, namespaces: Vec<(String, String)>) {
+        self.write().entity_namespaces = namespaces;
     }
 
-    pub fn get_entity_namespaces(&self) -> &[(String, String)] {
-        &self.entity_namespaces
+    pub fn get_entity_namespaces(&self) -> Vec<(String, String)> {
+        self.read().entity_namespaces.clone()
     }
 
     fn get_function(list: &[(String, String)], name: &str) -> Option<String> {
@@ -383,84 +400,77 @@ impl Configuration {
     /// sees the filters added after it was created, as PHP's shared
     /// configuration object does.
     pub fn add_filter(&self, name: &str, class_name: &str) {
-        let mut filters = self.filters.write().ignore_poison();
+        let filters = &mut self.write().filters;
         match filters.iter_mut().find(|(known, _)| known == name) {
             Some(entry) => class_name.clone_into(&mut entry.1),
             None => filters.push((name.to_owned(), class_name.to_owned())),
         }
     }
 
-    fn caches(&self) -> std::sync::RwLockReadGuard<'_, Caches> {
-        self.caches.read().ignore_poison()
-    }
-
-    fn caches_mut(&self) -> std::sync::RwLockWriteGuard<'_, Caches> {
-        self.caches.write().ignore_poison()
-    }
-
     /// Gets the cache driver implementation that is used for query result
     /// caching.
     pub fn get_result_cache(&self) -> Option<Arc<dyn CacheItemPool>> {
-        self.caches().result.clone()
+        self.read().caches.result.clone()
     }
 
     /// Sets the cache driver implementation that is used for query result
     /// caching.
     pub fn set_result_cache(&self, cache: Arc<dyn CacheItemPool>) {
-        self.caches_mut().result = Some(cache);
+        self.write().caches.result = Some(cache);
     }
 
     /// Gets the cache driver implementation that is used for the query
     /// cache (SQL cache).
     pub fn get_query_cache(&self) -> Option<Arc<dyn CacheItemPool>> {
-        self.caches().query.clone()
+        self.read().caches.query.clone()
     }
 
     /// Sets the cache driver implementation that is used for the query
     /// cache (SQL cache).
     pub fn set_query_cache(&self, cache: Arc<dyn CacheItemPool>) {
-        self.caches_mut().query = Some(cache);
+        self.write().caches.query = Some(cache);
     }
 
     pub fn get_hydration_cache(&self) -> Option<Arc<dyn CacheItemPool>> {
-        self.caches().hydration.clone()
+        self.read().caches.hydration.clone()
     }
 
     pub fn set_hydration_cache(&self, cache: Arc<dyn CacheItemPool>) {
-        self.caches_mut().hydration = Some(cache);
+        self.write().caches.hydration = Some(cache);
     }
 
     pub fn get_metadata_cache(&self) -> Option<Arc<dyn CacheItemPool>> {
-        self.caches().metadata.clone()
+        self.read().caches.metadata.clone()
     }
 
     pub fn set_metadata_cache(&self, cache: Arc<dyn CacheItemPool>) {
-        self.caches_mut().metadata = Some(cache);
+        self.write().caches.metadata = Some(cache);
     }
 
     /// Gets the class name for a given filter name (`None` when it is not
     /// defined).
     pub fn get_filter_class_name(&self, name: &str) -> Option<String> {
-        self.filters
-            .read()
-            .ignore_poison()
+        self.read()
+            .filters
             .iter()
             .find(|(known, _)| known == name)
             .map(|(_, class)| class.clone())
     }
 
     /// `addCustomStringFunction()`: the name is case-insensitive.
-    pub fn add_custom_string_function(&mut self, name: &str, class_name: &str) {
-        Self::remove_callable(&mut self.custom_string_function_callables, name);
-        Self::add_function(&mut self.custom_string_functions, name, class_name);
+    pub fn add_custom_string_function(&self, name: &str, class_name: &str) {
+        let mut settings = self.write();
+        Self::remove_callable(&mut settings.custom_string_function_callables, name);
+        Self::add_function(&mut settings.custom_string_functions, name, class_name);
     }
 
     /// `addCustomStringFunction()` with a callable (`callable(string):
     /// FunctionNode`) instead of a class name.
-    pub fn add_custom_string_function_callable(&mut self, name: &str, factory: FunctionFactory) {
+    pub fn add_custom_string_function_callable(&self, name: &str, factory: FunctionFactory) {
+        let settings = &mut *self.write();
         Self::add_callable(
-            &mut self.custom_string_function_callables,
-            &mut self.custom_string_functions,
+            &mut settings.custom_string_function_callables,
+            &mut settings.custom_string_functions,
             name,
             factory,
         );
@@ -468,29 +478,31 @@ impl Configuration {
 
     /// `getCustomStringFunction()` when it gives a callable.
     pub fn get_custom_string_function_callable(&self, name: &str) -> Option<FunctionFactory> {
-        Self::get_callable(&self.custom_string_function_callables, name)
+        Self::get_callable(&self.read().custom_string_function_callables, name)
     }
 
     pub fn get_custom_string_function(&self, name: &str) -> Option<String> {
-        Self::get_function(&self.custom_string_functions, name)
+        Self::get_function(&self.read().custom_string_functions, name)
     }
 
-    pub fn set_custom_string_functions(&mut self, functions: &[(&str, &str)]) {
+    pub fn set_custom_string_functions(&self, functions: &[(&str, &str)]) {
         for (name, class) in functions {
             self.add_custom_string_function(name, class);
         }
     }
 
-    pub fn add_custom_numeric_function(&mut self, name: &str, class_name: &str) {
-        Self::remove_callable(&mut self.custom_numeric_function_callables, name);
-        Self::add_function(&mut self.custom_numeric_functions, name, class_name);
+    pub fn add_custom_numeric_function(&self, name: &str, class_name: &str) {
+        let mut settings = self.write();
+        Self::remove_callable(&mut settings.custom_numeric_function_callables, name);
+        Self::add_function(&mut settings.custom_numeric_functions, name, class_name);
     }
 
     /// `addCustomNumericFunction()` with a callable.
-    pub fn add_custom_numeric_function_callable(&mut self, name: &str, factory: FunctionFactory) {
+    pub fn add_custom_numeric_function_callable(&self, name: &str, factory: FunctionFactory) {
+        let settings = &mut *self.write();
         Self::add_callable(
-            &mut self.custom_numeric_function_callables,
-            &mut self.custom_numeric_functions,
+            &mut settings.custom_numeric_function_callables,
+            &mut settings.custom_numeric_functions,
             name,
             factory,
         );
@@ -498,29 +510,31 @@ impl Configuration {
 
     /// `getCustomNumericFunction()` when it gives a callable.
     pub fn get_custom_numeric_function_callable(&self, name: &str) -> Option<FunctionFactory> {
-        Self::get_callable(&self.custom_numeric_function_callables, name)
+        Self::get_callable(&self.read().custom_numeric_function_callables, name)
     }
 
     pub fn get_custom_numeric_function(&self, name: &str) -> Option<String> {
-        Self::get_function(&self.custom_numeric_functions, name)
+        Self::get_function(&self.read().custom_numeric_functions, name)
     }
 
-    pub fn set_custom_numeric_functions(&mut self, functions: &[(&str, &str)]) {
+    pub fn set_custom_numeric_functions(&self, functions: &[(&str, &str)]) {
         for (name, class) in functions {
             self.add_custom_numeric_function(name, class);
         }
     }
 
-    pub fn add_custom_datetime_function(&mut self, name: &str, class_name: &str) {
-        Self::remove_callable(&mut self.custom_datetime_function_callables, name);
-        Self::add_function(&mut self.custom_datetime_functions, name, class_name);
+    pub fn add_custom_datetime_function(&self, name: &str, class_name: &str) {
+        let mut settings = self.write();
+        Self::remove_callable(&mut settings.custom_datetime_function_callables, name);
+        Self::add_function(&mut settings.custom_datetime_functions, name, class_name);
     }
 
     /// `addCustomDatetimeFunction()` with a callable.
-    pub fn add_custom_datetime_function_callable(&mut self, name: &str, factory: FunctionFactory) {
+    pub fn add_custom_datetime_function_callable(&self, name: &str, factory: FunctionFactory) {
+        let settings = &mut *self.write();
         Self::add_callable(
-            &mut self.custom_datetime_function_callables,
-            &mut self.custom_datetime_functions,
+            &mut settings.custom_datetime_function_callables,
+            &mut settings.custom_datetime_functions,
             name,
             factory,
         );
@@ -528,91 +542,95 @@ impl Configuration {
 
     /// `getCustomDatetimeFunction()` when it gives a callable.
     pub fn get_custom_datetime_function_callable(&self, name: &str) -> Option<FunctionFactory> {
-        Self::get_callable(&self.custom_datetime_function_callables, name)
+        Self::get_callable(&self.read().custom_datetime_function_callables, name)
     }
 
     pub fn get_custom_datetime_function(&self, name: &str) -> Option<String> {
-        Self::get_function(&self.custom_datetime_functions, name)
+        Self::get_function(&self.read().custom_datetime_functions, name)
     }
 
-    pub fn set_custom_datetime_functions(&mut self, functions: &[(&str, &str)]) {
+    pub fn set_custom_datetime_functions(&self, functions: &[(&str, &str)]) {
         for (name, class) in functions {
             self.add_custom_datetime_function(name, class);
         }
     }
 
-    pub fn set_typed_field_mapper(&mut self, mapper: Option<Arc<dyn TypedFieldMapper>>) {
-        self.typed_field_mapper = mapper;
+    pub fn set_typed_field_mapper(&self, mapper: Option<Arc<dyn TypedFieldMapper>>) {
+        self.write().typed_field_mapper = mapper;
     }
 
     /// The typed field mapper, `null` when none was set.
     pub fn get_typed_field_mapper(&self) -> Option<Arc<dyn TypedFieldMapper>> {
-        self.typed_field_mapper.clone()
+        self.read().typed_field_mapper.clone()
     }
 
     /// Sets default repository class: `Doctrine\\ORM\\EntityRepository` or a
     /// registered class extending it.
-    pub fn set_default_repository_class_name(&mut self, class_name: &str) -> Result<(), Thrown> {
+    pub fn set_default_repository_class_name(&self, class_name: &str) -> Result<(), Thrown> {
         let is_repository = class_name.eq_ignore_ascii_case(ENTITY_REPOSITORY_CLASS)
             || php_reflection::class_exists(class_name)
                 && php_reflection::is_a(class_name, ENTITY_REPOSITORY_CLASS);
         if !is_repository {
             return Err(crate::exception::invalid_entity_repository(class_name));
         }
-        self.default_repository_class_name = Some(class_name.to_owned());
+        self.write().default_repository_class_name = Some(class_name.to_owned());
         Ok(())
     }
 
     pub fn get_default_repository_class_name(&self) -> String {
-        self.default_repository_class_name
+        self.read()
+            .default_repository_class_name
             .clone()
             .unwrap_or_else(|| ENTITY_REPOSITORY_CLASS.to_owned())
     }
 
-    pub fn set_naming_strategy(&mut self, strategy: Arc<dyn NamingStrategy>) {
-        self.naming_strategy = Some(strategy);
+    pub fn set_naming_strategy(&self, strategy: Arc<dyn NamingStrategy>) {
+        self.write().naming_strategy = Some(strategy);
     }
 
     pub fn get_naming_strategy(&self) -> Arc<dyn NamingStrategy> {
-        self.naming_strategy
+        self.read()
+            .naming_strategy
             .clone()
             .unwrap_or_else(|| Arc::new(DefaultNamingStrategy::new()))
     }
 
-    pub fn set_quote_strategy(&mut self, strategy: Arc<dyn QuoteStrategy>) {
-        self.quote_strategy = Some(strategy);
+    pub fn set_quote_strategy(&self, strategy: Arc<dyn QuoteStrategy>) {
+        self.write().quote_strategy = Some(strategy);
     }
 
     pub fn get_quote_strategy(&self) -> Arc<dyn QuoteStrategy> {
-        self.quote_strategy
+        self.read()
+            .quote_strategy
             .clone()
             .unwrap_or_else(|| Arc::new(DefaultQuoteStrategy::new()))
     }
 
-    pub fn set_repository_factory(&mut self, factory: Arc<dyn RepositoryFactory>) {
-        self.repository_factory = Some(factory);
+    pub fn set_repository_factory(&self, factory: Arc<dyn RepositoryFactory>) {
+        self.write().repository_factory = Some(factory);
     }
 
     pub fn get_repository_factory(&self) -> Arc<dyn RepositoryFactory> {
-        self.repository_factory
+        self.read()
+            .repository_factory
             .clone()
             .unwrap_or_else(|| Arc::new(DefaultRepositoryFactory::new()))
     }
 
     pub fn is_second_level_cache_enabled(&self) -> bool {
-        self.second_level_cache_enabled
+        self.read().second_level_cache_enabled
     }
 
     /// `setSecondLevelCacheEnabled()`.
-    pub fn set_second_level_cache_enabled(&mut self, flag: bool) {
-        self.second_level_cache_enabled = flag;
+    pub fn set_second_level_cache_enabled(&self, flag: bool) {
+        self.write().second_level_cache_enabled = flag;
     }
 
     pub fn set_second_level_cache_configuration(
         &mut self,
         cache_config: Arc<crate::cache::CacheConfiguration>,
     ) {
-        self.second_level_cache_configuration = Some(cache_config);
+        self.write().second_level_cache_configuration = Some(cache_config);
     }
 
     /// `getSecondLevelCacheConfiguration()`: a new `CacheConfiguration`
@@ -620,47 +638,49 @@ impl Configuration {
     pub fn get_second_level_cache_configuration(
         &self,
     ) -> Option<Arc<crate::cache::CacheConfiguration>> {
-        if let Some(cache_config) = &self.second_level_cache_configuration {
+        let settings = self.read();
+        if let Some(cache_config) = &settings.second_level_cache_configuration {
             return Some(Arc::clone(cache_config));
         }
-        if let Some(cache_config) = self.default_second_level_cache_configuration.get() {
+        if let Some(cache_config) = settings.default_second_level_cache_configuration.get() {
             return Some(Arc::clone(cache_config));
         }
-        if !self.second_level_cache_enabled {
+        if !settings.second_level_cache_enabled {
             return None;
         }
         Some(Arc::clone(
-            self.default_second_level_cache_configuration
+            settings
+                .default_second_level_cache_configuration
                 .get_or_init(|| Arc::new(crate::cache::CacheConfiguration::new())),
         ))
     }
 
-    pub fn get_default_query_hints(&self) -> &PhpArray {
-        &self.default_query_hints
+    pub fn get_default_query_hints(&self) -> PhpArray {
+        self.read().default_query_hints.clone()
     }
 
-    pub fn set_default_query_hints(&mut self, hints: PhpArray) {
-        self.default_query_hints = hints;
+    pub fn set_default_query_hints(&self, hints: PhpArray) {
+        self.write().default_query_hints = hints;
     }
 
-    pub fn get_default_query_hint(&self, name: &str) -> Option<&php_value::Value> {
-        self.default_query_hints.get(&name.into())
+    pub fn get_default_query_hint(&self, name: &str) -> Option<php_value::Value> {
+        self.read().default_query_hints.get(&name.into()).cloned()
     }
 
-    pub fn set_default_query_hint(&mut self, name: &str, value: php_value::Value) {
-        self.default_query_hints.insert(name, value);
+    pub fn set_default_query_hint(&self, name: &str, value: php_value::Value) {
+        self.write().default_query_hints.insert(name, value);
     }
 
-    pub fn get_schema_ignore_classes(&self) -> &[String] {
-        &self.schema_ignore_classes
+    pub fn get_schema_ignore_classes(&self) -> Vec<String> {
+        self.read().schema_ignore_classes.clone()
     }
 
-    pub fn set_schema_ignore_classes(&mut self, classes: Vec<String>) {
-        self.schema_ignore_classes = classes;
+    pub fn set_schema_ignore_classes(&self, classes: Vec<String>) {
+        self.write().schema_ignore_classes = classes;
     }
 
     pub fn is_native_lazy_objects_enabled(&self) -> bool {
-        self.native_lazy_objects
+        self.read().native_lazy_objects
     }
 
     /// `enableNativeLazyObjects()`: disabling them triggers PHP 8.4's
@@ -672,37 +692,37 @@ impl Configuration {
         clippy::unnecessary_wraps,
         reason = "keeps the fallible signature its callers propagate, as PHP's method may throw"
     )]
-    pub fn enable_native_lazy_objects(&mut self, native_lazy_objects: bool) -> Result<(), Thrown> {
+    pub fn enable_native_lazy_objects(&self, native_lazy_objects: bool) -> Result<(), Thrown> {
         if !native_lazy_objects {
             crate::deprecations::trigger(PROXY_DEPRECATION, || {
                 "Disabling native lazy objects is deprecated and will be impossible in Doctrine ORM 4.0.".to_owned()
             });
         }
-        self.native_lazy_objects = native_lazy_objects;
+        self.write().native_lazy_objects = native_lazy_objects;
         Ok(())
     }
 
-    pub fn set_reject_id_collision_in_identity_map(&mut self, reject: bool) {
-        self.reject_id_collision = reject;
+    pub fn set_reject_id_collision_in_identity_map(&self, reject: bool) {
+        self.write().reject_id_collision = reject;
     }
 
     pub fn is_reject_id_collision_in_identity_map_enabled(&self) -> bool {
-        self.reject_id_collision
+        self.read().reject_id_collision
     }
 
-    pub fn set_eager_fetch_batch_size(&mut self, batch_size: i64) {
-        self.eager_fetch_batch_size = Some(batch_size);
+    pub fn set_eager_fetch_batch_size(&self, batch_size: i64) {
+        self.write().eager_fetch_batch_size = Some(batch_size);
     }
 
     pub fn get_eager_fetch_batch_size(&self) -> i64 {
-        self.eager_fetch_batch_size.unwrap_or(100)
+        self.read().eager_fetch_batch_size.unwrap_or(100)
     }
 
-    pub fn set_default_string_type_schema_length(&mut self, length: i64) {
-        self.default_string_type_schema_length = Some(length);
+    pub fn set_default_string_type_schema_length(&self, length: i64) {
+        self.write().default_string_type_schema_length = Some(length);
     }
 
     pub fn get_default_string_type_schema_length(&self) -> i64 {
-        self.default_string_type_schema_length.unwrap_or(255)
+        self.read().default_string_type_schema_length.unwrap_or(255)
     }
 }

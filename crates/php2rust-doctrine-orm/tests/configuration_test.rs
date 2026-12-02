@@ -39,19 +39,19 @@ fn set_up() -> Configuration {
 
 #[test]
 fn testSetGetProxyDir() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     assert_eq!(None, configuration.get_proxy_dir()); // defaults
 
     configuration.set_proxy_dir(env!("CARGO_MANIFEST_DIR"));
     assert_eq!(
         Some(env!("CARGO_MANIFEST_DIR")),
-        configuration.get_proxy_dir()
+        configuration.get_proxy_dir().as_deref()
     );
 }
 
 #[test]
 fn testSetGetAutoGenerateProxyClasses() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     assert_eq!(
         proxy_factory::AUTOGENERATE_ALWAYS,
         configuration.get_auto_generate_proxy_classes()
@@ -78,26 +78,26 @@ fn testSetGetAutoGenerateProxyClasses() {
 
 #[test]
 fn testSetGetProxyNamespace() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     assert_eq!(None, configuration.get_proxy_namespace()); // defaults
 
     configuration.set_proxy_namespace("Doctrine\\Tests\\ORM");
     assert_eq!(
         Some("Doctrine\\Tests\\ORM"),
-        configuration.get_proxy_namespace()
+        configuration.get_proxy_namespace().as_deref()
     );
 }
 
 #[test]
 fn testSetGetMetadataDriverImpl() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     assert!(configuration.get_metadata_driver_impl().is_none()); // defaults
 
     let metadata_driver = Arc::new(AttributeDriver::new(Vec::<String>::new(), true).unwrap());
     configuration.set_metadata_driver_impl(metadata_driver.clone());
     assert!(same(
         &metadata_driver,
-        configuration.get_metadata_driver_impl().unwrap()
+        &configuration.get_metadata_driver_impl().unwrap()
     ));
 }
 
@@ -136,7 +136,7 @@ fn testSetGetMetadataCache() {
 
 #[test]
 fn testAddGetCustomStringFunction() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     configuration.add_custom_string_function("FunctionName", CONFIGURATION_TEST);
     assert_eq!(
         Some(CONFIGURATION_TEST),
@@ -159,7 +159,7 @@ fn testAddGetCustomStringFunction() {
 
 #[test]
 fn testAddGetCustomNumericFunction() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     configuration.add_custom_numeric_function("FunctionName", CONFIGURATION_TEST);
     assert_eq!(
         Some(CONFIGURATION_TEST),
@@ -182,7 +182,7 @@ fn testAddGetCustomNumericFunction() {
 
 #[test]
 fn testAddGetCustomDatetimeFunction() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     configuration.add_custom_datetime_function("FunctionName", CONFIGURATION_TEST);
     assert_eq!(
         Some(CONFIGURATION_TEST),
@@ -205,42 +205,50 @@ fn testAddGetCustomDatetimeFunction() {
 
 #[test]
 fn testAddGetCustomHydrationMode() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     assert_eq!(None, configuration.get_custom_hydration_mode("NonExisting"));
 
     configuration.add_custom_hydration_mode("HydrationModeName", CONFIGURATION_TEST);
 
     assert_eq!(
         Some(CONFIGURATION_TEST),
-        configuration.get_custom_hydration_mode("HydrationModeName")
+        configuration
+            .get_custom_hydration_mode("HydrationModeName")
+            .as_deref()
     );
 }
 
 #[test]
 fn testSetCustomHydrationModes() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     configuration.add_custom_hydration_mode("HydrationModeName", CONFIGURATION_TEST);
 
     assert_eq!(
         Some(CONFIGURATION_TEST),
-        configuration.get_custom_hydration_mode("HydrationModeName")
+        configuration
+            .get_custom_hydration_mode("HydrationModeName")
+            .as_deref()
     );
 
     configuration.set_custom_hydration_modes(&[("AnotherHydrationModeName", CONFIGURATION_TEST)]);
 
     assert_eq!(
         None,
-        configuration.get_custom_hydration_mode("HydrationModeName")
+        configuration
+            .get_custom_hydration_mode("HydrationModeName")
+            .as_deref()
     );
     assert_eq!(
         Some(CONFIGURATION_TEST),
-        configuration.get_custom_hydration_mode("AnotherHydrationModeName")
+        configuration
+            .get_custom_hydration_mode("AnotherHydrationModeName")
+            .as_deref()
     );
 }
 
 #[test]
 fn testSetGetClassMetadataFactoryName() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     assert_eq!(
         CLASS_METADATA_FACTORY,
         configuration.get_class_metadata_factory_name()
@@ -268,7 +276,7 @@ fn testAddGetFilters() {
 
 #[test]
 fn testSetGetNamingStrategy() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     // `assertInstanceOf(NamingStrategy::class, ...)`: the type.
     let _default = configuration.get_naming_strategy();
     let naming_strategy = Arc::new(UnderscoreNamingStrategy::new(0));
@@ -278,7 +286,7 @@ fn testSetGetNamingStrategy() {
 
 #[test]
 fn testSetGetQuoteStrategy() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     // `assertInstanceOf(QuoteStrategy::class, ...)`: the type.
     let _default = configuration.get_quote_strategy();
     let quote_strategy = Arc::new(AnsiQuoteStrategy::new());
@@ -306,7 +314,7 @@ impl EntityListenerResolver for EntityListenerResolverStub {
 
 #[test]
 fn testSetGetEntityListenerResolver() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     // `assertInstanceOf(DefaultEntityListenerResolver::class, ...)`.
     assert!(
         format!("{:?}", configuration.get_entity_listener_resolver())
@@ -341,7 +349,7 @@ fn testSetGetSecondLevelCacheConfig() {
 
 #[test]
 fn testSetGetTypedFieldMapper() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     assert!(configuration.get_typed_field_mapper().is_none());
 
     let default_typed_field_mapper = Arc::new(DefaultTypedFieldMapper::default());
@@ -355,7 +363,7 @@ fn testSetGetTypedFieldMapper() {
 
 #[test]
 fn testDisablingNativeLazyObjectsIsDeprecated() {
-    let mut configuration = set_up();
+    let configuration = set_up();
     deprecations::enable_tracking_deprecations();
     let before = deprecations::count("https://github.com/doctrine/orm/pull/12005");
 

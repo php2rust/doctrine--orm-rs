@@ -278,7 +278,7 @@ impl QuoteStrategy for MyQuoteStrategy {
 /// strategy's class is its `Debug` name.
 #[test]
 fn testConfiguration() {
-    let mut config = Configuration::new();
+    let config = Configuration::new();
 
     assert_eq!(
         "DefaultQuoteStrategy",
