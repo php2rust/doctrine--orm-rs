@@ -2589,7 +2589,7 @@ tests/Tests/ORM/Query/QueryTest.php	QueryTest::testNonExistentExecutor	ported	cr
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueBackedEnum	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueBackedEnum
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueBackedEnumArray	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueBackedEnumArray
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueClassMetadata	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueClassMetadata
-tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueIterable	partial	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueIterable
+tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueIterable	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueIterable
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueNull	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueNull
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueObject	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueObject
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testProcessParameterValueValueObjectWithDriverChain	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testProcessParameterValueValueObjectWithDriverChain

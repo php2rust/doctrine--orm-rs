@@ -343,10 +343,38 @@ async fn testExplicitCollectionParameters() {
     assert!(Value::Array(cities).identical(parameter.get_value()));
 }
 
+/// `(static function () use ($baseArray) { yield from $baseArray; })()`:
+/// a `Generator`, a `Traversable` that yields the array's pairs.
+#[derive(Debug)]
+struct YieldFrom(PhpArray);
+
+impl php_value::PhpObject for YieldFrom {
+    fn class(&self) -> &str {
+        "Generator"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        ["Iterator", "Traversable"]
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(class))
+    }
+
+    fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, php_value::Thrown>> {
+        Some(Ok(self
+            .0
+            .iter()
+            .map(|(key, value)| (key.to_value(), value.clone()))
+            .collect()))
+    }
+}
+
 #[tokio::test]
 async fn testProcessParameterValueIterable() {
-    // provideProcessParameterValueIterable (a generator is not a value of
-    // the port)
+    // provideProcessParameterValueIterable
     let base_array = cities();
     let mut enums = PhpArray::new();
     for (key, city) in base_array.iter() {
@@ -362,6 +390,7 @@ async fn testProcessParameterValueIterable() {
     let cases = [
         Value::Array(base_array.clone()),
         ArrayCollectionObject::value(base_array.clone()),
+        Value::Object(std::sync::Arc::new(YieldFrom(base_array.clone()))),
         Value::Array(enums),
     ];
     for cities in cases {

@@ -320,7 +320,7 @@ impl QueryState {
                 // we just don't do any preparation on the value.
                 let class = object.class().to_owned();
                 if self.em.is_transient(&class).unwrap_or(true) {
-                    return Ok(value.clone());
+                    return self.potentially_process_iterable(value);
                 }
                 let id = self
                     .em
@@ -332,6 +332,25 @@ impl QueryState {
                 Ok(id)
             }
         }
+    }
+
+    /// `potentiallyProcessIterable()`: a `Traversable` object (such as a
+    /// generator) becomes `iterator_to_array($value)`, processed as an
+    /// array; any other value is returned as it is.
+    fn potentially_process_iterable(&self, value: &Value) -> Result<Value, Thrown> {
+        let Value::Object(object) = value else {
+            return Ok(value.clone());
+        };
+        let Some(pairs) = object.traverse() else {
+            return Ok(value.clone());
+        };
+        let mut array = PhpArray::new();
+        for (key, element) in pairs? {
+            let key = Key::from_value(&key)
+                .ok_or_else(|| Thrown::new("TypeError", "Illegal offset type", 0))?;
+            array.insert(key, element);
+        }
+        Ok(Value::Array(self.process_array_parameter_value(&array)?))
     }
 
     /// Process a parameter value which was previously identified as an
