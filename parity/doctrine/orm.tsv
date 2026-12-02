@@ -259,7 +259,7 @@ tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionAc
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionReThrowsThrowables	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testWrapInTransactionReThrowsThrowables
 tests/Tests/ORM/EntityNotFoundExceptionTest.php	EntityNotFoundExceptionTest::testFromClassNameAndIdentifier	ported	crates/php2rust-doctrine-orm/tests/entity_not_found_exception_test.rs::testFromClassNameAndIdentifier
 tests/Tests/ORM/EntityNotFoundExceptionTest.php	EntityNotFoundExceptionTest::testNoIdentifierFound	ported	crates/php2rust-doctrine-orm/tests/entity_not_found_exception_test.rs::testNoIdentifierFound
-tests/Tests/ORM/EntityRepositoryTest.php	EntityRepositoryTest::testExpr	partial	crates/php2rust-doctrine-orm/tests/orm_entity_repository_test.rs::testExpr
+tests/Tests/ORM/EntityRepositoryTest.php	EntityRepositoryTest::testExpr	ported	crates/php2rust-doctrine-orm/tests/orm_entity_repository_test.rs::testExpr
 tests/Tests/ORM/Event/OnClassMetadataNotFoundEventArgsTest.php	OnClassMetadataNotFoundEventArgsTest::testEventArgsMutability	ported	crates/php2rust-doctrine-orm/tests/on_class_metadata_not_found_event_args_test.rs::testEventArgsMutability
 tests/Tests/ORM/Functional/AbstractFetchEagerTest.php	AbstractFetchEagerTest::testWithAbstractFetchEager	partial	crates/php2rust-doctrine-orm/tests/abstract_fetch_eager_test.rs::testWithAbstractFetchEager
 tests/Tests/ORM/Functional/AdvancedAssociationTest.php	AdvancedAssociationTest::testIssue	ported	crates/php2rust-doctrine-orm/tests/advanced_association_test.rs::testIssue

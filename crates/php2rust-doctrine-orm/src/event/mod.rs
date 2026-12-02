@@ -216,6 +216,48 @@ impl ManagerEventArgs {
 
 impl EventArgs for ManagerEventArgs {}
 
+/// `LoadClassMetadataEventArgs`: the metadata just loaded, which a
+/// `loadClassMetadata` listener may change, and the entity manager.
+pub struct LoadClassMetadataEventArgs {
+    class_metadata: Arc<crate::mapping::ClassMetadata>,
+    object_manager: Arc<dyn EntityManagerInterface>,
+}
+
+impl std::fmt::Debug for LoadClassMetadataEventArgs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LoadClassMetadataEventArgs")
+            .field("class_metadata", &self.class_metadata.read().name)
+            .finish_non_exhaustive()
+    }
+}
+
+impl LoadClassMetadataEventArgs {
+    pub fn new(
+        class_metadata: Arc<crate::mapping::ClassMetadata>,
+        object_manager: Arc<dyn EntityManagerInterface>,
+    ) -> Self {
+        Self {
+            class_metadata,
+            object_manager,
+        }
+    }
+
+    pub fn get_class_metadata(&self) -> &Arc<crate::mapping::ClassMetadata> {
+        &self.class_metadata
+    }
+
+    pub fn get_object_manager(&self) -> &Arc<dyn EntityManagerInterface> {
+        &self.object_manager
+    }
+
+    /// Retrieve associated `EntityManager`.
+    pub fn get_entity_manager(&self) -> &Arc<dyn EntityManagerInterface> {
+        &self.object_manager
+    }
+}
+
+impl EventArgs for LoadClassMetadataEventArgs {}
+
 /// `OnClassMetadataNotFoundEventArgs`.
 ///
 /// It holds the class whose metadata was not found, and the metadata a listener

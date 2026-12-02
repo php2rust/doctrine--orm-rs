@@ -431,6 +431,15 @@ impl ClassMetadataFactory {
         for hook in &self.configuration()?.load_class_metadata {
             hook(class)?;
         }
+        let em = self.em.read().ignore_poison().upgrade();
+        if let Some(em) = em {
+            let evm = em.get_event_manager();
+            if evm.has_listeners(crate::events::LOAD_CLASS_METADATA) {
+                let args = crate::event::LoadClassMetadataEventArgs::new(Arc::clone(class), em);
+                evm.dispatch_event(crate::events::LOAD_CLASS_METADATA, Some(&args))
+                    .map_err(crate::event::listener_error)?;
+            }
+        }
 
         self.find_abstract_entity_classes_not_listed_in_discriminator_map(class)?;
         self.validate_runtime_metadata(&class.read(), parent)
