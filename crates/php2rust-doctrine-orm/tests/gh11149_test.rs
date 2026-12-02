@@ -78,5 +78,7 @@ async fn testFetchEagerModeWithIndexBy() {
     // Assert associated entity is indexed by given property
     let translation = coll::get(&translations, "fr_FR").await.unwrap();
     assert!(obj(&translation).instance_of(&class("EagerProductTranslation")));
+    // assertNotInstanceOf(Proxy::class), and not an uninitialized lazy object.
+    assert!(!obj(&translation).instance_of("Doctrine\\Persistence\\Proxy"));
     assert!(!em.is_uninitialized_object(&translation));
 }

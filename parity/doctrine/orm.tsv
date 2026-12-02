@@ -1443,7 +1443,7 @@ tests/Tests/ORM/Functional/Ticket/GH10808Test.php	GH10808Test::testDQLDeferredEa
 tests/Tests/ORM/Functional/Ticket/GH10869Test.php	GH10869Test::testPostPersistListenerUpdatingObjectFieldWhileOtherInsertPending	pending	its postPersist listener calls flush(); a listener's call is synchronous and flush() is async
 tests/Tests/ORM/Functional/Ticket/GH10880Test.php	GH10880Test::testProcessShouldBeUpdated	ported	crates/php2rust-doctrine-orm/tests/gh10880_test.rs::testProcessShouldBeUpdated
 tests/Tests/ORM/Functional/Ticket/GH10889Test.php	GH10889Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/gh10889_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/GH10912Test.php	GH10912Test::testIssue	partial	crates/php2rust-doctrine-orm/tests/gh10912_test.rs::testIssue
+tests/Tests/ORM/Functional/Ticket/GH10912Test.php	GH10912Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/gh10912_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/GH10913Test.php	GH10913Test::testExample1	ported	crates/php2rust-doctrine-orm/tests/gh10913_test.rs::testExample1
 tests/Tests/ORM/Functional/Ticket/GH10913Test.php	GH10913Test::testExample2	ported	crates/php2rust-doctrine-orm/tests/gh10913_test.rs::testExample2
 tests/Tests/ORM/Functional/Ticket/GH10913Test.php	GH10913Test::testExample3	ported	crates/php2rust-doctrine-orm/tests/gh10913_test.rs::testExample3
@@ -1465,7 +1465,7 @@ tests/Tests/ORM/Functional/Ticket/GH11072/GH11072Test.php	GH11072Test::testAccep
 tests/Tests/ORM/Functional/Ticket/GH11112Test.php	GH11112Test::testSimpleQueryHasLimitAndOffsetApplied	ported	crates/php2rust-doctrine-orm/tests/gh11112_test.rs::testSimpleQueryHasLimitAndOffsetApplied
 tests/Tests/ORM/Functional/Ticket/GH11112Test.php	GH11112Test::testSubqueryLimitAndOffsetAreIgnored	ported	crates/php2rust-doctrine-orm/tests/gh11112_test.rs::testSubqueryLimitAndOffsetAreIgnored
 tests/Tests/ORM/Functional/Ticket/GH11135Test.php	GH11135Test::testOverrideInheritsDeclaringClass	ported	crates/php2rust-doctrine-orm/tests/gh11135_test.rs::testOverrideInheritsDeclaringClass
-tests/Tests/ORM/Functional/Ticket/GH11149/GH11149Test.php	GH11149Test::testFetchEagerModeWithIndexBy	partial	crates/php2rust-doctrine-orm/tests/gh11149_test.rs::testFetchEagerModeWithIndexBy
+tests/Tests/ORM/Functional/Ticket/GH11149/GH11149Test.php	GH11149Test::testFetchEagerModeWithIndexBy	ported	crates/php2rust-doctrine-orm/tests/gh11149_test.rs::testFetchEagerModeWithIndexBy
 tests/Tests/ORM/Functional/Ticket/GH11163Test.php	GH11163Test::testFetchEagerModeWithOrderBy	ported	crates/php2rust-doctrine-orm/tests/gh11163_test.rs::testFetchEagerModeWithOrderBy
 tests/Tests/ORM/Functional/Ticket/GH11199Test.php	GH11199Test::testGH11199	ported	crates/php2rust-doctrine-orm/tests/gh11199_test.rs::testGH11199
 tests/Tests/ORM/Functional/Ticket/GH11341Test.php	GH11341Test::testDiscriminatorValue	ported	crates/php2rust-doctrine-orm/tests/gh11341_test.rs::testDiscriminatorValue
