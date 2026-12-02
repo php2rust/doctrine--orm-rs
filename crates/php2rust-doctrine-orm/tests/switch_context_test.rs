@@ -27,7 +27,9 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
-use php2rust_doctrine_orm::object::{construct as construct_object, method, register_method, void_method};
+use php2rust_doctrine_orm::object::{
+    construct as construct_object, method, register_method, void_method,
+};
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 use php2rust_doctrine_orm::run_now::run_now;
 

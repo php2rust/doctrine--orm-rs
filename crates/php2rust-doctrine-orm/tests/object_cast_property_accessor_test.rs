@@ -47,7 +47,10 @@ fn testSetGetPrivatePropertyValue() {
     let (object, accessor) = set_up("ObjectClass", "property2");
     let handle: Object = object.clone();
     accessor.set_value(&handle, Value::from("value")).unwrap();
-    assert_eq!(Value::from("value"), orm::call(&handle, "getProperty2", &[]));
+    assert_eq!(
+        Value::from("value"),
+        orm::call(&handle, "getProperty2", &[])
+    );
     assert_eq!(Value::from("value"), accessor.get_value(&handle).unwrap());
 }
 
