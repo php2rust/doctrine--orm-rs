@@ -41,12 +41,12 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let item3 = find(&em, "DDC531Item", get(&item2, "id")).await.unwrap(); // Load child item first (id 2)
+    let item3 = find(&*em, "DDC531Item", get(&item2, "id")).await.unwrap(); // Load child item first (id 2)
     // parent will already be loaded, cannot be lazy because it has mapped subclasses and we would not
     // know which proxy type to put in.
     assert_instance_of("DDC531Item", &get(&item3, "parent"));
-    assert!(!is_uninitialized(&em, &get(&item3, "parent")));
-    let item4 = find(&em, "DDC531Item", get(&item1, "id")).await.unwrap(); // Load parent item (id 1)
+    assert!(!is_uninitialized(&*em, &get(&item3, "parent")));
+    let item4 = find(&*em, "DDC531Item", get(&item1, "id")).await.unwrap(); // Load parent item (id 1)
     assert!(matches!(get(&item4, "parent"), Value::Null));
     assert!(!matches!(get(&item4, "children"), Value::Null));
     assert!(contains(&item4, "children", &item3).await); // lazy-loads children

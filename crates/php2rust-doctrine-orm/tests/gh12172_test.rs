@@ -18,14 +18,14 @@ use orm::*;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::object::StdClass;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_persistence::mapping::driver::MappingDriverChain;
 
 use crate::{orm, ticket};
 
 /// `setUp()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[CMS_USER]).await
 }
 
@@ -121,7 +121,7 @@ fn create_mapping_driver_chain() -> Arc<MappingDriverChain> {
 }
 
 /// `$this->getEntityManager(null, $this->createMappingDriverChain())`.
-fn entity_manager_with_driver_chain() -> Arc<EntityManager> {
+fn entity_manager_with_driver_chain() -> Arc<dyn EntityManagerInterface> {
     let driver_chain = create_mapping_driver_chain();
     orm::entity_manager_with(orm::connection(), move |config| {
         config.set_metadata_driver_impl(driver_chain);

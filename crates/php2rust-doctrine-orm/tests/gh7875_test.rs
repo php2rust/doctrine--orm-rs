@@ -14,14 +14,17 @@ use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{Configuration, DriverManager, ParameterTypes};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::SchemaTool;
 use ticket::*;
 
 use crate::{orm, ticket};
 
 /// `getUpdateSchemaSqlForModels(...$classes)`.
-async fn get_update_schema_sql_for_models(em: &Arc<EntityManager>, shorts: &[&str]) -> Vec<String> {
+async fn get_update_schema_sql_for_models(
+    em: &Arc<dyn EntityManagerInterface>,
+    shorts: &[&str],
+) -> Vec<String> {
     let classes: Vec<_> = shorts
         .iter()
         .map(|short| em.get_class_metadata(&class(short)).unwrap())
@@ -41,7 +44,7 @@ fn filter_create_table(sqls: &[String], table_name: &str) -> Vec<String> {
         .collect()
 }
 
-async fn execute_statement(em: &EntityManager, sql: &str) {
+async fn execute_statement(em: &dyn EntityManagerInterface, sql: &str) {
     em.get_connection()
         .execute_statement(sql, &PhpArray::new(), &ParameterTypes::new())
         .await
@@ -59,7 +62,7 @@ async fn testUpdateSchemaSql() {
     );
     assert_eq!(1, sqls.len());
 
-    execute_statement(&em, &sqls[0]).await;
+    execute_statement(&*em, &sqls[0]).await;
 
     let sqls: Vec<String> = get_update_schema_sql_for_models(&em, &classes)
         .await

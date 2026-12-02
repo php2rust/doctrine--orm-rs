@@ -31,7 +31,7 @@ use super::persister::{
     CacheUsage, CachedPersister, no_cache_configuration, no_cache_factory, not_cached,
 };
 use super::{CacheEntry, CollectionCacheKey, Lock, Region};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::{AssociationMapping, ClassMetadata};
 use crate::persistent_collection::PersistentCollection;
 use crate::persisters::collection::CollectionPersister;
@@ -125,7 +125,7 @@ pub struct AbstractCollectionPersister {
     usage: CacheUsage,
     persister: Arc<dyn CollectionPersister>,
     region: Arc<dyn Region>,
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     association: AssociationMapping,
     source_entity: Arc<ClassMetadata>,
     target_entity: Arc<ClassMetadata>,
@@ -152,7 +152,7 @@ impl AbstractCollectionPersister {
         usage: CacheUsage,
         persister: Arc<dyn CollectionPersister>,
         region: Arc<dyn Region>,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         association: AssociationMapping,
     ) -> Result<Self, Thrown> {
         if usage == CacheUsage::ReadWrite && region.as_concurrent().is_none() {
@@ -204,7 +204,7 @@ impl AbstractCollectionPersister {
         self.queued_cache.lock().ignore_poison()
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         em_of(&self.em)
     }
 

@@ -17,7 +17,8 @@ use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::set_up(&["DDC599Item", "DDC599Subitem", "DDC599Child"]).await
 }
 
@@ -47,7 +48,7 @@ async fn testCascadeRemoveOnInheritanceHierarchy() {
 
     em.clear().unwrap();
 
-    let item = find(&em, "DDC599Item", get(&item, "id")).await.unwrap();
+    let item = find(&*em, "DDC599Item", get(&item, "id")).await.unwrap();
 
     em.remove(&item).await.unwrap();
     em.flush().await.unwrap(); // Should not fail

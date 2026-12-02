@@ -32,7 +32,7 @@ use php2rust_doctrine_orm::cache::logging::StatisticsCacheLogger;
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::cache::{Cache, CacheConfiguration, DefaultCacheFactory};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
@@ -107,7 +107,7 @@ impl ClassLocator for FunctionalModelsLocator {
 /// A test of `SecondLevelCacheFunctionalTestCase`: the entity manager,
 /// its cache, the cache logger, the query log, and the fixtures loaded.
 pub struct Fixture {
-    pub em: Arc<EntityManager>,
+    pub em: Arc<dyn EntityManagerInterface>,
     pub cache: Arc<dyn Cache>,
     pub logger: Arc<StatisticsCacheLogger>,
     pub log: Arc<QueryLog>,

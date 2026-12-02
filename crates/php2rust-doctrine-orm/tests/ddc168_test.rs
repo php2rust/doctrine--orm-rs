@@ -16,14 +16,14 @@ use std::sync::Arc;
 use company::{COMPANY_EMPLOYEE, COMPANY_MODELS, company_employee, set_spouse};
 use orm::{assert_loose_eq, get, obj, s};
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::{company, orm};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     company::register_listeners();
     let em = orm::set_up(&COMPANY_MODELS).await;
 

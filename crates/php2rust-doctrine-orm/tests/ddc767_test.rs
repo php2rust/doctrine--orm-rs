@@ -12,12 +12,12 @@
 
 use orm::*;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 async fn in_transaction(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     p_user: &php_value::Object,
     groups: &[php_value::Value],
 ) -> Result<(), php_value::Thrown> {
@@ -66,7 +66,7 @@ async fn testCollectionChangesInsideTransaction() {
 
     let group_ids = [get(&group2, "id"), get(&group3, "id")];
 
-    if in_transaction(&em, &p_user, &group_ids).await.is_err() {
+    if in_transaction(&*em, &p_user, &group_ids).await.is_err() {
         em.rollback().await.unwrap();
     }
 }

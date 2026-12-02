@@ -16,7 +16,7 @@ use php_value::Thrown;
 use php2rust_doctrine_persistence::php_reflection;
 
 use crate::configuration::ENTITY_REPOSITORY_CLASS;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::entity_repository::EntityRepository;
 use crate::poison::IgnorePoison;
 
@@ -25,7 +25,7 @@ pub trait RepositoryFactory: Send + Sync {
     /// Gets the repository for an entity class.
     fn get_repository(
         &self,
-        entity_manager: &Arc<EntityManager>,
+        entity_manager: &Arc<dyn EntityManagerInterface>,
         entity_name: &str,
     ) -> Result<Arc<EntityRepository>, Thrown>;
 }
@@ -50,7 +50,7 @@ impl DefaultRepositoryFactory {
     }
 
     fn create_repository(
-        entity_manager: &Arc<EntityManager>,
+        entity_manager: &Arc<dyn EntityManagerInterface>,
         entity_name: &str,
     ) -> Result<EntityRepository, Thrown> {
         let metadata = entity_manager.get_class_metadata(entity_name)?;
@@ -93,7 +93,7 @@ impl DefaultRepositoryFactory {
 impl RepositoryFactory for DefaultRepositoryFactory {
     fn get_repository(
         &self,
-        entity_manager: &Arc<EntityManager>,
+        entity_manager: &Arc<dyn EntityManagerInterface>,
         entity_name: &str,
     ) -> Result<Arc<EntityRepository>, Thrown> {
         let name = entity_manager
@@ -101,7 +101,10 @@ impl RepositoryFactory for DefaultRepositoryFactory {
             .read()
             .get_name()
             .to_owned();
-        let repository_hash = format!("{name}{}", Arc::as_ptr(entity_manager) as usize);
+        let repository_hash = format!(
+            "{name}{}",
+            Arc::as_ptr(entity_manager).cast::<()>() as usize
+        );
         if let Some(repository) = self
             .repository_list
             .lock()

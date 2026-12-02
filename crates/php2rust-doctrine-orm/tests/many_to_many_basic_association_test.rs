@@ -14,7 +14,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::{Criteria, SortDirection};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use query_log::set_up_logged;
 
@@ -24,7 +24,10 @@ fn persistent(user: &Object, name: &str) -> Arc<PersistentCollection> {
     PersistentCollection::from_value(&get(user, name)).expect("a PersistentCollection")
 }
 
-async fn add_cms_user_gblanco_with_groups(em: &EntityManager, group_count: usize) -> Object {
+async fn add_cms_user_gblanco_with_groups(
+    em: &dyn EntityManagerInterface,
+    group_count: usize,
+) -> Object {
     let user = cms_user_with("Guilherme", "gblanco", "developer");
     for i in 0..group_count {
         let group = cms_group(&format!("Developers_{i}"));
@@ -42,7 +45,7 @@ async fn add_cms_user_gblanco_with_groups(em: &EntityManager, group_count: usize
 #[tokio::test]
 async fn testManyToManyAddRemove() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     em.clear().unwrap();
     let u_rep = em.get_repository(CMS_USER).unwrap();
 
@@ -84,7 +87,7 @@ async fn testManyToManyAddRemove() {
 #[tokio::test]
 async fn testManyToManyInverseSideIgnored() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 0).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 0).await;
 
     let group = cms_group("Humans");
 
@@ -105,7 +108,7 @@ async fn testManyToManyInverseSideIgnored() {
 #[tokio::test]
 async fn testRetrieveManyToManyAndAddMore() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
 
     let group = cms_group("Developers_Fresh");
     em.persist(&group).unwrap();
@@ -145,7 +148,7 @@ async fn testRetrieveManyToManyAndAddMore() {
 #[tokio::test]
 async fn testRemoveUserWithManyGroups() {
     let (em, log) = set_up_logged(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 10).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 10).await;
     let user_id = get(&user, "id");
 
     em.remove(&user).await.unwrap();
@@ -165,7 +168,7 @@ async fn testRemoveUserWithManyGroups() {
 #[tokio::test]
 async fn testRemoveGroupWithUser() {
     let (em, log) = set_up_logged(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 5).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 5).await;
 
     let another_user = cms_user_with("Joe Doe", "joe_doe", "QA Engineer");
 
@@ -203,7 +206,7 @@ async fn testRemoveGroupWithUser() {
 #[tokio::test]
 async fn testDereferenceCollectionDelete() {
     let (em, log) = set_up_logged(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     set(&user, "groups", Value::Null);
 
     log.reset_and_enable();
@@ -222,7 +225,7 @@ async fn testDereferenceCollectionDelete() {
 #[tokio::test]
 async fn testClearAndResetCollection() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     let group1 = cms_group("Developers_New1");
     let group2 = cms_group("Developers_New2");
 
@@ -259,7 +262,7 @@ async fn testClearAndResetCollection() {
 #[tokio::test]
 async fn testInitializePersistentCollection() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     em.clear().unwrap();
 
     let user = em.find(CMS_USER, get(&user, "id")).await.unwrap().unwrap();
@@ -284,7 +287,7 @@ async fn testInitializePersistentCollection() {
 #[tokio::test]
 async fn testClearBeforeLazyLoad() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 4).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 4).await;
 
     em.clear().unwrap();
 
@@ -298,7 +301,10 @@ async fn testClearBeforeLazyLoad() {
     assert_eq!(count_of(&user, "groups").await, 0);
 }
 
-async fn assert_gblanco_group_count_is(em: &Arc<EntityManager>, expected_group_count: i64) {
+async fn assert_gblanco_group_count_is(
+    em: &Arc<dyn EntityManagerInterface>,
+    expected_group_count: i64,
+) {
     let count_dql = "SELECT count(g.id) FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u JOIN u.groups g WHERE u.username = 'gblanco'";
     assert_loose_eq(
         &Value::Int(expected_group_count),
@@ -314,7 +320,7 @@ async fn testBasicManyToManyJoin() {
     use php2rust_doctrine_orm::unit_of_work::STATE_MANAGED;
 
     let em = set_up(&CMS_MODELS).await;
-    add_cms_user_gblanco_with_groups(&em, 1).await;
+    add_cms_user_gblanco_with_groups(&*em, 1).await;
     em.clear().unwrap();
 
     assert_eq!(0, em.get_unit_of_work().size());
@@ -357,7 +363,7 @@ async fn testBasicManyToManyJoin() {
 async fn testManyToManyCollectionClearAndAdd() {
     let em = set_up(&CMS_MODELS).await;
     let group_count = 10;
-    let user = add_cms_user_gblanco_with_groups(&em, group_count).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, group_count).await;
 
     let groups = coll::get_values(&get(&user, "groups")).await.unwrap();
     coll::clear(&get(&user, "groups")).await.unwrap();
@@ -382,7 +388,7 @@ async fn testManyToManyCollectionClearAndAdd() {
 #[tokio::test]
 async fn testManyToManyCollectionClearing() {
     let (em, log) = set_up_logged(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 10).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 10).await;
 
     // Check that there are indeed 10 links in the association table
     assert_gblanco_group_count_is(&em, 10).await;
@@ -403,7 +409,7 @@ async fn testManyToManyCollectionClearing() {
 #[tokio::test]
 async fn testUnsetManyToMany() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 1).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 1).await;
 
     // inverse side
     // owning side!
@@ -420,7 +426,7 @@ async fn testUnsetManyToMany() {
 #[tokio::test]
 async fn testWorkWithDqlHydratedEmptyCollection() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 0).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 0).await;
     let group = cms_group("Developers0");
     em.persist(&group).unwrap();
 
@@ -454,7 +460,7 @@ fn criteria() -> Criteria {
 }
 
 /// `$this->_em->find($user::class, $user->id)`.
-async fn find_user(em: &EntityManager, user: &Object) -> Object {
+async fn find_user(em: &dyn EntityManagerInterface, user: &Object) -> Object {
     em.find(CMS_USER, get(user, "id")).await.unwrap().unwrap()
 }
 
@@ -468,10 +474,10 @@ fn name_of(group: &Value) -> Value {
 #[tokio::test]
 async fn testMatching() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let groups = get(&user, "groups");
     assert!(
@@ -497,10 +503,10 @@ async fn testMatching() {
 #[tokio::test]
 async fn testMatchingWithLimit() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let groups = get(&user, "groups");
     assert!(
@@ -523,10 +529,10 @@ async fn testMatchingWithLimit() {
 #[tokio::test]
 async fn testMatchingWithOffset() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let groups = get(&user, "groups");
     assert!(
@@ -552,10 +558,10 @@ async fn testMatchingWithOffset() {
 #[tokio::test]
 async fn testMatchingWithLimitAndOffset() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 5).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 5).await;
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let groups = get(&user, "groups");
     assert!(
@@ -584,10 +590,10 @@ async fn testMatchingWithLimitAndOffset() {
 #[tokio::test]
 async fn testMatchingWithInCondition() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let groups = get(&user, "groups");
     assert!(
@@ -614,10 +620,10 @@ async fn testMatchingWithInCondition() {
 #[tokio::test]
 async fn testMatchingWithNotInCondition() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 2).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 2).await;
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let groups = get(&user, "groups");
     assert!(
@@ -656,7 +662,7 @@ async fn matched_names(collection: &Value, criteria: &Criteria) -> Vec<Value> {
 #[tokio::test]
 async fn testManyToManyOrderByIsNotIgnored() {
     let em = set_up(&CMS_MODELS).await;
-    let user = add_cms_user_gblanco_with_groups(&em, 1).await;
+    let user = add_cms_user_gblanco_with_groups(&*em, 1).await;
 
     let group1 = cms_group("C");
     let group2 = cms_group("A");
@@ -671,7 +677,7 @@ async fn testManyToManyOrderByIsNotIgnored() {
 
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let mut criteria = criteria();
     criteria.order_by([("name", SortDirection::Ascending)]);
@@ -700,7 +706,7 @@ async fn testManyToManyOrderByHonorsFieldNameColumnNameAliases() {
 
     em.clear().unwrap();
 
-    let user = find_user(&em, &user).await;
+    let user = find_user(&*em, &user).await;
 
     let mut criteria = criteria();
     criteria.order_by([("name", SortDirection::Ascending)]);

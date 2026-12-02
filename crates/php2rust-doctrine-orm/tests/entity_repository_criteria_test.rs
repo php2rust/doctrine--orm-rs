@@ -20,7 +20,7 @@ use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::{
     self as coll, ArrayCollectionObject, CollectionRef,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -31,7 +31,7 @@ const TWEET_USER_LIST: &str = "Doctrine\\Tests\\Models\\Tweet\\UserList";
 
 /// `useModelSet('generic')` and `useModelSet('tweet')`: the generic
 /// models these tests use (the other ones are not recorded).
-async fn set_up_models() -> Arc<EntityManager> {
+async fn set_up_models() -> Arc<dyn EntityManagerInterface> {
     set_up(&[DATE_TIME_MODEL, TWEET_USER, TWEET, TWEET_USER_LIST]).await
 }
 
@@ -55,7 +55,7 @@ fn date_time_model(datetime: &Value, date: &Value, time: &Value) -> Object {
     model
 }
 
-async fn load_fixture(em: &EntityManager) {
+async fn load_fixture(em: &dyn EntityManagerInterface) {
     let today = date(0);
     em.persist(&date_time_model(&today, &today, &today))
         .unwrap();
@@ -80,7 +80,7 @@ fn criteria_where(
     criteria
 }
 
-fn matching(em: &Arc<EntityManager>, criteria: &Criteria) -> Value {
+fn matching(em: &Arc<dyn EntityManagerInterface>, criteria: &Criteria) -> Value {
     em.get_repository(DATE_TIME_MODEL)
         .unwrap()
         .matching(criteria)
@@ -95,7 +95,7 @@ async fn count(collection: &Value) -> usize {
 #[tokio::test]
 async fn testLteDateComparison() {
     let em = set_up_models().await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
 
     let dates = matching(
         &em,
@@ -105,7 +105,7 @@ async fn testLteDateComparison() {
     assert_eq!(count(&dates).await, 2);
 }
 
-async fn load_null_field_fixtures(em: &EntityManager) {
+async fn load_null_field_fixtures(em: &dyn EntityManagerInterface) {
     let today = date(0);
     em.persist(&date_time_model(&today, &today, &Value::Null))
         .unwrap();
@@ -121,7 +121,7 @@ async fn load_null_field_fixtures(em: &EntityManager) {
 #[tokio::test]
 async fn testIsNullComparison() {
     let em = set_up_models().await;
-    load_null_field_fixtures(&em).await;
+    load_null_field_fixtures(&*em).await;
 
     let dates = matching(&em, &criteria_where(Criteria::expr().is_null("time")));
 
@@ -131,7 +131,7 @@ async fn testIsNullComparison() {
 #[tokio::test]
 async fn testEqNullComparison() {
     let em = set_up_models().await;
-    load_null_field_fixtures(&em).await;
+    load_null_field_fixtures(&*em).await;
 
     let dates = matching(
         &em,
@@ -144,7 +144,7 @@ async fn testEqNullComparison() {
 #[tokio::test]
 async fn testNotEqNullComparison() {
     let em = set_up_models().await;
-    load_null_field_fixtures(&em).await;
+    load_null_field_fixtures(&*em).await;
 
     let dates = matching(
         &em,
@@ -157,7 +157,7 @@ async fn testNotEqNullComparison() {
 #[tokio::test]
 async fn testCanCountWithoutLoadingCollection() {
     let em = set_up_models().await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     let repository = em.get_repository(DATE_TIME_MODEL).unwrap();
 
     let dates = repository.matching(&Criteria::create()).unwrap();

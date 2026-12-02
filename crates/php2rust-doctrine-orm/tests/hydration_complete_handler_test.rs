@@ -15,7 +15,7 @@
 use std::sync::{Arc, Mutex};
 
 use php_value::{Object, Thrown};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::{LifecycleEventArgs, ListenersInvoker};
 use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::internal::{HydrationCompleteHandler, PostLoadListenersInvoker};
@@ -30,7 +30,7 @@ type Invocation = (
     String,
     Object,
     Object,
-    Arc<EntityManager>,
+    Arc<dyn EntityManagerInterface>,
     i32,
 );
 
@@ -99,7 +99,7 @@ fn std_class() -> Object {
 }
 
 /// `createStub(EntityManagerInterface::class)`.
-fn entity_manager() -> Arc<EntityManager> {
+fn entity_manager() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 

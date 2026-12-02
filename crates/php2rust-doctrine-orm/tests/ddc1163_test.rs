@@ -45,7 +45,7 @@ async fn testIssue() {
     em.clear().unwrap();
 
     // createProxyForSpecialProduct()
-    let proxy_holder = find(&em, "DDC1163ProxyHolder", proxy_holder_id)
+    let proxy_holder = find(&*em, "DDC1163ProxyHolder", proxy_holder_id)
         .await
         .unwrap();
     assert_instance_of(
@@ -54,7 +54,7 @@ async fn testIssue() {
     );
 
     // setPropertyAndAssignTagToSpecialProduct()
-    let special_product = find(&em, "DDC1163SpecialProduct", product_id)
+    let special_product = find(&*em, "DDC1163SpecialProduct", product_id)
         .await
         .unwrap();
 
@@ -63,7 +63,7 @@ async fn testIssue() {
         &Value::Object(special_product.clone()),
     );
     assert!(is_uninitialized(
-        &em,
+        &*em,
         &Value::Object(special_product.clone())
     ));
     // the property write initializes the lazy object first

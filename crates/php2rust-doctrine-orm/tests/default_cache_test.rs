@@ -20,14 +20,14 @@ use php2rust_doctrine_orm::cache::{
     Cache, CollectionCacheEntry, CollectionCacheKey, DefaultCache, EntityCacheEntry,
     EntityCacheKey, QueryCache, Region,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, slc};
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     cache: DefaultCache,
     _slc: slc::Slc,
 }
@@ -402,6 +402,6 @@ fn testToIdentifierArrayShouldLookupForEntityIdentifier() {
 
     assert_eq!(
         slc::id(identifier),
-        DefaultCache::to_identifier_array(&f.em, &metadata, &Value::Int(identifier)).unwrap()
+        DefaultCache::to_identifier_array(&*f.em, &metadata, &Value::Int(identifier)).unwrap()
     );
 }

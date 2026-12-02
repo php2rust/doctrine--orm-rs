@@ -24,7 +24,7 @@ use php2rust_doctrine_orm::cache::{
     EntityCacheKey, EntityHydrator, Lock, QueryCache, QueryCacheEntry, QueryCacheKey,
     QueryCacheValidator, Region, TimestampQueryCacheValidator, TimestampRegion,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
 use php2rust_doctrine_orm::persisters::EntityPersisterInterface;
 use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
@@ -95,7 +95,7 @@ struct FactoryStub;
 impl CacheFactory for FactoryStub {
     fn build_cached_collection_persister(
         &self,
-        _: &Arc<EntityManager>,
+        _: &Arc<dyn EntityManagerInterface>,
         _: Arc<dyn CollectionPersister>,
         _: &AssociationMapping,
     ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
@@ -103,14 +103,14 @@ impl CacheFactory for FactoryStub {
     }
     fn build_collection_hydrator(
         &self,
-        _: &Arc<EntityManager>,
+        _: &Arc<dyn EntityManagerInterface>,
         _: &AssociationMapping,
     ) -> Arc<dyn CollectionHydrator> {
         unreachable!("not called by the tests")
     }
     fn build_cached_entity_persister(
         &self,
-        _: &Arc<EntityManager>,
+        _: &Arc<dyn EntityManagerInterface>,
         _: Arc<dyn EntityPersisterInterface>,
         _: Arc<ClassMetadata>,
     ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
@@ -118,19 +118,19 @@ impl CacheFactory for FactoryStub {
     }
     fn build_query_cache(
         &self,
-        _: &Arc<EntityManager>,
+        _: &Arc<dyn EntityManagerInterface>,
         _: Option<&str>,
     ) -> Result<Arc<dyn QueryCache>, Thrown> {
         unreachable!("not called by the tests")
     }
     fn build_entity_hydrator(
         &self,
-        _: &Arc<EntityManager>,
+        _: &Arc<dyn EntityManagerInterface>,
         _: &Arc<ClassMetadata>,
     ) -> Arc<dyn EntityHydrator> {
         unreachable!("not called by the tests")
     }
-    fn create_cache(&self, _: &Arc<EntityManager>) -> Result<Arc<dyn Cache>, Thrown> {
+    fn create_cache(&self, _: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
         unreachable!("not called by the tests")
     }
     fn get_region(&self, _: &PhpArray) -> Result<Arc<dyn Region>, Thrown> {

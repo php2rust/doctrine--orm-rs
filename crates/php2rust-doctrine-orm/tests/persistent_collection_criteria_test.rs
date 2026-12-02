@@ -20,7 +20,7 @@ use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::{
     self as coll, ArrayCollectionObject, CollectionRef,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, rot13};
 
@@ -32,7 +32,7 @@ const OWNING: &str =
 const INVERSED: &str =
     "Doctrine\\Tests\\Models\\ValueConversionType\\InversedManyToManyExtraLazyEntity";
 
-async fn set_up_models() -> Arc<EntityManager> {
+async fn set_up_models() -> Arc<dyn EntityManagerInterface> {
     rot13::register_rot13_type();
     set_up(&[TWEET_USER, TWEET, TWEET_USER_LIST, INVERSED, OWNING]).await
 }
@@ -59,7 +59,7 @@ fn add_tweet(user: &php_value::Object, tweet: &php_value::Object) {
     append(user, "tweets", Value::Object(tweet.clone()));
 }
 
-async fn load_tweet_fixture(em: &EntityManager) {
+async fn load_tweet_fixture(em: &dyn EntityManagerInterface) {
     let author = tweet_user("ngal");
     em.persist(&author).unwrap();
 
@@ -78,7 +78,7 @@ async fn load_tweet_fixture(em: &EntityManager) {
 #[tokio::test]
 async fn testCanCountWithoutLoadingPersistentCollection() {
     let em = set_up_models().await;
-    load_tweet_fixture(&em).await;
+    load_tweet_fixture(&*em).await;
 
     let repository = em.get_repository(TWEET_USER).unwrap();
 

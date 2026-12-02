@@ -12,12 +12,12 @@ use std::sync::Arc;
 use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 /// `setUp()`: a user with two phone numbers; the user's id.
-async fn set_up_test() -> (Arc<EntityManager>, Value) {
+async fn set_up_test() -> (Arc<dyn EntityManagerInterface>, Value) {
     let em = set_up(&CMS_MODELS).await;
     let user = cms_user_with("Roman B.", "romanb", "dev");
 
@@ -35,7 +35,7 @@ async fn set_up_test() -> (Arc<EntityManager>, Value) {
     (em, user_id)
 }
 
-async fn count_of_query(em: &Arc<EntityManager>, dql: &str) -> usize {
+async fn count_of_query(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> usize {
     let result = em.create_query(dql).get_object_result().await.unwrap();
     list(&result).len()
 }

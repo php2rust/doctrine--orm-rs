@@ -23,7 +23,7 @@ use php_value::object::StdClass;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::exception::{
     ENTITY_IDENTITY_COLLISION_EXCEPTION, ENTITY_NOT_FOUND_EXCEPTION, OPTIMISTIC_LOCK_EXCEPTION,
     ORM_INVALID_ARGUMENT_EXCEPTION,
@@ -47,7 +47,7 @@ fn class(name: &str) -> String {
     format!("{ORM_NS}{name}")
 }
 
-fn set_up_test() -> Arc<EntityManager> {
+fn set_up_test() -> Arc<dyn EntityManagerInterface> {
     entity_manager(stub_connection(Failures::default()), None)
 }
 
@@ -393,7 +393,7 @@ struct MockState {
 /// `EntityPersisterMock`: an entity persister used for mocking during
 /// tests.
 struct EntityPersisterMock {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     class: Arc<ClassMetadata>,
     state: Mutex<MockState>,
 }
@@ -408,7 +408,7 @@ impl std::fmt::Debug for EntityPersisterMock {
 impl EntityPersisterMock {
     /// `new EntityPersisterMock($em, $em->getClassMetadata($class))`,
     /// set as the class's persister.
-    fn set(em: &Arc<EntityManager>, class_name: &str) -> Arc<Self> {
+    fn set(em: &Arc<dyn EntityManagerInterface>, class_name: &str) -> Arc<Self> {
         let persister = Arc::new(Self {
             em: Arc::downgrade(em),
             class: em.get_class_metadata(class_name).unwrap(),
@@ -665,7 +665,7 @@ fn new_with_uniqid(class_name: &str) -> Object {
 /// `EntityWithCascadingAssociation` and
 /// `EntityWithNonCascadingAssociation`, and new entities of them.
 fn cascade_fixture(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
 ) -> ([Arc<EntityPersisterMock>; 3], Object, Object, Object) {
     let persister1 = EntityPersisterMock::set(em, &class("CascadePersistedEntity"));
     let persister2 = EntityPersisterMock::set(em, &class("EntityWithCascadingAssociation"));

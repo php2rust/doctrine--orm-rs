@@ -82,6 +82,9 @@ No design decision needed; start immediately.
 
 **Exit:** 1 pending and 63 partial tests become `ported`.
 
+**Status (2026-12-02).** Steps 1 and 2 are done; GH7869Test is ported. Step 3 resolved 13 findings (F004, F013, F069, F082, F083, F088, F089, F117, F139, F146, F151, F154, F160), so 19 partial tests became `ported`. 49 tests keep 18 open findings; each finding's summary says why. They need a concrete type replaced by a seam: DBAL's `Connection` (`rollBack()`, `quote()`, mocks), DBAL's `Configuration` setters on a live connection (F070), the `UnitOfWork`, hydrators chosen outside `newHydrator()`, `AbstractQuery` and `DefaultCacheFactory` subclasses, and PSR-6 `CacheItem` identity (F108).
+One deviation from the decision: `EntityManagerInterface` does not extend `ObjectManager`. On a trait object a method a supertrait also names is ambiguous (E0034), so `EntityManager` and `Decorated<T>` implement `ObjectManager` separately and `as_object_manager()` gives it.
+
 ## Phase 3: Lazy loading and lifecycle reentrancy (after D1)
 
 1. Implement the D1 design for proxies, lazy collections and entity-manager ghosts: one-time initialization, property skip rules, exceptions and retry, identity, and clone behavior. Port `EntityManagerTest::testLazyGhostEntityManager`, `StandardEntityPersisterTest::testPersistLazyGhost` and `PropertyHooksTest::testTriggerLazyLoadingWhenAccessingPropertyHooks` (if D2 keeps property hooks).

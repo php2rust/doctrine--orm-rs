@@ -169,7 +169,8 @@ fn register_callbacks() {
     });
 }
 
-async fn set_up_test() -> Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up_test()
+-> Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     register_callbacks();
     set_up(&[
         &class("LifecycleCallbackEventArgEntity"),
@@ -382,7 +383,7 @@ fn new_cascader() -> Object {
 
 /// A persisted cascader of two persisted test entities, after `clear()`.
 async fn cascaded_entities(
-    em: &Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
 ) -> (Object, Object, Object) {
     let e1 = new_test_entity();
     let e2 = new_test_entity();

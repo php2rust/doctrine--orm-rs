@@ -16,14 +16,14 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 const MY_ENTITY1: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC2084\\MyEntity1";
 const MY_ENTITY2: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC2084\\MyEntity2";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[MY_ENTITY1, MY_ENTITY2]).await
 }
 
@@ -34,7 +34,7 @@ fn my_entity2(value: &str) -> Object {
     e2
 }
 
-async fn load_fixture(em: &EntityManager) -> Object {
+async fn load_fixture(em: &dyn EntityManagerInterface) -> Object {
     let e2 = my_entity2("Foo");
     // new MyEntity1($e2)
     let e1 = new_object(MY_ENTITY1);
@@ -54,7 +54,7 @@ async fn load_fixture(em: &EntityManager) -> Object {
 #[tokio::test]
 async fn testIssue() {
     let em = set_up().await;
-    let e1 = load_fixture(&em).await;
+    let e1 = load_fixture(&*em).await;
     let e2 = get(&e1, "entity2");
     let e = em.find(MY_ENTITY1, e2).await.unwrap().unwrap();
     assert!(e.instance_of(MY_ENTITY1));

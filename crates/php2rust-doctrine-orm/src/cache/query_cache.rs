@@ -26,7 +26,7 @@ use super::{
     MODE_REFRESH, QueryCacheEntry, QueryCacheKey, QueryCacheValidator, Region,
 };
 use crate::collection_object::ArrayCollectionObject;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::class_metadata::TO_ONE;
 use crate::persistent_collection::PersistentCollection;
 use crate::query::ResultSetMapping;
@@ -86,7 +86,7 @@ fn elements(value: &Value) -> PhpArray {
 /// implementation.
 #[derive(Debug)]
 pub struct DefaultQueryCache {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     region: Arc<dyn Region>,
     validator: Arc<dyn QueryCacheValidator>,
     cache_logger: Option<Arc<dyn CacheLogger>>,
@@ -94,7 +94,10 @@ pub struct DefaultQueryCache {
 
 impl DefaultQueryCache {
     /// `new DefaultQueryCache($em, $region)`.
-    pub fn new(em: &Arc<EntityManager>, region: Arc<dyn Region>) -> Result<Self, Thrown> {
+    pub fn new(
+        em: &Arc<dyn EntityManagerInterface>,
+        region: Arc<dyn Region>,
+    ) -> Result<Self, Thrown> {
         let cache_config = em
             .get_configuration()
             .get_second_level_cache_configuration()
@@ -111,7 +114,7 @@ impl DefaultQueryCache {
     }
 
     fn persister(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         entity_name: &str,
     ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
         em.get_unit_of_work()
@@ -120,7 +123,7 @@ impl DefaultQueryCache {
     }
 
     async fn create(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         entry: &super::EntityCacheEntry,
         data: Option<PhpArray>,
     ) -> Result<Object, Thrown> {
@@ -157,7 +160,7 @@ impl DefaultQueryCache {
         let mut result = PhpArray::new();
         let entity_name = rsm.alias_map.values().next().cloned().unwrap_or_default();
         let has_relation = !rsm.relation_map.is_empty();
-        let persister = Self::persister(&em, &entity_name)?;
+        let persister = Self::persister(&*em, &entity_name)?;
         let region = persister.get_cache_region();
         let region_name = region.get_name();
 
@@ -201,7 +204,7 @@ impl DefaultQueryCache {
             }
 
             if !has_relation {
-                let entity = Self::create(&em, entity_entry, None).await?;
+                let entity = Self::create(&*em, entity_entry, None).await?;
                 result.insert(index.clone(), Value::Object(entity));
                 continue;
             }
@@ -212,7 +215,7 @@ impl DefaultQueryCache {
             for (name, assoc) in &as_array(&field(&entry, "associations")) {
                 let assoc = as_array(assoc);
                 let target_entity = crate::utility::to_text(&field(&assoc, "targetEntity"));
-                let assoc_persister = Self::persister(&em, &target_entity)?;
+                let assoc_persister = Self::persister(&*em, &target_entity)?;
                 let assoc_region = assoc_persister.get_cache_region();
                 let assoc_root = em
                     .get_class_metadata(&target_entity)?
@@ -238,7 +241,7 @@ impl DefaultQueryCache {
                         uow.hydration_complete()?;
                         return Ok(None);
                     };
-                    let element = Self::create(&em, &assoc_entry, None).await?;
+                    let element = Self::create(&*em, &assoc_entry, None).await?;
                     data.insert(name.clone(), Value::Object(element));
                     if let Some(logger) = logger {
                         logger.entity_cache_hit(&assoc_region.get_name(), &assoc_key);
@@ -284,7 +287,7 @@ impl DefaultQueryCache {
                         uow.hydration_complete()?;
                         return Ok(None);
                     };
-                    let element = Self::create(&em, assoc_entry, None).await?;
+                    let element = Self::create(&*em, assoc_entry, None).await?;
                     collection.hydrate_set(assoc_index.clone(), Value::Object(element))?;
                     if let Some(logger) = logger {
                         logger.entity_cache_hit(&assoc_region.get_name(), assoc_key);
@@ -311,7 +314,7 @@ impl DefaultQueryCache {
                 }
             }
 
-            let entity = Self::create(&em, entity_entry, Some(data)).await?;
+            let entity = Self::create(&*em, entity_entry, Some(data)).await?;
             result.insert(index.clone(), Value::Object(entity));
         }
 
@@ -394,7 +397,8 @@ impl DefaultQueryCache {
                 let Some(assoc) = metadata.read().association_mappings.get(name).cloned() else {
                     continue;
                 };
-                let Some(assoc_value) = self.get_association_value(&em, rsm, alias, entity)? else {
+                let Some(assoc_value) = self.get_association_value(&*em, rsm, alias, entity)?
+                else {
                     continue;
                 };
 
@@ -402,7 +406,7 @@ impl DefaultQueryCache {
                 if root_alias == parent_alias {
                     // Cancel put result if association put fail
                     let Some(assoc_info) =
-                        self.store_association_cache(&em, key, &assoc, &assoc_value)?
+                        self.store_association_cache(&*em, key, &assoc, &assoc_value)?
                     else {
                         return Ok(false);
                     };
@@ -414,7 +418,7 @@ impl DefaultQueryCache {
                 if !matches!(assoc_value, Value::Array(_)) {
                     // Cancel put result if association put fail
                     if self
-                        .store_association_cache(&em, key, &assoc, &assoc_value)?
+                        .store_association_cache(&*em, key, &assoc, &assoc_value)?
                         .is_none()
                     {
                         return Ok(false);
@@ -426,7 +430,7 @@ impl DefaultQueryCache {
                 for value in elements(&assoc_value).values() {
                     // Cancel put result if association put fail
                     if self
-                        .store_association_cache(&em, key, &assoc, value)?
+                        .store_association_cache(&*em, key, &assoc, value)?
                         .is_none()
                     {
                         return Ok(false);
@@ -448,7 +452,7 @@ impl DefaultQueryCache {
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
     fn store_association_cache(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         key: &QueryCacheKey,
         assoc: &crate::mapping::AssociationMapping,
         assoc_value: &Value,
@@ -512,7 +516,7 @@ impl DefaultQueryCache {
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
     pub fn get_association_value(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         rsm: &ResultSetMapping,
         assoc_alias: &str,
         entity: &Object,
@@ -529,7 +533,7 @@ impl DefaultQueryCache {
     }
 
     fn get_association_path_value(
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         value: &Value,
         path: &[(String, String)],
     ) -> Result<Option<Value>, Thrown> {

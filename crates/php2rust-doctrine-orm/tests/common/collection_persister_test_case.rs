@@ -23,7 +23,7 @@ use php2rust_doctrine_collections::ArrayCollection;
 use php2rust_doctrine_orm::cache::{
     AbstractCollectionPersister, CachedCollectionPersister, CachedPersister, Region,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
@@ -32,7 +32,7 @@ use super::slc::{self, Arg, CollectionPersisterMock, RegionMock, Ret, Slc};
 
 /// `createPersister($em, $persister, $region, $mapping)`.
 pub type CreatePersister = fn(
-    &Arc<EntityManager>,
+    &Arc<dyn EntityManagerInterface>,
     Arc<dyn CollectionPersister>,
     Arc<dyn Region>,
     AssociationMapping,
@@ -57,7 +57,7 @@ impl Fixture {
         }
     }
 
-    pub fn em(&self) -> &Arc<EntityManager> {
+    pub fn em(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.slc.em
     }
 

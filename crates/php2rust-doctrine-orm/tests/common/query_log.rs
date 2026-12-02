@@ -260,7 +260,7 @@ pub fn logging_connection() -> (Arc<Connection>, Arc<QueryLog>) {
 pub async fn set_up_logged(
     classes: &[&str],
 ) -> (
-    Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     Arc<QueryLog>,
 ) {
     let (conn, log) = logging_connection();

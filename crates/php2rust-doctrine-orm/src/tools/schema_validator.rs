@@ -13,7 +13,7 @@ use php2rust_doctrine_dbal::types;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use php2rust_doctrine_persistence::php_reflection;
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::typed_field_mapper::enum_backing_type;
 use crate::mapping::{ClassMetadata, ClassMetadataInfo, FieldMapping};
 use crate::tools::SchemaTool;
@@ -51,13 +51,13 @@ fn string_values(array: &PhpArray) -> Vec<String> {
 /// `SchemaValidator`.
 #[derive(Debug)]
 pub struct SchemaValidator {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     validate_property_types: bool,
 }
 
 impl SchemaValidator {
     /// `new SchemaValidator($em, $validatePropertyTypes)`.
-    pub fn new(em: &Arc<EntityManager>, validate_property_types: bool) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>, validate_property_types: bool) -> Self {
         Self {
             em: em.clone(),
             validate_property_types,

@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use super::orm;
 
@@ -21,7 +21,7 @@ pub fn class(short: &str) -> String {
 
 /// `parent::setUp()` and `createSchemaForModels(...)` for models of the
 /// Ticket namespace.
-pub async fn set_up(shorts: &[&str]) -> Arc<EntityManager> {
+pub async fn set_up(shorts: &[&str]) -> Arc<dyn EntityManagerInterface> {
     let classes: Vec<String> = shorts.iter().map(|short| class(short)).collect();
     let classes: Vec<&str> = classes.iter().map(String::as_str).collect();
     orm::set_up(&classes).await
@@ -33,7 +33,7 @@ pub fn new(short: &str) -> Object {
 }
 
 /// `$this->_em->getRepository($class)->findAll()`.
-pub async fn find_all(em: &Arc<EntityManager>, short: &str) -> Vec<Object> {
+pub async fn find_all(em: &Arc<dyn EntityManagerInterface>, short: &str) -> Vec<Object> {
     em.get_repository(&class(short))
         .unwrap()
         .find_all()
@@ -42,12 +42,12 @@ pub async fn find_all(em: &Arc<EntityManager>, short: &str) -> Vec<Object> {
 }
 
 /// `$this->_em->find($class, $id)`.
-pub async fn find(em: &EntityManager, short: &str, id: Value) -> Option<Object> {
+pub async fn find(em: &dyn EntityManagerInterface, short: &str, id: Value) -> Option<Object> {
     em.find(&class(short), id).await.unwrap()
 }
 
 /// `isUninitializedObject($value)`.
-pub fn is_uninitialized(em: &EntityManager, value: &Value) -> bool {
+pub fn is_uninitialized(em: &dyn EntityManagerInterface, value: &Value) -> bool {
     em.is_uninitialized_object(value)
 }
 
@@ -88,7 +88,7 @@ pub fn case(enum_type: &str, name: &str) -> Value {
 }
 
 /// `$this->_em->getConnection()->insert($table, $data)`.
-pub async fn insert(em: &EntityManager, table: &str, data: &[(&str, Value)]) {
+pub async fn insert(em: &dyn EntityManagerInterface, table: &str, data: &[(&str, Value)]) {
     let Value::Array(data) = array(data) else {
         unreachable!("array() builds an array")
     };
@@ -100,7 +100,7 @@ pub async fn insert(em: &EntityManager, table: &str, data: &[(&str, Value)]) {
 
 /// DBAL's `EnableForeignKeys` middleware, which upstream's `TestUtil`
 /// adds on `SQLite`: `PRAGMA foreign_keys = ON`.
-pub async fn enable_foreign_keys(em: &EntityManager) {
+pub async fn enable_foreign_keys(em: &dyn EntityManagerInterface) {
     em.get_connection()
         .execute_statement(
             "PRAGMA foreign_keys = ON",
@@ -113,9 +113,9 @@ pub async fn enable_foreign_keys(em: &EntityManager) {
 
 /// `parent::setUp()` and `createSchemaForModels(...)` with the foreign
 /// keys enforced, as upstream's `SQLite` connection does.
-pub async fn set_up_with_foreign_keys(shorts: &[&str]) -> Arc<EntityManager> {
+pub async fn set_up_with_foreign_keys(shorts: &[&str]) -> Arc<dyn EntityManagerInterface> {
     let em = set_up(shorts).await;
-    enable_foreign_keys(&em).await;
+    enable_foreign_keys(&*em).await;
     em
 }
 

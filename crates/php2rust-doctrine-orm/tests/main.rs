@@ -436,6 +436,7 @@ mod gh7820_test;
 mod gh7829_test;
 mod gh7836_test;
 mod gh7864_test;
+mod gh7869_test;
 mod gh7875_test;
 mod gh7877_test;
 mod gh7941_test;

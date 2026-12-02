@@ -153,14 +153,14 @@ async fn testOneToManyOrphanRemoval() {
     em.flush().await.unwrap();
 
     // Check that there are just 2 phonenumbers left
-    let count = fetch_one(&em, "SELECT COUNT(*) FROM cms_phonenumbers").await;
+    let count = fetch_one(&*em, "SELECT COUNT(*) FROM cms_phonenumbers").await;
     assert_eq!(count, Value::Int(2)); // only 2 remaining
 
     // check that clear() removes the others via orphan removal
     coll::clear(&get(&user, "phonenumbers")).await.unwrap();
     em.flush().await.unwrap();
     assert_eq!(
-        fetch_one(&em, "select count(*) from cms_phonenumbers").await,
+        fetch_one(&*em, "select count(*) from cms_phonenumbers").await,
         Value::Int(0)
     );
 }
@@ -263,7 +263,7 @@ async fn testRemoveEntityByReference() {
     em.clear().unwrap();
 
     assert_eq!(
-        fetch_one(&em, "select count(*) from cms_users").await,
+        fetch_one(&*em, "select count(*) from cms_users").await,
         Value::Int(0)
     );
 }
@@ -289,12 +289,12 @@ async fn testOneToOneNullUpdate() {
         "select 1 from cms_addresses where user_id = {}",
         get(&user, "id").to_php_string().unwrap().to_string_lossy()
     );
-    assert_eq!(fetch_one(&em, &sql).await, Value::Int(1));
+    assert_eq!(fetch_one(&*em, &sql).await, Value::Int(1));
 
     set(&address, "user", Value::Null);
     em.flush().await.unwrap();
 
-    assert_ne!(fetch_one(&em, &sql).await, Value::Int(1));
+    assert_ne!(fetch_one(&*em, &sql).await, Value::Int(1));
 }
 
 #[tokio::test]
@@ -358,7 +358,7 @@ async fn testOneToOneOrphanRemoval() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        fetch_one(&em, "select count(*) from cms_addresses").await,
+        fetch_one(&*em, "select count(*) from cms_addresses").await,
         Value::Int(0)
     );
 
@@ -368,7 +368,7 @@ async fn testOneToOneOrphanRemoval() {
 
     em.flush().await.unwrap();
     assert_eq!(
-        fetch_one(&em, "select count(*) from cms_addresses").await,
+        fetch_one(&*em, "select count(*) from cms_addresses").await,
         Value::Int(1)
     );
 
@@ -383,7 +383,7 @@ async fn testOneToOneOrphanRemoval() {
 
     em.flush().await.unwrap();
     assert_eq!(
-        fetch_one(&em, "select count(*) from cms_addresses").await,
+        fetch_one(&*em, "select count(*) from cms_addresses").await,
         Value::Int(1)
     );
 }
@@ -600,7 +600,7 @@ async fn testSingleColumnQuery() {
 
 /// `$this->isUninitializedObject($value)`.
 fn is_uninitialized(
-    em: &php2rust_doctrine_orm::entity_manager::EntityManager,
+    em: &dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
     value: &Value,
 ) -> bool {
     em.is_uninitialized_object(value)
@@ -625,7 +625,9 @@ fn gblanco_with_three_phonenumbers() -> Object {
 }
 
 async fn single(
-    em: &std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager>,
+    em: &std::sync::Arc<
+        dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    >,
     dql: &str,
 ) -> Object {
     obj(&em.create_query(dql).get_single_result(None).await.unwrap())
@@ -646,7 +648,7 @@ async fn testBasicOneToOne() {
 
     // Check that the foreign key has been set
     let user_id = fetch_one_with(
-        &em,
+        &*em,
         "SELECT user_id FROM cms_addresses WHERE id=?",
         vec![get(&address, "id")],
     )
@@ -669,7 +671,7 @@ async fn testBasicOneToOne() {
     // Address has been eager-loaded because it cant be lazy
     let address2 = get(&user2, "address");
     assert!(matches!(&address2, Value::Object(o) if o.class() == CMS_ADDRESS));
-    assert!(!is_uninitialized(&em, &address2));
+    assert!(!is_uninitialized(&*em, &address2));
 }
 
 #[tokio::test]
@@ -865,7 +867,7 @@ async fn testManyToOneFetchModeQuery() {
         php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER,
     );
     let article = orm::obj(&query.get_single_result(None).await.unwrap());
-    assert!(!is_uninitialized(&em, &get(&article, "user")));
+    assert!(!is_uninitialized(&*em, &get(&article, "user")));
     assert_eq!(log.queries().len(), 2, "{:?}", log.queries());
 }
 
@@ -904,7 +906,7 @@ async fn testSetToOneAssociationWithGetReference() {
         .await
         .unwrap()
         .unwrap();
-    assert!(is_uninitialized(&em, &Value::Object(user_ref.clone())));
+    assert!(is_uninitialized(&*em, &Value::Object(user_ref.clone())));
 
     let article = cms_article("topic", "text");
     call(&article, "setAuthor", &[Value::Object(user_ref.clone())]);
@@ -912,7 +914,7 @@ async fn testSetToOneAssociationWithGetReference() {
     em.persist(&article).unwrap();
     em.flush().await.unwrap();
 
-    assert!(is_uninitialized(&em, &Value::Object(user_ref.clone())));
+    assert!(is_uninitialized(&*em, &Value::Object(user_ref.clone())));
 
     em.clear().unwrap();
 
@@ -945,7 +947,7 @@ async fn testAddToToManyAssociationWithGetReference() {
         .await
         .unwrap()
         .unwrap();
-    assert!(is_uninitialized(&em, &Value::Object(group_ref.clone())));
+    assert!(is_uninitialized(&*em, &Value::Object(group_ref.clone())));
 
     let user = cms_user();
     set(&user, "name", s("Guilherme"));
@@ -955,7 +957,7 @@ async fn testAddToToManyAssociationWithGetReference() {
     em.persist(&user).unwrap();
     em.flush().await.unwrap();
 
-    assert!(is_uninitialized(&em, &Value::Object(group_ref.clone())));
+    assert!(is_uninitialized(&*em, &Value::Object(group_ref.clone())));
 
     em.clear().unwrap();
 
@@ -1003,7 +1005,7 @@ async fn testQueryEntityByReference() {
     let address2 = obj(&query.get_single_result(None).await.unwrap());
 
     assert!(same_value(&get(&address2, "user"), &user_ref));
-    assert!(is_uninitialized(&em, &Value::Object(user_ref.clone())));
+    assert!(is_uninitialized(&*em, &Value::Object(user_ref.clone())));
     assert!(loose(&s("Germany"), &get(&address2, "country")));
     assert!(loose(&s("Berlin"), &get(&address2, "city")));
     assert!(loose(&s("12345"), &get(&address2, "zip")));

@@ -17,7 +17,7 @@ use orm::{new_object, s, set, set_obj};
 use php_value::{Object, Value, php_array};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_dbal::WrapperParameterType;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persisters::BasicEntityPersister;
 
 use crate::orm;
@@ -28,7 +28,7 @@ const ADMIN1_ALTERNATE_NAME: &str = "Doctrine\\Tests\\Models\\GeoNames\\Admin1Al
 
 struct Test {
     persister: BasicEntityPersister,
-    entity_manager: Arc<EntityManager>,
+    entity_manager: Arc<dyn EntityManagerInterface>,
 }
 
 fn set_up() -> Test {
@@ -79,7 +79,7 @@ fn testExpandParametersWillExpandCompositeEntityKeys() {
     let (values, types) = t
         .persister
         .expand_parameters(
-            &t.entity_manager,
+            &*t.entity_manager,
             &php_array!["admin1" => Value::Object(admin1)],
         )
         .unwrap();
@@ -101,7 +101,7 @@ fn testExpandCriteriaParametersWillExpandCompositeEntityKeys() {
 
     let (values, types) = t
         .persister
-        .expand_criteria_parameters(&t.entity_manager, &criteria)
+        .expand_criteria_parameters(&*t.entity_manager, &criteria)
         .unwrap();
 
     assert_eq!(types, expected_types());

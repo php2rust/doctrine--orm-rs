@@ -14,13 +14,13 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::Object;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::internal::CycleDetectedException;
 use ticket::*;
 
 use crate::{orm, query_log, ticket};
 
-async fn set_up() -> (Arc<EntityManager>, Arc<query_log::QueryLog>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<query_log::QueryLog>) {
     let classes = [class("GH10913Entity")];
     let classes: Vec<&str> = classes.iter().map(String::as_str).collect();
     query_log::set_up_logged(&classes).await
@@ -30,21 +30,21 @@ fn create_entities(count: usize) -> Vec<Object> {
     (0..count).map(|_| new("GH10913Entity")).collect()
 }
 
-async fn persist_flush(em: &EntityManager, entities: &[&Object]) {
+async fn persist_flush(em: &dyn EntityManagerInterface, entities: &[&Object]) {
     for entity in entities {
         em.persist(entity).unwrap();
     }
     em.flush().await.unwrap();
 }
 
-async fn remove(em: &EntityManager, entities: &[&Object]) {
+async fn remove(em: &dyn EntityManagerInterface, entities: &[&Object]) {
     for entity in entities {
         em.remove(entity).await.unwrap();
     }
 }
 
 async fn flush_and_assert_number_of_delete_queries(
-    em: &EntityManager,
+    em: &dyn EntityManagerInterface,
     log: &query_log::QueryLog,
     expected_count: usize,
 ) {
@@ -69,11 +69,11 @@ async fn testExample1() {
     set_obj(c, "ref", b);
     set_obj(b, "odc", a);
 
-    persist_flush(&em, &[a, b, c]).await;
+    persist_flush(&*em, &[a, b, c]).await;
 
-    remove(&em, &[a, b, c]).await;
+    remove(&*em, &[a, b, c]).await;
 
-    flush_and_assert_number_of_delete_queries(&em, &log, 3).await;
+    flush_and_assert_number_of_delete_queries(&*em, &log, 3).await;
 }
 
 #[tokio::test]
@@ -86,11 +86,11 @@ async fn testExample2() {
     set_obj(b, "odc", a);
     set_obj(c, "ref", b);
 
-    persist_flush(&em, &[a, b, c]).await;
+    persist_flush(&*em, &[a, b, c]).await;
 
-    remove(&em, &[a, b, c]).await;
+    remove(&*em, &[a, b, c]).await;
 
-    flush_and_assert_number_of_delete_queries(&em, &log, 3).await;
+    flush_and_assert_number_of_delete_queries(&*em, &log, 3).await;
 }
 
 #[tokio::test]
@@ -104,9 +104,9 @@ async fn testExample3() {
     set_obj(c, "ref", b);
     set_obj(b, "odc", a);
 
-    persist_flush(&em, &[a, b, c]).await;
+    persist_flush(&*em, &[a, b, c]).await;
 
-    remove(&em, &[a, b, c]).await;
+    remove(&*em, &[a, b, c]).await;
 
     let error = em.flush().await.expect_err("a CycleDetectedException");
     assert_eq!(CycleDetectedException::CLASS, error.class);
@@ -123,9 +123,9 @@ async fn testExample4() {
     set_obj(c, "odc", b);
     set_obj(d, "ref", c);
 
-    persist_flush(&em, &[a, b, c, d]).await;
+    persist_flush(&*em, &[a, b, c, d]).await;
 
-    remove(&em, &[b, c, d, a]).await;
+    remove(&*em, &[b, c, d, a]).await;
 
-    flush_and_assert_number_of_delete_queries(&em, &log, 4).await;
+    flush_and_assert_number_of_delete_queries(&*em, &log, 4).await;
 }

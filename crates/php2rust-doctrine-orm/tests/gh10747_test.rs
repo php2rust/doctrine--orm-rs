@@ -127,7 +127,7 @@ async fn testOrphanedOneToManyDeletesCollection() {
 
     let id = get(&object, "id");
 
-    let object2 = find(&em, "GH10747Article", id).await.expect("the article");
+    let object2 = find(&*em, "GH10747Article", id).await.expect("the article");
 
     let credit_three = credit(&object2, "credit3");
 

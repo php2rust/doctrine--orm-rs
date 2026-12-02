@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use orm::{append, assert_loose_eq, get, new_object, s, set};
 use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -53,7 +53,7 @@ fn admin1_alternate_name(id: i64, name: &str, admin1: &Object) -> Object {
 }
 
 /// `setUp()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = orm::set_up(&[
         &class("Country"),
         &class("Admin1"),

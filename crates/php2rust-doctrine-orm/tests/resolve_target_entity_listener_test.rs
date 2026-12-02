@@ -15,7 +15,7 @@
 use std::sync::Arc;
 
 use php_value::PhpArray;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::ResolveTargetEntityListener;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
@@ -27,13 +27,16 @@ const RESOLVE_TARGET_ENTITY: &str = "Doctrine\\Tests\\ORM\\Tools\\ResolveTargetE
 const TARGET_ENTITY: &str = "Doctrine\\Tests\\ORM\\Tools\\TargetEntity";
 
 /// `setUp()`.
-fn set_up() -> (Arc<EntityManager>, Arc<ResolveTargetEntityListener>) {
+fn set_up() -> (
+    Arc<dyn EntityManagerInterface>,
+    Arc<ResolveTargetEntityListener>,
+) {
     models::register();
     let em = orm::entity_manager(orm::connection(), None);
     (em, Arc::new(ResolveTargetEntityListener::new()))
 }
 
-fn target_entity(em: &EntityManager, class: &str, field: &str) -> String {
+fn target_entity(em: &dyn EntityManagerInterface, class: &str, field: &str) -> String {
     em.get_metadata_factory()
         .get_metadata_for(class)
         .unwrap()
@@ -57,19 +60,19 @@ fn testResolveTargetEntityListenerCanResolveTargetEntity() {
 
     assert_eq!(
         TARGET_ENTITY,
-        target_entity(&em, RESOLVE_TARGET_ENTITY, "manyToMany")
+        target_entity(&*em, RESOLVE_TARGET_ENTITY, "manyToMany")
     );
     assert_eq!(
         RESOLVE_TARGET_ENTITY,
-        target_entity(&em, RESOLVE_TARGET_ENTITY, "manyToOne")
+        target_entity(&*em, RESOLVE_TARGET_ENTITY, "manyToOne")
     );
     assert_eq!(
         RESOLVE_TARGET_ENTITY,
-        target_entity(&em, RESOLVE_TARGET_ENTITY, "oneToMany")
+        target_entity(&*em, RESOLVE_TARGET_ENTITY, "oneToMany")
     );
     assert_eq!(
         TARGET_ENTITY,
-        target_entity(&em, RESOLVE_TARGET_ENTITY, "oneToOne")
+        target_entity(&*em, RESOLVE_TARGET_ENTITY, "oneToOne")
     );
 
     assert!(Arc::ptr_eq(
@@ -164,7 +167,7 @@ fn metadata_cache_reuses_and_clears_resolved_mappings() {
     listener.add_resolve_target_entity(TARGET, TARGET_ENTITY, PhpArray::new());
     listener.subscribe(&first).unwrap();
     assert_eq!(
-        target_entity(&first, RESOLVE_TARGET_ENTITY, "manyToMany"),
+        target_entity(&*first, RESOLVE_TARGET_ENTITY, "manyToMany"),
         TARGET_ENTITY
     );
     // Mutating a loaded instance must not change the cached copy.
@@ -181,7 +184,7 @@ fn metadata_cache_reuses_and_clears_resolved_mappings() {
         config.set_metadata_cache(cache.clone());
     });
     assert_eq!(
-        target_entity(&second, RESOLVE_TARGET_ENTITY, "manyToMany"),
+        target_entity(&*second, RESOLVE_TARGET_ENTITY, "manyToMany"),
         TARGET_ENTITY
     );
     assert!(cache.clear(""));
@@ -189,7 +192,7 @@ fn metadata_cache_reuses_and_clears_resolved_mappings() {
         config.set_metadata_cache(cache.clone());
     });
     assert_eq!(
-        target_entity(&third, RESOLVE_TARGET_ENTITY, "manyToMany"),
+        target_entity(&*third, RESOLVE_TARGET_ENTITY, "manyToMany"),
         TARGET
     );
 }

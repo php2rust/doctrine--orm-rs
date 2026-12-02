@@ -16,7 +16,7 @@
 use std::sync::Arc;
 
 use php_value::Thrown;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 
@@ -42,7 +42,7 @@ impl FilterConstraint for MyFilter {
     }
 }
 
-fn set_up() -> Arc<EntityManager> {
+fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_filter_class(
         MY_FILTER,
         Arc::new(|em| SqlFilter::new(em, MY_FILTER, Box::new(MyFilter))),

@@ -12,12 +12,12 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     parent: Object,
     first_child: Object,
     second_child: Object,
@@ -33,7 +33,7 @@ async fn set_up_test() -> Fixture {
     }
 }
 
-async fn assert_foreign_key_is(em: &EntityManager, value: Value, child: &Object) {
+async fn assert_foreign_key_is(em: &dyn EntityManagerInterface, value: Value, child: &Object) {
     let foreign_key = fetch_one_with(
         em,
         "SELECT parent_id FROM ecommerce_categories WHERE id=?",
@@ -51,8 +51,8 @@ async fn testSavesAOneToManyAssociationWithCascadeSaveSet() {
     f.em.persist(&f.parent).unwrap();
     f.em.flush().await.unwrap();
 
-    assert_foreign_key_is(&f.em, get(&f.parent, "id"), &f.first_child).await;
-    assert_foreign_key_is(&f.em, get(&f.parent, "id"), &f.second_child).await;
+    assert_foreign_key_is(&*f.em, get(&f.parent, "id"), &f.first_child).await;
+    assert_foreign_key_is(&*f.em, get(&f.parent, "id"), &f.second_child).await;
 }
 
 #[tokio::test]
@@ -72,7 +72,7 @@ async fn testDoesNotSaveAnInverseSideSet() {
     f.em.persist(&f.parent).unwrap();
     f.em.flush().await.unwrap();
 
-    assert_foreign_key_is(&f.em, Value::Null, &f.first_child).await;
+    assert_foreign_key_is(&*f.em, Value::Null, &f.first_child).await;
 }
 
 #[tokio::test]
@@ -85,8 +85,8 @@ async fn testRemovesOneToManyAssociation() {
     remove_child(&f.parent, &f.first_child).await;
     f.em.flush().await.unwrap();
 
-    assert_foreign_key_is(&f.em, Value::Null, &f.first_child).await;
-    assert_foreign_key_is(&f.em, get(&f.parent, "id"), &f.second_child).await;
+    assert_foreign_key_is(&*f.em, Value::Null, &f.first_child).await;
+    assert_foreign_key_is(&*f.em, get(&f.parent, "id"), &f.second_child).await;
 }
 
 async fn create_fixture(f: &Fixture) {

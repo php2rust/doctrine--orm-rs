@@ -15,12 +15,12 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     ticket::set_up(&[
         "DDC3644User",
         "DDC3644Address",
@@ -92,7 +92,7 @@ async fn testIssueWithRegularEntity() {
 
     // Replace entire collection (this should trigger OneToManyPersister::remove())
     let current = address("Toronto, ON, Canada");
-    let user = find(&em, "DDC3644User", user_id.clone()).await.unwrap();
+    let user = find(&*em, "DDC3644User", user_id.clone()).await.unwrap();
 
     set_collection(&user, "addresses", "user", &[&current]);
 
@@ -102,7 +102,7 @@ async fn testIssueWithRegularEntity() {
     em.clear().unwrap();
 
     // We should only have 1 item in the collection list now
-    let user = find(&em, "DDC3644User", user_id).await.unwrap();
+    let user = find(&*em, "DDC3644User", user_id).await.unwrap();
 
     assert_eq!(1, count_of(&user, "addresses").await);
 
@@ -136,7 +136,7 @@ async fn testIssueWithJoinedEntity() {
 
     // Replace entire collection (this should trigger OneToManyPersister::remove())
     let actual = pet("Valentina");
-    let user = find(&em, "DDC3644User", user_id.clone()).await.unwrap();
+    let user = find(&*em, "DDC3644User", user_id.clone()).await.unwrap();
 
     set_collection(&user, "pets", "owner", &[&actual]);
 
@@ -146,7 +146,7 @@ async fn testIssueWithJoinedEntity() {
     em.clear().unwrap();
 
     // We should only have 1 item in the collection list now
-    let user = find(&em, "DDC3644User", user_id).await.unwrap();
+    let user = find(&*em, "DDC3644User", user_id).await.unwrap();
 
     assert_eq!(1, count_of(&user, "pets").await);
 

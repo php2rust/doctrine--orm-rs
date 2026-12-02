@@ -16,7 +16,8 @@ use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::set_up(&["DDC633Patient", "DDC633Appointment"]).await
 }
 
@@ -34,12 +35,12 @@ async fn testOneToOneEager() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let eager_appointment = find(&em, "DDC633Appointment", get(&app, "id"))
+    let eager_appointment = find(&*em, "DDC633Appointment", get(&app, "id"))
         .await
         .unwrap();
 
     // Eager loading of one to one leads to fetch-join
-    assert!(!is_uninitialized(&em, &get(&eager_appointment, "patient")));
+    assert!(!is_uninitialized(&*em, &get(&eager_appointment, "patient")));
     assert!(
         em.contains(&obj(&get(&eager_appointment, "patient")))
             .unwrap()
@@ -72,7 +73,7 @@ async fn testDQLDeferredEagerLoad() {
 
     for eager_appointment in appointments {
         assert!(
-            !is_uninitialized(&em, &get(&obj(&eager_appointment), "patient")),
+            !is_uninitialized(&*em, &get(&obj(&eager_appointment), "patient")),
             "Proxy should already be initialized due to eager loading!"
         );
     }

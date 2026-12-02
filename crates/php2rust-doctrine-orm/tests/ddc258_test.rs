@@ -45,7 +45,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let e2 = find(&em, "DDC258Super", get(&c2, "id")).await.unwrap();
+    let e2 = find(&*em, "DDC258Super", get(&c2, "id")).await.unwrap();
 
     assert_instance_of("DDC258Class2", &Value::Object(e2.clone()));
     assert_eq!(s("Bar"), get(&e2, "title"));

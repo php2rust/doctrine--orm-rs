@@ -13,7 +13,7 @@ pub const CASE_UPPER: i64 = 1;
 
 /// `Doctrine\ORM\Mapping\NamingStrategy`: a set of rules for determining
 /// the physical column and table names.
-pub trait NamingStrategy: Send + Sync + fmt::Debug {
+pub trait NamingStrategy: std::any::Any + Send + Sync + fmt::Debug {
     /// Returns a table name for an entity class.
     fn class_to_table_name(&self, class_name: &str) -> String;
 

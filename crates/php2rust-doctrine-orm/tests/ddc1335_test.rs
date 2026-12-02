@@ -19,7 +19,7 @@ use orm::*;
 use php_value::{Key, Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -44,13 +44,13 @@ fn user(email: &str, name: &str, numbers: &[&str]) -> Object {
     user
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["DDC1335User", "DDC1335Phone"]).await;
-    load_fixture(&em).await;
+    load_fixture(&*em).await;
     em
 }
 
-async fn load_fixture(em: &EntityManager) {
+async fn load_fixture(em: &dyn EntityManagerInterface) {
     let p1 = ["11 xxxx-xxxx", "11 yyyy-yyyy", "11 zzzz-zzzz"];
     let p2 = ["22 xxxx-xxxx", "22 yyyy-yyyy", "22 zzzz-zzzz"];
     let p3 = ["33 xxxx-xxxx", "33 yyyy-yyyy", "33 zzzz-zzzz"];

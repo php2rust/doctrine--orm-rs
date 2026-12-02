@@ -14,7 +14,7 @@
 use std::sync::Arc;
 
 use php_value::{Object, Value, php_array};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::exception::ENTITY_MISSING_ASSIGNED_ID;
 use php2rust_doctrine_orm::id::AssignedGenerator;
 
@@ -23,7 +23,7 @@ use crate::orm;
 const NS: &str = "Doctrine\\Tests\\ORM\\Id\\";
 
 struct Test {
-    entity_manager: Arc<EntityManager>,
+    entity_manager: Arc<dyn EntityManagerInterface>,
     assigned_gen: AssignedGenerator,
 }
 
@@ -54,7 +54,7 @@ fn testThrowsExceptionIfIdNotAssigned() {
         // `EntityMissingAssignedId` is an `ORMException`.
         let e = t
             .assigned_gen
-            .generate_id(&t.entity_manager, &entity)
+            .generate_id(&*t.entity_manager, &entity)
             .unwrap_err();
         assert_eq!(e.class, ENTITY_MISSING_ASSIGNED_ID, "{name}");
     }
@@ -67,7 +67,7 @@ fn testCorrectIdGeneration() {
     orm::set(&entity, "myId", Value::Int(1));
     let id = t
         .assigned_gen
-        .generate_id(&t.entity_manager, &entity)
+        .generate_id(&*t.entity_manager, &entity)
         .unwrap();
     assert_eq!(id, php_array!["myId" => 1]);
 
@@ -76,7 +76,7 @@ fn testCorrectIdGeneration() {
     orm::set(&entity, "myId1", Value::Int(4));
     let id = t
         .assigned_gen
-        .generate_id(&t.entity_manager, &entity)
+        .generate_id(&*t.entity_manager, &entity)
         .unwrap();
     assert_eq!(id, php_array!["myId1" => 4, "myId2" => 2]);
 }

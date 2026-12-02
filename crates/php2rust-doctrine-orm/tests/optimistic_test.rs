@@ -20,7 +20,7 @@ use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
 use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -33,11 +33,11 @@ const OPTIMISTIC_STANDARD: &str = "Doctrine\\Tests\\ORM\\Functional\\Locking\\Op
 const OPTIMISTIC_TIMESTAMP: &str = "Doctrine\\Tests\\ORM\\Functional\\Locking\\OptimisticTimestamp";
 const OPTIMISTIC_LOCK_EXCEPTION: &str = "Doctrine\\ORM\\OptimisticLockException";
 
-fn set_up() -> Arc<EntityManager> {
+fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
-async fn create_schema(em: &Arc<EntityManager>) {
+async fn create_schema(em: &Arc<dyn EntityManagerInterface>) {
     orm::create_schema(
         em,
         &[
@@ -51,7 +51,7 @@ async fn create_schema(em: &Arc<EntityManager>) {
 }
 
 /// `$this->_conn->executeQuery($sql, $params)`.
-async fn execute(em: &EntityManager, sql: &str, params: Vec<Value>) {
+async fn execute(em: &dyn EntityManagerInterface, sql: &str, params: Vec<Value>) {
     em.get_connection()
         .execute_statement(sql, &PhpArray::list(params), &ParameterTypes::new())
         .await
@@ -59,7 +59,7 @@ async fn execute(em: &EntityManager, sql: &str, params: Vec<Value>) {
 }
 
 /// `$q->setParameter('id', $id)->getSingleResult()`.
-async fn single_by_id(em: &Arc<EntityManager>, class: &str, id: Value) -> Object {
+async fn single_by_id(em: &Arc<dyn EntityManagerInterface>, class: &str, id: Value) -> Object {
     let q = em.create_query(&format!("SELECT t FROM {class} t WHERE t.id = :id"));
 
     q.set_parameter("id", id, None);
@@ -74,7 +74,9 @@ fn assert_optimistic_lock_failure(result: Result<(), Thrown>) {
     }
 }
 
-async fn joined_child_insert_sets_initial_version_value(em: &Arc<EntityManager>) -> Object {
+async fn joined_child_insert_sets_initial_version_value(
+    em: &Arc<dyn EntityManagerInterface>,
+) -> Object {
     create_schema(em).await;
     let test = new_object(OPTIMISTIC_JOINED_CHILD);
 
@@ -112,7 +114,7 @@ async fn testJoinedChildFailureThrowsException() {
     // $test and make sure the exception is thrown saying the record was
     // changed or updated since you read it
     execute(
-        &em,
+        &*em,
         "UPDATE optimistic_joined_parent SET version = ? WHERE id = ?",
         vec![Value::Int(2), get(&test, "id")],
     )
@@ -124,7 +126,9 @@ async fn testJoinedChildFailureThrowsException() {
     assert_optimistic_lock_failure(em.flush().await);
 }
 
-async fn joined_parent_insert_sets_initial_version_value(em: &Arc<EntityManager>) -> Object {
+async fn joined_parent_insert_sets_initial_version_value(
+    em: &Arc<dyn EntityManagerInterface>,
+) -> Object {
     create_schema(em).await;
     let test = new_object(OPTIMISTIC_JOINED_PARENT);
 
@@ -161,7 +165,7 @@ async fn testJoinedParentFailureThrowsException() {
     // $test and make sure the exception is thrown saying the record was
     // changed or updated since you read it
     execute(
-        &em,
+        &*em,
         "UPDATE optimistic_joined_parent SET version = ? WHERE id = ?",
         vec![Value::Int(2), get(&test, "id")],
     )
@@ -192,7 +196,9 @@ async fn testMultipleFlushesDoIncrementalUpdates() {
     }
 }
 
-async fn standard_insert_sets_initial_version_value(em: &Arc<EntityManager>) -> Object {
+async fn standard_insert_sets_initial_version_value(
+    em: &Arc<dyn EntityManagerInterface>,
+) -> Object {
     create_schema(em).await;
 
     let test = new_object(OPTIMISTIC_STANDARD);
@@ -227,7 +233,7 @@ async fn testStandardFailureThrowsException() {
     // $test and make sure the exception is thrown saying the record was
     // changed or updated since you read it
     execute(
-        &em,
+        &*em,
         "UPDATE optimistic_standard SET version = ? WHERE id = ?",
         vec![Value::Int(2), get(&test, "id")],
     )
@@ -269,7 +275,7 @@ fn date_time(value: &Value) -> Arc<DateTime> {
     }
 }
 
-async fn optimistic_timestamp_sets_default_value(em: &Arc<EntityManager>) -> Object {
+async fn optimistic_timestamp_sets_default_value(em: &Arc<dyn EntityManagerInterface>) -> Object {
     create_schema(em).await;
     let test = new_object(OPTIMISTIC_TIMESTAMP);
 
@@ -308,7 +314,7 @@ async fn testOptimisticTimestampFailureThrowsException() {
         DateTimeImmutable::from_timestamp(version.get().timestamp() + 3600, 0, TimeZone::Utc)
             .format(&format);
     execute(
-        &em,
+        &*em,
         "UPDATE optimistic_timestamp SET version = ? WHERE id = ?",
         vec![s(&incremented), get(&test, "id")],
     )

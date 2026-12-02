@@ -28,7 +28,8 @@ use crate::{orm, php_test, type_registry};
 /// The entity manager, on a database with the schema of `CmsAddress`, so
 /// that the query of its inverse one-to-one association finds no rows
 /// (as the mocked connection of upstream).
-async fn entity_manager() -> Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn entity_manager()
+-> Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     orm::set_up(&orm::CMS_MODELS).await
 }
 

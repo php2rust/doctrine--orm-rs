@@ -18,18 +18,18 @@ use company::*;
 use orm::*;
 use php_value::Value;
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{company, orm};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_listeners();
     let em = orm::set_up(&COMPANY_MODELS).await;
     generate_fixture(&em).await;
     em
 }
 
-async fn generate_fixture(em: &Arc<EntityManager>) {
+async fn generate_fixture(em: &Arc<dyn EntityManagerInterface>) {
     // new CompanyCar('Caramba')
     let car = new_object(COMPANY_CAR);
     set(&car, "brand", s("Caramba"));
@@ -59,7 +59,7 @@ async fn generate_fixture(em: &Arc<EntityManager>) {
     em.clear().unwrap();
 }
 
-async fn scalar_result(em: &Arc<EntityManager>, dql: &str) -> Vec<Value> {
+async fn scalar_result(em: &Arc<dyn EntityManagerInterface>, dql: &str) -> Vec<Value> {
     list(&em.create_query(dql).get_scalar_result().await.unwrap())
 }
 

@@ -49,7 +49,7 @@ async fn testIssue() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let persisted_product = find(&em, "GH9109Product", get(&product, "id"))
+    let persisted_product = find(&*em, "GH9109Product", get(&product, "id"))
         .await
         .unwrap();
 

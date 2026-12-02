@@ -23,7 +23,7 @@ use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::ArrayParameterType;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::query::{ResultSetMapping, ResultSetMappingBuilder};
@@ -37,7 +37,7 @@ const CUSTOM_TYPE_UPPER_CASE: &str = "Doctrine\\Tests\\Models\\CustomType\\Custo
 const DDC3899_USER: &str = "Doctrine\\Tests\\Models\\DDC3899\\DDC3899User";
 const DDC3899_FIX_CONTRACT: &str = "Doctrine\\Tests\\Models\\DDC3899\\DDC3899FixContract";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&CMS_MODELS).await
 }
 

@@ -19,12 +19,12 @@ use php_value::Value;
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     product_id: Value,
     first_category_id: Value,
     second_category_id: Value,

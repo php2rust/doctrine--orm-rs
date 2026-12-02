@@ -21,7 +21,7 @@ use orm::{
 };
 use php_value::{Key, Value};
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError,
+    EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
 use php2rust_doctrine_orm::event::ManagerEventArgs;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
@@ -76,10 +76,11 @@ impl EventListener for OnFlushListener {
 
 #[tokio::test]
 async fn testPersistNewEntitiesOnPreFlush() {
-    let mut evm = EventManager::new();
-    evm.add_event_listener(&[events::ON_FLUSH], Arc::new(OnFlushListener));
-    let em = orm::entity_manager(orm::connection(), Some(evm));
+    let em = orm::entity_manager(orm::connection(), None);
     create_schema(&em, &CMS_MODELS).await;
+    em.with_event_manager(|evm| {
+        evm.add_event_listener(&[events::ON_FLUSH], Arc::new(OnFlushListener));
+    });
 
     let user = cms_user();
     set(&user, "username", Value::string("romanb"));
@@ -138,13 +139,14 @@ impl EventListener for OnFlushCalledListener {
 
 #[tokio::test]
 async fn testPreAndOnFlushCalledAlways() {
-    let listener = Arc::new(OnFlushCalledListener::default());
-    let mut evm = EventManager::new();
-    evm.add_event_listener(&[events::ON_FLUSH], listener.clone());
-    evm.add_event_listener(&[events::PRE_FLUSH], listener.clone());
-    evm.add_event_listener(&[events::POST_FLUSH], listener.clone());
-    let em = orm::entity_manager(orm::connection(), Some(evm));
+    let em = orm::entity_manager(orm::connection(), None);
     create_schema(&em, &CMS_MODELS).await;
+    let listener = Arc::new(OnFlushCalledListener::default());
+    em.with_event_manager(|evm| {
+        evm.add_event_listener(&[events::ON_FLUSH], listener.clone());
+        evm.add_event_listener(&[events::PRE_FLUSH], listener.clone());
+        evm.add_event_listener(&[events::POST_FLUSH], listener.clone());
+    });
 
     em.flush().await.unwrap();
 

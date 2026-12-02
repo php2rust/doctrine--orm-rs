@@ -26,7 +26,7 @@ pub use listeners_invoker::ListenersInvoker;
 use php_value::{Handle, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_event_manager::EventArgs;
 
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 
 pub const PRE_PERSIST_EVENT_ARGS: &str = "Doctrine\\ORM\\Event\\PrePersistEventArgs";
 pub const POST_PERSIST_EVENT_ARGS: &str = "Doctrine\\ORM\\Event\\PostPersistEventArgs";
@@ -44,7 +44,7 @@ pub const ON_CLEAR_EVENT_ARGS: &str = "Doctrine\\ORM\\Event\\OnClearEventArgs";
 pub struct LifecycleEventArgs {
     class: &'static str,
     object: Object,
-    object_manager: Arc<EntityManager>,
+    object_manager: Arc<dyn EntityManagerInterface>,
 }
 
 impl std::fmt::Debug for LifecycleEventArgs {
@@ -57,7 +57,11 @@ impl std::fmt::Debug for LifecycleEventArgs {
 
 impl LifecycleEventArgs {
     /// `new $class($object, $objectManager)`.
-    pub fn new(class: &'static str, object: Object, object_manager: Arc<EntityManager>) -> Self {
+    pub fn new(
+        class: &'static str,
+        object: Object,
+        object_manager: Arc<dyn EntityManagerInterface>,
+    ) -> Self {
         Self {
             class,
             object,
@@ -76,7 +80,7 @@ impl LifecycleEventArgs {
     }
 
     /// `getObjectManager()`.
-    pub fn get_object_manager(&self) -> &Arc<EntityManager> {
+    pub fn get_object_manager(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.object_manager
     }
 }
@@ -87,7 +91,7 @@ impl EventArgs for LifecycleEventArgs {}
 /// change (`setNewValue()`).
 pub struct PreUpdateEventArgs {
     object: Object,
-    object_manager: Arc<EntityManager>,
+    object_manager: Arc<dyn EntityManagerInterface>,
     entity_change_set: Handle<PhpArray>,
 }
 
@@ -98,7 +102,11 @@ impl std::fmt::Debug for PreUpdateEventArgs {
 }
 
 impl PreUpdateEventArgs {
-    pub fn new(entity: Object, em: Arc<EntityManager>, change_set: Handle<PhpArray>) -> Self {
+    pub fn new(
+        entity: Object,
+        em: Arc<dyn EntityManagerInterface>,
+        change_set: Handle<PhpArray>,
+    ) -> Self {
         Self {
             object: entity,
             object_manager: em,
@@ -110,7 +118,7 @@ impl PreUpdateEventArgs {
         &self.object
     }
 
-    pub fn get_object_manager(&self) -> &Arc<EntityManager> {
+    pub fn get_object_manager(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.object_manager
     }
 
@@ -177,7 +185,7 @@ impl EventArgs for PreUpdateEventArgs {}
 /// `postFlush`, `onClear`).
 pub struct ManagerEventArgs {
     class: &'static str,
-    object_manager: Arc<EntityManager>,
+    object_manager: Arc<dyn EntityManagerInterface>,
 }
 
 impl std::fmt::Debug for ManagerEventArgs {
@@ -189,7 +197,7 @@ impl std::fmt::Debug for ManagerEventArgs {
 }
 
 impl ManagerEventArgs {
-    pub fn new(class: &'static str, object_manager: Arc<EntityManager>) -> Self {
+    pub fn new(class: &'static str, object_manager: Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             class,
             object_manager,
@@ -201,12 +209,54 @@ impl ManagerEventArgs {
     }
 
     /// `getObjectManager()`.
-    pub fn get_object_manager(&self) -> &Arc<EntityManager> {
+    pub fn get_object_manager(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.object_manager
     }
 }
 
 impl EventArgs for ManagerEventArgs {}
+
+/// `LoadClassMetadataEventArgs`: the metadata just loaded, which a
+/// `loadClassMetadata` listener may change, and the entity manager.
+pub struct LoadClassMetadataEventArgs {
+    class_metadata: Arc<crate::mapping::ClassMetadata>,
+    object_manager: Arc<dyn EntityManagerInterface>,
+}
+
+impl std::fmt::Debug for LoadClassMetadataEventArgs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LoadClassMetadataEventArgs")
+            .field("class_metadata", &self.class_metadata.read().name)
+            .finish_non_exhaustive()
+    }
+}
+
+impl LoadClassMetadataEventArgs {
+    pub fn new(
+        class_metadata: Arc<crate::mapping::ClassMetadata>,
+        object_manager: Arc<dyn EntityManagerInterface>,
+    ) -> Self {
+        Self {
+            class_metadata,
+            object_manager,
+        }
+    }
+
+    pub fn get_class_metadata(&self) -> &Arc<crate::mapping::ClassMetadata> {
+        &self.class_metadata
+    }
+
+    pub fn get_object_manager(&self) -> &Arc<dyn EntityManagerInterface> {
+        &self.object_manager
+    }
+
+    /// Retrieve associated `EntityManager`.
+    pub fn get_entity_manager(&self) -> &Arc<dyn EntityManagerInterface> {
+        &self.object_manager
+    }
+}
+
+impl EventArgs for LoadClassMetadataEventArgs {}
 
 /// `OnClassMetadataNotFoundEventArgs`.
 ///
@@ -216,7 +266,7 @@ impl EventArgs for ManagerEventArgs {}
 /// which return the metadata.
 pub struct OnClassMetadataNotFoundEventArgs {
     class_name: String,
-    object_manager: Arc<EntityManager>,
+    object_manager: Arc<dyn EntityManagerInterface>,
     found_metadata: std::sync::Mutex<Option<Arc<crate::mapping::ClassMetadata>>>,
 }
 
@@ -229,7 +279,10 @@ impl std::fmt::Debug for OnClassMetadataNotFoundEventArgs {
 }
 
 impl OnClassMetadataNotFoundEventArgs {
-    pub fn new(class_name: impl Into<String>, object_manager: Arc<EntityManager>) -> Self {
+    pub fn new(
+        class_name: impl Into<String>,
+        object_manager: Arc<dyn EntityManagerInterface>,
+    ) -> Self {
         Self {
             class_name: class_name.into(),
             object_manager,
@@ -251,7 +304,7 @@ impl OnClassMetadataNotFoundEventArgs {
         &self.class_name
     }
 
-    pub fn get_object_manager(&self) -> &Arc<EntityManager> {
+    pub fn get_object_manager(&self) -> &Arc<dyn EntityManagerInterface> {
         &self.object_manager
     }
 }

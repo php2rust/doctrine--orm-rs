@@ -18,7 +18,7 @@ use php_value::Object;
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError, undefined_method,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::ManagerEventArgs;
 use php2rust_doctrine_orm::events;
 
@@ -28,7 +28,7 @@ use crate::orm;
 /// manager the arguments give).
 #[derive(Default)]
 struct PostFlushListener {
-    received_em: Mutex<Option<Arc<EntityManager>>>,
+    received_em: Mutex<Option<Arc<dyn EntityManagerInterface>>>,
 }
 
 impl PostFlushListener {
@@ -53,7 +53,7 @@ impl EventListener for PostFlushListener {
 }
 
 /// `setUp()`.
-async fn set_up() -> (Arc<EntityManager>, Arc<PostFlushListener>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<PostFlushListener>) {
     let listener = Arc::new(PostFlushListener::default());
     let mut evm = EventManager::new();
     evm.add_event_listener(&[events::POST_FLUSH], listener.clone());

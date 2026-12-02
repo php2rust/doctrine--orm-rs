@@ -15,7 +15,7 @@
 use std::sync::Arc;
 
 use php_value::{Thrown, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_orm::tools::console::command::MappingDescribeCommand;
@@ -44,7 +44,7 @@ impl ClassLocator for ModelsLocator {
     }
 }
 
-fn entity_manager() -> Arc<EntityManager> {
+fn entity_manager() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager_with(orm::connection(), |c| {
         let locator: Arc<dyn ClassLocator> = Arc::new(ModelsLocator);
         c.set_metadata_driver_impl(Arc::new(
@@ -56,7 +56,7 @@ fn entity_manager() -> Arc<EntityManager> {
 struct Test {
     command: SharedCommand,
     tester: CommandTester,
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
 }
 
 /// `setUp()`.

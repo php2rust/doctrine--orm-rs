@@ -16,14 +16,14 @@ use orm::*;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 const ENTITY_A: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1452EntityA";
 const ENTITY_B: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1452EntityB";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = orm::set_up(&CMS_MODELS).await;
     create_schema(&em, &[ENTITY_A, ENTITY_B]).await;
     em
@@ -41,7 +41,7 @@ fn entity_a(title: &str) -> php_value::Object {
     a
 }
 
-fn is_uninitialized(em: &EntityManager, value: &Value) -> bool {
+fn is_uninitialized(em: &dyn EntityManagerInterface, value: &Value) -> bool {
     em.is_uninitialized_object(value)
 }
 
@@ -73,7 +73,7 @@ async fn testIssue() {
     let b0 = obj(&coll::get(&get(&first, "entitiesB"), 0).await.unwrap());
     assert!(same_value(&get(&b0, "entityAFrom"), &first));
     let entity_a_to = get(&b0, "entityATo");
-    assert!(!is_uninitialized(&em, &entity_a_to));
+    assert!(!is_uninitialized(&*em, &entity_a_to));
     assert!(
         obj(&get(&obj(&entity_a_to), "entitiesB"))
             .instance_of("Doctrine\\Common\\Collections\\Collection")
@@ -105,7 +105,7 @@ async fn testFetchJoinOneToOneFromInverse() {
         .unwrap();
     em.clear().unwrap();
 
-    assert!(!is_uninitialized(&em, &get(&obj(&at(&data, 0)), "user")));
+    assert!(!is_uninitialized(&*em, &get(&obj(&at(&data, 0)), "user")));
 
     let dql = "SELECT u, a FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u INNER JOIN u.address a";
     let data = em
@@ -114,5 +114,8 @@ async fn testFetchJoinOneToOneFromInverse() {
         .await
         .unwrap();
 
-    assert!(!is_uninitialized(&em, &get(&obj(&at(&data, 0)), "address")));
+    assert!(!is_uninitialized(
+        &*em,
+        &get(&obj(&at(&data, 0)), "address")
+    ));
 }

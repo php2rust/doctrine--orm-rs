@@ -43,7 +43,7 @@ async fn testRecomputeSingleEntityChangeSetPreservesFieldOrder() {
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let persisted_entity = find(&em, "DDC656Entity", get(&entity, "specificationId"))
+    let persisted_entity = find(&*em, "DDC656Entity", get(&entity, "specificationId"))
         .await
         .unwrap();
     assert_eq!(s("type2"), get(&persisted_entity, "type"));

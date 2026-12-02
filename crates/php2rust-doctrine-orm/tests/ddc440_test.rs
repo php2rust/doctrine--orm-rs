@@ -50,7 +50,7 @@ async fn testOriginalEntityDataEmptyWhenProxyLoadedFromTwoAssociations() {
     em.clear().unwrap();
 
     let uw = em.get_unit_of_work();
-    let client = find(&em, "DDC440Client", id).await.unwrap();
+    let client = find(&*em, "DDC440Client", id).await.unwrap();
     let client_phones = get(&client, "phones");
 
     let p1 = coll::get(&client_phones, 1).await.unwrap();

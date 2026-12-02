@@ -24,7 +24,7 @@ use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
 use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
 use php2rust_doctrine_orm::persisters::{BasicEntityPersister, PersisterCriteria};
@@ -35,7 +35,7 @@ use crate::{custom_types, orm, query_log};
 const NON_ALPHA_COLUMNS_ENTITY: &str = "Doctrine\\Tests\\Models\\Generic\\NonAlphaColumnsEntity";
 
 struct Test {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     log: Arc<QueryLog>,
     persister: BasicEntityPersister,
 }
@@ -52,7 +52,7 @@ async fn set_up() -> Test {
     Test { em, log, persister }
 }
 
-fn persister(em: &Arc<EntityManager>, class: &str) -> BasicEntityPersister {
+fn persister(em: &Arc<dyn EntityManagerInterface>, class: &str) -> BasicEntityPersister {
     BasicEntityPersister::new(em, em.get_class_metadata(class).unwrap())
 }
 

@@ -13,14 +13,14 @@
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
 /// `setUp()`, then `$this->_em = $this->getEntityManager()` on the same
 /// connection.
-async fn set_up_fresh() -> Arc<EntityManager> {
+async fn set_up_fresh() -> Arc<dyn EntityManagerInterface> {
     let em = set_up(&["GH12254EntityA"]).await;
 
     em.persist(&new("GH12254EntityA")).unwrap();
@@ -32,7 +32,7 @@ async fn set_up_fresh() -> Arc<EntityManager> {
 }
 
 /// `findBy([$field => []])`.
-async fn find_by_empty(em: &Arc<EntityManager>, field: &str) -> usize {
+async fn find_by_empty(em: &Arc<dyn EntityManagerInterface>, field: &str) -> usize {
     let mut criteria = PhpArray::new();
     criteria.insert(field, Value::Array(PhpArray::new()));
     em.get_repository(&class("GH12254EntityA"))

@@ -36,7 +36,7 @@ async fn testIssue() {
 
     em.clear().unwrap();
 
-    let pref = find(&em, "DDC2996UserPreference", get(&pref, "id"))
+    let pref = find(&*em, "DDC2996UserPreference", get(&pref, "id"))
         .await
         .unwrap();
     let user = obj(&get(&pref, "user"));

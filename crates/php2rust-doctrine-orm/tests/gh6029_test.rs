@@ -15,12 +15,12 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     ticket::set_up(&[
         "GH6029User",
         "GH6029Group",
@@ -32,7 +32,7 @@ async fn set_up() -> Arc<EntityManager> {
 }
 
 /// `$this->_em->persist($entity); $this->_em->flush();`.
-async fn persist_and_flush(em: &EntityManager, entity: &Object) -> Result<(), Thrown> {
+async fn persist_and_flush(em: &dyn EntityManagerInterface, entity: &Object) -> Result<(), Thrown> {
     em.persist(entity)?;
     em.flush().await
 }
@@ -58,7 +58,7 @@ async fn testManyToManyAssociation() {
     );
     coll::add(&get(&user, "groups"), Value::Object(new("GH6029Group2"))).unwrap();
 
-    let e = persist_and_flush(&em, &user).await.unwrap_err();
+    let e = persist_and_flush(&*em, &user).await.unwrap_err();
     assert_invalid_argument(
         &e,
         &format!(
@@ -87,7 +87,7 @@ async fn testOneToManyAssociation() {
     )
     .unwrap();
 
-    let e = persist_and_flush(&em, &product).await.unwrap_err();
+    let e = persist_and_flush(&*em, &product).await.unwrap_err();
     assert_invalid_argument(
         &e,
         &format!(

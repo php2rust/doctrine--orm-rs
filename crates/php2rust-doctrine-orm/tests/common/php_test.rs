@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, downcast};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::internal::hydration::{self, HydrationHints};
 use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
@@ -297,7 +297,7 @@ fn hints_of(hints: &Value) -> (Hints, HydrationHints) {
 
 /// `$hydrator->hydrateAll($stmt, $rsm, $hints)`.
 pub async fn php_hydrate_all(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     mode: i64,
     result_set: &Value,
     rsm: &ResultSetMapping,
@@ -309,7 +309,7 @@ pub async fn php_hydrate_all(
 
 /// `$hydrator->toIterable($stmt, $rsm, $hints)`.
 pub async fn php_to_iterable(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     mode: i64,
     result_set: &Value,
     rsm: &ResultSetMapping,

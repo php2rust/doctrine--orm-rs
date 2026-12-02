@@ -10,11 +10,11 @@
 
 use orm::*;
 use php_value::Value;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
-async fn count(em: &EntityManager, first: Value, second: Value) -> usize {
+async fn count(em: &dyn EntityManagerInterface, first: Value, second: Value) -> usize {
     count_foreign_keys(
         em,
         "ecommerce_carts_products",
@@ -54,11 +54,11 @@ async fn testSavesAManyToManyAssociationWithCascadeSaveSet() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        count(&em, get(&first_cart, "id"), get(&first_product, "id")).await,
+        count(&*em, get(&first_cart, "id"), get(&first_product, "id")).await,
         1
     );
     assert_eq!(
-        count(&em, get(&first_cart, "id"), get(&second_product, "id")).await,
+        count(&*em, get(&first_cart, "id"), get(&second_product, "id")).await,
         1
     );
 }
@@ -92,17 +92,17 @@ async fn testRemovesAManyToManyAssociation() {
     em.flush().await.unwrap();
 
     assert_eq!(
-        count(&em, get(&first_cart, "id"), get(&first_product, "id")).await,
+        count(&*em, get(&first_cart, "id"), get(&first_product, "id")).await,
         0
     );
     assert_eq!(
-        count(&em, get(&first_cart, "id"), get(&second_product, "id")).await,
+        count(&*em, get(&first_cart, "id"), get(&second_product, "id")).await,
         1
     );
 }
 
 /// `setUp()` and `createFixture()`: two carts with the same two products.
-async fn create_fixture() -> std::sync::Arc<EntityManager> {
+async fn create_fixture() -> std::sync::Arc<dyn EntityManagerInterface> {
     let em = set_up(&ECOMMERCE_MODELS).await;
     let first_product = ecommerce_product("Doctrine 1.x Manual");
     let second_product = ecommerce_product("Doctrine 2.x Manual");

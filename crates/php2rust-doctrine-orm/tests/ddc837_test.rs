@@ -62,7 +62,7 @@ async fn testIssue() {
     em.clear().unwrap();
 
     // Test Class1
-    let e1 = find(&em, "DDC837Super", get(&c1, "id")).await.unwrap();
+    let e1 = find(&*em, "DDC837Super", get(&c1, "id")).await.unwrap();
 
     assert_instance_of("DDC837Class1", &Value::Object(e1.clone()));
     assert_eq!(s("Foo"), get(&e1, "title"));
@@ -72,7 +72,7 @@ async fn testIssue() {
     assert_eq!(s("test1"), get(&aggregate, "sysname"));
 
     // Test Class 2
-    let e2 = find(&em, "DDC837Super", get(&c2, "id")).await.unwrap();
+    let e2 = find(&*em, "DDC837Super", get(&c2, "id")).await.unwrap();
 
     assert_instance_of("DDC837Class2", &Value::Object(e2.clone()));
     assert_eq!(s("Bar"), get(&e2, "title"));

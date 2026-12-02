@@ -25,7 +25,7 @@ use custom_types::custom_id_object;
 use orm::{CMS_ARTICLE, CMS_GROUP, CMS_MODELS, cms_email, cms_group, cms_user_with, get, s, set};
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ast::{
     ComparisonExpression, ConditionalPrimary, DeleteStatement, LITERAL_STRING, Literal, Node,
     PathExpression, SelectStatement, TYPE_STATE_FIELD, UpdateStatement, WhereClause,
@@ -56,7 +56,7 @@ const WHOLE_RESULT_SET: i64 = 9;
 
 /// `setUp()`: the cms, pagination, company and `custom_id_object_type` model sets,
 /// the `CustomIdObject` type and `populate()`.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     custom_types::register_custom_id_object_type();
 
     let mut classes: Vec<&str> = CMS_MODELS.to_vec();
@@ -76,7 +76,7 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
-async fn populate(em: &Arc<EntityManager>) {
+async fn populate(em: &Arc<dyn EntityManagerInterface>) {
     let mut groups = Vec::new();
     for j in 0..3 {
         let group = cms_group(&format!("group{j}"));
@@ -492,7 +492,7 @@ impl Order {
     reason = "mirrors the bool parameters of the upstream test helper"
 )]
 async fn iterate_with_order(
-    em: &Arc<EntityManager>,
+    em: &Arc<dyn EntityManagerInterface>,
     use_output_walkers: bool,
     fetch_join_collection: bool,
     base_dql: &str,

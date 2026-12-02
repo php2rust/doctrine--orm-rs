@@ -14,14 +14,14 @@
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::console::{EntityManagerProvider, SingleManagerProvider};
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::command::command::Command;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
 
 /// `new SingleManagerProvider($em)`.
-pub fn provider(em: &Arc<EntityManager>) -> Arc<dyn EntityManagerProvider> {
+pub fn provider(em: &Arc<dyn EntityManagerInterface>) -> Arc<dyn EntityManagerProvider> {
     Arc::new(SingleManagerProvider::new(Arc::clone(em)))
 }
 

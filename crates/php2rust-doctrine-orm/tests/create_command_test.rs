@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
 use php2rust_doctrine_orm::tools::console::command::schema_tool::CreateCommand;
@@ -38,7 +38,7 @@ impl ClassLocator for ModelsLocator {
 }
 
 /// `getEntityManager(null, $attributeDriver)`.
-fn entity_manager() -> Arc<EntityManager> {
+fn entity_manager() -> Arc<dyn EntityManagerInterface> {
     orm::entity_manager_with(orm::connection(), |c| {
         let locator: Arc<dyn ClassLocator> = Arc::new(ModelsLocator);
         c.set_metadata_driver_impl(Arc::new(
@@ -48,12 +48,12 @@ fn entity_manager() -> Arc<EntityManager> {
 }
 
 /// `getCommandTester($commandClass)`.
-fn get_command_tester(entity_manager: &Arc<EntityManager>) -> CommandTester {
+fn get_command_tester(entity_manager: &Arc<dyn EntityManagerInterface>) -> CommandTester {
     CommandTester::new(CreateCommand::command(console::provider(entity_manager)).unwrap())
 }
 
 /// `self::$sharedConn->executeStatement($sql)`.
-async fn execute_statement(entity_manager: &EntityManager, sql: &str) {
+async fn execute_statement(entity_manager: &dyn EntityManagerInterface, sql: &str) {
     entity_manager
         .get_connection()
         .execute_statement(sql, &PhpArray::new(), &ParameterTypes::new())
@@ -71,5 +71,5 @@ async fn testItPrintsTheSql() {
         ExecuteOptions::default(),
     );
 
-    execute_statement(&entity_manager, &display).await;
+    execute_statement(&*entity_manager, &display).await;
 }

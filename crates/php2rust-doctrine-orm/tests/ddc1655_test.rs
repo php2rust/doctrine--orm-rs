@@ -16,7 +16,12 @@ use std::sync::Arc;
 use orm::{assert_loose_eq, get, new_object, set};
 use php_value::Value;
 use php2rust_doctrine_orm::collection_object as coll;
+<<<<<<< HEAD
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+=======
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rust_doctrine_orm::object::register_method;
+>>>>>>> origin/main
 
 use crate::orm;
 
@@ -24,12 +29,48 @@ const DDC1655_FOO: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1655Foo"
 const DDC1655_BAR: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1655Bar";
 const DDC1655_BAZ: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC1655Baz";
 
+<<<<<<< HEAD
 async fn set_up() -> Arc<EntityManager> {
+=======
+/// `$this->$property++`.
+fn increment(entity: &Object, property: &str) {
+    let next = match get(entity, property) {
+        Value::Int(n) => n + 1,
+        _ => 1,
+    };
+    set(entity, property, Value::Int(next));
+}
+
+fn register_callbacks() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        register_method(
+            DDC1655_FOO,
+            "postLoad",
+            Arc::new(|entity, _| {
+                increment(entity, "loaded");
+                Ok(())
+            }),
+        );
+        register_method(
+            DDC1655_BAR,
+            "postSubLoaded",
+            Arc::new(|entity, _| {
+                increment(entity, "subLoaded");
+                Ok(())
+            }),
+        );
+    });
+}
+
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
+    register_callbacks();
+>>>>>>> origin/main
     orm::set_up(&[DDC1655_FOO, DDC1655_BAR, DDC1655_BAZ]).await
 }
 
 /// `['postLoad' => [...]]`.
-fn lifecycle_callbacks(em: &EntityManager, class: &str) -> Vec<(String, Vec<String>)> {
+fn lifecycle_callbacks(em: &dyn EntityManagerInterface, class: &str) -> Vec<(String, Vec<String>)> {
     em.get_class_metadata(class)
         .unwrap()
         .read()
@@ -44,7 +85,7 @@ async fn testPostLoadOneToManyInheritance() {
     let em = set_up().await;
     assert_eq!(
         vec![("postLoad".to_owned(), vec!["postLoad".to_owned()])],
-        lifecycle_callbacks(&em, DDC1655_FOO)
+        lifecycle_callbacks(&*em, DDC1655_FOO)
     );
 
     assert_eq!(
@@ -52,7 +93,7 @@ async fn testPostLoadOneToManyInheritance() {
             "postLoad".to_owned(),
             vec!["postLoad".to_owned(), "postSubLoaded".to_owned()]
         )],
-        lifecycle_callbacks(&em, DDC1655_BAR)
+        lifecycle_callbacks(&*em, DDC1655_BAR)
     );
 
     let baz = new_object(DDC1655_BAZ);

@@ -19,7 +19,7 @@ use orm::{
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::orm;
@@ -69,7 +69,7 @@ fn persistent_collection(object: &Object, name: &str) -> Arc<PersistentCollectio
     PersistentCollection::from_value(&get(object, name)).expect("a persistent collection")
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let classes = ["Phrase", "PhraseType", "Definition", "Lemma", "Type"].map(class);
     let classes: Vec<&str> = classes.iter().map(String::as_str).collect();
     orm::set_up(&classes).await

@@ -16,7 +16,7 @@ use orm::*;
 use php_value::{Object, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -30,7 +30,7 @@ fn dog(name: &str) -> Object {
     dog
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = orm::set_up(&[OJTIC_PET, OJTIC_CAT, OJTIC_DOG]).await;
 
     let dog0 = dog("Poofy");

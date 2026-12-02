@@ -23,7 +23,7 @@ use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::{event, events};
 
 use crate::{company, orm};
@@ -31,7 +31,7 @@ use crate::{company, orm};
 const COMPANY_CONTRACT_LISTENER: &str = "Doctrine\\Tests\\Models\\Company\\CompanyContractListener";
 
 struct Fixture {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     listener: Object,
 }
 
@@ -256,7 +256,7 @@ async fn testPostRemoveListeners() {
 /// The anonymous `postRemove` listener: no tracked object is in the
 /// identity map.
 struct PostRemoveTracker {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     tracked_objects: Vec<Object>,
     invocation_count: AtomicUsize,
 }

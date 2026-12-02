@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::{append, get, new_object, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -43,7 +43,7 @@ fn entity_g(owner: &Object) -> Object {
     entity
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[ENTITY_O, ENTITY_G]).await
 }
 

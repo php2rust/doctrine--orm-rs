@@ -19,7 +19,7 @@ use orm::{append, assert_loose_eq, elements, get, get_object, new_object, obj, s
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -29,7 +29,7 @@ const ROUTING_ROUTE: &str = "Doctrine\\Tests\\Models\\Routing\\RoutingRoute";
 const ROUTING_ROUTE_BOOKING: &str = "Doctrine\\Tests\\Models\\Routing\\RoutingRouteBooking";
 
 struct Test {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     locations: HashMap<&'static str, Object>,
 }
 

@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, Thrown, Value, php_array};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ast::{DeleteStatement, Node, SelectStatement, UpdateStatement};
 use php2rust_doctrine_orm::query::context::{
     DqlQuery, HINT_CUSTOM_TREE_WALKERS, Hint, QueryComponents, TreeWalkerClass,
@@ -25,7 +25,7 @@ use php2rust_doctrine_orm::query::{SharedParserResult, TreeWalker, TreeWalkerAda
 use crate::orm;
 
 /// A cart of a customer, persisted, flushed and cleared.
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = orm::set_up(&ECOMMERCE_MODELS).await;
 
     let cust = new_object(ECOMMERCE_CUSTOMER);
@@ -43,7 +43,7 @@ async fn set_up() -> Arc<EntityManager> {
     em
 }
 
-fn is_uninitialized(em: &EntityManager, entity: &Object) -> bool {
+fn is_uninitialized(em: &dyn EntityManagerInterface, entity: &Object) -> bool {
     em.is_uninitialized_object(&Value::Object(entity.clone()))
 }
 
@@ -65,7 +65,7 @@ async fn testReorderEntityFetchJoinForHydration() {
 
     assert_eq!(ECOMMERCE_CART, cart2.class());
     let customer = get_object(&cart2, "customer").unwrap();
-    assert!(!is_uninitialized(&em, &customer));
+    assert!(!is_uninitialized(&*em, &customer));
     assert_eq!(ECOMMERCE_CUSTOMER, customer.class());
     assert_loose_eq(
         &Value::Array(php_array! { "name" => s("roman"), "payment" => s("cash") }),
@@ -88,7 +88,7 @@ async fn testDqlTreeWalkerReordering() {
     let cart2 = obj(&at(&at(&result, 0), 0));
     assert_eq!(ECOMMERCE_CART, cart2.class());
     assert!(is_uninitialized(
-        &em,
+        &*em,
         &get_object(&cart2, "customer").unwrap()
     ));
 }

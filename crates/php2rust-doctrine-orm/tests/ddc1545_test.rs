@@ -14,12 +14,12 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
 struct T {
-    em: Arc<EntityManager>,
+    em: Arc<dyn EntityManagerInterface>,
     article_id: Value,
     user_id: Value,
     user2_id: Value,

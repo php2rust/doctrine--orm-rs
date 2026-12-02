@@ -57,7 +57,7 @@ impl ORMSetup {
             "createAttributeMetadataConfig",
         );
 
-        let mut config = Self::create_configuration(is_dev_mode, proxy_dir, cache);
+        let config = Self::create_configuration(is_dev_mode, proxy_dir, cache);
         config.set_metadata_driver_impl(Arc::new(AttributeDriver::new(paths, true)?));
 
         Ok(config)
@@ -70,7 +70,7 @@ impl ORMSetup {
         cache_namespace_seed: Option<&str>,
         cache: Option<Arc<dyn CacheItemPool>>,
     ) -> Result<Configuration, Thrown> {
-        let mut config = Self::create_config(is_dev_mode, cache_namespace_seed, cache);
+        let config = Self::create_config(is_dev_mode, cache_namespace_seed, cache);
         config.set_metadata_driver_impl(Arc::new(AttributeDriver::new(paths, true)?));
 
         Ok(config)
@@ -90,7 +90,7 @@ impl ORMSetup {
     ) -> Configuration {
         deprecated("createXMLMetadataConfiguration", "createXMLMetadataConfig");
 
-        let mut config = Self::create_configuration(is_dev_mode, proxy_dir, cache);
+        let config = Self::create_configuration(is_dev_mode, proxy_dir, cache);
         config.set_metadata_driver_impl(Arc::new(XmlDriver::create(
             FileDriverLocator::from(paths),
             DEFAULT_FILE_EXTENSION,
@@ -112,7 +112,7 @@ impl ORMSetup {
         cache: Option<Arc<dyn CacheItemPool>>,
         is_xsd_validation_enabled: bool,
     ) -> Configuration {
-        let mut config = Self::create_config(is_dev_mode, cache_namespace_seed, cache);
+        let config = Self::create_config(is_dev_mode, cache_namespace_seed, cache);
         config.set_metadata_driver_impl(Arc::new(XmlDriver::create(
             FileDriverLocator::from(paths),
             DEFAULT_FILE_EXTENSION,
@@ -139,7 +139,7 @@ impl ORMSetup {
 
         let cache = Self::create_cache_instance(is_dev_mode, Some(&proxy_dir), cache);
 
-        let mut config = Configuration::new();
+        let config = Configuration::new();
 
         config.set_metadata_cache(Arc::clone(&cache));
         config.set_query_cache(Arc::clone(&cache));

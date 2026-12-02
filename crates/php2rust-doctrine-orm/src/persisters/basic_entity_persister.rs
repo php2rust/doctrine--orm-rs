@@ -28,7 +28,7 @@ use php2rust_doctrine_dbal::{LockMode, ParameterTypes, types};
 
 use super::sql_expression_visitor::SqlExpressionVisitor;
 use super::sql_value_visitor::SqlValueVisitor;
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
 use crate::id::IdGenerator;
 use crate::internal::hydration::{self, CollectionTarget};
@@ -114,7 +114,7 @@ pub enum PersisterKind {
 
 /// `Doctrine\ORM\Persisters\Entity\BasicEntityPersister`.
 pub struct BasicEntityPersister {
-    pub(super) em: Weak<EntityManager>,
+    pub(super) em: Weak<dyn EntityManagerInterface>,
     /// Metadata object that describes the mapping of the mapped entity
     /// class.
     pub(super) class: Arc<ClassMetadata>,
@@ -250,7 +250,7 @@ impl BasicEntityPersister {
     ///
     /// The kind of persister follows the class's inheritance type, as
     /// `UnitOfWork::getEntityPersister()` chooses it.
-    pub fn new(em: &Arc<EntityManager>, class: Arc<ClassMetadata>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>, class: Arc<ClassMetadata>) -> Self {
         let kind = {
             let info = class.read();
             if info.is_inheritance_type_single_table() {
@@ -279,7 +279,7 @@ impl BasicEntityPersister {
         self.state.lock().ignore_poison()
     }
 
-    pub(super) fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    pub(super) fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em
             .upgrade()
             .ok_or_else(|| Thrown::new("Error", "The entity manager is gone", 0))
@@ -392,7 +392,7 @@ impl BasicEntityPersister {
     /// to the entities corresponding fields.
     pub(super) async fn assign_default_version_and_upsertable_values(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         entity: &Object,
         id: &PhpArray,
     ) -> Result<(), Thrown> {
@@ -424,7 +424,7 @@ impl BasicEntityPersister {
     /// updatable'.
     async fn fetch_version_and_not_upsertable_values(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         id: &PhpArray,
     ) -> Result<Vec<(String, Value)>, Thrown> {
         let platform = em.get_platform();
@@ -454,10 +454,10 @@ impl BasicEntityPersister {
                     .join(", "),
                 identifier.join(" = ? AND ")
             );
-            let flat_id = flatten_identifier(em, &info, id)?;
+            let flat_id = flatten_identifier(em.as_ref(), &info, id)?;
             (sql, column_names, flat_id)
         };
-        let types = self.extract_identifier_types(em, id)?;
+        let types = self.extract_identifier_types(em.as_ref(), id)?;
         let values = em
             .get_connection()
             .fetch_numeric(
@@ -490,7 +490,7 @@ impl BasicEntityPersister {
 
     pub(super) fn extract_identifier_types(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         id: &PhpArray,
     ) -> Result<Vec<ParamType>, Thrown> {
         self.extract_identifier_types_of(em, id, &self.class)
@@ -500,7 +500,7 @@ impl BasicEntityPersister {
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
     pub(super) fn extract_identifier_types_of(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         id: &PhpArray,
         class: &ClassMetadata,
     ) -> Result<Vec<ParamType>, Thrown> {
@@ -552,7 +552,7 @@ impl BasicEntityPersister {
     #[allow(clippy::too_many_lines, reason = "upstream's method, in its order")]
     pub(super) async fn update_table(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         entity: &Object,
         quoted_table_name: &str,
         update_data: &PhpArray,
@@ -637,7 +637,7 @@ impl BasicEntityPersister {
             let target_mapping = em.get_class_metadata(&assoc.target_entity)?;
             let target = target_mapping.read();
             let first = target.identifier.first().cloned().unwrap_or_default();
-            let target_type = get_type_of_field(&first, &target, em)?;
+            let target_type = get_type_of_field(&first, &target, em.as_ref())?;
             let Some(first_type) = target_type.first() else {
                 return Err(exception::unrecognized_field(
                     &self.class.read().name,
@@ -689,7 +689,7 @@ impl BasicEntityPersister {
     /// the entity.
     pub(super) async fn delete_join_table_records(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         identifier: &PhpArray,
         types: &[ParamType],
     ) -> Result<(), Thrown> {
@@ -802,7 +802,7 @@ impl BasicEntityPersister {
         for (column, value) in id_columns.iter().zip(identifier.values()) {
             id.insert(column.as_str(), value.clone());
         }
-        let types = self.get_class_identifiers_types(&em, &self.class)?;
+        let types = self.get_class_identifiers_types(&*em, &self.class)?;
         self.delete_join_table_records(&em, &identifier, &types)
             .await?;
         let deleted = em
@@ -833,7 +833,7 @@ impl BasicEntityPersister {
     #[allow(clippy::too_many_lines, reason = "upstream's method, in its order")]
     pub(super) fn prepare_update_data(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         entity: &Object,
         is_insert: bool,
     ) -> Result<PhpArray, Thrown> {
@@ -892,7 +892,11 @@ impl BasicEntityPersister {
                     .column_types
                     .insert(column_name.clone(), field_mapping.r#type.clone());
                 drop(info);
-                push(self.get_owning_table(em, &field)?, column_name, new_val);
+                push(
+                    self.get_owning_table(em.as_ref(), &field)?,
+                    column_name,
+                    new_val,
+                );
                 continue;
             };
 
@@ -923,7 +927,7 @@ impl BasicEntityPersister {
                 _ => None,
             };
 
-            let owning_table = self.get_owning_table(em, &field)?;
+            let owning_table = self.get_owning_table(em.as_ref(), &field)?;
             let target_class = em.get_class_metadata(&assoc.target_entity)?;
             let target = target_class.read();
             for join_column in &assoc.join_columns {
@@ -934,7 +938,7 @@ impl BasicEntityPersister {
                     &self.class.read(),
                     platform,
                 );
-                let ty = get_type_of_column(&target_column, &target, em)?;
+                let ty = get_type_of_column(&target_column, &target, em.as_ref())?;
                 {
                     let mut st = self.st();
                     st.quoted_columns
@@ -969,7 +973,7 @@ impl BasicEntityPersister {
     /// The default insert data preparation is the same as for updates.
     pub(super) fn prepare_insert_data(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         entity: &Object,
     ) -> Result<PhpArray, Thrown> {
         if self.kind != PersisterKind::Basic {
@@ -985,7 +989,11 @@ impl BasicEntityPersister {
     /// the name of the table the entity type of this persister is mapped
     /// to, since an entity is always persisted to a single table with a
     /// `BasicEntityPersister`.
-    pub fn get_owning_table(&self, em: &EntityManager, field_name: &str) -> Result<String, Thrown> {
+    pub fn get_owning_table(
+        &self,
+        em: &dyn EntityManagerInterface,
+        field_name: &str,
+    ) -> Result<String, Thrown> {
         if self.kind == PersisterKind::JoinedSubclass {
             return self.joined_get_owning_table(em, field_name);
         }
@@ -1015,7 +1023,7 @@ impl BasicEntityPersister {
             None,
             order_by,
         )?;
-        let (params, types) = self.expand_parameters(&em, criteria)?;
+        let (params, types) = self.expand_parameters(&*em, criteria)?;
         let rows = self.fetch_all(&em, &sql, params, types).await?;
 
         let mut hints = hints;
@@ -1032,7 +1040,7 @@ impl BasicEntityPersister {
 
     pub(super) async fn fetch_all(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         sql: &str,
         params: Vec<Value>,
         types: Vec<ParamType>,
@@ -1195,7 +1203,7 @@ impl BasicEntityPersister {
         let em = self.em()?;
         self.switch_persister_context(None, None);
         let sql = self.get_select_sql(&em, id.into(), None, lock_mode, None, None, None)?;
-        let (params, types) = self.expand_parameters(&em, id)?;
+        let (params, types) = self.expand_parameters(&*em, id)?;
         let rows = self.fetch_all(&em, &sql, params, types).await?;
         let rsm = self.get_result_set_mapping();
         let mut hints = Hints {
@@ -1227,7 +1235,7 @@ impl BasicEntityPersister {
             format!(" WHERE {condition_sql} ")
         };
         let sql = format!("SELECT 1 {lock}{where_}{lock_sql}");
-        let (params, types) = self.expand_parameters(&em, criteria)?;
+        let (params, types) = self.expand_parameters(&*em, criteria)?;
         let conn = em.get_connection();
         conn.execute_query(&sql, &PhpArray::list(params), &types_of(types))
             .await
@@ -1239,7 +1247,7 @@ impl BasicEntityPersister {
     pub async fn count(&self, criteria: &PhpArray) -> Result<i64, Thrown> {
         let em = self.em()?;
         let sql = self.get_count_sql(&em, criteria.into())?;
-        let (params, types) = self.expand_parameters(&em, criteria)?;
+        let (params, types) = self.expand_parameters(&*em, criteria)?;
         let value = em
             .get_connection()
             .fetch_one(&sql, &PhpArray::list(params), &types_of(types))
@@ -1256,7 +1264,7 @@ impl BasicEntityPersister {
     pub async fn count_criteria(&self, criteria: &Criteria) -> Result<i64, Thrown> {
         let em = self.em()?;
         let sql = self.get_count_sql(&em, criteria.into())?;
-        let (params, types) = self.expand_criteria_parameters(&em, criteria)?;
+        let (params, types) = self.expand_criteria_parameters(&*em, criteria)?;
         let value = em
             .get_connection()
             .fetch_one(&sql, &PhpArray::list(params), &types_of(types))
@@ -1284,7 +1292,7 @@ impl BasicEntityPersister {
             offset,
             Some(&order_by),
         )?;
-        let (params, types) = self.expand_criteria_parameters(&em, criteria)?;
+        let (params, types) = self.expand_criteria_parameters(&*em, criteria)?;
         let rows = self.fetch_all(&em, &query, params, types).await?;
         let rsm = self.get_result_set_mapping();
         let mut hints = Hints {
@@ -1299,7 +1307,7 @@ impl BasicEntityPersister {
     /// all parameters and types from it.
     pub fn expand_criteria_parameters(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         criteria: &Criteria,
     ) -> Result<Params, Thrown> {
         let mut sql_params = Vec::new();
@@ -1356,7 +1364,7 @@ impl BasicEntityPersister {
         let em = self.em()?;
         self.switch_persister_context(offset, limit);
         let sql = self.get_select_sql(&em, criteria.into(), None, None, limit, offset, order_by)?;
-        let (params, types) = self.expand_parameters(&em, criteria)?;
+        let (params, types) = self.expand_parameters(&*em, criteria)?;
         let rows = self.fetch_all(&em, &sql, params, types).await?;
         let rsm = self.get_result_set_mapping();
         let mut hints = Hints {
@@ -1385,7 +1393,7 @@ impl BasicEntityPersister {
 
     async fn load_array_from_result(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         assoc: &AssociationMapping,
         rows: Vec<PhpArray>,
     ) -> Result<PhpArray, Thrown> {
@@ -1405,7 +1413,7 @@ impl BasicEntityPersister {
         let index_by = assoc.index_by()?.to_owned();
         let mut result = PhpArray::new();
         for entity in entities {
-            let key = crate::internal::hydration::index_by_value(em, &entity, &index_by)?;
+            let key = crate::internal::hydration::index_by_value(em.as_ref(), &entity, &index_by)?;
             let key = Key::from_value(&key).unwrap_or_else(|| Key::from(to_text(&key).as_str()));
             result.insert(key, Value::Object(entity));
         }
@@ -1414,7 +1422,7 @@ impl BasicEntityPersister {
 
     async fn load_collection_from_statement(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         assoc: &AssociationMapping,
         rows: Vec<PhpArray>,
         coll: &Arc<PersistentCollection>,
@@ -1451,7 +1459,7 @@ impl BasicEntityPersister {
     /// `$hints[UnitOfWork::HINT_DEFEREAGERLOAD]` (`None` when not set).
     fn hydrate_entities<'a>(
         &'a self,
-        em: &'a Arc<EntityManager>,
+        em: &'a Arc<dyn EntityManagerInterface>,
         rows: Vec<PhpArray>,
         rsm: &'a ResultSetMapping,
         hints: &'a mut Hints,
@@ -1516,7 +1524,7 @@ impl BasicEntityPersister {
 
     async fn get_many_to_many_statement(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         assoc: &AssociationMapping,
         source_entity: &Object,
         offset: Option<i64>,
@@ -1605,7 +1613,7 @@ impl BasicEntityPersister {
             offset,
             None,
         )?;
-        let (params, types) = self.expand_to_many_parameters(em, &parameters)?;
+        let (params, types) = self.expand_to_many_parameters(em.as_ref(), &parameters)?;
         self.fetch_all(em, &sql, params, types).await
     }
 
@@ -1617,7 +1625,7 @@ impl BasicEntityPersister {
     )]
     pub fn get_select_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         criteria: PersisterCriteria<'_>,
         assoc: Option<&AssociationMapping>,
         lock_mode: Option<LockMode>,
@@ -1694,7 +1702,7 @@ impl BasicEntityPersister {
     /// criteria)
     pub fn get_count_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         criteria: PersisterCriteria<'_>,
     ) -> Result<String, Thrown> {
         if self.kind == PersisterKind::JoinedSubclass {
@@ -1728,7 +1736,7 @@ impl BasicEntityPersister {
     /// Gets the ORDER BY SQL snippet for ordered collections.
     pub(super) fn get_order_by_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         order_by: &PhpArray,
         base_table_alias: &str,
     ) -> Result<String, Thrown> {
@@ -1811,7 +1819,10 @@ impl BasicEntityPersister {
     /// `BasicEntityPersister` the resulting SQL fragment is generated only
     /// once and cached in {@link selectColumnListSql}. Subclasses may or
     /// may not do the same.
-    pub fn get_select_columns_sql(&self, em: &Arc<EntityManager>) -> Result<String, Thrown> {
+    pub fn get_select_columns_sql(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+    ) -> Result<String, Thrown> {
         match self.kind {
             PersisterKind::SingleTable => return self.single_table_get_select_columns_sql(em),
             PersisterKind::JoinedSubclass => return self.joined_get_select_columns_sql(em),
@@ -1825,9 +1836,9 @@ impl BasicEntityPersister {
     #[allow(clippy::too_many_lines, reason = "getSelectColumnsSQL(), in its order")]
     pub(super) fn basic_get_select_columns_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
     ) -> Result<String, Thrown> {
-        if let Some(sql) = self.cached_select_column_list_sql(em) {
+        if let Some(sql) = self.cached_select_column_list_sql(em.as_ref()) {
             return Ok(sql);
         }
         let mut column_list = Vec::new();
@@ -2011,13 +2022,16 @@ impl BasicEntityPersister {
 
         let sql = column_list.join(", ");
         self.st().ctx().select_column_list_sql = Some(sql.clone());
-        self.update_filter_hash(em);
+        self.update_filter_hash(em.as_ref());
         Ok(sql)
     }
 
     /// `selectColumnListSql !== null && isFilterHashUpToDate()`: the
     /// cached column list.
-    pub(super) fn cached_select_column_list_sql(&self, em: &EntityManager) -> Option<String> {
+    pub(super) fn cached_select_column_list_sql(
+        &self,
+        em: &dyn EntityManagerInterface,
+    ) -> Option<String> {
         let hash = em.get_filters().get_hash();
         let mut st = self.st();
         if st.filter_hash.as_deref() != Some(hash.as_str()) {
@@ -2027,7 +2041,7 @@ impl BasicEntityPersister {
     }
 
     /// `updateFilterHash()`.
-    pub(super) fn update_filter_hash(&self, em: &EntityManager) {
+    pub(super) fn update_filter_hash(&self, em: &dyn EntityManagerInterface) {
         self.st().filter_hash = Some(em.get_filters().get_hash());
     }
 
@@ -2035,7 +2049,7 @@ impl BasicEntityPersister {
     /// association.
     fn get_select_column_association_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         _field: &str,
         assoc: &AssociationMapping,
         class: &ClassMetadata,
@@ -2057,11 +2071,11 @@ impl BasicEntityPersister {
             let quoted_column =
                 self.quote_strategy
                     .get_join_column_name(join_column, &self.class.read(), platform);
-            let result_column_name = self.get_sql_column_alias(em, &join_column.name);
+            let result_column_name = self.get_sql_column_alias(em.as_ref(), &join_column.name);
             let ty = get_type_of_column(
                 &join_column.referenced_column_name,
                 &target_class.read(),
-                em,
+                em.as_ref(),
             )?;
             self.st().ctx().rsm.add_meta_result(
                 alias,
@@ -2081,7 +2095,7 @@ impl BasicEntityPersister {
     /// many-to-many association.
     pub(super) fn get_select_many_to_many_join_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         many_to_many: &AssociationMapping,
     ) -> Result<String, Thrown> {
         let platform = em.get_platform();
@@ -2118,7 +2132,7 @@ impl BasicEntityPersister {
     }
 
     /// Gets the INSERT SQL used by the persister to persist a new entity.
-    pub fn get_insert_sql(&self, em: &Arc<EntityManager>) -> Result<String, Thrown> {
+    pub fn get_insert_sql(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<String, Thrown> {
         let platform = em.get_platform();
         let columns = self.get_insert_column_list(platform);
         let info = self.class.read();
@@ -2224,7 +2238,7 @@ impl BasicEntityPersister {
     /// field name.
     pub(super) fn get_select_column_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         field: &str,
         class: &ClassMetadata,
         alias: &str,
@@ -2257,7 +2271,7 @@ impl BasicEntityPersister {
         };
         let column_alias = match column_alias {
             Some(a) => a,
-            None => self.get_sql_column_alias(em, &column_name),
+            None => self.get_sql_column_alias(em.as_ref(), &column_name),
         };
         {
             let mut st = self.st();
@@ -2306,7 +2320,7 @@ impl BasicEntityPersister {
     /// change or alter the criteria by which entities are selected.
     pub fn get_select_condition_statement_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         field: &str,
         value: &Value,
         assoc: Option<&AssociationMapping>,
@@ -2386,7 +2400,7 @@ impl BasicEntityPersister {
     /// Gets the Select Where Condition from a Criteria object.
     pub(super) fn get_select_condition_criteria_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         criteria: &Criteria,
     ) -> Result<String, Thrown> {
         let condition_sql = self.basic_get_select_condition_criteria_sql(criteria)?;
@@ -2410,7 +2424,7 @@ impl BasicEntityPersister {
     /// Builds the left-hand-side of a where condition statement.
     fn get_select_condition_statement_column_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         field: &str,
         assoc: Option<&AssociationMapping>,
     ) -> Result<Vec<String>, Thrown> {
@@ -2502,7 +2516,7 @@ impl BasicEntityPersister {
     /// selecting entities in this persister.
     pub fn get_select_condition_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         criteria: &PhpArray,
         assoc: Option<&AssociationMapping>,
     ) -> Result<String, Thrown> {
@@ -2515,7 +2529,7 @@ impl BasicEntityPersister {
 
     fn basic_get_select_condition_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         criteria: &PhpArray,
         assoc: Option<&AssociationMapping>,
     ) -> Result<String, Thrown> {
@@ -2568,7 +2582,7 @@ impl BasicEntityPersister {
     /// entities from.
     async fn get_one_to_many_statement(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         assoc: &AssociationMapping,
         source_entity: &Object,
         offset: Option<i64>,
@@ -2652,7 +2666,7 @@ impl BasicEntityPersister {
             offset,
             None,
         )?;
-        let (params, types) = self.expand_to_many_parameters(em, &parameters)?;
+        let (params, types) = self.expand_to_many_parameters(em.as_ref(), &parameters)?;
         self.fetch_all(em, &sql, params, types).await
     }
 
@@ -2660,7 +2674,7 @@ impl BasicEntityPersister {
     /// binding types if found.
     pub fn expand_parameters(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         criteria: &PhpArray,
     ) -> Result<Params, Thrown> {
         let info = self.class.read();
@@ -2690,7 +2704,7 @@ impl BasicEntityPersister {
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
     fn expand_to_many_parameters(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         criteria: &[ToManyCriterion],
     ) -> Result<Params, Thrown> {
         let mut params = Vec::new();
@@ -2726,12 +2740,12 @@ impl BasicEntityPersister {
             self.get_lock_tables_sql(&em, LockMode::None)?,
             self.get_select_condition_sql(&em, &criteria, None)?
         );
-        let (mut params, mut types) = self.expand_parameters(&em, &criteria)?;
+        let (mut params, mut types) = self.expand_parameters(&*em, &criteria)?;
         if let Some(extra_conditions) = extra_conditions {
             sql.push_str(" AND ");
             sql.push_str(&self.get_select_condition_criteria_sql(&em, extra_conditions)?);
             let (criteria_params, criteria_types) =
-                self.expand_criteria_parameters(&em, extra_conditions)?;
+                self.expand_criteria_parameters(&*em, extra_conditions)?;
             params.extend(criteria_params);
             types.extend(criteria_types);
         }
@@ -2752,7 +2766,7 @@ impl BasicEntityPersister {
     /// Generates the filter SQL for a given entity and table alias.
     pub fn generate_filter_condition_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         target_entity: &Arc<ClassMetadata>,
         target_table_alias: &str,
     ) -> Result<String, Thrown> {
@@ -2791,7 +2805,7 @@ impl BasicEntityPersister {
     /// managed by this persister.
     pub(super) fn get_lock_tables_sql(
         &self,
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         lock_mode: LockMode,
     ) -> Result<String, Thrown> {
         let platform = em.get_platform();
@@ -2803,13 +2817,17 @@ impl BasicEntityPersister {
         );
         let sql = platform.append_lock_hint(&from, lock_mode);
         if self.kind == PersisterKind::JoinedSubclass {
-            return Ok(sql + &self.joined_lock_tables_join_sql(em)?);
+            return Ok(sql + &self.joined_lock_tables_join_sql(em.as_ref())?);
         }
         Ok(sql)
     }
 
     /// Gets an SQL column alias for a column name.
-    pub fn get_sql_column_alias(&self, em: &EntityManager, column_name: &str) -> String {
+    pub fn get_sql_column_alias(
+        &self,
+        em: &dyn EntityManagerInterface,
+        column_name: &str,
+    ) -> String {
         let counter = {
             let mut st = self.st();
             let ctx = st.ctx();
@@ -2832,7 +2850,7 @@ impl BasicEntityPersister {
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
     pub(super) fn get_class_identifiers_types(
         &self,
-        em: &EntityManager,
+        em: &dyn EntityManagerInterface,
         class: &ClassMetadata,
     ) -> Result<Vec<ParamType>, Thrown> {
         let info = class.read();
@@ -2952,17 +2970,17 @@ impl super::EntityPersisterInterface for BasicEntityPersister {
 
     fn expand_parameters(&self, criteria: &PhpArray) -> Result<Params, Thrown> {
         let em = self.em()?;
-        Self::expand_parameters(self, &em, criteria)
+        Self::expand_parameters(self, &*em, criteria)
     }
 
     fn expand_criteria_parameters(&self, criteria: &Criteria) -> Result<Params, Thrown> {
         let em = self.em()?;
-        Self::expand_criteria_parameters(self, &em, criteria)
+        Self::expand_criteria_parameters(self, &*em, criteria)
     }
 
     fn get_owning_table(&self, field_name: &str) -> Result<String, Thrown> {
         let em = self.em()?;
-        Self::get_owning_table(self, &em, field_name)
+        Self::get_owning_table(self, &*em, field_name)
     }
 
     fn load<'a>(

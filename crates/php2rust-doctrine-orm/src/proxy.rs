@@ -13,7 +13,7 @@ use std::sync::{Arc, Weak};
 use php_value::{Object, PhpArray, Thrown};
 
 use crate::configuration::proxy_factory::{AUTOGENERATE_ALWAYS, AUTOGENERATE_NEVER};
-use crate::entity_manager::EntityManager;
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
 
 /// `https://github.com/doctrine/orm/pull/12005`.
@@ -25,7 +25,7 @@ const AUTOGENERATE_MAX: i64 = 4;
 /// This factory is used to create proxy objects for entities at runtime.
 #[derive(Debug, Clone)]
 pub struct ProxyFactory {
-    em: Weak<EntityManager>,
+    em: Weak<dyn EntityManagerInterface>,
     proxy_dir: String,
     proxy_ns: String,
     auto_generate: i64,
@@ -50,7 +50,7 @@ pub(crate) fn check_lazy_objects(
 
 impl ProxyFactory {
     /// `new ProxyFactory($em)`.
-    pub fn new(em: &Arc<EntityManager>) -> Self {
+    pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
         Self {
             em: Arc::downgrade(em),
             proxy_dir: String::new(),
@@ -62,11 +62,13 @@ impl ProxyFactory {
     /// `new ProxyFactory($em, $proxyDir, $proxyNs, $autoGenerate)`: more
     /// than just the entity manager, which PHP 8.4 deprecates.
     pub fn with_proxy_args(
-        em: &Arc<EntityManager>,
+        em: &Arc<dyn EntityManagerInterface>,
         proxy_dir: Option<&str>,
         proxy_ns: Option<&str>,
         auto_generate: i64,
     ) -> Result<Self, Thrown> {
+        // Without native lazy objects the port has no LazyGhost proxies.
+        check_lazy_objects(em.get_configuration())?;
         crate::deprecations::trigger(PROXY_DEPRECATION, || {
             "Passing more than just the EntityManager to the Doctrine\\ORM\\Proxy\\ProxyFactory::__construct is deprecated and will not be possible in Doctrine ORM 4.0.".to_owned()
         });
@@ -81,7 +83,7 @@ impl ProxyFactory {
         })
     }
 
-    fn em(&self) -> Result<Arc<EntityManager>, Thrown> {
+    fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
         self.em.upgrade().ok_or_else(|| {
             Thrown::new(
                 "Error",

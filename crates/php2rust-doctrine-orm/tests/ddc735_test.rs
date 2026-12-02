@@ -63,5 +63,5 @@ async fn testRemoveElementAppliesOrphanRemoval() {
     );
 
     // Review should also not be available anymore
-    assert!(find(&em, "DDC735Review", review_id).await.is_none());
+    assert!(find(&*em, "DDC735Review", review_id).await.is_none());
 }

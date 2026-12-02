@@ -15,7 +15,7 @@ use std::sync::Arc;
 use orm::{assert_loose_eq, elements, get, get_object, list, obj, s};
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -25,12 +25,12 @@ fn class(short: &str) -> String {
     format!("{NS}{short}")
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&[&class("Author"), &class("Book"), &class("SimpleBook")]).await
 }
 
 /// `$connection->insert($table, $data)` and `lastInsertId()`.
-async fn insert(em: &EntityManager, table: &str, data: PhpArray) -> Value {
+async fn insert(em: &dyn EntityManagerInterface, table: &str, data: PhpArray) -> Value {
     let connection = em.get_connection();
     connection
         .insert(table, &data, &ParameterTypes::new())
@@ -42,7 +42,7 @@ async fn insert(em: &EntityManager, table: &str, data: PhpArray) -> Value {
 #[tokio::test]
 async fn testSimpleEntity() {
     let em = set_up().await;
-    let author_id = insert(&em, "author", php_array! { "name" => "Jane Austen" }).await;
+    let author_id = insert(&*em, "author", php_array! { "name" => "Jane Austen" }).await;
 
     let author = em
         .find(&class("Author"), author_id.clone())
@@ -57,11 +57,11 @@ async fn testSimpleEntity() {
 #[tokio::test]
 async fn testEntityWithLazyManyToOne() {
     let em = set_up().await;
-    let author_id = insert(&em, "author", php_array! { "name" => "Jane Austen" }).await;
+    let author_id = insert(&*em, "author", php_array! { "name" => "Jane Austen" }).await;
 
     let mut book = php_array! { "title" => "Pride and Prejudice" };
     book.insert("author_id", author_id);
-    let book_id = insert(&em, "simple_book", book).await;
+    let book_id = insert(&*em, "simple_book", book).await;
 
     let book = em
         .find(&class("SimpleBook"), book_id.clone())
@@ -78,11 +78,11 @@ async fn testEntityWithLazyManyToOne() {
 #[tokio::test]
 async fn testEntityWithEagerManyToOne() {
     let em = set_up().await;
-    let author_id = insert(&em, "author", php_array! { "name" => "Jane Austen" }).await;
+    let author_id = insert(&*em, "author", php_array! { "name" => "Jane Austen" }).await;
 
     let mut book = php_array! { "title" => "Pride and Prejudice" };
     book.insert("author_id", author_id);
-    let book_id = insert(&em, "simple_book", book).await;
+    let book_id = insert(&*em, "simple_book", book).await;
 
     let mut qb = em.create_query_builder();
     qb.from(&class("SimpleBook"), "b", None)
@@ -107,14 +107,19 @@ async fn testEntityWithEagerManyToOne() {
 #[tokio::test]
 async fn testEntityWithManyToMany() {
     let em = set_up().await;
-    let author_id = insert(&em, "author", php_array! { "name" => "Jane Austen" }).await;
+    let author_id = insert(&*em, "author", php_array! { "name" => "Jane Austen" }).await;
 
-    let book_id = insert(&em, "book", php_array! { "title" => "Pride and Prejudice" }).await;
+    let book_id = insert(
+        &*em,
+        "book",
+        php_array! { "title" => "Pride and Prejudice" },
+    )
+    .await;
 
     let mut book_author = PhpArray::new();
     book_author.insert("book_id", book_id.clone());
     book_author.insert("author_id", author_id);
-    insert(&em, "book_author", book_author).await;
+    insert(&*em, "book_author", book_author).await;
 
     let book = em
         .find(&class("Book"), book_id.clone())

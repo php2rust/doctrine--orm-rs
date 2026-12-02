@@ -15,7 +15,8 @@ use ticket::*;
 
 use crate::ticket;
 
-async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     let em = ticket::set_up(&["GH7629Entity"]).await;
     em.persist(&new("GH7629Entity")).unwrap();
     em.flush().await.unwrap();
@@ -26,7 +27,7 @@ async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::Entit
 #[tokio::test]
 async fn testClearScheduledForSynchronizationWhenCommitEmpty() {
     let em = set_up().await;
-    let entity = find(&em, "GH7629Entity", Value::Int(1)).await.unwrap();
+    let entity = find(&*em, "GH7629Entity", Value::Int(1)).await.unwrap();
 
     em.persist(&entity).unwrap();
     em.flush().await.unwrap();
@@ -41,7 +42,7 @@ async fn testClearScheduledForSynchronizationWhenCommitEmpty() {
 #[tokio::test]
 async fn testPersistAfterRemoveSchedulesForSynchronization() {
     let em = set_up().await;
-    let entity = find(&em, "GH7629Entity", Value::Int(1)).await.unwrap();
+    let entity = find(&*em, "GH7629Entity", Value::Int(1)).await.unwrap();
 
     em.remove(&entity).await.unwrap();
 

@@ -19,7 +19,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -27,7 +27,7 @@ use crate::{orm, ticket};
 const FOREIGN_KEY_CONSTRAINT_VIOLATION: &str =
     "Doctrine\\DBAL\\Exception\\ForeignKeyConstraintViolationException";
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     let em = ticket::set_up(&["GH10752Order", "GH10752Promotion"]).await;
     em.get_connection()
         .execute_statement(
@@ -41,7 +41,7 @@ async fn set_up() -> Arc<EntityManager> {
 }
 
 /// An order with a promotion, persisted.
-async fn order_with_promotion(em: &EntityManager) -> Object {
+async fn order_with_promotion(em: &dyn EntityManagerInterface) -> Object {
     let order = new("GH10752Order");
     set(
         &order,
@@ -67,7 +67,7 @@ async fn order_with_promotion(em: &EntityManager) -> Object {
 #[tokio::test]
 async fn testThrowExceptionWhenRemovingPromotionThatIsInUse() {
     let em = set_up().await;
-    let promotion = order_with_promotion(&em).await;
+    let promotion = order_with_promotion(&*em).await;
 
     em.remove(&promotion).await.unwrap();
 
@@ -81,10 +81,10 @@ async fn testThrowExceptionWhenRemovingPromotionThatIsInUse() {
 #[tokio::test]
 async fn testThrowExceptionWhenRemovingPromotionThatIsInUseAndOrderIsNotInMemory() {
     let em = set_up().await;
-    let promotion = order_with_promotion(&em).await;
+    let promotion = order_with_promotion(&*em).await;
     em.clear().unwrap();
 
-    let promotion = find(&em, "GH10752Promotion", get(&promotion, "id"))
+    let promotion = find(&*em, "GH10752Promotion", get(&promotion, "id"))
         .await
         .unwrap();
     em.remove(&promotion).await.unwrap();

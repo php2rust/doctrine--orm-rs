@@ -15,7 +15,7 @@ use std::sync::Arc;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata as cm;
 use php2rust_doctrine_orm::query::exec::SqlStatements;
 use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
@@ -27,7 +27,7 @@ const OWNER: &str = "Doctrine\\Tests\\ORM\\Functional\\EagerFetchOwner";
 const CHILD: &str = "Doctrine\\Tests\\ORM\\Functional\\EagerFetchChild";
 
 /// `setUp()`.
-async fn set_up() -> (Arc<EntityManager>, Arc<QueryLog>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<QueryLog>) {
     models::register();
     let (em, log) = query_log::set_up_logged(&[OWNER, CHILD]).await;
 
@@ -65,7 +65,7 @@ fn new_owner() -> Object {
 }
 
 /// `createOwnerWithChildren()`.
-fn create_owner_with_children(em: &EntityManager, children: usize) -> Object {
+fn create_owner_with_children(em: &dyn EntityManagerInterface, children: usize) -> Object {
     let owner = new_owner();
     em.persist(&owner).unwrap();
 
@@ -81,20 +81,20 @@ fn create_owner_with_children(em: &EntityManager, children: usize) -> Object {
     owner
 }
 
-async fn find_owner(em: &EntityManager, id: Value) -> Object {
+async fn find_owner(em: &dyn EntityManagerInterface, id: Value) -> Object {
     em.find(OWNER, id).await.unwrap().unwrap()
 }
 
 #[tokio::test]
 async fn testEagerFetchMode() {
     let (em, log) = set_up().await;
-    let owner = create_owner_with_children(&em, 2);
-    let owner2 = create_owner_with_children(&em, 3);
+    let owner = create_owner_with_children(&*em, 2);
+    let owner2 = create_owner_with_children(&*em, 3);
 
     em.flush().await.unwrap();
     em.clear().unwrap();
 
-    let owner = find_owner(&em, orm::get(&owner, "id")).await;
+    let owner = find_owner(&*em, orm::get(&owner, "id")).await;
 
     let after_query_count = query_count(&log);
     assert_eq!(2, orm::count_of(&owner, "children").await);
@@ -105,7 +105,7 @@ async fn testEagerFetchMode() {
         "The $owner->children collection should already be initialized by find EagerFetchOwner before."
     );
 
-    let owner2 = find_owner(&em, orm::get(&owner2, "id")).await;
+    let owner2 = find_owner(&*em, orm::get(&owner2, "id")).await;
     assert_eq!(3, orm::count_of(&owner2, "children").await);
 
     em.clear().unwrap();
@@ -132,8 +132,8 @@ async fn testEagerFetchMode() {
 #[tokio::test]
 async fn testEagerFetchModeWithDQL() {
     let (em, log) = set_up().await;
-    create_owner_with_children(&em, 2);
-    create_owner_with_children(&em, 3);
+    create_owner_with_children(&*em, 2);
+    create_owner_with_children(&*em, 3);
 
     em.flush().await.unwrap();
     em.clear().unwrap();
@@ -206,7 +206,7 @@ async fn testSubselectFetchJoinWithAllowedWhenOverriddenNotEagerPaginator() {
 #[tokio::test]
 async fn testEagerFetchWithIterable() {
     let (em, _log) = set_up().await;
-    create_owner_with_children(&em, 2);
+    create_owner_with_children(&*em, 2);
     em.flush().await.unwrap();
     em.clear().unwrap();
 

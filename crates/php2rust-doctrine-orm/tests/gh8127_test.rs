@@ -35,7 +35,7 @@ async fn testLoadFieldsFromAllClassesInHierarchy() {
         em.flush().await.unwrap();
         em.clear().unwrap();
 
-        let loaded_entity = find(&em, query_class, get(&entity, "id")).await.unwrap();
+        let loaded_entity = find(&*em, query_class, get(&entity, "id")).await.unwrap();
 
         assert!(s("root").identical(&get(&loaded_entity, "root")));
         assert!(s("middle").identical(&get(&loaded_entity, "middle")));

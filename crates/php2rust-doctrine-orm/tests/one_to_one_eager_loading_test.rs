@@ -18,7 +18,7 @@ use orm::{get, new_object, s, same_value, set};
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use query_log::QueryLog;
 
 use crate::{orm, query_log};
@@ -30,7 +30,7 @@ const WAGGON: &str = "Doctrine\\Tests\\ORM\\Functional\\Waggon";
 const TRAIN_ORDER: &str = "Doctrine\\Tests\\ORM\\Functional\\TrainOrder";
 
 /// `setUp()`.
-async fn set_up() -> (Arc<EntityManager>, Arc<QueryLog>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<QueryLog>) {
     let (em, log) =
         query_log::set_up_logged(&[TRAIN, TRAIN_DRIVER, TRAIN_OWNER, WAGGON, TRAIN_ORDER]).await;
     // `$this->getQueryLog()->enable()`
@@ -111,7 +111,7 @@ fn get_last_logged_query(log: &QueryLog, index: usize) -> String {
     queries[queries.len() - 1 - index].clone()
 }
 
-async fn find(em: &Arc<EntityManager>, class: &str, id: Value) -> Option<Object> {
+async fn find(em: &Arc<dyn EntityManagerInterface>, class: &str, id: Value) -> Option<Object> {
     em.find(class, id).await.unwrap()
 }
 

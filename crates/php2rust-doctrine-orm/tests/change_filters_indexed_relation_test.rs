@@ -18,7 +18,7 @@ use std::sync::Arc;
 use orm::{count_of, elements, get, new_object, s, set};
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 
@@ -83,7 +83,7 @@ fn company(name: &str, categories: &[&Object]) -> Object {
     company
 }
 
-async fn set_up() -> Arc<EntityManager> {
+async fn set_up() -> Arc<dyn EntityManagerInterface> {
     register_filter_class(
         CATEGORY_TYPE_SQL_FILTER,
         Arc::new(|em| {
@@ -97,7 +97,7 @@ async fn set_up() -> Arc<EntityManager> {
     orm::set_up(&[COMPANY, CATEGORY]).await
 }
 
-async fn prepare_data(em: &Arc<EntityManager>) {
+async fn prepare_data(em: &Arc<dyn EntityManagerInterface>) {
     let cat1 = category("cat1", CAT_FOO);
     let cat2 = category("cat2", CAT_BAR);
     let company_a = company(COMPANY_A, &[&cat1, &cat2]);

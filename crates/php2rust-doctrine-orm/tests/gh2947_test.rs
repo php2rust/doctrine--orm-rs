@@ -17,14 +17,14 @@ use std::sync::Arc;
 use orm::{construct, obj, s};
 use php_value::Value;
 use php2rust_doctrine_dbal::cache::ArrayAdapter;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::Query;
 use query_log::QueryLog;
 use ticket::class;
 
 use crate::{orm, query_log, ticket};
 
-async fn set_up() -> (Arc<EntityManager>, Arc<QueryLog>) {
+async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<QueryLog>) {
     let car = class("GH2947Car");
     let (em, log) = query_log::set_up_logged(&[car.as_str()]).await;
     em.get_configuration()
@@ -68,7 +68,7 @@ async fn testIssue() {
     assert_query_count(&log, 3);
 }
 
-fn create_query(em: &Arc<EntityManager>) -> Query {
+fn create_query(em: &Arc<dyn EntityManagerInterface>) -> Query {
     let mut qb = em.create_query_builder();
     let car = class("GH2947Car");
     qb.select(vec![s("car")])
@@ -80,14 +80,20 @@ fn create_query(em: &Arc<EntityManager>) -> Query {
     query
 }
 
+<<<<<<< HEAD
 async fn create_data(em: &Arc<EntityManager>) {
     let car = construct(&class("GH2947Car"), &[s("BMW")]);
+=======
+async fn create_data(em: &Arc<dyn EntityManagerInterface>) {
+    let car = new("GH2947Car");
+    set(&car, "brand", s("BMW"));
+>>>>>>> origin/main
     em.persist(&car).unwrap();
     em.flush().await.unwrap();
     em.clear().unwrap();
 }
 
-async fn update_data(em: &Arc<EntityManager>) {
+async fn update_data(em: &Arc<dyn EntityManagerInterface>) {
     let mut qb = em.create_query_builder();
     let car = class("GH2947Car");
     qb.update(Some(&car), Some("car"))

@@ -98,7 +98,8 @@ impl Type for DDC5684ObjectIdType {
     }
 }
 
-async fn set_up() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+async fn set_up()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::add_type(DDC5684_OBJECT_ID_TYPE, Arc::new(DDC5684ObjectIdType));
     ticket::set_up(&["DDC5684Object"]).await
 }
@@ -129,7 +130,7 @@ async fn testFetchObjectWithAutoIncrementedCustomType() {
     em.clear().unwrap();
 
     let raw_id = value_of(&get(&object, "id"));
-    let object = find(&em, "DDC5684Object", object_id(raw_id.clone()))
+    let object = find(&*em, "DDC5684Object", object_id(raw_id.clone()))
         .await
         .expect("the object");
 

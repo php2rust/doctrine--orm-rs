@@ -21,7 +21,8 @@ use php2rust_doctrine_orm::query::ResultSetMapping;
 
 use crate::{orm, php_test};
 
-fn entity_manager() -> std::sync::Arc<php2rust_doctrine_orm::entity_manager::EntityManager> {
+fn entity_manager()
+-> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 
