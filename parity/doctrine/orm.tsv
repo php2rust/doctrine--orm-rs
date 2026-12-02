@@ -2572,9 +2572,9 @@ tests/Tests/ORM/Query/QueryExpressionVisitorTest.php	QueryExpressionVisitorTest:
 tests/Tests/ORM/Query/QueryExpressionVisitorTest.php	QueryExpressionVisitorTest::testWalkValue	ported	crates/php2rust-doctrine-orm/tests/query_expression_visitor_test.rs::testWalkValue
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testClone	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testClone
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testCollectionParameters	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testCollectionParameters
-tests/Tests/ORM/Query/QueryTest.php	QueryTest::testDefaultQueryHints	partial	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testDefaultQueryHints
+tests/Tests/ORM/Query/QueryTest.php	QueryTest::testDefaultQueryHints	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testDefaultQueryHints
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testExplicitCollectionParameters	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testExplicitCollectionParameters
-tests/Tests/ORM/Query/QueryTest.php	QueryTest::testFluentQueryInterface	partial	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testFluentQueryInterface
+tests/Tests/ORM/Query/QueryTest.php	QueryTest::testFluentQueryInterface	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testFluentQueryInterface
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testFree	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testFree
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testGetParameterColonNormalize	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testGetParameterColonNormalize
 tests/Tests/ORM/Query/QueryTest.php	QueryTest::testGetParameterTypeJuggling	ported	crates/php2rust-doctrine-orm/tests/query_query_test.rs::testGetParameterTypeJuggling

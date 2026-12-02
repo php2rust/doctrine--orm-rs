@@ -222,11 +222,14 @@ async fn testFluentQueryInterface() {
     let em = entity_manager().await;
     let q = em.create_query("select a from Doctrine\\Tests\\Models\\CMS\\CmsArticle a");
     let q2 = q
+        .expire_query_cache(true)
+        .set_query_cache_lifetime(Some(3600))
+        .set_query_cache(None)
+        .expire_result_cache(true)
         .set_hint("foo", Hint::Value(s("bar")))
         .set_hint("bar", Hint::Value(s("baz")))
         .set_parameter(1, s("bar"), None)
         .set_parameters(vec![Parameter::new(2, s("baz"), None)])
-        .expire_result_cache(true)
         .set_result_cache(None)
         .unwrap()
         .set_result_cache_id(Some("foo"))
@@ -502,26 +505,23 @@ async fn testProcessParameterValueBackedEnumArray() {
     assert_backed_enum_values(&query);
 }
 
-/// The configuration of the port is fixed once the entity manager is
-/// created, so the default hints are set before (and the change of a
-/// default hint after the creation is not tested).
 #[tokio::test]
 async fn testDefaultQueryHints() {
+    let em = entity_manager().await;
+    let config = em.get_configuration();
     let mut default_hints = PhpArray::new();
     default_hints.insert("hint_name_1", s("hint_value_1"));
     default_hints.insert("hint_name_2", s("hint_value_2"));
     default_hints.insert("hint_name_3", s("hint_value_3"));
-    let hints = default_hints.clone();
-    let em = orm::entity_manager_with(orm::connection(), move |config| {
-        config.set_default_query_hints(hints);
-    });
-    let config = em.get_configuration();
-    let query = Query::new(&em);
+
+    config.set_default_query_hints(default_hints);
+    let query = em.create_query("");
     assert!(
         Value::Array(config.get_default_query_hints())
             .identical(&Value::Array(hints_array(&query.get_hints())))
     );
-    query.set_hint("hint_name_1", Hint::Value(s("hint_another_value_1")));
+    em.get_configuration()
+        .set_default_query_hint("hint_name_1", s("hint_another_value_1"));
     assert!(
         !Value::Array(config.get_default_query_hints())
             .identical(&Value::Array(hints_array(&query.get_hints())))
