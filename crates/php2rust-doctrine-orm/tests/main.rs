@@ -419,6 +419,7 @@ mod gh7180_test;
 mod gh7259_test;
 mod gh7286_test;
 mod gh7366_test;
+mod gh7869_test;
 mod gh7496_with_to_iterable_test;
 mod gh7505_test;
 mod gh7512_test;
