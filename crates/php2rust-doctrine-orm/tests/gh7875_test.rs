@@ -12,8 +12,8 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::{Configuration, DriverManager, ParameterTypes};
+use php_value::PhpArray;
+use php2rust_doctrine_dbal::{ParameterTypes, SchemaAssetsFilter};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::tools::SchemaTool;
 use ticket::*;
@@ -82,29 +82,18 @@ async fn testUpdateSchemaSql() {
     );
 }
 
-/// The connection's configuration cannot change once it is built, so the
-/// filter is set when the connection is made (`createSchemaForModels()`
-/// does not read it).
 #[tokio::test]
 async fn testUpdateSchemaSqlWithSchemaAssetFilter() {
-    let mut config = Configuration::new();
-    config.set_schema_assets_filter(Arc::new(|asset_name: &str| {
-        asset_name != "gh7875_my_entity"
-    }));
-    let mut params = PhpArray::new();
-    params.insert("driver", Value::string("pdo_sqlite"));
-    params.insert("memory", Value::Bool(true));
-    let conn = Arc::new(DriverManager::get_connection(params, Some(config)).unwrap());
-    let em = orm::entity_manager(conn, None);
+    let filter_callback: SchemaAssetsFilter =
+        Arc::new(|asset_name: &str| asset_name != "gh7875_my_entity");
 
+    let em = orm::entity_manager(orm::connection(), None);
     let class = "GH7875MyEntity";
     orm::create_schema(&em, &[&ticket::class(class)]).await;
 
-    let previous_filter = em
-        .get_connection()
-        .get_configuration()
-        .get_schema_assets_filter()
-        .clone();
+    let config = em.get_connection().get_configuration();
+    config.set_schema_assets_filter(filter_callback);
+    let previous_filter = config.get_schema_assets_filter();
 
     let sqls = get_update_schema_sql_for_models(&em, &[class])
         .await
@@ -115,7 +104,7 @@ async fn testUpdateSchemaSqlWithSchemaAssetFilter() {
     assert_eq!(0, sqls);
     assert!(Arc::ptr_eq(
         &previous_filter,
-        em.get_connection()
+        &em.get_connection()
             .get_configuration()
             .get_schema_assets_filter()
     ));
