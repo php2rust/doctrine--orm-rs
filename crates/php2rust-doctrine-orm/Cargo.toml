@@ -32,11 +32,17 @@ sha1 = "0.10"
 
 [features]
 console = ["dep:symfony-console", "dep:tokio", "php2rust-doctrine-dbal/console"]
+# The DBAL drivers of the tests upstream runs only on MySQL or PostgreSQL
+# (DBAL_TEST_MYSQL_URL, DBAL_TEST_PGSQL_URL; tests/common/server.rs).
+pdo_mysql = ["php2rust-doctrine-dbal/pdo_mysql"]
+mysqli = ["php2rust-doctrine-dbal/mysqli"]
+pdo_pgsql = ["php2rust-doctrine-dbal/pdo_pgsql"]
+pgsql = ["php2rust-doctrine-dbal/pgsql"]
 
 [dev-dependencies]
 php-value = { workspace = true, features = ["vectors"] }
 serde_json = "1.0.154"
-tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread"] }
+tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync"] }
 
 [lints]
 workspace = true

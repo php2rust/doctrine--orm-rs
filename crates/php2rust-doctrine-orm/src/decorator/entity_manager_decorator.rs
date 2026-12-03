@@ -24,7 +24,6 @@ use crate::entity_manager_interface::{
 };
 use crate::entity_repository::EntityRepository;
 use crate::mapping::association_mapping::AssociationMapping;
-use crate::mapping::class_metadata_factory::SharedPlatform;
 use crate::mapping::quote_strategy::QuoteStrategy;
 use crate::mapping::{ClassMetadata, ClassMetadataFactory};
 use crate::query::context::{FunctionFactory, QueryContext, SqlFilterConstraint};
@@ -280,7 +279,7 @@ pub trait EntityManagerDecorator: Send + Sync + 'static {
 
     /// The platform as the metadata factory keeps it.
     #[doc(hidden)]
-    fn shared_platform(&self) -> SharedPlatform {
+    fn shared_platform(&self) -> crate::mapping::class_metadata_factory::LazyPlatform {
         self.wrapped().shared_platform()
     }
 
@@ -521,7 +520,7 @@ impl<T: EntityManagerDecorator> EntityManagerInterface for Decorated<T> {
         EntityManagerDecorator::get_platform(&self.0)
     }
 
-    fn shared_platform(&self) -> SharedPlatform {
+    fn shared_platform(&self) -> crate::mapping::class_metadata_factory::LazyPlatform {
         EntityManagerDecorator::shared_platform(&self.0)
     }
 

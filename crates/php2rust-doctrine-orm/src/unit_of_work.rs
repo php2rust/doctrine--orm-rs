@@ -3764,9 +3764,6 @@ impl UnitOfWork {
     }
 
     /// Acquire a lock on the given entity.
-    ///
-    /// A pessimistic lock runs no query: the `SQLite` platform has no
-    /// lock clause (PHP's `SELECT 1` query reads nothing).
     pub async fn lock(
         &self,
         entity: &Object,
@@ -3810,6 +3807,29 @@ impl UnitOfWork {
                 if !em.get_connection().is_transaction_active() {
                     return Err(exception::transaction_required());
                 }
+
+                let oid = object_id(entity);
+                let (name, fields) = {
+                    let info = class.read();
+                    (
+                        info.name.clone(),
+                        info.get_identifier_field_names().to_vec(),
+                    )
+                };
+                let identifier = self
+                    .st()
+                    .entity_identifiers
+                    .get(&oid)
+                    .cloned()
+                    .unwrap_or_default();
+                // array_combine($class->getIdentifierFieldNames(), ...).
+                let mut criteria = PhpArray::new();
+                for (field, value) in fields.iter().zip(identifier.values()) {
+                    criteria.insert(field.as_str(), value.clone());
+                }
+                self.get_entity_persister_interface(&name)?
+                    .lock(&criteria, lock_mode)
+                    .await?;
             }
             LockMode::None => {}
         }

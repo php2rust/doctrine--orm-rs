@@ -229,7 +229,10 @@ fn set_up_cmf_for_platform(
 ) -> ClassMetadataFactoryTestSubject {
     let cmf = ClassMetadataFactoryTestSubject::new();
     let mut configuration = create_entity_manager(Arc::new(MetadataDriverMock));
-    configuration.platform = Arc::new(platform);
+    configuration.platform =
+        php2rust_doctrine_orm::mapping::class_metadata_factory::LazyPlatform::fixed(Arc::new(
+            platform,
+        ));
     configuration.identity_generation_preferences = preferences;
     cmf.inner.set_entity_manager(configuration);
     cmf
@@ -284,7 +287,9 @@ fn testGetMetadataForSingleClass() {
     let mut configuration = create_entity_manager(Arc::new(MetadataDriverMock));
     // A platform that supports sequences.
     configuration.platform =
-        Arc::new(TestPlatform::new(platform::ABSTRACT_PLATFORM).supporting_sequences(true));
+        php2rust_doctrine_orm::mapping::class_metadata_factory::LazyPlatform::fixed(Arc::new(
+            TestPlatform::new(platform::ABSTRACT_PLATFORM).supporting_sequences(true),
+        ));
     cmf.set_entity_manager(configuration);
     let name = cm1.read().name.clone();
     cmf.set_metadata_for(&name, Arc::clone(&cm1));
