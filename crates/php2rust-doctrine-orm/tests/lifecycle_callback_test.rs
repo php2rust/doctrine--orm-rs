@@ -5,9 +5,8 @@
 //! flag (each test runs on its own thread, as PHP runs one test at a time).
 //! The event arguments an entity keeps are their class names.
 //! `LifecycleCallbackTestUser::testCallback()` is a callback of the model,
-//! not a test. Pending: `testCascadedEntitiesLoadedInPostLoad` (the
-//! cascader's `postLoad()` counts its uninitialized collection, which a
-//! callback body, being synchronous, cannot load).
+//! not a test. The cascader's `postLoad()` counts its collection, which
+//! loads it there (on `SQLite`, at once: PLAN.md, D1).
 
 #![allow(non_snake_case)]
 #![allow(
@@ -23,10 +22,11 @@ use std::sync::{Arc, Once};
 
 use orm::*;
 use php_value::{Object, PhpArray, Value};
+use php2rust_doctrine_collections::ReadableCollection;
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry as _, ListenerError,
 };
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
 use php2rust_doctrine_orm::event::{self, PreUpdateEventArgs, event_args_class};
 use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::object::{register_method, void_method};
@@ -124,13 +124,17 @@ fn register_callbacks() {
             "doStuffOnPostLoad",
             void_method(|entity, _| {
                 CASCADER_POST_LOAD_INVOKED.store(true);
-                let count = match get(entity, "entities") {
-                    Value::Object(entities) => {
-                        entities.php_count().and_then(Result::ok).unwrap_or(0)
-                    }
-                    _ => 0,
+                // count($this->entities): Countable::count(), which loads
+                // a lazy collection (on SQLite, at once: PLAN.md, D1).
+                let count = match CollectionRef::of(&get(entity, "entities")) {
+                    Some(mut entities) => ReadableCollection::count(&mut entities)?,
+                    None => 0,
                 };
-                set(entity, "postLoadEntitiesCount", Value::Int(count));
+                set(
+                    entity,
+                    "postLoadEntitiesCount",
+                    Value::Int(i64::try_from(count).unwrap_or(i64::MAX)),
+                );
                 Ok(())
             }),
         );
@@ -468,6 +472,42 @@ WHERE
     for _fetch_joined_ent_b in elements(&fetched_a, "entities").await {
         assert!(ENTITY_POST_LOAD_INVOKED.load());
     }
+}
+
+#[tokio::test]
+async fn testCascadedEntitiesLoadedInPostLoad() {
+    let em = set_up_test().await;
+    let (_c, e1, e2) = cascaded_entities(&em).await;
+    ENTITY_POST_LOAD_INVOKED.store(false); // Reset the tracking of the postLoad invocation
+
+    let dql = format!(
+        "SELECT
+    e, c
+FROM
+    {TEST_ENTITY_DQL} AS e
+LEFT JOIN
+    e.cascader AS c
+WHERE
+    e.id IN ({}, {})",
+        to_text(&get(&e1, "id")),
+        to_text(&get(&e2, "id"))
+    );
+
+    let entities = list(
+        &em.create_query(&dql)
+            .get_result(HYDRATE_OBJECT)
+            .await
+            .unwrap(),
+    );
+
+    let current = obj(&entities[0]);
+    assert!(ENTITY_POST_LOAD_INVOKED.load());
+    assert_eq!(Value::Bool(true), get(&current, "postLoadCascaderNotNull"));
+    assert!(CASCADER_POST_LOAD_INVOKED.load());
+    assert_loose_eq(
+        &get(&obj(&get(&current, "cascader")), "postLoadEntitiesCount"),
+        &Value::Int(2),
+    );
 }
 
 #[tokio::test]

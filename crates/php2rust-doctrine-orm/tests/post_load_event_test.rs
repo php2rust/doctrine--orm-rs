@@ -2,10 +2,8 @@
 //! on `SQLite` (the cms models). The mocked `PostLoadListener` is an
 //! `EventListener` that counts its `postLoad()` calls, checked as the
 //! mock's `expects()`; a proxy's first property access loads it.
-//!
-//! Pending: `testEventRaisedCorrectTimesWhenOtherEntityLoadedInEventHandler`
-//! (its listener initializes a lazy proxy inside `postLoad()`; a
-//! listener's call is synchronous and the load is async).
+//! A listener that reads a proxy's property inside `postLoad()` loads it
+//! there (on `SQLite`, the load finishes at once: PLAN.md, D1).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/PostLoadEventTest.php
 
@@ -304,4 +302,69 @@ async fn load_fixture(em: &dyn EntityManagerInterface) -> Value {
     let user_id = get(&user, "id");
     em.clear().unwrap();
     user_id
+}
+
+/// `PostLoadListenerLoadEntityInEventHandler`: counts the `postLoad()`
+/// calls by class, and loads the user's email inside the handler.
+#[derive(Default)]
+struct PostLoadListenerLoadEntityInEventHandler {
+    fired_by_classes: std::sync::Mutex<std::collections::HashMap<String, i64>>,
+}
+
+impl EventListener for PostLoadListenerLoadEntityInEventHandler {
+    fn call(&self, event_name: &str, event_args: &dyn EventArgs) -> Result<(), ListenerError> {
+        assert_eq!(events::POST_LOAD, event_name);
+        let any: &dyn Any = event_args;
+        let event = any.downcast_ref::<LifecycleEventArgs>().unwrap();
+        let object = event.get_object();
+        // Native lazy objects: `$object::class`.
+        let class = object.class().to_owned();
+        *self
+            .fired_by_classes
+            .lock()
+            .unwrap()
+            .entry(class)
+            .or_insert(0) += 1;
+
+        if object.instance_of(CMS_USER) {
+            // $object->getEmail()->getEmail()
+            let email = orm::get_object(object, "email").unwrap();
+            get(&email, "email");
+        }
+        Ok(())
+    }
+}
+
+impl PostLoadListenerLoadEntityInEventHandler {
+    fn count_handled_events(&self, class_name: &str) -> i64 {
+        self.fired_by_classes
+            .lock()
+            .unwrap()
+            .get(class_name)
+            .copied()
+            .unwrap_or(0)
+    }
+}
+
+#[tokio::test]
+async fn testEventRaisedCorrectTimesWhenOtherEntityLoadedInEventHandler() {
+    const CMS_EMAIL: &str = "Doctrine\\Tests\\Models\\CMS\\CmsEmail";
+    let f = set_up().await;
+    let listener = Arc::new(PostLoadListenerLoadEntityInEventHandler::default());
+    let as_listener: Arc<dyn EventListener> = listener.clone();
+    f.em.with_event_manager(|evm| {
+        evm.add_event_listener(&[events::POST_LOAD], as_listener);
+    });
+
+    f.find_user().await;
+    assert_eq!(
+        1,
+        listener.count_handled_events(CMS_USER),
+        "{CMS_USER} should be handled once!"
+    );
+    assert_eq!(
+        1,
+        listener.count_handled_events(CMS_EMAIL),
+        "{CMS_EMAIL} should be handled once!"
+    );
 }
