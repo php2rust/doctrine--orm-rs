@@ -14,12 +14,64 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use std::sync::{Arc, Mutex};
+
 use php_test::*;
-use php_value::Value;
+use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rust_doctrine_orm::proxy::{ProxyFactory, ProxyFactoryOverrides};
 use php2rust_doctrine_orm::query::ResultSetMapping;
 
 use crate::{orm, php_test};
+
+/// `new class ($em) extends ProxyFactory` whose `getProxy()` asserts its
+/// arguments and returns `parent::getProxy()`: the arguments of each call.
+#[derive(Debug, Default)]
+struct ProxyFactorySpy {
+    calls: Mutex<Vec<(String, PhpArray)>>,
+}
+
+impl ProxyFactorySpy {
+    /// `$this->entityManager->setProxyFactory($proxyFactory)`.
+    fn set(em: &Arc<dyn EntityManagerInterface>) -> Arc<Self> {
+        let spy = Arc::new(Self::default());
+        em.set_proxy_factory(ProxyFactory::new(em).with_overrides(spy.clone()));
+        spy
+    }
+
+    /// `TestCase::assertSame(ECommerceShipping::class, $className)` and
+    /// `TestCase::assertSame(['id' => 42], $identifier)` in each call.
+    fn assert_calls(&self) {
+        let calls = self.calls.lock().unwrap();
+        assert!(!calls.is_empty(), "getProxy() was not called");
+        for (class_name, identifier) in calls.iter() {
+            assert_same(
+                &s("Doctrine\\Tests\\Models\\ECommerce\\ECommerceShipping"),
+                &s(class_name),
+            );
+            assert_same(
+                &Value::Array(php_value::php_array!["id" => 42]),
+                &Value::Array(identifier.clone()),
+            );
+        }
+    }
+}
+
+impl ProxyFactoryOverrides for ProxyFactorySpy {
+    fn get_proxy(
+        &self,
+        factory: &ProxyFactory,
+        class_name: &str,
+        identifier: &PhpArray,
+    ) -> Option<Result<Object, Thrown>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((class_name.to_owned(), identifier.clone()));
+        Some(factory.parent_get_proxy(class_name, identifier))
+    }
+}
 
 /// The entity manager, on a database with the schema of the models, so
 /// that the queries of inverse one-to-one associations find no rows (as
@@ -1967,6 +2019,9 @@ async fn testCreatesProxyForLazyLoadingWithForeignKeys() {
         (s("p__name"), s("Doctrine Book")),
         (s("p__shipping_id"), Value::Int(42)),
     ])]);
+    // extending the proxy factory to spy on getProxy()
+    let proxy_factory = ProxyFactorySpy::set(&em);
+
     // configuring lazy loading
     em.get_class_metadata("Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct")
         .unwrap()
@@ -1983,26 +2038,7 @@ async fn testCreatesProxyForLazyLoadingWithForeignKeys() {
         &s("Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct"),
         &idx(&result.clone(), &Value::Int(0)),
     );
-    let product = idx(&result, &Value::Int(0));
-    // The spy on getProxy(): a proxy of ECommerceShipping with ['id' => 42].
-    let shipping = prop(&product, "shipping");
-    assert_same(
-        &s("Doctrine\\Tests\\Models\\ECommerce\\ECommerceShipping"),
-        &s(match &shipping {
-            Value::Object(o) => o.class(),
-            _ => "",
-        }),
-    );
-    assert!(em.is_uninitialized_object(&shipping));
-    assert_equals(
-        &Value::Int(42),
-        &em.get_unit_of_work()
-            .get_entity_identifier(&orm::obj(&shipping))
-            .unwrap()
-            .get(&"id".into())
-            .cloned()
-            .unwrap(),
-    );
+    proxy_factory.assert_calls();
 }
 
 #[tokio::test]
@@ -2041,6 +2077,9 @@ async fn testCreatesProxyForLazyLoadingWithForeignKeysWithAliasedProductEntity()
         (s("p__name"), s("Doctrine Book")),
         (s("p__shipping_id"), Value::Int(42)),
     ])]);
+    // extending the proxy factory to spy on getProxy()
+    let proxy_factory = ProxyFactorySpy::set(&em);
+
     // configuring lazy loading
     em.get_class_metadata("Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct")
         .unwrap()
@@ -2058,26 +2097,7 @@ async fn testCreatesProxyForLazyLoadingWithForeignKeysWithAliasedProductEntity()
         &s("Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct"),
         &idx(&idx(&result.clone(), &Value::Int(0)), &s("product")),
     );
-    let product = idx(&idx(&result, &Value::Int(0)), &s("product"));
-    // The spy on getProxy(): a proxy of ECommerceShipping with ['id' => 42].
-    let shipping = prop(&product, "shipping");
-    assert_same(
-        &s("Doctrine\\Tests\\Models\\ECommerce\\ECommerceShipping"),
-        &s(match &shipping {
-            Value::Object(o) => o.class(),
-            _ => "",
-        }),
-    );
-    assert!(em.is_uninitialized_object(&shipping));
-    assert_equals(
-        &Value::Int(42),
-        &em.get_unit_of_work()
-            .get_entity_identifier(&orm::obj(&shipping))
-            .unwrap()
-            .get(&"id".into())
-            .cloned()
-            .unwrap(),
-    );
+    proxy_factory.assert_calls();
 }
 
 #[tokio::test]

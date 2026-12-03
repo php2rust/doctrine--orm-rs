@@ -206,6 +206,11 @@ pub trait EntityManagerDecorator: Send + Sync + 'static {
         self.wrapped().get_proxy_factory()
     }
 
+    /// Sets the proxy factory of the wrapped manager.
+    fn set_proxy_factory(&self, proxy_factory: crate::proxy::ProxyFactory) {
+        self.wrapped().set_proxy_factory(proxy_factory);
+    }
+
     /// Gets the enabled filters.
     fn get_filters(&self) -> &crate::query::FilterCollection {
         self.wrapped().get_filters()
@@ -458,6 +463,10 @@ impl<T: EntityManagerDecorator> EntityManagerInterface for Decorated<T> {
 
     fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory {
         EntityManagerDecorator::get_proxy_factory(&self.0)
+    }
+
+    fn set_proxy_factory(&self, proxy_factory: crate::proxy::ProxyFactory) {
+        EntityManagerDecorator::set_proxy_factory(&self.0, proxy_factory);
     }
 
     fn get_filters(&self) -> &crate::query::FilterCollection {

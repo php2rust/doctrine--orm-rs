@@ -16,8 +16,8 @@
 use std::sync::Arc;
 
 pub use php2rust_doctrine_dbal::cache::pool::{
-    ArrayAdapter, CacheItem, CacheItemPool, CachedResult, PSR_INVALID_ARGUMENT_EXCEPTION,
-    PoolObject, PoolValue, RESERVED_CHARACTERS, validate_key,
+    ArrayAdapter, CacheItem, CacheItemObserver, CacheItemPool, CachedResult,
+    PSR_INVALID_ARGUMENT_EXCEPTION, PoolObject, PoolValue, RESERVED_CHARACTERS, validate_key,
 };
 
 use crate::poison::IgnorePoison;

@@ -22,6 +22,22 @@ const PROXY_DEPRECATION: &str = "https://github.com/doctrine/orm/pull/12005";
 /// The highest `AUTOGENERATE_*` mode (`AUTOGENERATE_FILE_NOT_EXISTS_OR_CHANGED`).
 const AUTOGENERATE_MAX: i64 = 4;
 
+/// The methods of `ProxyFactory` that a subclass replaces (a test's spy
+/// on `getProxy()`). Each gives `None` by default: the factory then runs
+/// its own body.
+pub trait ProxyFactoryOverrides: std::fmt::Debug + Send + Sync {
+    /// `getProxy($className, $identifier)`; `parent::getProxy()` is
+    /// [`ProxyFactory::parent_get_proxy`].
+    fn get_proxy(
+        &self,
+        _factory: &ProxyFactory,
+        _class_name: &str,
+        _identifier: &PhpArray,
+    ) -> Option<Result<Object, Thrown>> {
+        None
+    }
+}
+
 /// This factory is used to create proxy objects for entities at runtime.
 #[derive(Debug, Clone)]
 pub struct ProxyFactory {
@@ -29,6 +45,8 @@ pub struct ProxyFactory {
     proxy_dir: String,
     proxy_ns: String,
     auto_generate: i64,
+    /// The methods a subclass replaces ([`ProxyFactory::with_overrides`]).
+    overrides: Option<Arc<dyn ProxyFactoryOverrides>>,
 }
 
 /// The checks of `new ProxyFactory()` for a configuration without
@@ -56,7 +74,16 @@ impl ProxyFactory {
             proxy_dir: String::new(),
             proxy_ns: String::new(),
             auto_generate: AUTOGENERATE_NEVER,
+            overrides: None,
         }
+    }
+
+    /// `new class (...) extends ProxyFactory`: this factory with the
+    /// subclass's methods, which it asks first.
+    #[must_use]
+    pub fn with_overrides(mut self, overrides: Arc<dyn ProxyFactoryOverrides>) -> Self {
+        self.overrides = Some(overrides);
+        self
     }
 
     /// `new ProxyFactory($em, $proxyDir, $proxyNs, $autoGenerate)`: more
@@ -80,6 +107,7 @@ impl ProxyFactory {
             proxy_dir: proxy_dir.unwrap_or_default().to_owned(),
             proxy_ns: proxy_ns.unwrap_or_default().to_owned(),
             auto_generate,
+            overrides: None,
         })
     }
 
@@ -113,6 +141,23 @@ impl ProxyFactory {
     /// through the class's persister (`loadById()`), or throws
     /// `EntityNotFoundException` and leaves it uninitialized.
     pub fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown> {
+        if let Some(overridden) = self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.get_proxy(self, class_name, identifier))
+        {
+            return overridden;
+        }
+        self.parent_get_proxy(class_name, identifier)
+    }
+
+    /// `ProxyFactory::getProxy()`'s own body, for a subclass's
+    /// `parent::getProxy()`.
+    pub fn parent_get_proxy(
+        &self,
+        class_name: &str,
+        identifier: &PhpArray,
+    ) -> Result<Object, Thrown> {
         self.em()?.get_proxy(class_name, identifier)
     }
 

@@ -196,6 +196,11 @@ pub trait EntityManagerInterface: Send + Sync {
     /// entity proxies.
     fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory;
 
+    /// `setProxyFactory()` of upstream's `EntityManagerMock`: the proxy
+    /// factory the manager gives from now on (a test's subclass of
+    /// `ProxyFactory`).
+    fn set_proxy_factory(&self, proxy_factory: crate::proxy::ProxyFactory);
+
     /// Gets the enabled filters.
     fn get_filters(&self) -> &crate::query::FilterCollection;
 

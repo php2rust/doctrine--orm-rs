@@ -2861,8 +2861,9 @@ impl UnitOfWork {
                             .await?;
                         if fetch_mode != Some(FETCH_EAGER) {
                             // TODO: Is there a faster approach?
-                            let proxy =
-                                em.get_proxy(&assoc.target_entity, &normalized_associated_id)?;
+                            let proxy = em
+                                .get_proxy_factory()
+                                .get_proxy(&assoc.target_entity, &normalized_associated_id)?;
                             self.register_managed_proxy(&proxy, associated_id.clone())?;
                             Some(proxy)
                         } else if hints.defer_eager_load && !target_composite {
@@ -2877,8 +2878,9 @@ impl UnitOfWork {
                                 .eager_loading_entities
                                 .get_or_default(target_root.clone())
                                 .insert(related_id_hash.clone(), first);
-                            let proxy =
-                                em.get_proxy(&assoc.target_entity, &normalized_associated_id)?;
+                            let proxy = em
+                                .get_proxy_factory()
+                                .get_proxy(&assoc.target_entity, &normalized_associated_id)?;
                             self.register_managed_proxy(&proxy, associated_id.clone())?;
                             Some(proxy)
                         } else {

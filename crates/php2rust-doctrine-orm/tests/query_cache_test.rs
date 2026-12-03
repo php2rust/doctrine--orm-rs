@@ -2,9 +2,9 @@
 //!
 //! A `#[Depends('testQueryCacheDependsOnHints')]` test runs that test
 //! first and takes its query and cache. `createMock(CacheItemPoolInterface)`
-//! is a pool that records its `getItem()` keys and saved items over an
-//! `ArrayAdapter`; a cache item is a value, so the expectations on its
-//! `get()` and `set()` are the pool's hit and saved items. The
+//! is a pool that records its `getItem()` keys and saved items, and gives
+//! a cache item whose `CacheItemObserver` is the item mock: it sees the
+//! item's `get()` and `set()` calls, and `save()` knows the item by it. The
 //! `AbstractSqlExecutor` stub, which returns 10, is an `UPDATE` of no rows
 //! (an executor is data here); the test checks that the cached parser
 //! result's finalizer made it.
@@ -16,12 +16,13 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use orm::CMS_MODELS;
 use php_value::{Thrown, Value};
 use php2rust_doctrine_orm::cache::pool::{
-    ArrayAdapter, CacheItem, CacheItemPool, CachedParserResult, PoolValue,
+    ArrayAdapter, CacheItem, CacheItemObserver, CacheItemPool, CachedParserResult, PoolValue,
 };
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::ParserResult;
@@ -38,39 +39,72 @@ async fn set_up() -> Arc<dyn EntityManagerInterface> {
     orm::set_up(&CMS_MODELS).await
 }
 
-/// `createMock(CacheItemPoolInterface::class)`.
+/// `createMock(CacheItemInterface::class)`: it counts `get()` and keeps
+/// the values of `set()`.
 #[derive(Debug, Default)]
+struct CacheItemMock {
+    get_calls: AtomicUsize,
+    set_values: Mutex<Vec<PoolValue>>,
+}
+
+impl CacheItemObserver for CacheItemMock {
+    fn get(&self, _item: &CacheItem) {
+        self.get_calls.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn set(&self, _item: &CacheItem, value: &PoolValue) {
+        self.set_values.lock().unwrap().push(value.clone());
+    }
+}
+
+/// `createMock(CacheItemPoolInterface::class)`: `getItem()` gives the
+/// cache item mock (`willReturn($cacheItem)`) and records its keys,
+/// `save()` records its items; the other methods give their defaults.
+#[derive(Debug)]
 struct PoolMock {
-    inner: ArrayAdapter,
-    /// The item `getItem()` returns, whatever the key (`willReturn()`).
-    returned_key: Option<String>,
+    item: CacheItem,
+    item_mock: Arc<dyn CacheItemObserver>,
     /// The key of each `getItem()`.
     get_item_keys: Mutex<Vec<String>>,
     /// The item of each `save()`.
     saved: Mutex<Vec<CacheItem>>,
 }
 
+impl PoolMock {
+    /// The pool mock and its cache item mock, whose `isHit()` is true
+    /// when it has a value (`get()`).
+    fn new(value: Option<PoolValue>) -> (Arc<Self>, Arc<CacheItemMock>) {
+        let item_mock = Arc::new(CacheItemMock::default());
+        let pool = Arc::new(Self {
+            item: CacheItem::new("item", value).with_observer(item_mock.clone()),
+            item_mock: item_mock.clone(),
+            get_item_keys: Mutex::default(),
+            saved: Mutex::default(),
+        });
+        (pool, item_mock)
+    }
+}
+
 impl CacheItemPool for PoolMock {
     fn get_item(&self, key: &str) -> Result<CacheItem, Thrown> {
         self.get_item_keys.lock().unwrap().push(key.to_owned());
-        self.inner
-            .get_item(self.returned_key.as_deref().unwrap_or(key))
+        Ok(self.item.clone())
     }
 
-    fn get_items(&self, keys: &[String]) -> Result<Vec<CacheItem>, Thrown> {
-        self.inner.get_items(keys)
+    fn get_items(&self, _keys: &[String]) -> Result<Vec<CacheItem>, Thrown> {
+        Ok(Vec::new())
     }
 
-    fn has_item(&self, key: &str) -> Result<bool, Thrown> {
-        self.inner.has_item(key)
+    fn has_item(&self, _key: &str) -> Result<bool, Thrown> {
+        Ok(false)
     }
 
-    fn clear(&self, prefix: &str) -> bool {
-        self.inner.clear(prefix)
+    fn clear(&self, _prefix: &str) -> bool {
+        false
     }
 
-    fn delete_item(&self, key: &str) -> Result<bool, Thrown> {
-        self.inner.delete_item(key)
+    fn delete_item(&self, _key: &str) -> Result<bool, Thrown> {
+        Ok(false)
     }
 
     fn save(&self, item: CacheItem) -> bool {
@@ -150,23 +184,24 @@ async fn testQueryCacheNoHitSaveParserResult() {
 
     let query = em.create_query(DQL);
 
-    let cache = Arc::new(PoolMock::default());
+    let (cache, cache_item) = PoolMock::new(None);
     query.set_query_cache(Some(cache.clone()));
 
     query.get_object_result().await.unwrap();
 
-    // getItem() once, with a string; the item is a miss
+    // $cacheItem->expects(self::never())->method('get')
+    assert_eq!(0, cache_item.get_calls.load(Ordering::SeqCst));
+    // $cacheItem->expects(self::once())->method('set')
+    //     ->with(self::isInstanceOf(ParserResult::class))
+    let set_values = cache_item.set_values.lock().unwrap();
+    assert_eq!(1, set_values.len());
+    assert!(set_values[0].downcast_ref::<CachedParserResult>().is_some());
+    // $cache->expects(self::once())->method('getItem')->with(self::isType('string'))
     assert_eq!(1, cache.get_item_keys.lock().unwrap().len());
-    // save() once, of the item set to a ParserResult
+    // $cache->expects(self::once())->method('save')->with(self::identicalTo($cacheItem))
     let saved = cache.saved.lock().unwrap();
     assert_eq!(1, saved.len());
-    assert!(!saved[0].is_hit());
-    assert!(
-        saved[0]
-            .get()
-            .and_then(PoolValue::downcast_ref::<CachedParserResult>)
-            .is_some()
-    );
+    assert!(saved[0].is_observed_by(&cache.item_mock));
 }
 
 /// `createMock(SqlFinalizer::class)`: `createExecutor($query)` returns
@@ -218,27 +253,22 @@ async fn testQueryCacheHitDoesNotSaveParserResult() {
     let mut parser_result_mock = ParserResult::new();
     parser_result_mock.set_sql_finalizer(Box::new(Shared(sql_finalizer_mock.clone())));
 
-    let cache = PoolMock {
-        returned_key: Some("cached".to_owned()),
-        ..PoolMock::default()
-    };
     // isHit() is true, get() is the parser result
-    let item = cache
-        .inner
-        .get_item("cached")
-        .unwrap()
-        .set(PoolValue::object(CachedParserResult(Arc::new(
-            parser_result_mock,
-        ))));
-    cache.inner.save(item);
-    let cache = Arc::new(cache);
+    let (cache, cache_item) = PoolMock::new(Some(PoolValue::object(CachedParserResult(Arc::new(
+        parser_result_mock,
+    )))));
 
     query.set_query_cache(Some(cache.clone()));
 
     query.get_object_result().await.unwrap();
 
+    // $cacheItem->expects(self::never())->method('set')
+    assert!(cache_item.set_values.lock().unwrap().is_empty());
+    // $cache->expects(self::once())->method('getItem')->with(self::isType('string'))
     assert_eq!(1, cache.get_item_keys.lock().unwrap().len());
+    // $cache->expects(self::never())->method('save')
     assert!(cache.saved.lock().unwrap().is_empty());
+    // $sqlFinalizerMock->method('createExecutor')->with($query)
     assert_eq!(
         vec![DQL.to_owned()],
         *sql_finalizer_mock.calls.lock().unwrap()
