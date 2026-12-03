@@ -17,7 +17,7 @@ use company::{
     COMPANY_AUCTION, COMPANY_CAR, COMPANY_EMPLOYEE, COMPANY_EVENT, COMPANY_MANAGER,
     COMPANY_ORGANIZATION, COMPANY_PERSON, COMPANY_RAFFLE,
 };
-use orm::{CMS_ADDRESS, CMS_ARTICLE, CMS_EMAIL, CMS_GROUP, CMS_PHONENUMBER, CMS_USER};
+use orm::{CMS_ADDRESS, CMS_ARTICLE, CMS_EMAIL, CMS_GROUP, CMS_PHONENUMBER, CMS_TAG, CMS_USER};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager as _, ComparatorConfig};
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
@@ -28,6 +28,10 @@ use crate::{company, orm, server};
 async fn testCmsAddressModel() {
     assert_created_schema_needs_no_updates(
         "testCmsAddressModel",
+        // `cms_users_tags` references `cms_tags`: upstream's suite has
+        // created the `cms` model set before this test (the class's
+        // warning), and here each test has a new database.
+        &[CMS_TAG],
         &[
             CMS_USER,
             CMS_PHONENUMBER,
@@ -44,6 +48,7 @@ async fn testCmsAddressModel() {
 async fn testCompanyModel() {
     assert_created_schema_needs_no_updates(
         "testCompanyModel",
+        &[],
         &[
             COMPANY_PERSON,
             COMPANY_EMPLOYEE,
@@ -58,8 +63,8 @@ async fn testCompanyModel() {
     .await;
 }
 
-async fn assert_created_schema_needs_no_updates(test: &str, classes: &[&str]) {
-    server::on_servers(test, &[], async |server_em| {
+async fn assert_created_schema_needs_no_updates(test: &str, existing: &[&str], classes: &[&str]) {
+    server::on_servers(test, existing, async |server_em| {
         let em = &server_em.em;
         orm::create_schema_for_models(em, classes).await.unwrap();
 

@@ -2,7 +2,7 @@
 //! on `ClassMetadata` class descriptors.
 //!
 //! The schema comes from DBAL's (deprecated) table API, as upstream's
-//! default (`useDbalEditorApi` off) does. Sequences are not ported.
+//! default (`useDbalEditorApi` off) does.
 //! `getUpdateSchemaSql()` introspects the tables of the target schema that
 //! the connection's schema assets filter leaves out one by one, instead of
 //! swapping the filter (the connection's configuration cannot change). A
@@ -319,7 +319,21 @@ impl SchemaTool {
         classes: &[Arc<ClassMetadata>],
     ) -> Result<Schema, Thrown> {
         let mut processed: Vec<String> = Vec::new();
-        let mut schema = Schema::new(Vec::new(), Vec::new(), None, &[]).map_err(|e| dbal(&e))?;
+        // `$this->schemaManager->createSchemaConfig()`: the connection's
+        // default table options (charset, collation, engine) and the
+        // current schema name; synchronous drivers answer at once
+        // (PLAN.md D1).
+        let conn = self.em.get_connection();
+        let metadata_schema_config = crate::run_now::run_now(async {
+            conn.create_schema_manager()
+                .await
+                .map_err(|e| dbal(&e))?
+                .create_schema_config()
+                .await
+                .map_err(|e| dbal(&e))
+        })?;
+        let mut schema = Schema::new(Vec::new(), Vec::new(), Some(metadata_schema_config), &[])
+            .map_err(|e| dbal(&e))?;
         let mut added_fks: Vec<AddedFk> = Vec::new();
         let mut blacklisted_fks: Vec<String> = Vec::new();
 
@@ -500,6 +514,29 @@ impl SchemaTool {
             }
 
             processed.push(class.name.clone());
+
+            if class.is_id_generator_sequence() && class.is_root_entity() {
+                let seq_def = class
+                    .sequence_generator_definition
+                    .clone()
+                    .unwrap_or_default();
+                let quoted_name =
+                    self.quote_strategy
+                        .get_sequence_name(&seq_def, &class, self.platform());
+                if !schema.has_sequence(&quoted_name) {
+                    let int = |key: &str| {
+                        // `(int) $seqDef[$key]`
+                        seq_def
+                            .get(&key.into())
+                            .and_then(Value::to_php_string)
+                            .and_then(|s| s.to_string_lossy().trim().parse().ok())
+                            .unwrap_or(0)
+                    };
+                    schema
+                        .create_sequence(&quoted_name, int("allocationSize"), int("initialValue"))
+                        .map_err(|e| dbal(&e))?;
+                }
+            }
 
             let original_table_name = schema
                 .get_table(&table_name)

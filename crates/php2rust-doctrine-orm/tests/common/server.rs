@@ -78,6 +78,14 @@ impl Server {
         if params.get(&Key::from("driver")).is_none() {
             params.insert("driver", Value::string(self.schemes()[0].1));
         }
+        if self == Self::MySql && params.get(&Key::from("defaultTableOptions")).is_none() {
+            // As upstream's CI (ci/github/phpunit/pdo_mysql.xml).
+            let mut options = PhpArray::new();
+            options.insert("charset", Value::string("utf8mb4"));
+            options.insert("collation", Value::string("utf8mb4_unicode_ci"));
+            options.insert("engine", Value::string("InnoDB"));
+            params.insert("defaultTableOptions", Value::Array(options));
+        }
         let driver = params
             .get(&Key::from("driver"))
             .and_then(Value::to_php_string)
