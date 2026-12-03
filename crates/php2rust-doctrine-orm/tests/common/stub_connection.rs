@@ -1,8 +1,9 @@
 //! The `UnitOfWorkTest` connection: a driver connection stub whose
 //! statements run nothing and give no rows, and whose `lastInsertId()`
 //! gives 1, 2, 3, ... (PHPUnit's `createStub()` with
-//! `willReturnOnConsecutiveCalls()`). A failing commit or rollback is a
-//! driver exception.
+//! `willReturnOnConsecutiveCalls()`). A failing commit or rollback is
+//! `new class (...) extends Connection` (or a mock with
+//! `onlyMethods(['commit'])`) whose `commit()` or `rollBack()` throws.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/UnitOfWorkTest.php
 
@@ -17,31 +18,56 @@ use php2rust_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
     Statement, pdo_sqlite,
 };
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionProvider};
+use php2rust_doctrine_dbal::{
+    Connection, ConnectionOverrides, Exception, ParameterType, ServerVersionProvider,
+};
 
 /// What fails.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Failures {
     pub commit: Option<&'static str>,
     pub roll_back: Option<&'static str>,
+    /// What an overridden `isTransactionActive()` gives.
+    pub is_transaction_active: Option<bool>,
 }
 
 struct StubDriver {
     inner: pdo_sqlite::Driver,
-    failures: Failures,
 }
 
 struct StubConnection {
     last_insert_id: AtomicI64,
-    failures: Failures,
 }
 
 struct StubStatement;
 
 struct StubResult;
 
+/// `throw new Exception($message)`.
 fn failure(message: &str) -> Exception {
-    Exception::driver("Doctrine\\DBAL\\Driver\\Exception", message, None, 0)
+    Exception::new("Exception", message)
+}
+
+impl ConnectionOverrides for Failures {
+    fn is_transaction_active(&self, _connection: &Connection) -> Option<bool> {
+        self.is_transaction_active
+    }
+
+    fn commit<'a>(
+        &'a self,
+        _connection: &'a Connection,
+    ) -> Option<BoxFuture<'a, Result<(), Exception>>> {
+        let message = self.commit?;
+        Some(Box::pin(std::future::ready(Err(failure(message)))))
+    }
+
+    fn roll_back<'a>(
+        &'a self,
+        _connection: &'a Connection,
+    ) -> Option<BoxFuture<'a, Result<(), Exception>>> {
+        let message = self.roll_back?;
+        Some(Box::pin(std::future::ready(Err(failure(message)))))
+    }
 }
 
 impl Driver for StubDriver {
@@ -53,11 +79,9 @@ impl Driver for StubDriver {
         &'a self,
         _params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        let failures = self.failures;
         Box::pin(async move {
             Ok(Arc::new(StubConnection {
                 last_insert_id: AtomicI64::new(0),
-                failures,
             }) as Arc<dyn DriverConnection>)
         })
     }
@@ -107,13 +131,11 @@ impl DriverConnection for StubConnection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        let fails = self.failures.commit;
-        Box::pin(async move { fails.map_or(Ok(()), |message| Err(failure(message))) })
+        Box::pin(async { Ok(()) })
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        let fails = self.failures.roll_back;
-        Box::pin(async move { fails.map_or(Ok(()), |message| Err(failure(message))) })
+        Box::pin(async { Ok(()) })
     }
 
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
@@ -167,12 +189,19 @@ impl DriverResult for StubResult {
 
 /// The stubbed connection.
 pub fn stub_connection(failures: Failures) -> Arc<Connection> {
-    Arc::new(Connection::new(
+    stub_connection_with(Arc::new(failures))
+}
+
+/// `getMockBuilder(Connection::class)->setConstructorArgs([[], $driver])
+/// ->onlyMethods([...])->getMock()` over the stubbed driver (whose
+/// platform is `SQLitePlatform`): `overrides` are the mocked methods.
+pub fn stub_connection_with(overrides: Arc<dyn ConnectionOverrides>) -> Arc<Connection> {
+    Arc::new(Connection::with_overrides(
         PhpArray::new(),
         Arc::new(StubDriver {
             inner: pdo_sqlite::Driver::new(),
-            failures,
         }),
         None,
+        overrides,
     ))
 }

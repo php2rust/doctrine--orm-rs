@@ -212,6 +212,7 @@ async fn testItDoesNotAttemptToRollbackIfNoTransactionIsActive() {
         stub_connection::stub_connection(stub_connection::Failures {
             commit: Some("Commit exception that happens after doing the actual commit"),
             roll_back: Some("Should not attempt to rollback if no transaction is active"),
+            is_transaction_active: Some(false),
         }),
         None,
     );
@@ -232,6 +233,7 @@ async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
         stub_connection::stub_connection(stub_connection::Failures {
             commit: None,
             roll_back: Some("Rollback exception"),
+            ..stub_connection::Failures::default()
         }),
         None,
     );
@@ -241,18 +243,7 @@ async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
         })
         .await
         .unwrap_err();
-    // Upstream overrides Connection::rollBack() to throw directly; the stub
-    // fails in the driver, so DBAL prefixes the message and keeps the
-    // driver's exception as its previous one. PHP puts the original
-    // exception at the end of that chain. See parity/findings.tsv.
-    assert!(
-        error
-            .message
-            .to_string_lossy()
-            .contains("Rollback exception")
-    );
-    let last = std::iter::successors(Some(&error), |e| e.previous.as_deref())
-        .nth(2)
-        .unwrap();
-    assert_eq!(last.message.to_string_lossy(), "Original exception");
+    assert_eq!("Rollback exception", error.message.to_string_lossy());
+    let previous = error.previous.as_deref().unwrap();
+    assert_eq!("Original exception", previous.message.to_string_lossy());
 }

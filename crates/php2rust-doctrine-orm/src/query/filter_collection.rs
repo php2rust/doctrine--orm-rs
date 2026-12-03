@@ -3,6 +3,10 @@
 //! The entity manager holds its collection (PHP creates it on the first
 //! `getFilters()`); the collection holds the entity manager weakly.
 //!
+//! A subclass of `FilterCollection` (or a PHPUnit mock of it) replaces
+//! methods: [`FilterCollection::with_overrides`] builds a collection that
+//! asks its [`FilterCollectionOverrides`] first.
+//!
 //! Upstream: doctrine/orm src/Query/FilterCollection.php
 
 use std::collections::BTreeMap;
@@ -32,11 +36,21 @@ struct CollectionState {
     filters_state: i64,
 }
 
+/// The methods of `FilterCollection` that a subclass replaces. Each gives
+/// `None` by default: the collection then runs its own body.
+pub trait FilterCollectionOverrides: std::fmt::Debug + Send + Sync {
+    /// `setFiltersStateDirty()`.
+    fn set_filters_state_dirty(&self, _filters: &FilterCollection) -> Option<()> {
+        None
+    }
+}
+
 /// `Doctrine\ORM\Query\FilterCollection`.
 #[derive(Debug)]
 pub struct FilterCollection {
     em: Weak<dyn EntityManagerInterface>,
     state: Mutex<CollectionState>,
+    overrides: Option<Arc<dyn FilterCollectionOverrides>>,
 }
 
 fn invalid_argument(message: String) -> Thrown {
@@ -55,7 +69,19 @@ impl FilterCollection {
                 suspended_filters: Vec::new(),
                 filters_state: FILTERS_STATE_CLEAN,
             }),
+            overrides: None,
         }
+    }
+
+    /// A subclass of `FilterCollection` (or a PHPUnit mock of it): a
+    /// collection whose methods ask `overrides` first.
+    pub fn with_overrides(
+        em: Weak<dyn EntityManagerInterface>,
+        overrides: Arc<dyn FilterCollectionOverrides>,
+    ) -> Self {
+        let mut filters = Self::new(em);
+        filters.overrides = Some(overrides);
+        filters
     }
 
     fn st(&self) -> MutexGuard<'_, CollectionState> {
@@ -238,6 +264,14 @@ impl FilterCollection {
 
     /// Sets the filter state to dirty.
     pub fn set_filters_state_dirty(&self) {
+        if self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.set_filters_state_dirty(self))
+            .is_some()
+        {
+            return;
+        }
         self.st().filters_state = FILTERS_STATE_DIRTY;
     }
 }

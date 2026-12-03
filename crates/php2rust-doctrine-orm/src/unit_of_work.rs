@@ -3240,6 +3240,44 @@ impl UnitOfWork {
         Ok(())
     }
 
+    /// Notifies this `UnitOfWork` of a property change in an entity
+    /// (`NotifyPropertyChanged`): the change goes into the entity's change
+    /// set, and the entity is scheduled for a dirty check.
+    pub fn property_changed(
+        &self,
+        sender: &Object,
+        property_name: &str,
+        old_value: Value,
+        new_value: Value,
+    ) -> Result<(), Thrown> {
+        let oid = object_id(sender);
+        let class = self.em()?.get_class_metadata(sender.class())?;
+        let root = {
+            let class = class.read();
+            let is_assoc_field = class.association_mappings.contains_key(property_name);
+            if !is_assoc_field && !class.field_mappings.contains_key(property_name) {
+                return Ok(()); // ignore non-persistent fields
+            }
+            class.root_entity_name.clone()
+        };
+
+        // Update changeset and mark entity for synchronization
+        let scheduled = {
+            let mut st = self.st();
+            st.entity_change_sets.entry(oid).or_default().insert(
+                property_name,
+                Value::Array(PhpArray::list([old_value, new_value])),
+            );
+            st.scheduled_for_synchronization
+                .get(&root)
+                .is_some_and(|entities| entities.contains(&oid))
+        };
+        if !scheduled {
+            self.schedule_for_dirty_check(sender)?;
+        }
+        Ok(())
+    }
+
     /// Checks whether the `UnitOfWork` has any pending insertions.
     pub fn has_pending_insertions(&self) -> bool {
         !self.st().entity_insertions.is_empty()
