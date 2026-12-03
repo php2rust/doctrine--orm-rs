@@ -32,7 +32,7 @@ pub use configuration::{
     CacheConfiguration, QueryCacheValidator, RegionsConfiguration, TimestampQueryCacheValidator,
 };
 pub use default_cache::{Cache, DefaultCache};
-pub use factory::{CacheFactory, DefaultCacheFactory};
+pub use factory::{CacheFactory, DefaultCacheFactory, DefaultCacheFactoryClass};
 pub use hydrator::{
     CollectionHydrator, DefaultCollectionHydrator, DefaultEntityHydrator, EntityHydrator,
 };

@@ -21,17 +21,13 @@ use std::sync::{Arc, Mutex};
 use cache_region_mock::{CacheRegionMock, Return, TimestampRegionMock};
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::cache::{
-    Cache, CacheEntry, CacheFactory, CacheKey, CachedCollectionPersister, CachedEntityPersister,
-    CollectionHydrator, DefaultCacheFactory, DefaultQueryCache, EntityCacheEntry, EntityHydrator,
-    MODE_GET, MODE_NORMAL, MODE_PUT, MODE_REFRESH, QueryCache, QueryCacheEntry, QueryCacheKey,
-    Region, TimestampRegion, factory,
+    CacheEntry, CacheKey, DefaultCacheFactory, DefaultQueryCache, EntityCacheEntry, MODE_GET,
+    MODE_NORMAL, MODE_PUT, MODE_REFRESH, QueryCache, QueryCacheEntry, QueryCacheKey, Region,
+    TimestampRegion,
 };
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
-use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
-use php2rust_doctrine_orm::persisters::EntityPersisterInterface;
-use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 use php2rust_doctrine_orm::query::result_set_mapping_builder::ResultSetMappingBuilder;
 
@@ -47,23 +43,9 @@ struct QueryCacheTestFactory {
     region: Arc<CacheRegionMock>,
 }
 
-impl CacheFactory for QueryCacheTestFactory {
-    fn build_cached_entity_persister(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        persister: Arc<dyn EntityPersisterInterface>,
-        metadata: Arc<ClassMetadata>,
-    ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
-        factory::build_cached_entity_persister(self, em, persister, metadata)
-    }
-
-    fn build_cached_collection_persister(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        persister: Arc<dyn CollectionPersister>,
-        mapping: &AssociationMapping,
-    ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
-        factory::build_cached_collection_persister(self, em, persister, mapping)
+impl php2rust_doctrine_orm::cache::DefaultCacheFactoryClass for QueryCacheTestFactory {
+    fn parent(&self) -> &DefaultCacheFactory {
+        &self.inner
     }
 
     fn build_query_cache(
@@ -74,32 +56,12 @@ impl CacheFactory for QueryCacheTestFactory {
         Ok(self.query_cache.lock().unwrap().clone().unwrap())
     }
 
-    fn build_collection_hydrator(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        mapping: &AssociationMapping,
-    ) -> Arc<dyn CollectionHydrator> {
-        self.inner.build_collection_hydrator(em, mapping)
-    }
-
-    fn build_entity_hydrator(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        metadata: &Arc<ClassMetadata>,
-    ) -> Arc<dyn EntityHydrator> {
-        self.inner.build_entity_hydrator(em, metadata)
-    }
-
     fn get_region(&self, _cache: &PhpArray) -> Result<Arc<dyn Region>, Thrown> {
         Ok(self.region.clone())
     }
 
     fn get_timestamp_region(&self) -> Arc<dyn TimestampRegion> {
         Arc::new(TimestampRegionMock::new())
-    }
-
-    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
-        self.inner.create_cache(em)
     }
 }
 
