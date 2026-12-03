@@ -746,7 +746,7 @@ dependencies = [
 [[package]]
 name = "php2rust-doctrine-dbal"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/doctrine--dbal-rs?rev=0a85ae8eb5c30c0644dfcde1ff3e811df77b07ba#0a85ae8eb5c30c0644dfcde1ff3e811df77b07ba"
+source = "git+https://github.com/php2rust/doctrine--dbal-rs?rev=6e42a72696f6a1485ab914288d85b68dbd1c4bd8#6e42a72696f6a1485ab914288d85b68dbd1c4bd8"
 dependencies = [
  "bytes",
  "fallible-iterator 0.2.0",
