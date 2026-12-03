@@ -17,7 +17,7 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
 use php2rust_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
 use php2rust_doctrine_orm::object::{
-    Call, EntityObject, invoke, method, register_method, void_method,
+    Call, EntityObject, clone_object, invoke, method, register_method, void_method,
 };
 
 use super::company::{
@@ -127,6 +127,7 @@ pub fn register() {
         ddc345();
         readonly_models();
         ddc3597();
+        ecommerce();
     });
 }
 
@@ -547,6 +548,40 @@ fn ddc3597() {
         void_method(|this, _| {
             set(this, "updatedAt", now());
             Ok(())
+        }),
+    );
+}
+
+/// The `__clone()` bodies of the `Models/ECommerce` classes.
+fn ecommerce() {
+    // ECommerceProduct::__clone(): $this->isCloned = true;
+    // if ($this->categories) { $this->categories = clone $this->categories; }
+    register_method(
+        "Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct",
+        "__clone",
+        void_method(|this, _| {
+            assign(this, "isCloned", Value::Bool(true))?;
+            let categories = prop(this, "categories")?;
+            if categories.is_truthy() {
+                let copy = clone_object(&obj(&categories))?;
+                assign(this, "categories", Value::Object(copy))?;
+            }
+            Ok(())
+        }),
+    );
+    // ECommerceProduct2::__clone(): $this->id = null;
+    // $this->name = 'Clone of ' . $this->name;
+    register_method(
+        "Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct2",
+        "__clone",
+        void_method(|this, _| {
+            assign(this, "id", Value::Null)?;
+            let name = prop(this, "name")?.to_php_string().unwrap_or_default();
+            assign(
+                this,
+                "name",
+                Value::string(format!("Clone of {}", name.to_string_lossy())),
+            )
         }),
     );
 }

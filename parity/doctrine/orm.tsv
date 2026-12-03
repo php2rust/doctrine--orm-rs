@@ -261,7 +261,7 @@ tests/Tests/ORM/EntityNotFoundExceptionTest.php	EntityNotFoundExceptionTest::tes
 tests/Tests/ORM/EntityNotFoundExceptionTest.php	EntityNotFoundExceptionTest::testNoIdentifierFound	ported	crates/php2rust-doctrine-orm/tests/entity_not_found_exception_test.rs::testNoIdentifierFound
 tests/Tests/ORM/EntityRepositoryTest.php	EntityRepositoryTest::testExpr	ported	crates/php2rust-doctrine-orm/tests/orm_entity_repository_test.rs::testExpr
 tests/Tests/ORM/Event/OnClassMetadataNotFoundEventArgsTest.php	OnClassMetadataNotFoundEventArgsTest::testEventArgsMutability	ported	crates/php2rust-doctrine-orm/tests/on_class_metadata_not_found_event_args_test.rs::testEventArgsMutability
-tests/Tests/ORM/Functional/AbstractFetchEagerTest.php	AbstractFetchEagerTest::testWithAbstractFetchEager	partial	crates/php2rust-doctrine-orm/tests/abstract_fetch_eager_test.rs::testWithAbstractFetchEager
+tests/Tests/ORM/Functional/AbstractFetchEagerTest.php	AbstractFetchEagerTest::testWithAbstractFetchEager	ported	crates/php2rust-doctrine-orm/tests/abstract_fetch_eager_test.rs::testWithAbstractFetchEager
 tests/Tests/ORM/Functional/AdvancedAssociationTest.php	AdvancedAssociationTest::testIssue	ported	crates/php2rust-doctrine-orm/tests/advanced_association_test.rs::testIssue
 tests/Tests/ORM/Functional/AdvancedAssociationTest.php	AdvancedAssociationTest::testManyToMany	ported	crates/php2rust-doctrine-orm/tests/advanced_association_test.rs::testManyToMany
 tests/Tests/ORM/Functional/AdvancedDqlQueryTest.php	AdvancedDqlQueryTest::testAggregateWithHavingClause	ported	crates/php2rust-doctrine-orm/tests/advanced_dql_query_test.rs::testAggregateWithHavingClause
@@ -945,8 +945,8 @@ tests/Tests/ORM/Functional/ReadonlyPropertiesTest.php	ReadonlyPropertiesTest::te
 tests/Tests/ORM/Functional/ReadonlyPropertiesTest.php	ReadonlyPropertiesTest::testEntityWithManyToMany	ported	crates/php2rust-doctrine-orm/tests/readonly_properties_test.rs::testEntityWithManyToMany
 tests/Tests/ORM/Functional/ReadonlyPropertiesTest.php	ReadonlyPropertiesTest::testSimpleEntity	ported	crates/php2rust-doctrine-orm/tests/readonly_properties_test.rs::testSimpleEntity
 tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testAccessMetatadaForProxy	ported	crates/php2rust-doctrine-orm/tests/reference_proxy_test.rs::testAccessMetatadaForProxy
-tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testCloneProxy	partial	crates/php2rust-doctrine-orm/tests/reference_proxy_test.rs::testCloneProxy
-tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testCloneProxyWithResetId	partial	crates/php2rust-doctrine-orm/tests/reference_proxy_test.rs::testCloneProxyWithResetId
+tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testCloneProxy	ported	crates/php2rust-doctrine-orm/tests/reference_proxy_test.rs::testCloneProxy
+tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testCloneProxyWithResetId	ported	crates/php2rust-doctrine-orm/tests/reference_proxy_test.rs::testCloneProxyWithResetId
 tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testCommonPersistenceProxy	n/a: upstream skips it with native lazy objects (Test only works with proxy generation disabled.)	
 tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testDoNotInitializeProxyOnGettingTheIdentifier	ported	crates/php2rust-doctrine-orm/tests/reference_proxy_test.rs::testDoNotInitializeProxyOnGettingTheIdentifier
 tests/Tests/ORM/Functional/ReferenceProxyTest.php	ReferenceProxyTest::testDoNotInitializeProxyOnGettingTheIdentifierAndReturnTheRightType	ported	crates/php2rust-doctrine-orm/tests/reference_proxy_test.rs::testDoNotInitializeProxyOnGettingTheIdentifierAndReturnTheRightType
@@ -1267,8 +1267,8 @@ tests/Tests/ORM/Functional/Ticket/DDC1995Test.php	DDC1995Test::testQueryCache	po
 tests/Tests/ORM/Functional/Ticket/DDC1998Test.php	DDC1998Test::testSqlConversionAsIdentifier	ported	crates/php2rust-doctrine-orm/tests/ddc1998_test.rs::testSqlConversionAsIdentifier
 tests/Tests/ORM/Functional/Ticket/DDC199Test.php	DDC199Test::testPolymorphicLoading	ported	crates/php2rust-doctrine-orm/tests/ddc199_test.rs::testPolymorphicLoading
 tests/Tests/ORM/Functional/Ticket/DDC2012Test.php	DDC2012Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2012_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC2074Test.php	DDC2074Test::testSavingClonedPersistentCollection	partial	crates/php2rust-doctrine-orm/tests/ddc2074_test.rs::testSavingClonedPersistentCollection
-tests/Tests/ORM/Functional/Ticket/DDC2074Test.php	DDC2074Test::testShouldNotScheduleDeletionOnClonedInstances	partial	crates/php2rust-doctrine-orm/tests/ddc2074_test.rs::testShouldNotScheduleDeletionOnClonedInstances
+tests/Tests/ORM/Functional/Ticket/DDC2074Test.php	DDC2074Test::testSavingClonedPersistentCollection	ported	crates/php2rust-doctrine-orm/tests/ddc2074_test.rs::testSavingClonedPersistentCollection
+tests/Tests/ORM/Functional/Ticket/DDC2074Test.php	DDC2074Test::testShouldNotScheduleDeletionOnClonedInstances	ported	crates/php2rust-doctrine-orm/tests/ddc2074_test.rs::testShouldNotScheduleDeletionOnClonedInstances
 tests/Tests/ORM/Functional/Ticket/DDC2084Test.php	DDC2084Test::testInvalidIdentifierBindingEntityException	ported	crates/php2rust-doctrine-orm/tests/ddc2084_test.rs::testInvalidIdentifierBindingEntityException
 tests/Tests/ORM/Functional/Ticket/DDC2084Test.php	DDC2084Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2084_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2090Test.php	DDC2090Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2090_test.rs::testIssue
@@ -1322,7 +1322,7 @@ tests/Tests/ORM/Functional/Ticket/DDC3123Test.php	DDC3123Test::testIssue	ported	
 tests/Tests/ORM/Functional/Ticket/DDC3160Test.php	DDC3160Test::testNoUpdateOnInsert	ported	crates/php2rust-doctrine-orm/tests/ddc3160_test.rs::testNoUpdateOnInsert
 tests/Tests/ORM/Functional/Ticket/DDC3170Test.php	DDC3170Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc3170_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC3192Test.php	DDC3192Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc3192_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC3223Test.php	DDC3223Test::testIssueGetId	partial	crates/php2rust-doctrine-orm/tests/ddc3223_test.rs::testIssueGetId
+tests/Tests/ORM/Functional/Ticket/DDC3223Test.php	DDC3223Test::testIssueGetId	ported	crates/php2rust-doctrine-orm/tests/ddc3223_test.rs::testIssueGetId
 tests/Tests/ORM/Functional/Ticket/DDC3300Test.php	DDC3300Test::testResolveTargetEntitiesChangesDiscriminatorMapValues	ported	crates/php2rust-doctrine-orm/tests/ddc3300_test.rs::testResolveTargetEntitiesChangesDiscriminatorMapValues
 tests/Tests/ORM/Functional/Ticket/DDC3303Test.php	DDC3303Test::testEmbeddedObjectsAreAlsoInherited	ported	crates/php2rust-doctrine-orm/tests/ddc3303_test.rs::testEmbeddedObjectsAreAlsoInherited
 tests/Tests/ORM/Functional/Ticket/DDC331Test.php	DDC331Test::testSelectFieldOnRootEntity	ported	crates/php2rust-doctrine-orm/tests/ddc331_test.rs::testSelectFieldOnRootEntity
@@ -1470,7 +1470,7 @@ tests/Tests/ORM/Functional/Ticket/GH11163Test.php	GH11163Test::testFetchEagerMod
 tests/Tests/ORM/Functional/Ticket/GH11199Test.php	GH11199Test::testGH11199	ported	crates/php2rust-doctrine-orm/tests/gh11199_test.rs::testGH11199
 tests/Tests/ORM/Functional/Ticket/GH11341Test.php	GH11341Test::testDiscriminatorValue	ported	crates/php2rust-doctrine-orm/tests/gh11341_test.rs::testDiscriminatorValue
 tests/Tests/ORM/Functional/Ticket/GH11341Test.php	GH11341Test::testInstanceOf	ported	crates/php2rust-doctrine-orm/tests/gh11341_test.rs::testInstanceOf
-tests/Tests/ORM/Functional/Ticket/GH11386/GH11386Test.php	GH11386Test::testInitializeClonedProxy	partial	crates/php2rust-doctrine-orm/tests/gh11386_test.rs::testInitializeClonedProxy
+tests/Tests/ORM/Functional/Ticket/GH11386/GH11386Test.php	GH11386Test::testInitializeClonedProxy	ported	crates/php2rust-doctrine-orm/tests/gh11386_test.rs::testInitializeClonedProxy
 tests/Tests/ORM/Functional/Ticket/GH11487Test.php	GH11487Test::testItThrowsASyntaxErrorOnUnfinishedQuery	ported	crates/php2rust-doctrine-orm/tests/gh11487_test.rs::testItThrowsASyntaxErrorOnUnfinishedQuery
 tests/Tests/ORM/Functional/Ticket/GH11500Test.php	GH11500Test::testDeleteOneToManyCollectionWithSingleTableInheritance	ported	crates/php2rust-doctrine-orm/tests/gh11500_test.rs::testDeleteOneToManyCollectionWithSingleTableInheritance
 tests/Tests/ORM/Functional/Ticket/GH11501Test.php	GH11501Test::testDeleteOneToManyCollectionWithSingleTableInheritance	ported	crates/php2rust-doctrine-orm/tests/gh11501_test.rs::testDeleteOneToManyCollectionWithSingleTableInheritance
@@ -1490,8 +1490,8 @@ tests/Tests/ORM/Functional/Ticket/GH12183Test.php	GH12183Test::testPaginatorCoun
 tests/Tests/ORM/Functional/Ticket/GH12225/GH12225Test.php	GH12225Test::testHydrateWithIndexByFilterAndInheritanceMapping	ported	crates/php2rust-doctrine-orm/tests/gh12225_test.rs::testHydrateWithIndexByFilterAndInheritanceMapping
 tests/Tests/ORM/Functional/Ticket/GH12254Test.php	GH12254Test::testFindByEmptyArrayShouldReturnEmptyArray	ported	crates/php2rust-doctrine-orm/tests/gh12254_test.rs::testFindByEmptyArrayShouldReturnEmptyArray
 tests/Tests/ORM/Functional/Ticket/GH12254Test.php	GH12254Test::testFindByInNullableField	ported	crates/php2rust-doctrine-orm/tests/gh12254_test.rs::testFindByInNullableField
-tests/Tests/ORM/Functional/Ticket/GH12403Test.php	GH12403Test::testAssociationTargetCanSilentlyCompleteNativeLazyInitialization	partial	crates/php2rust-doctrine-orm/tests/gh12403_test.rs::testAssociationTargetCanSilentlyCompleteNativeLazyInitialization
-tests/Tests/ORM/Functional/Ticket/GH12403Test.php	GH12403Test::testChangeIsPersistedAfterEntityIsInitializedWithoutGoingThroughCreateEntity	partial	crates/php2rust-doctrine-orm/tests/gh12403_test.rs::testChangeIsPersistedAfterEntityIsInitializedWithoutGoingThroughCreateEntity
+tests/Tests/ORM/Functional/Ticket/GH12403Test.php	GH12403Test::testAssociationTargetCanSilentlyCompleteNativeLazyInitialization	ported	crates/php2rust-doctrine-orm/tests/gh12403_test.rs::testAssociationTargetCanSilentlyCompleteNativeLazyInitialization
+tests/Tests/ORM/Functional/Ticket/GH12403Test.php	GH12403Test::testChangeIsPersistedAfterEntityIsInitializedWithoutGoingThroughCreateEntity	ported	crates/php2rust-doctrine-orm/tests/gh12403_test.rs::testChangeIsPersistedAfterEntityIsInitializedWithoutGoingThroughCreateEntity
 tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchAll	ported	crates/php2rust-doctrine-orm/tests/gh12438_test.rs::testFetchAll
 tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchWithJoinCondition	ported	crates/php2rust-doctrine-orm/tests/gh12438_test.rs::testFetchWithJoinCondition
 tests/Tests/ORM/Functional/Ticket/GH12438Test.php	GH12438Test::testFetchWithJoinConditionWithoutAssociation	ported	crates/php2rust-doctrine-orm/tests/gh12438_test.rs::testFetchWithJoinConditionWithoutAssociation
@@ -2307,7 +2307,7 @@ tests/Tests/ORM/Persisters/BasicEntityPersisterTypeValueSqlTest.php	BasicEntityP
 tests/Tests/ORM/Persisters/BinaryIdPersisterTest.php	BinaryIdPersisterTest::testOneToManyWithEagerFetchMode	ported	crates/php2rust-doctrine-orm/tests/binary_id_persister_test.rs::testOneToManyWithEagerFetchMode
 tests/Tests/ORM/Persisters/Exception/UnrecognizedFieldTest.php	UnrecognizedFieldTest::testByFullyQualifiedName	ported	crates/php2rust-doctrine-orm/tests/unrecognized_field_test.rs::testByFullyQualifiedName
 tests/Tests/ORM/Persisters/ManyToManyPersisterTest.php	ManyToManyPersisterTest::testDeleteManyToManyCollection	partial	crates/php2rust-doctrine-orm/tests/many_to_many_persister_test.rs::testDeleteManyToManyCollection
-tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testFailedProxyCloningDoesNotMarkTheProxyAsInitialized	partial	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testFailedProxyCloningDoesNotMarkTheProxyAsInitialized
+tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testFailedProxyCloningDoesNotMarkTheProxyAsInitialized	ported	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testFailedProxyCloningDoesNotMarkTheProxyAsInitialized
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testFailedProxyLoadingDoesNotMarkTheProxyAsInitialized	ported	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testFailedProxyLoadingDoesNotMarkTheProxyAsInitialized
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyClonesParentFields	n/a: upstream marks it skipped: This test is not relevant when native lazy objects are enabled	
 tests/Tests/ORM/Proxy/ProxyFactoryTest.php	ProxyFactoryTest::testProxyFactoryAcceptsNullProxyArgsWhenNativeLazyObjectsAreEnabled	ported	crates/php2rust-doctrine-orm/tests/proxy_factory_test.rs::testProxyFactoryAcceptsNullProxyArgsWhenNativeLazyObjectsAreEnabled

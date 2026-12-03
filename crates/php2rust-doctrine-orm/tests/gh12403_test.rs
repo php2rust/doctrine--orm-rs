@@ -19,10 +19,12 @@ async fn testChangeIsPersistedAfterEntityIsInitializedWithoutGoingThroughCreateE
     em.clear().unwrap();
     let id = get(&entity, "id");
     let reference = em.get_reference(ENTITY, id.clone()).await.unwrap().unwrap();
-    let ghost = downcast::<EntityObject>(&reference).unwrap();
-    assert!(ghost.is_uninitialized_lazy_object());
-    ghost.set_lazy(false);
-    assert!(!ghost.is_uninitialized_lazy_object());
+    assert!(em.is_uninitialized_object(&Value::Object(reference.clone())));
+    // $this->_em->getClassMetadata(...)->reflClass->markLazyObjectAsInitialized($reference)
+    downcast::<EntityObject>(&reference)
+        .unwrap()
+        .set_lazy(false);
+    assert!(!em.is_uninitialized_object(&Value::Object(reference.clone())));
     set(&reference, "name", s("new name"));
     em.flush().await.unwrap();
     let name = fetch_one_with(
@@ -69,12 +71,18 @@ async fn testAssociationTargetCanSilentlyCompleteNativeLazyInitialization() {
     em.flush().await.unwrap();
     em.clear().unwrap();
     let reloaded = em.find(OWNER, s("gh12403-owner")).await.unwrap().unwrap();
-    let target = obj(&get(&reloaded, "inverse"));
-    assert!(
-        !downcast::<EntityObject>(&target)
-            .unwrap()
-            .is_uninitialized_lazy_object()
-    );
+    let target = get(&reloaded, "inverse");
+    if em.get_configuration().is_second_level_cache_enabled() {
+        // With the Second Level Cache enabled, association hydration goes
+        // through UnitOfWork::createEntity() via the cache hydrator, so the
+        // target legitimately stays lazy here.
+        assert!(em.is_uninitialized_object(&target));
+    } else {
+        assert!(
+            !em.is_uninitialized_object(&target),
+            "InverseSide has no scalar fields of its own, so hydrating the owning side leaves it fully assigned and therefore no longer \"uninitialized\" per PHP, despite never being loaded through UnitOfWork::createEntity()."
+        );
+    }
     em.flush().await.unwrap();
     em.clear().unwrap();
     let checked = em

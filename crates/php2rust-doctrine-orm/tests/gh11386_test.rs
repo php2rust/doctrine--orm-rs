@@ -1,6 +1,6 @@
 //! Ticket/GH11386/GH11386Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
-//! on `SQLite` (its own models). `clone $cart->getCustomer()` is the initialized proxy copied
-//! into a new object of its class (PHP 8.4 initializes a lazy object before
+//! on `SQLite` (its own models). `clone $cart->getCustomer()` is
+//! `object::clone_object()` (PHP 8.4 initializes a lazy object before
 //! cloning it).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/GH11386/GH11386Test.php
@@ -48,16 +48,10 @@ async fn testInitializeClonedProxy() {
         .await
         .unwrap()
         .expect("a cart");
-    let proxy = get_object(&cart, "customer").unwrap();
-    em.initialize_object(&proxy).await.unwrap();
-    let customer = new_object(proxy.class());
-    for (key, value) in proxy.properties().iter() {
-        set(
-            &customer,
-            &String::from_utf8_lossy(&key.bytes()),
-            value.clone(),
-        );
-    }
+    // $customer = clone $cart->getCustomer();
+    let customer =
+        php2rust_doctrine_orm::object::clone_object(&get_object(&cart, "customer").unwrap())
+            .unwrap();
 
     assert_loose_eq(&s("John Doe"), &get(&customer, "name"));
 }

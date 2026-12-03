@@ -1,9 +1,10 @@
 //! ReferenceProxyTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` with the `ecommerce` and `company` model sets and native
 //! lazy objects. Reading a property of a lazy proxy loads it, as PHP's
-//! method call on the proxy does. `clone $entity` is `clone_entity()`: as PHP 8.4 does for a
-//! lazy object, it initializes the original, copies its properties into a
-//! new object and runs the class's `__clone()` (the bodies below).
+//! method call on the proxy does. `clone $entity` is `object::clone_object()`: as
+//! PHP 8.4 does for a lazy object, it initializes the original, copies its
+//! properties into a new object and runs the class's `__clone()`
+//! (`common/model_methods.rs`).
 //! `testCommonPersistenceProxy` is n/a: upstream skips it with native
 //! lazy objects (no proxy classes are generated).
 //!
@@ -23,7 +24,7 @@ use company::*;
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rust_doctrine_orm::object::clone_object;
 
 use crate::{company, orm};
 
@@ -70,43 +71,8 @@ fn is_uninitialized(em: &Arc<dyn EntityManagerInterface>, entity: &Object) -> bo
 }
 
 /// `clone $entity`.
-async fn clone_entity(em: &Arc<dyn EntityManagerInterface>, entity: &Object) -> Object {
-    em.initialize_object(entity).await.unwrap();
-    let clone = new_object(entity.class());
-    for (key, value) in entity.properties().iter() {
-        set(
-            &clone,
-            &String::from_utf8_lossy(&key.bytes()),
-            value.clone(),
-        );
-    }
-    match entity.class() {
-        // ECommerceProduct::__clone()
-        ECOMMERCE_PRODUCT => {
-            set(&clone, "isCloned", Value::Bool(true));
-            let categories = get(&clone, "categories");
-            if categories.is_truthy() {
-                let copy = PersistentCollection::from_value(&categories)
-                    .unwrap()
-                    .clone_collection()
-                    .await
-                    .unwrap();
-                set(&clone, "categories", copy.value());
-            }
-        }
-        // ECommerceProduct2::__clone()
-        ECOMMERCE_PRODUCT2 => {
-            set(&clone, "id", Value::Null);
-            let name = get(&clone, "name");
-            set(
-                &clone,
-                "name",
-                s(&format!("Clone of {}", name.to_php_string().unwrap())),
-            );
-        }
-        _ => {}
-    }
-    clone
+fn clone_entity(entity: &Object) -> Object {
+    clone_object(entity).unwrap()
 }
 
 #[tokio::test]
@@ -150,7 +116,7 @@ async fn testCloneProxy() {
 
     let entity = reference(&em, ECOMMERCE_PRODUCT, id.clone()).await;
 
-    let clone = clone_entity(&em, &entity).await;
+    let clone = clone_entity(&entity);
 
     assert_eq!(id, get(&entity, "id"));
     assert_eq!(s("Doctrine Cookbook"), name(&entity));
@@ -182,7 +148,7 @@ async fn testCloneProxyWithResetId() {
 
     let entity = reference(&em, ECOMMERCE_PRODUCT2, id.clone()).await;
 
-    let clone = clone_entity(&em, &entity).await;
+    let clone = clone_entity(&entity);
 
     assert_eq!(id, get(&entity, "id"));
     assert_eq!(s("Doctrine Cookbook"), name(&entity));

@@ -1,9 +1,8 @@
 //! Ticket/DDC3223Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
 //! on `SQLite` (its own models).
 //!
-//! `clone $participant->profileStatus` is the initialized proxy copied
-//! into a new object of its class (PHP 8.4 initializes a lazy object
-//! before cloning it).
+//! `clone $participant->profileStatus` is `object::clone_object()`: PHP
+//! 8.4 initializes a lazy object before cloning it.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC3223Test.php
 
@@ -38,10 +37,9 @@ async fn testIssueGetId() {
         .await
         .unwrap();
 
-    let proxy = obj(&get(&participant, "profileStatus"));
-    em.initialize_object(&proxy).await.unwrap();
-    let profile_status = orm::new_object(proxy.class());
-    set(&profile_status, "id", get(&proxy, "id"));
+    let profile_status =
+        php2rust_doctrine_orm::object::clone_object(&obj(&get(&participant, "profileStatus")))
+            .unwrap();
 
     assert!(
         matches!(get(&profile_status, "id"), Value::Int(1)),
