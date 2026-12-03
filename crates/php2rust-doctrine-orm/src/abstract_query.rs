@@ -286,9 +286,12 @@ impl QueryState {
     /// Processes an individual parameter value.
     pub fn process_parameter_value(&self, value: &Value) -> Result<Value, Thrown> {
         match value {
-            Value::Null | Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::String(_) => {
-                Ok(value.clone())
-            }
+            Value::Null
+            | Value::Bool(_)
+            | Value::Int(_)
+            | Value::Float(_)
+            | Value::String(_)
+            | Value::Resource(_) => Ok(value.clone()),
             Value::Array(array) => Ok(Value::Array(self.process_array_parameter_value(array)?)),
             Value::Object(object) => {
                 if let Some(collection) = ArrayCollectionObject::from_value(value) {

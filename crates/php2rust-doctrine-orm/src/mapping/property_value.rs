@@ -24,6 +24,7 @@ pub(crate) fn value_name(value: &Value) -> String {
         Value::String(_) => "string".to_owned(),
         Value::Array(_) => "array".to_owned(),
         Value::Object(object) => object.class().to_owned(),
+        Value::Resource(_) => "resource".to_owned(),
     }
 }
 
@@ -164,7 +165,7 @@ pub(crate) fn key_name(key: &Key) -> String {
 pub(crate) fn empty(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null | Value::Bool(false)) => true,
-        Some(Value::Bool(true) | Value::Object(_)) => false,
+        Some(Value::Bool(true) | Value::Object(_) | Value::Resource(_)) => false,
         Some(Value::Int(i)) => *i == 0,
         Some(Value::Float(f)) => *f == 0.0,
         Some(Value::String(s)) => s.as_bytes().is_empty() || s.as_bytes() == b"0",

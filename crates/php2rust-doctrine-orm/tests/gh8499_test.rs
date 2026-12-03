@@ -83,7 +83,7 @@ async fn testOptimisticLockWithDateTimeForVersion() {
     let time = strtotime(revision.as_bytes(), 0).unwrap().unwrap() - 3600;
     let date = DateTimeImmutable::from_timestamp(time, 0, TimeZone::Utc).format(&format);
     let modified = date_create(date.as_bytes(), None).unwrap().unwrap();
-    let modified_date = DateTime::object(modified);
+    let modified_date = DateTime::object(modified.clone());
 
     em.get_connection()
         .execute_statement(

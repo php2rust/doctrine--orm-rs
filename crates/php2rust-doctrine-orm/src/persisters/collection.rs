@@ -1258,6 +1258,7 @@ fn php_type_name(value: &Value) -> &'static str {
         Value::String(_) => "string",
         Value::Array(_) => "array",
         Value::Object(_) => "object",
+        Value::Resource(resource) => resource.debug_type(),
     }
 }
 

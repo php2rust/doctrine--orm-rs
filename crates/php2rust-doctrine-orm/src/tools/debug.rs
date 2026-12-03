@@ -179,7 +179,7 @@ pub fn export(
 
         let mut r#return = PhpArray::new();
         let date = downcast::<DateTimeImmutable>(&object)
-            .map(|date| *date)
+            .map(|date| (*date).clone())
             .or_else(|| downcast::<DateTime>(&object).map(|date| date.get()));
         if let Some(date) = date {
             r#return.insert("__CLASS__", Value::string(object.class()));

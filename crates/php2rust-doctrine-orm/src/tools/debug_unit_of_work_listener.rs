@@ -77,6 +77,7 @@ fn get_type(var: &Value) -> String {
         Value::Float(_) => "double".to_owned(),
         Value::String(_) => "string".to_owned(),
         Value::Array(_) => "array".to_owned(),
+        Value::Resource(resource) => resource.type_name().to_owned(),
     }
 }
 
