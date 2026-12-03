@@ -147,8 +147,21 @@ impl Statement for LoggingStatement {
 }
 
 struct LoggingDriver {
-    inner: pdo_sqlite::Driver,
+    inner: Arc<dyn Driver>,
     log: Arc<QueryLog>,
+}
+
+/// A driver middleware whose statements go to the log (for a server
+/// connection of `DriverManager`).
+pub struct LoggingMiddleware(pub Arc<QueryLog>);
+
+impl php2rust_doctrine_dbal::driver::middleware::Middleware for LoggingMiddleware {
+    fn wrap(&self, driver: Arc<dyn Driver>) -> Arc<dyn Driver> {
+        Arc::new(LoggingDriver {
+            inner: driver,
+            log: self.0.clone(),
+        })
+    }
 }
 
 struct LoggingConnection {
@@ -247,7 +260,7 @@ pub fn logging_connection() -> (Arc<Connection>, Arc<QueryLog>) {
     let mut params = PhpArray::new();
     params.insert("memory", Value::Bool(true));
     let driver = LoggingDriver {
-        inner: pdo_sqlite::Driver::new(),
+        inner: Arc::new(pdo_sqlite::Driver::new()),
         log: log.clone(),
     };
     (

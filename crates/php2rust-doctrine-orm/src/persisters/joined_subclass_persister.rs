@@ -383,6 +383,15 @@ impl BasicEntityPersister {
         } else {
             format!(" WHERE {condition_sql}")
         };
+        let lock_sql = match lock_mode {
+            Some(LockMode::PessimisticRead) => {
+                format!(" {}", crate::query::utility::get_read_lock_sql(platform))
+            }
+            Some(LockMode::PessimisticWrite) => {
+                format!(" {}", crate::query::utility::get_write_lock_sql(platform))
+            }
+            _ => String::new(),
+        };
         let lock = platform.append_lock_hint(&from, lock_mode.unwrap_or(LockMode::None));
         let column_list = self.get_select_columns_sql(em)?;
         let query = format!("SELECT {column_list}{lock}{join_sql}{where_}{order_by_sql}");
@@ -396,6 +405,7 @@ impl BasicEntityPersister {
                     0,
                 )
             })
+            .map(|sql| sql + &lock_sql)
     }
 
     /// `JoinedSubclassPersister::getCountSQL()`.

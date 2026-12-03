@@ -5,7 +5,7 @@
 //! `find_with_lock()` and `refresh_with_lock()`; their default
 //! (`LockMode::NONE`) is `find()` and `refresh()`. The pessimistic lock
 //! tests that upstream skips on `SQLite` ("Database Driver has no Write
-//! Lock support.") are not ported.
+//! Lock support.") run on `MySQL` and `PostgreSQL` (`server.rs`).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Locking/LockTest.php
 
@@ -25,7 +25,7 @@ use php2rust_doctrine_orm::deprecations;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::query::context::{HINT_LOCK_MODE, Hint};
 
-use crate::{orm, query_log};
+use crate::{orm, query_log, server};
 
 const OPTIMISTIC_LOCK_EXCEPTION: &str = "Doctrine\\ORM\\OptimisticLockException";
 const TRANSACTION_REQUIRED_EXCEPTION: &str = "Doctrine\\ORM\\TransactionRequiredException";
@@ -241,4 +241,81 @@ async fn testLockOptimisticNonVersionedThrowsExceptionInDQL() {
         message.contains("The optimistic lock on an entity failed."),
         "{message}"
     );
+}
+
+/// The last logged statement.
+fn last_logged_query(server_em: &server::ServerEm) -> String {
+    server_em.log.queries().last().cloned().unwrap_or_default()
+}
+
+#[tokio::test]
+async fn testLockPessimisticWrite() {
+    server::on_servers("testLockPessimisticWrite", &CMS_MODELS, async |server_em| {
+        let em = &server_em.em;
+        let article = persisted_article(&**em).await;
+
+        em.begin_transaction().await.unwrap();
+        match em.lock(&article, LockMode::PessimisticWrite, None).await {
+            Ok(()) => em.commit().await.unwrap(),
+            Err(_) => em.rollback().await.unwrap(),
+        }
+
+        let last_logged_query = last_logged_query(server_em);
+        assert!(
+            last_logged_query.contains("FOR UPDATE"),
+            "{last_logged_query}"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testRefreshWithLockPessimisticWrite() {
+    server::on_servers(
+        "testRefreshWithLockPessimisticWrite",
+        &CMS_MODELS,
+        async |server_em| {
+            let em = &server_em.em;
+            let article = persisted_article(&**em).await;
+
+            em.begin_transaction().await.unwrap();
+            match em
+                .refresh_with_lock(&article, Some(LockMode::PessimisticWrite))
+                .await
+            {
+                Ok(()) => em.commit().await.unwrap(),
+                Err(_) => em.rollback().await.unwrap(),
+            }
+
+            let last_logged_query = last_logged_query(server_em);
+            assert!(
+                last_logged_query.contains("FOR UPDATE"),
+                "{last_logged_query}"
+            );
+        },
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn testLockPessimisticRead() {
+    server::on_servers("testLockPessimisticRead", &CMS_MODELS, async |server_em| {
+        let em = &server_em.em;
+        let article = persisted_article(&**em).await;
+
+        em.begin_transaction().await.unwrap();
+        match em.lock(&article, LockMode::PessimisticRead, None).await {
+            Ok(()) => em.commit().await.unwrap(),
+            Err(_) => em.rollback().await.unwrap(),
+        }
+
+        let last_logged_query = last_logged_query(server_em);
+        assert!(
+            last_logged_query.contains("FOR UPDATE")
+                || last_logged_query.contains("FOR SHARE")
+                || last_logged_query.contains("LOCK IN SHARE MODE"),
+            "{last_logged_query}"
+        );
+    })
+    .await;
 }

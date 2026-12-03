@@ -454,9 +454,11 @@ Persistence, not reproduced and so not claimed:
   connection exists): it introspects the target schema's tables that the
   filter leaves out one by one, which keeps them as upstream's
   whitelisting filter does. GH7875Test builds its connection with the
-  filter, which `createSchemaForModels()` does not read. DDC214Test
-  (SQLite cannot alter tables), MySqlSchemaToolTest and
-  PostgreSqlSchemaToolTest are skipped upstream on SQLite: `n/a`.
+  filter, which `createSchemaForModels()` does not read. DDC214Test,
+  MySqlSchemaToolTest and PostgreSqlSchemaToolTest run on `MySQL` and
+  `PostgreSQL` servers (see "Server tests");
+  `MySqlSchemaToolTest::testGetCreateSchemaSql4` is `n/a` (upstream
+  skips it on DBAL 4).
   Functional SchemaValidatorTest's data provider runs in one test; its
   three DBAL types are Rust types with their names and declarations.
 - `clone $entity` has no runtime counterpart: ReferenceProxyTest's
@@ -514,7 +516,8 @@ Persistence, not reproduced and so not claimed:
   object.
 - The LockTest pessimistic lock tests that upstream skips on SQLite
   (`testLockPessimisticRead`, `testLockPessimisticWrite`,
-  `testRefreshWithLockPessimisticWrite`) are `n/a`.
+  `testRefreshWithLockPessimisticWrite`) run on `MySQL` and
+  `PostgreSQL` servers (see "Server tests").
 - DDC3123Test's listener reads the private `UnitOfWork::$extraUpdates`
   through `ReflectionProperty`; the port reads it with the additive
   `UnitOfWork::get_scheduled_extra_updates()`.
@@ -579,16 +582,17 @@ DDC381Test (`serialize()` of a proxy); DDC2602Test and GH10869Test
 listener's call is synchronous, the query is async); GH7869Test
 (`EntityManagerDecorator` and a mock that counts `getClassMetadata()`
 calls);
-GH7941Test (the DBAL port does not register SQLite's user-defined `SQRT()`). Upstream skips GH10462Test and GH6823Test (MySQL only),
-GH10927Test (PostgreSQL only) and `GH11982Test::testSchemaLegacyDbal`
-(doctrine/dbal before 4.3): `n/a`.
+GH7941Test (the DBAL port does not register SQLite's user-defined `SQRT()`). GH10462Test and GH6823Test (MySQL only) and GH10927Test (PostgreSQL
+only) run on servers (see "Server tests"). Upstream skips
+`GH11982Test::testSchemaLegacyDbal` (doctrine/dbal before 4.3): `n/a`.
 
 DDC3634Test's DBAL middleware (`LastInsertIdMockMiddleware`) is a Rust
 driver that wraps the SQLite driver and its connections (the DBAL port
 has no middlewares). DDC2415Test verifies an inherited custom generator with the static PHP driver.
-Upstream skips DDC2182Test (MySQL only), DDC2825Test (SQLite
-does not support schemas), DDC933Test (SQLite) and DDC3103Test
-(doctrine/persistence 4 has no `StaticReflectionService`): `n/a`.
+DDC2182Test (MySQL only), DDC2825Test (SQLite does not support
+schemas) and DDC933Test run on servers (see "Server tests"). Upstream
+skips DDC3103Test (doctrine/persistence 4 has no
+`StaticReflectionService`): `n/a`.
 
 Queries and hydration, not reproduced and so not claimed:
 
@@ -703,8 +707,22 @@ Differences in the small functional and unit tests:
   `BinaryId::new()` are counter based. The persister tests that mock
   `EntityManagerMock` or `executeStatement()` run on a `SQLite` entity
   manager, and the mocked statement is the logged one.
-- `Functional\SequenceGeneratorTest` is `n/a` (upstream skips it on
-  SQLite).
+- `Functional\SequenceGeneratorTest` runs on `PostgreSQL` (see
+  "Server tests").
+
+Server tests:
+
+- The tests that upstream runs only on `MySQL` or `PostgreSQL` (it
+  skips them on `SQLite`) read the servers from `DBAL_TEST_MYSQL_URL`
+  and `DBAL_TEST_PGSQL_URL`, as the DBAL port's tests do, and need the
+  driver's cargo feature (`--all-features`). Without the variable a
+  test passes with a note on stderr. Each test drops and creates the
+  URL's database. On `MySQL` the connection has the default table
+  options of upstream's CI (`utf8mb4`, `utf8mb4_unicode_ci`, `InnoDB`).
+  They pass on MySQL 8.4, MariaDB 11.4 and PostgreSQL 17.
+- DDC214Test's CMS model creates `cms_tags` first: upstream's suite
+  has created it before that test, and here each test has a new
+  database.
 
 Console, not reproduced and so not claimed:
 

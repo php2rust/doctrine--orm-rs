@@ -47,6 +47,89 @@ pub type ClassMetadataNotFoundHook =
 /// A platform the factory can share.
 pub type SharedPlatform = Arc<dyn AbstractPlatform + Send + Sync>;
 
+/// `$em->getConnection()->getDatabasePlatform()`, asked the first time
+/// it is needed (as upstream asks it), or a platform given up front.
+#[derive(Clone)]
+pub struct LazyPlatform(Arc<LazyPlatformInner>);
+
+struct LazyPlatformInner {
+    conn: Option<Arc<php2rust_doctrine_dbal::Connection>>,
+    platform: std::sync::OnceLock<SharedPlatform>,
+}
+
+/// The platform of [`LazyPlatform::get_or_sqlite`] when the connection
+/// cannot give its own.
+static SQLITE_PLATFORM: std::sync::LazyLock<SQLitePlatform> =
+    std::sync::LazyLock::new(SQLitePlatform::new);
+
+impl LazyPlatform {
+    /// A platform given up front.
+    pub fn fixed(platform: SharedPlatform) -> Self {
+        let cell = std::sync::OnceLock::new();
+        let _ = cell.set(platform);
+        Self(Arc::new(LazyPlatformInner {
+            conn: None,
+            platform: cell,
+        }))
+    }
+
+    /// The platform of `conn`, asked the first time it is needed.
+    pub fn of_connection(conn: Arc<php2rust_doctrine_dbal::Connection>) -> Self {
+        Self(Arc::new(LazyPlatformInner {
+            conn: Some(conn),
+            platform: std::sync::OnceLock::new(),
+        }))
+    }
+
+    /// `getDatabasePlatform()`: a driver that needs the server version
+    /// connects here (synchronous drivers finish at once, PLAN.md D1).
+    ///
+    /// # Errors
+    ///
+    /// What `getDatabasePlatform()` throws.
+    pub fn get(&self) -> Result<SharedPlatform, Thrown> {
+        if let Some(platform) = self.0.platform.get() {
+            return Ok(platform.clone());
+        }
+        let Some(conn) = &self.0.conn else {
+            return Err(Thrown::new("LogicException", "no platform", 0));
+        };
+        let platform = crate::run_now::run_now(async {
+            conn.get_shared_database_platform()
+                .await
+                .map_err(|e| crate::exception::from_dbal(&e))
+        })?;
+        Ok(self.0.platform.get_or_init(|| platform).clone())
+    }
+
+    /// The platform, or the `SQLite` platform when the connection cannot
+    /// give its own (it cannot connect): the caller's next database call
+    /// throws the connection's error.
+    pub fn get_or_sqlite(&self) -> &(dyn AbstractPlatform + Send + Sync) {
+        if self.get().is_ok()
+            && let Some(platform) = self.0.platform.get()
+        {
+            return platform.as_ref();
+        }
+        &*SQLITE_PLATFORM
+    }
+}
+
+impl From<SharedPlatform> for LazyPlatform {
+    fn from(platform: SharedPlatform) -> Self {
+        Self::fixed(platform)
+    }
+}
+
+impl fmt::Debug for LazyPlatform {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0.platform.get() {
+            Some(platform) => f.write_str(platform.class()),
+            None => f.write_str("(not asked yet)"),
+        }
+    }
+}
+
 /// The parts of the entity manager the factory reads.
 #[derive(Clone)]
 pub struct FactoryConfiguration {
@@ -62,7 +145,7 @@ pub struct FactoryConfiguration {
     /// class => generator type.
     pub identity_generation_preferences: Vec<(String, i64)>,
     /// `Connection::getDatabasePlatform()`.
-    pub platform: SharedPlatform,
+    pub platform: LazyPlatform,
     /// The `loadClassMetadata` listeners.
     pub load_class_metadata: Vec<LoadClassMetadataHook>,
     /// The `onClassMetadataNotFound` listeners.
@@ -79,7 +162,7 @@ impl fmt::Debug for FactoryConfiguration {
         f.debug_struct("FactoryConfiguration")
             .field("naming_strategy", &self.naming_strategy)
             .field("quote_strategy", &self.quote_strategy)
-            .field("platform", &self.platform.class())
+            .field("platform", &self.platform)
             .finish_non_exhaustive()
     }
 }
@@ -94,7 +177,7 @@ impl FactoryConfiguration {
             typed_field_mapper: Arc::new(DefaultTypedFieldMapper::default()),
             quote_strategy: Arc::new(DefaultQuoteStrategy::new()),
             identity_generation_preferences: Vec::new(),
-            platform: Arc::new(SQLitePlatform::new()),
+            platform: LazyPlatform::fixed(Arc::new(SQLitePlatform::new())),
             load_class_metadata: Vec::new(),
             on_class_metadata_not_found: Vec::new(),
             live: None,
@@ -106,7 +189,7 @@ impl FactoryConfiguration {
     pub fn from_configuration(
         config: &crate::configuration::Configuration,
         metadata_driver: Arc<dyn MappingDriver>,
-        platform: SharedPlatform,
+        platform: impl Into<LazyPlatform>,
     ) -> Self {
         let mut factory_config = Self::new(metadata_driver);
         factory_config.naming_strategy = config.get_naming_strategy();
@@ -118,7 +201,7 @@ impl FactoryConfiguration {
         factory_config.quote_strategy = config.get_quote_strategy();
         factory_config.identity_generation_preferences =
             config.get_identity_generation_preferences();
-        factory_config.platform = platform;
+        factory_config.platform = platform.into();
         factory_config.live = Some(config.clone());
         factory_config
     }
@@ -280,7 +363,7 @@ impl ClassMetadataFactory {
     }
 
     fn target_platform(&self) -> Result<SharedPlatform, Thrown> {
-        Ok(self.configuration()?.platform)
+        self.configuration()?.platform.get()
     }
 
     #[allow(clippy::too_many_lines, reason = "doLoadMetadata(), in its order")]
@@ -693,7 +776,7 @@ impl ClassMetadataFactory {
                 let sequence_name = configuration.quote_strategy.get_sequence_name(
                     &definition,
                     class,
-                    &*configuration.platform,
+                    &*configuration.platform.get()?,
                 );
                 let allocation_size =
                     pv::get(&definition, "allocationSize").map_or(0, php_value::ops::to_int);

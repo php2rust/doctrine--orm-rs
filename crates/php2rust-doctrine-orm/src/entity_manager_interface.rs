@@ -41,7 +41,6 @@ use php2rust_doctrine_persistence::ObjectManager;
 
 use crate::configuration::Configuration;
 use crate::entity_repository::EntityRepository;
-use crate::mapping::class_metadata_factory::SharedPlatform;
 use crate::mapping::{ClassMetadata, ClassMetadataFactory};
 use crate::query::context::QueryContext;
 use crate::unit_of_work::UnitOfWork;
@@ -244,7 +243,7 @@ pub trait EntityManagerInterface: Send + Sync {
 
     /// The platform as the metadata factory keeps it.
     #[doc(hidden)]
-    fn shared_platform(&self) -> SharedPlatform;
+    fn shared_platform(&self) -> crate::mapping::class_metadata_factory::LazyPlatform;
 
     /// `getMetadataFactory()->isTransient($className)`.
     #[doc(hidden)]

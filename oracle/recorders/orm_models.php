@@ -532,6 +532,8 @@ namespace {
         'ORM/Functional/Ticket/DDC657Test.php',
         'ORM/Functional/Ticket/DDC7969Test.php',
         'ORM/Functional/Ticket/DDC933Test.php',
+        'ORM/Functional/SchemaTool/MySqlSchemaToolTest.php',
+        'ORM/Functional/SchemaTool/PostgreSqlSchemaToolTest.php',
         'ORM/Functional/Ticket/EagerSecondLevelCacheCollectionTest.php',
         'ORM/Functional/Ticket/GH10049/GH10049Test.php',
         'ORM/Functional/Ticket/GH10132Test.php',

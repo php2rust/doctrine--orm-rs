@@ -84,6 +84,8 @@ mod recording_connection;
 #[path = "common/rot13.rs"]
 mod rot13;
 mod run_dql_command_test;
+#[path = "common/server.rs"]
+mod server;
 #[path = "common/slc.rs"]
 mod slc;
 #[path = "common/slc_functional.rs"]
@@ -658,3 +660,14 @@ mod where_in_walker_test;
 mod window_page_test;
 mod window_test;
 mod xml_mapping_driver_test;
+
+mod ddc214_test;
+mod ddc2182_test;
+mod ddc2825_test;
+mod ddc933_test;
+mod functional_sequence_generator_test;
+mod gh10462_test;
+mod gh10927_test;
+mod gh6823_test;
+mod mysql_schema_tool_test;
+mod postgresql_schema_tool_test;

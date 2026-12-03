@@ -1690,6 +1690,15 @@ impl BasicEntityPersister {
         } else {
             format!(" WHERE {condition_sql}")
         };
+        let lock_sql = match lock_mode {
+            Some(LockMode::PessimisticRead) => {
+                format!(" {}", crate::query::utility::get_read_lock_sql(platform))
+            }
+            Some(LockMode::PessimisticWrite) => {
+                format!(" {}", crate::query::utility::get_write_lock_sql(platform))
+            }
+            _ => String::new(),
+        };
         let lock = platform.append_lock_hint(&from, lock_mode.unwrap_or(LockMode::None));
         let query = format!("{select}{lock}{join}{where_}{order_by_sql}");
         platform
@@ -1701,6 +1710,7 @@ impl BasicEntityPersister {
                     0,
                 )
             })
+            .map(|sql| sql + &lock_sql)
     }
 
     /// Get the COUNT SQL to count entities (optionally filtered by a

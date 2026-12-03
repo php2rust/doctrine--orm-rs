@@ -575,16 +575,16 @@ tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testFindWithLockModeNo
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testFindWithNullLockModeIsDeprecated	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testFindWithNullLockModeIsDeprecated
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testFindWithoutLockModeIsNotDeprecated	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testFindWithoutLockModeIsNotDeprecated
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockOptimisticNonVersionedThrowsExceptionInDQL	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockOptimisticNonVersionedThrowsExceptionInDQL
-tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockPessimisticRead	n/a: upstream skips it on SQLite (Database Driver has no Write Lock support.)	
+tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockPessimisticRead	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockPessimisticRead
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockPessimisticReadNoTransactionThrowsException	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockPessimisticReadNoTransactionThrowsException
-tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockPessimisticWrite	n/a: upstream skips it on SQLite (Database Driver has no Write Lock support.)	
+tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockPessimisticWrite	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockPessimisticWrite
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockPessimisticWriteNoTransactionThrowsException	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockPessimisticWriteNoTransactionThrowsException
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockUnmanagedEntityThrowsException	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockUnmanagedEntityThrowsException
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockUnversionedEntityThrowsException	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockUnversionedEntityThrowsException
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockVersionedEntity	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockVersionedEntity
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockVersionedEntityMismatchThrowsException	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockVersionedEntityMismatchThrowsException
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testLockWithLockModeNoneDoesNotRequireTransaction	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testLockWithLockModeNoneDoesNotRequireTransaction
-tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testRefreshWithLockPessimisticWrite	n/a: upstream skips it on SQLite (Database Driver has no Write Lock support.)	
+tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testRefreshWithLockPessimisticWrite	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testRefreshWithLockPessimisticWrite
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testRefreshWithLockPessimisticWriteNoTransactionThrowsException	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testRefreshWithLockPessimisticWriteNoTransactionThrowsException
 tests/Tests/ORM/Functional/Locking/LockTest.php	LockTest::testRefreshWithNullLockModeIsDeprecated	ported	crates/php2rust-doctrine-orm/tests/lock_test.rs::testRefreshWithNullLockModeIsDeprecated
 tests/Tests/ORM/Functional/Locking/OptimisticTest.php	OptimisticTest::testJoinedChildFailureThrowsException	ported	crates/php2rust-doctrine-orm/tests/optimistic_test.rs::testJoinedChildFailureThrowsException
@@ -1021,16 +1021,16 @@ tests/Tests/ORM/Functional/SQLFilterTest.php	SQLFilterTest::testWhereOrFilter	po
 tests/Tests/ORM/Functional/SchemaTool/CompanySchemaTest.php	CompanySchemaTest::testGeneratedSchema	ported	crates/php2rust-doctrine-orm/tests/company_schema_test.rs::testGeneratedSchema
 tests/Tests/ORM/Functional/SchemaTool/CompanySchemaTest.php	CompanySchemaTest::testSingleTableInheritance	ported	crates/php2rust-doctrine-orm/tests/company_schema_test.rs::testSingleTableInheritance
 tests/Tests/ORM/Functional/SchemaTool/DBAL483Test.php	DBAL483Test::testDefaultValueIsComparedCorrectly	ported	crates/php2rust-doctrine-orm/tests/dbal483_test.rs::testDefaultValueIsComparedCorrectly
-tests/Tests/ORM/Functional/SchemaTool/DDC214Test.php	DDC214Test::testCmsAddressModel	n/a: skipped upstream on SQLite (no ALTER TABLE)	
-tests/Tests/ORM/Functional/SchemaTool/DDC214Test.php	DDC214Test::testCompanyModel	n/a: skipped upstream on SQLite (no ALTER TABLE)	
-tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testFulltextIndexSurvivesCreateIntrospectAndUpdateWithColumnUnique	n/a: MySQL only, skipped upstream on SQLite	
-tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testFulltextIndexSurvivesCreateIntrospectAndUpdateWithUniqueConstraint	n/a: MySQL only, skipped upstream on SQLite	
-tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql	n/a: MySQL only, skipped upstream on SQLite	
-tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql2	n/a: MySQL only, skipped upstream on SQLite	
-tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql3	n/a: MySQL only, skipped upstream on SQLite	
-tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql4	n/a: MySQL only, skipped upstream on SQLite	
-tests/Tests/ORM/Functional/SchemaTool/PostgreSqlSchemaToolTest.php	PostgreSqlSchemaToolTest::testSetDeferrableForeignKey	n/a: PostgreSQL only	
-tests/Tests/ORM/Functional/SchemaTool/PostgreSqlSchemaToolTest.php	PostgreSqlSchemaToolTest::testUpdateSchemaWithPostgreSQLSchema	n/a: PostgreSQL only	
+tests/Tests/ORM/Functional/SchemaTool/DDC214Test.php	DDC214Test::testCmsAddressModel	ported	crates/php2rust-doctrine-orm/tests/ddc214_test.rs::testCmsAddressModel
+tests/Tests/ORM/Functional/SchemaTool/DDC214Test.php	DDC214Test::testCompanyModel	ported	crates/php2rust-doctrine-orm/tests/ddc214_test.rs::testCompanyModel
+tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testFulltextIndexSurvivesCreateIntrospectAndUpdateWithColumnUnique	ported	crates/php2rust-doctrine-orm/tests/mysql_schema_tool_test.rs::testFulltextIndexSurvivesCreateIntrospectAndUpdateWithColumnUnique
+tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testFulltextIndexSurvivesCreateIntrospectAndUpdateWithUniqueConstraint	ported	crates/php2rust-doctrine-orm/tests/mysql_schema_tool_test.rs::testFulltextIndexSurvivesCreateIntrospectAndUpdateWithUniqueConstraint
+tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql	ported	crates/php2rust-doctrine-orm/tests/mysql_schema_tool_test.rs::testGetCreateSchemaSql
+tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql2	ported	crates/php2rust-doctrine-orm/tests/mysql_schema_tool_test.rs::testGetCreateSchemaSql2
+tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql3	ported	crates/php2rust-doctrine-orm/tests/mysql_schema_tool_test.rs::testGetCreateSchemaSql3
+tests/Tests/ORM/Functional/SchemaTool/MySqlSchemaToolTest.php	MySqlSchemaToolTest::testGetCreateSchemaSql4	n/a: upstream skips it on DBAL 4 (Test valid for doctrine/dbal:3.x only.); the port uses DBAL 4	
+tests/Tests/ORM/Functional/SchemaTool/PostgreSqlSchemaToolTest.php	PostgreSqlSchemaToolTest::testSetDeferrableForeignKey	ported	crates/php2rust-doctrine-orm/tests/postgresql_schema_tool_test.rs::testSetDeferrableForeignKey
+tests/Tests/ORM/Functional/SchemaTool/PostgreSqlSchemaToolTest.php	PostgreSqlSchemaToolTest::testUpdateSchemaWithPostgreSQLSchema	ported	crates/php2rust-doctrine-orm/tests/postgresql_schema_tool_test.rs::testUpdateSchemaWithPostgreSQLSchema
 tests/Tests/ORM/Functional/SchemaValidatorTest.php	SchemaValidatorTest::testValidateModelSets	ported	crates/php2rust-doctrine-orm/tests/functional_schema_validator_test.rs::testValidateModelSets
 tests/Tests/ORM/Functional/SecondLevelCacheCompositePrimaryKeyTest.php	SecondLevelCacheCompositePrimaryKeyTest::testPutAndLoadCompositPrimaryKeyEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_composite_primary_key_test.rs::testPutAndLoadCompositPrimaryKeyEntities
 tests/Tests/ORM/Functional/SecondLevelCacheCompositePrimaryKeyTest.php	SecondLevelCacheCompositePrimaryKeyTest::testRemoveCompositPrimaryKeyEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_composite_primary_key_test.rs::testRemoveCompositPrimaryKeyEntities
@@ -1127,7 +1127,7 @@ tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPu
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testPutOnPersist	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testPutOnPersist
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testRemoveEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testRemoveEntities
 tests/Tests/ORM/Functional/SecondLevelCacheTest.php	SecondLevelCacheTest::testUpdateEntities	ported	crates/php2rust-doctrine-orm/tests/second_level_cache_test.rs::testUpdateEntities
-tests/Tests/ORM/Functional/SequenceGeneratorTest.php	SequenceGeneratorTest::testHighAllocationSizeSequence	n/a: upstream skips it on SQLite (Only working for Databases that support sequences.)	
+tests/Tests/ORM/Functional/SequenceGeneratorTest.php	SequenceGeneratorTest::testHighAllocationSizeSequence	ported	crates/php2rust-doctrine-orm/tests/functional_sequence_generator_test.rs::testHighAllocationSizeSequence
 tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testInsertWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testInsertWithCompositeKey
 tests/Tests/ORM/Functional/SingleTableCompositeKeyTest.php	SingleTableCompositeKeyTest::testUpdateWithCompositeKey	ported	crates/php2rust-doctrine-orm/tests/single_table_composite_key_test.rs::testUpdateWithCompositeKey
 tests/Tests/ORM/Functional/SingleTableInheritanceTest.php	SingleTableInheritanceTest::testChildClassLifecycleRemove	ported	crates/php2rust-doctrine-orm/tests/single_table_inheritance_test.rs::testChildClassLifecycleRemove
@@ -1276,7 +1276,7 @@ tests/Tests/ORM/Functional/Ticket/DDC2106Test.php	DDC2106Test::testDetachedEntit
 tests/Tests/ORM/Functional/Ticket/DDC211Test.php	DDC211Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc211_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2138Test.php	DDC2138Test::testForeignKeyOnSTIWithMultipleMapping	ported	crates/php2rust-doctrine-orm/tests/ddc2138_test.rs::testForeignKeyOnSTIWithMultipleMapping
 tests/Tests/ORM/Functional/Ticket/DDC2175Test.php	DDC2175Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2175_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC2182Test.php	DDC2182Test::testPassColumnOptionsToJoinColumns	n/a: MySQL only, skipped upstream on SQLite	
+tests/Tests/ORM/Functional/Ticket/DDC2182Test.php	DDC2182Test::testPassColumnOptionsToJoinColumns	ported	crates/php2rust-doctrine-orm/tests/ddc2182_test.rs::testPassColumnOptionsToJoinColumns
 tests/Tests/ORM/Functional/Ticket/DDC2214Test.php	DDC2214Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2214_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2224Test.php	DDC2224Test::testCacheMissWhenTypeChanges	ported	crates/php2rust-doctrine-orm/tests/ddc2224_test.rs::testCacheMissWhenTypeChanges
 tests/Tests/ORM/Functional/Ticket/DDC2224Test.php	DDC2224Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2224_test.rs::testIssue
@@ -1303,7 +1303,7 @@ tests/Tests/ORM/Functional/Ticket/DDC2775Test.php	DDC2775Test::testIssueCascadeR
 tests/Tests/ORM/Functional/Ticket/DDC2780Test.php	DDC2780Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2780_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2790Test.php	DDC2790Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2790_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC279Test.php	DDC279Test::testDDC279	ported	crates/php2rust-doctrine-orm/tests/ddc279_test.rs::testDDC279
-tests/Tests/ORM/Functional/Ticket/DDC2825Test.php	DDC2825Test::testPersistenceOfEntityWithSchemaMapping	n/a: skipped upstream: SQLite does not support schemas	
+tests/Tests/ORM/Functional/Ticket/DDC2825Test.php	DDC2825Test::testPersistenceOfEntityWithSchemaMapping	ported	crates/php2rust-doctrine-orm/tests/ddc2825_test.rs::testPersistenceOfEntityWithSchemaMapping
 tests/Tests/ORM/Functional/Ticket/DDC2862Test.php	DDC2862Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc2862_test.rs::testIssue
 tests/Tests/ORM/Functional/Ticket/DDC2862Test.php	DDC2862Test::testIssueReopened	ported	crates/php2rust-doctrine-orm/tests/ddc2862_test.rs::testIssueReopened
 tests/Tests/ORM/Functional/Ticket/DDC2895Test.php	DDC2895Test::testPostLoadOneToManyInheritance	ported	crates/php2rust-doctrine-orm/tests/ddc2895_test.rs::testPostLoadOneToManyInheritance
@@ -1407,7 +1407,7 @@ tests/Tests/ORM/Functional/Ticket/DDC849Test.php	DDC849Test::testClearContains	p
 tests/Tests/ORM/Functional/Ticket/DDC849Test.php	DDC849Test::testClearCount	ported	crates/php2rust-doctrine-orm/tests/ddc849_test.rs::testClearCount
 tests/Tests/ORM/Functional/Ticket/DDC849Test.php	DDC849Test::testRemoveContains	ported	crates/php2rust-doctrine-orm/tests/ddc849_test.rs::testRemoveContains
 tests/Tests/ORM/Functional/Ticket/DDC881Test.php	DDC881Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc881_test.rs::testIssue
-tests/Tests/ORM/Functional/Ticket/DDC933Test.php	DDC933Test::testLockCTIClass	n/a: skipped upstream on SQLite	
+tests/Tests/ORM/Functional/Ticket/DDC933Test.php	DDC933Test::testLockCTIClass	ported	crates/php2rust-doctrine-orm/tests/ddc933_test.rs::testLockCTIClass
 tests/Tests/ORM/Functional/Ticket/DDC949Test.php	DDC949Test::testBooleanThroughRepository	ported	crates/php2rust-doctrine-orm/tests/ddc949_test.rs::testBooleanThroughRepository
 tests/Tests/ORM/Functional/Ticket/DDC960Test.php	DDC960Test::testUpdateRootVersion	ported	crates/php2rust-doctrine-orm/tests/ddc960_test.rs::testUpdateRootVersion
 tests/Tests/ORM/Functional/Ticket/DDC992Test.php	DDC992Test::testIssue	ported	crates/php2rust-doctrine-orm/tests/ddc992_test.rs::testIssue
@@ -1424,7 +1424,7 @@ tests/Tests/ORM/Functional/Ticket/GH10348Test.php	GH10348Test::testTheORMRemoves
 tests/Tests/ORM/Functional/Ticket/GH10387Test.php	GH10387Test::testSchemaToolCreatesColumnForFieldInTheMiddleClass	ported	crates/php2rust-doctrine-orm/tests/gh10387_test.rs::testSchemaToolCreatesColumnForFieldInTheMiddleClass
 tests/Tests/ORM/Functional/Ticket/GH10450Test.php	GH10450Test::testDuplicatePrivateFieldsShallBeRejected	ported	crates/php2rust-doctrine-orm/tests/gh10450_test.rs::testDuplicatePrivateFieldsShallBeRejected
 tests/Tests/ORM/Functional/Ticket/GH10454Test.php	GH10454Test::testProtectedPropertyMustNotBeInheritedAndReconfigured	ported	crates/php2rust-doctrine-orm/tests/gh10454_test.rs::testProtectedPropertyMustNotBeInheritedAndReconfigured
-tests/Tests/ORM/Functional/Ticket/GH10462Test.php	GH10462Test::testCharsetAndCollationOptionsOnDiscriminatedColumn	n/a: upstream skips it on SQLite (This test is useful for all databases, but designed only for mysql.)	
+tests/Tests/ORM/Functional/Ticket/GH10462Test.php	GH10462Test::testCharsetAndCollationOptionsOnDiscriminatedColumn	ported	crates/php2rust-doctrine-orm/tests/gh10462_test.rs::testCharsetAndCollationOptionsOnDiscriminatedColumn
 tests/Tests/ORM/Functional/Ticket/GH10473Test.php	GH10473Test::testMappedSuperclassAssociationsCanBeResolvedToEntities	ported	crates/php2rust-doctrine-orm/tests/gh10473_test.rs::testMappedSuperclassAssociationsCanBeResolvedToEntities
 tests/Tests/ORM/Functional/Ticket/GH10531Test.php	GH10531Test::testDeletes	ported	crates/php2rust-doctrine-orm/tests/gh10531_test.rs::testDeletes
 tests/Tests/ORM/Functional/Ticket/GH10531Test.php	GH10531Test::testInserts	ported	crates/php2rust-doctrine-orm/tests/gh10531_test.rs::testInserts
@@ -1448,11 +1448,11 @@ tests/Tests/ORM/Functional/Ticket/GH10913Test.php	GH10913Test::testExample1	port
 tests/Tests/ORM/Functional/Ticket/GH10913Test.php	GH10913Test::testExample2	ported	crates/php2rust-doctrine-orm/tests/gh10913_test.rs::testExample2
 tests/Tests/ORM/Functional/Ticket/GH10913Test.php	GH10913Test::testExample3	ported	crates/php2rust-doctrine-orm/tests/gh10913_test.rs::testExample3
 tests/Tests/ORM/Functional/Ticket/GH10913Test.php	GH10913Test::testExample4	ported	crates/php2rust-doctrine-orm/tests/gh10913_test.rs::testExample4
-tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForEntityA	n/a: upstream skips it on SQLite (requires the use of postgresql)	
-tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForEntityB	n/a: upstream skips it on SQLite (requires the use of postgresql)	
-tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForEntityC	n/a: upstream skips it on SQLite (requires the use of postgresql)	
-tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForInheritedMappedSuperclass	n/a: upstream skips it on SQLite (requires the use of postgresql)	
-tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForRootMappedSuperclass	n/a: upstream skips it on SQLite (requires the use of postgresql)	
+tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForEntityA	ported	crates/php2rust-doctrine-orm/tests/gh10927_test.rs::testSequenceGeneratorDefinitionForEntityA
+tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForEntityB	ported	crates/php2rust-doctrine-orm/tests/gh10927_test.rs::testSequenceGeneratorDefinitionForEntityB
+tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForEntityC	ported	crates/php2rust-doctrine-orm/tests/gh10927_test.rs::testSequenceGeneratorDefinitionForEntityC
+tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForInheritedMappedSuperclass	ported	crates/php2rust-doctrine-orm/tests/gh10927_test.rs::testSequenceGeneratorDefinitionForInheritedMappedSuperclass
+tests/Tests/ORM/Functional/Ticket/GH10927Test.php	GH10927Test::testSequenceGeneratorDefinitionForRootMappedSuperclass	ported	crates/php2rust-doctrine-orm/tests/gh10927_test.rs::testSequenceGeneratorDefinitionForRootMappedSuperclass
 tests/Tests/ORM/Functional/Ticket/GH11017/GH11017Test.php	GH11017Test::testPostPersistListenerUpdatingObjectFieldWhileOtherInsertPending	ported	crates/php2rust-doctrine-orm/tests/gh11017_test.rs::testPostPersistListenerUpdatingObjectFieldWhileOtherInsertPending
 tests/Tests/ORM/Functional/Ticket/GH11037/GH11037Test.php	GH11037Test::testMetadataFieldTypeCoherentWithEntityPropertyType	ported	crates/php2rust-doctrine-orm/tests/gh11037_test.rs::testMetadataFieldTypeCoherentWithEntityPropertyType
 tests/Tests/ORM/Functional/Ticket/GH11037/GH11037Test.php	GH11037Test::testMetadataFieldTypeNotCoherentWithEntityPropertyType	ported	crates/php2rust-doctrine-orm/tests/gh11037_test.rs::testMetadataFieldTypeNotCoherentWithEntityPropertyType
@@ -1533,7 +1533,7 @@ tests/Tests/ORM/Functional/Ticket/GH6740Test.php	GH6740Test::testCollectionFilte
 tests/Tests/ORM/Functional/Ticket/GH6740Test.php	GH6740Test::testCollectionFilteringGteOperator	ported	crates/php2rust-doctrine-orm/tests/gh6740_test.rs::testCollectionFilteringGteOperator
 tests/Tests/ORM/Functional/Ticket/GH6740Test.php	GH6740Test::testCollectionFilteringLtOperator	ported	crates/php2rust-doctrine-orm/tests/gh6740_test.rs::testCollectionFilteringLtOperator
 tests/Tests/ORM/Functional/Ticket/GH6740Test.php	GH6740Test::testCollectionFilteringLteOperator	ported	crates/php2rust-doctrine-orm/tests/gh6740_test.rs::testCollectionFilteringLteOperator
-tests/Tests/ORM/Functional/Ticket/GH6823Test.php	GH6823Test::testCharsetCollationWhenCreatingForeignRelations	n/a: upstream skips it on SQLite (This test is useful for all databases, but designed only for mysql.)	
+tests/Tests/ORM/Functional/Ticket/GH6823Test.php	GH6823Test::testCharsetCollationWhenCreatingForeignRelations	ported	crates/php2rust-doctrine-orm/tests/gh6823_test.rs::testCharsetCollationWhenCreatingForeignRelations
 tests/Tests/ORM/Functional/Ticket/GH6937Test.php	GH6937Test::testPhoneNumberIsPopulatedWithFind	ported	crates/php2rust-doctrine-orm/tests/gh6937_test.rs::testPhoneNumberIsPopulatedWithFind
 tests/Tests/ORM/Functional/Ticket/GH6937Test.php	GH6937Test::testPhoneNumberIsPopulatedWithQueryBuilder	ported	crates/php2rust-doctrine-orm/tests/gh6937_test.rs::testPhoneNumberIsPopulatedWithQueryBuilder
 tests/Tests/ORM/Functional/Ticket/GH6937Test.php	GH6937Test::testPhoneNumberIsPopulatedWithQueryBuilderUsingSimpleObjectHydrator	ported	crates/php2rust-doctrine-orm/tests/gh6937_test.rs::testPhoneNumberIsPopulatedWithQueryBuilderUsingSimpleObjectHydrator
@@ -2694,7 +2694,7 @@ tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testP
 tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testPessimisticReadLockQueryHintMySql	ported	crates/php2rust-doctrine-orm/tests/select_sql_generation_test.rs::testPessimisticReadLockQueryHintMySql
 tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testPessimisticReadLockQueryHintOracle	ported	crates/php2rust-doctrine-orm/tests/select_sql_generation_test.rs::testPessimisticReadLockQueryHintOracle
 tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testPessimisticReadLockQueryHintPostgreSql	ported	crates/php2rust-doctrine-orm/tests/select_sql_generation_test.rs::testPessimisticReadLockQueryHintPostgreSql
-tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testPessimisticWriteLockQueryHint	n/a: upstream skips it on SQLite: SqLite does not support Row locking at all.	
+tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testPessimisticWriteLockQueryHint	n/a: upstream always skips it: its test entity manager is on SQLitePlatform (SqLite does not support Row locking at all.)	
 tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testQuotedTableDeclaration	ported	crates/php2rust-doctrine-orm/tests/select_sql_generation_test.rs::testQuotedTableDeclaration
 tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testQuotedWalkJoinVariableDeclaration	ported	crates/php2rust-doctrine-orm/tests/select_sql_generation_test.rs::testQuotedWalkJoinVariableDeclaration
 tests/Tests/ORM/Query/SelectSqlGenerationTest.php	SelectSqlGenerationTest::testSelectComplexMathematicalExpression	ported	crates/php2rust-doctrine-orm/tests/select_sql_generation_test.rs::testSelectComplexMathematicalExpression

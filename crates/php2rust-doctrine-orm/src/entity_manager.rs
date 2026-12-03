@@ -6,15 +6,15 @@
 //! persisters and the repositories hold it weakly.
 //!
 //! The DBAL is async, so the methods that reach the database are `async`.
-//! The platform is the `SQLite` platform,
-//! the one database the DBAL port drives.
+//! The platform is the connection's (`getDatabasePlatform()`), which the
+//! entity manager asks for the first time it needs it.
 //!
 //! Upstream: doctrine/orm src/EntityManager.php src/Proxy/ProxyFactory.php
 
 use std::sync::{Arc, RwLock, Weak};
 
 use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{Connection, LockMode};
 use php2rust_doctrine_event_manager::EventManager;
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
@@ -26,7 +26,7 @@ use crate::entity_manager_interface::{
 };
 use crate::entity_repository::EntityRepository;
 use crate::exception;
-use crate::mapping::class_metadata_factory::{FactoryConfiguration, SharedPlatform};
+use crate::mapping::class_metadata_factory::{FactoryConfiguration, LazyPlatform};
 use crate::mapping::{ClassMetadata, ClassMetadataFactory};
 use crate::object::EntityObject;
 use crate::poison::IgnorePoison;
@@ -41,7 +41,7 @@ pub struct EntityManager {
     repository_factory: Arc<dyn RepositoryFactory>,
     unit_of_work: UnitOfWork,
     event_manager: RwLock<EventManager>,
-    platform: SharedPlatform,
+    platform: LazyPlatform,
     closed: RwLock<bool>,
     /// The collection of query filters (`$filterCollection`).
     filter_collection: crate::query::FilterCollection,
@@ -85,7 +85,9 @@ impl EntityManager {
         };
         // `$this->proxyFactory = new ProxyFactory($this, ...)`.
         crate::proxy::check_lazy_objects(&config)?;
-        let platform: SharedPlatform = Arc::new(SQLitePlatform::new());
+        // `$conn->getDatabasePlatform()`, asked the first time it is
+        // needed.
+        let platform = LazyPlatform::of_connection(conn.clone());
         let metadata_factory = Arc::new(ClassMetadataFactory::new());
         let factory_config =
             FactoryConfiguration::from_configuration(&config, driver, platform.clone());
@@ -194,8 +196,12 @@ impl EntityManager {
     }
 
     /// The connection's database platform (`getConnection()->getDatabasePlatform()`).
+    ///
+    /// When the connection cannot give its platform (it cannot connect),
+    /// this is the `SQLite` platform; the next database call throws the
+    /// connection's error.
     pub fn get_platform(&self) -> &(dyn AbstractPlatform + Send + Sync) {
-        &*self.platform
+        self.platform.get_or_sqlite()
     }
 
     /// Gets the metadata factory used to gather the metadata of classes.
@@ -228,7 +234,7 @@ impl EntityManager {
     }
 
     /// The platform as the metadata factory keeps it.
-    pub fn shared_platform(&self) -> SharedPlatform {
+    pub fn shared_platform(&self) -> LazyPlatform {
         self.platform.clone()
     }
 
@@ -326,9 +332,6 @@ impl EntityManager {
 
     /// Finds an Entity by its identifier, with a lock mode and the
     /// version for an optimistic lock.
-    ///
-    /// The `SQLite` platform has no lock clause, so a pessimistic lock
-    /// loads as `LockMode::NONE` does (inside the required transaction).
     #[allow(clippy::too_many_lines, reason = "find(), in its order")]
     pub async fn find_with_lock(
         &self,
@@ -982,7 +985,7 @@ impl EntityManagerInterface for EntityManager {
         Self::get_platform(self)
     }
 
-    fn shared_platform(&self) -> SharedPlatform {
+    fn shared_platform(&self) -> LazyPlatform {
         Self::shared_platform(self)
     }
 

@@ -355,6 +355,9 @@ pub struct UnitOfWork {
     /// `$collectionPersisters`, by role, with the cached ones.
     collection_persisters: Mutex<CollectionPersisters>,
     listeners_invoker: ListenersInvoker,
+    /// The state of each class's `SequenceGenerator` (its allocated bag of
+    /// values), which upstream keeps on the class metadata's generator.
+    sequence_generators: Mutex<HashMap<String, Arc<crate::id::SequenceGenerator>>>,
 }
 
 impl std::fmt::Debug for UnitOfWork {
@@ -410,6 +413,7 @@ impl UnitOfWork {
             cached_persisters: Mutex::new(HashMap::new()),
             collection_persisters: Mutex::default(),
             listeners_invoker: ListenersInvoker::new(resolver),
+            sequence_generators: Mutex::default(),
         }
     }
 
@@ -1284,13 +1288,36 @@ impl UnitOfWork {
                     class.read().set_identifier_values(entity, &identifier)?;
                     identifier
                 }
-                IdGenerator::Sequence { sequence_name, .. } => {
-                    // The sequence's next value needs a query the platform
-                    // gives; SQLite has no sequences.
-                    em.get_platform()
-                        .get_sequence_next_val_sql(sequence_name)
-                        .map_err(|e| exception::from_dbal(&e))?;
-                    return Err(exception::not_supported());
+                IdGenerator::Sequence {
+                    sequence_name,
+                    allocation_size,
+                } => {
+                    let class_name = class.read().name.clone();
+                    let generator = self
+                        .sequence_generators
+                        .lock()
+                        .ignore_poison()
+                        .entry(class_name)
+                        .or_insert_with(|| {
+                            Arc::new(crate::id::SequenceGenerator::new(
+                                sequence_name.clone(),
+                                *allocation_size,
+                            ))
+                        })
+                        .clone();
+                    // The sequence's next value is a query: synchronous
+                    // drivers finish it at once (PLAN.md D1).
+                    let generated =
+                        crate::run_now::run_now(generator.generate_id(&*em, Some(entity)))?;
+                    let field = class.read().get_single_identifier_field_name()?;
+                    let value = self.convert_single_field_identifier_to_php_value(
+                        class,
+                        &Value::Int(generated),
+                    )?;
+                    let mut identifier = PhpArray::new();
+                    identifier.insert(field.as_str(), value);
+                    class.read().set_identifier_values(entity, &identifier)?;
+                    identifier
                 }
                 _ => return Err(exception::not_supported()),
             };
@@ -3764,9 +3791,6 @@ impl UnitOfWork {
     }
 
     /// Acquire a lock on the given entity.
-    ///
-    /// A pessimistic lock runs no query: the `SQLite` platform has no
-    /// lock clause (PHP's `SELECT 1` query reads nothing).
     pub async fn lock(
         &self,
         entity: &Object,
@@ -3810,6 +3834,29 @@ impl UnitOfWork {
                 if !em.get_connection().is_transaction_active() {
                     return Err(exception::transaction_required());
                 }
+
+                let oid = object_id(entity);
+                let (name, fields) = {
+                    let info = class.read();
+                    (
+                        info.name.clone(),
+                        info.get_identifier_field_names().to_vec(),
+                    )
+                };
+                let identifier = self
+                    .st()
+                    .entity_identifiers
+                    .get(&oid)
+                    .cloned()
+                    .unwrap_or_default();
+                // array_combine($class->getIdentifierFieldNames(), ...).
+                let mut criteria = PhpArray::new();
+                for (field, value) in fields.iter().zip(identifier.values()) {
+                    criteria.insert(field.as_str(), value.clone());
+                }
+                self.get_entity_persister_interface(&name)?
+                    .lock(&criteria, lock_mode)
+                    .await?;
             }
             LockMode::None => {}
         }
