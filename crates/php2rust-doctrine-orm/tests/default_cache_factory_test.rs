@@ -1,12 +1,11 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Cache/DefaultCacheFactoryTest.php
 //!
 //! The `DefaultCacheFactory` mock that replaces `getRegion()` is
-//! `FactoryMock`: it builds its persisters with
-//! `factory::build_cached_entity_persister()` and
-//! `factory::build_cached_collection_persister()`, as the PHP subclass
-//! inherits them, records each `getRegion()` and returns the test's
-//! region. `assertInstanceOf()` of a persister class is its
-//! `get_class_name()`; `clone $metadata` is a new `ClassMetadata` of the
+//! `FactoryMock`, a `DefaultCacheFactoryClass` (a subclass) that
+//! overrides only `get_region()`: it records each call and returns the
+//! test's region, and the inherited `buildCached*Persister()` methods
+//! use it. `assertInstanceOf()` of a cached persister class is its
+//! `get_class_name()` (those classes are final upstream); `clone $metadata` is a new `ClassMetadata` of the
 //! same data. `createMock(CacheItemPoolInterface::class)` is an
 //! `ArrayAdapter`. `expectExceptionMessage()` is a substring check.
 
@@ -32,9 +31,7 @@ use php2rust_doctrine_orm::cache::persister::{
 };
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::cache::{
-    Cache, CacheFactory, CachedCollectionPersister, CachedEntityPersister, CollectionHydrator,
-    DefaultCacheFactory, DefaultRegion, EntityHydrator, QueryCache, Region, RegionsConfiguration,
-    TimestampRegion, factory,
+    CacheFactory, DefaultCacheFactory, DefaultRegion, Region, RegionsConfiguration,
 };
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::{
@@ -74,47 +71,9 @@ impl FactoryMock {
     }
 }
 
-impl CacheFactory for FactoryMock {
-    fn build_cached_entity_persister(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        persister: Arc<dyn EntityPersisterInterface>,
-        metadata: Arc<ClassMetadata>,
-    ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
-        factory::build_cached_entity_persister(self, em, persister, metadata)
-    }
-
-    fn build_cached_collection_persister(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        persister: Arc<dyn CollectionPersister>,
-        mapping: &AssociationMapping,
-    ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
-        factory::build_cached_collection_persister(self, em, persister, mapping)
-    }
-
-    fn build_query_cache(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        region_name: Option<&str>,
-    ) -> Result<Arc<dyn QueryCache>, Thrown> {
-        factory::build_query_cache(self, em, region_name)
-    }
-
-    fn build_collection_hydrator(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        mapping: &AssociationMapping,
-    ) -> Arc<dyn CollectionHydrator> {
-        self.inner.build_collection_hydrator(em, mapping)
-    }
-
-    fn build_entity_hydrator(
-        &self,
-        em: &Arc<dyn EntityManagerInterface>,
-        metadata: &Arc<ClassMetadata>,
-    ) -> Arc<dyn EntityHydrator> {
-        self.inner.build_entity_hydrator(em, metadata)
+impl php2rust_doctrine_orm::cache::DefaultCacheFactoryClass for FactoryMock {
+    fn parent(&self) -> &DefaultCacheFactory {
+        &self.inner
     }
 
     fn get_region(&self, cache: &PhpArray) -> Result<Arc<dyn Region>, Thrown> {
@@ -126,14 +85,6 @@ impl CacheFactory for FactoryMock {
             .clone()
             // A mock's method returns a stub of its return type.
             .unwrap_or_else(|| slc::RegionMock::new()))
-    }
-
-    fn get_timestamp_region(&self) -> Arc<dyn TimestampRegion> {
-        self.inner.get_timestamp_region()
-    }
-
-    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
-        self.inner.create_cache(em)
     }
 }
 

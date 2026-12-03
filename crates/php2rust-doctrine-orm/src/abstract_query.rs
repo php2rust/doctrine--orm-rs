@@ -85,7 +85,7 @@ pub(crate) fn register_classes() {
 }
 
 /// The hydration cache's answer for an execution.
-pub(crate) enum HydrationCacheLookup {
+pub enum HydrationCacheLookup {
     /// No hydration cache profile.
     None,
     /// The cached result.
@@ -101,7 +101,7 @@ pub(crate) enum HydrationCacheLookup {
 
 impl HydrationCacheLookup {
     /// `$setCacheEntry($data)`.
-    pub(crate) fn set_cache_entry(self, data: &Value) {
+    pub fn set_cache_entry(self, data: &Value) {
         if let Self::Miss {
             cache,
             item,
@@ -695,7 +695,7 @@ impl QueryState {
 
     /// The hydration cache's pool and the entry for the query's SQL: the
     /// cached result on a hit, or what a miss saves the result with.
-    pub(crate) fn hydration_cache_lookup(&self, sql: &str) -> Result<HydrationCacheLookup, Thrown> {
+    pub fn hydration_cache_lookup(&self, sql: &str) -> Result<HydrationCacheLookup, Thrown> {
         let Some((cache_key, real_cache_key)) = self.get_hydration_cache_id(sql)? else {
             return Ok(HydrationCacheLookup::None);
         };
@@ -795,7 +795,7 @@ impl QueryState {
 
     /// `executeUsingQueryCache()` around the query's execution
     /// (`executeIgnoreQueryCache()`), with its mapping and hash.
-    pub(crate) async fn execute_using_query_cache<F>(
+    pub async fn execute_using_query_cache<F>(
         &self,
         rsm: ResultSetMapping,
         hash: String,
@@ -897,7 +897,7 @@ impl QueryState {
 
     /// `$this->em->newHydrator($this->hydrationMode)->hydrateAll($stmt,
     /// $rsm, $this->hints)`.
-    pub(crate) async fn hydrate(&self, rows: Vec<PhpArray>) -> Result<Value, Thrown> {
+    pub async fn hydrate(&self, rows: Vec<PhpArray>) -> Result<Value, Thrown> {
         let rsm = self
             .get_result_set_mapping()
             .ok_or_else(|| Thrown::new("LogicException", "Uninitialized result set mapping.", 0))?;
@@ -909,10 +909,7 @@ impl QueryState {
     /// `$this->em->newHydrator($this->hydrationMode)->toIterable($stmt,
     /// $rsm, $this->hints)`: the generator, which hydrates as it is
     /// iterated.
-    pub(crate) fn hydrate_iterable(
-        &self,
-        rows: Vec<PhpArray>,
-    ) -> Result<hydration::Iterable, Thrown> {
+    pub fn hydrate_iterable(&self, rows: Vec<PhpArray>) -> Result<hydration::Iterable, Thrown> {
         let rsm = self
             .get_result_set_mapping()
             .ok_or_else(|| Thrown::new("LogicException", "Uninitialized result set mapping.", 0))?;
@@ -929,7 +926,7 @@ impl QueryState {
     }
 
     /// `getSingleResult()` of an executed result.
-    pub(crate) fn single_result(&self, result: Value) -> Result<Value, Thrown> {
+    pub fn single_result(&self, result: Value) -> Result<Value, Thrown> {
         if self.get_hydration_mode() != HYDRATE_SINGLE_SCALAR && !result.is_truthy() {
             return Err(no_result());
         }
@@ -944,10 +941,7 @@ impl QueryState {
 
     /// `getOneOrNullResult()` of an executed result (`NoResultException`
     /// gives `null`).
-    pub(crate) fn one_or_null_result(
-        &self,
-        result: Result<Value, Thrown>,
-    ) -> Result<Value, Thrown> {
+    pub fn one_or_null_result(&self, result: Result<Value, Thrown>) -> Result<Value, Thrown> {
         let result = match result {
             Err(e) if e.class == NO_RESULT_EXCEPTION => return Ok(Value::Null),
             other => other?,
@@ -967,6 +961,11 @@ impl QueryState {
 
 /// The `AbstractQuery` methods of a query type with a `state()` (its
 /// [`QueryState`]) and an `async fn do_execute()` (`_doExecute()`).
+///
+/// A type that holds a [`QueryState`] and expands this macro in its
+/// `impl` is `class X extends AbstractQuery`; it also defines
+/// `get_sql()`, `get_hash()` and `get_result_set_mapping()`.
+#[macro_export]
 macro_rules! abstract_query_methods {
     () => {
         /// Retrieves the associated `EntityManager` of this query instance.
@@ -1302,4 +1301,4 @@ macro_rules! abstract_query_methods {
     };
 }
 
-pub(crate) use abstract_query_methods;
+pub use abstract_query_methods;

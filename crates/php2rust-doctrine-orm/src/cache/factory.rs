@@ -230,14 +230,27 @@ pub(crate) fn cache_field(cache: &PhpArray, name: &str) -> Value {
     cache.get(&Key::from(name)).cloned().unwrap_or(Value::Null)
 }
 
-impl CacheFactory for DefaultCacheFactory {
+/// `class X extends DefaultCacheFactory`: a type that inherits
+/// `DefaultCacheFactory`'s methods and may override any of them.
+///
+/// Each provided method is `DefaultCacheFactory`'s, run on `$this`, so an
+/// override of [`Self::get_region`] is used by the persisters and the
+/// query cache the inherited methods build (PHPUnit's
+/// `getMockBuilder(DefaultCacheFactory::class)->onlyMethods(['getRegion'])`
+/// is a type that overrides only `get_region`). Every such type is a
+/// [`CacheFactory`].
+pub trait DefaultCacheFactoryClass: Debug + Send + Sync {
+    /// The `DefaultCacheFactory` state the inherited methods use
+    /// (`$this->regionsConfig`, `$this->cacheItemPool`, the regions).
+    fn parent(&self) -> &DefaultCacheFactory;
+
     fn build_cached_entity_persister(
         &self,
         em: &Arc<dyn EntityManagerInterface>,
         persister: Arc<dyn EntityPersisterInterface>,
         metadata: Arc<ClassMetadata>,
     ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
-        build_cached_entity_persister(self, em, persister, metadata)
+        build_cached_entity_persister(&Inherited(self), em, persister, metadata)
     }
 
     fn build_cached_collection_persister(
@@ -246,7 +259,7 @@ impl CacheFactory for DefaultCacheFactory {
         persister: Arc<dyn CollectionPersister>,
         mapping: &AssociationMapping,
     ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
-        build_cached_collection_persister(self, em, persister, mapping)
+        build_cached_collection_persister(&Inherited(self), em, persister, mapping)
     }
 
     fn build_query_cache(
@@ -254,7 +267,7 @@ impl CacheFactory for DefaultCacheFactory {
         em: &Arc<dyn EntityManagerInterface>,
         region_name: Option<&str>,
     ) -> Result<Arc<dyn QueryCache>, Thrown> {
-        build_query_cache(self, em, region_name)
+        build_query_cache(&Inherited(self), em, region_name)
     }
 
     fn build_collection_hydrator(
@@ -278,6 +291,142 @@ impl CacheFactory for DefaultCacheFactory {
     }
 
     fn get_region(&self, cache: &PhpArray) -> Result<Arc<dyn Region>, Thrown> {
+        self.parent().default_get_region(cache)
+    }
+
+    fn get_timestamp_region(&self) -> Arc<dyn TimestampRegion> {
+        self.parent().default_get_timestamp_region()
+    }
+}
+
+/// A [`DefaultCacheFactoryClass`] as a `&dyn CacheFactory`, for the
+/// shared builders.
+#[derive(Debug)]
+struct Inherited<'a, T: ?Sized>(&'a T);
+
+impl<T: DefaultCacheFactoryClass + ?Sized> CacheFactory for Inherited<'_, T> {
+    fn build_cached_entity_persister(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        persister: Arc<dyn EntityPersisterInterface>,
+        metadata: Arc<ClassMetadata>,
+    ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
+        self.0
+            .build_cached_entity_persister(em, persister, metadata)
+    }
+
+    fn build_cached_collection_persister(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        persister: Arc<dyn CollectionPersister>,
+        mapping: &AssociationMapping,
+    ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
+        self.0
+            .build_cached_collection_persister(em, persister, mapping)
+    }
+
+    fn build_query_cache(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        region_name: Option<&str>,
+    ) -> Result<Arc<dyn QueryCache>, Thrown> {
+        self.0.build_query_cache(em, region_name)
+    }
+
+    fn build_collection_hydrator(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        mapping: &AssociationMapping,
+    ) -> Arc<dyn CollectionHydrator> {
+        self.0.build_collection_hydrator(em, mapping)
+    }
+
+    fn build_entity_hydrator(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        metadata: &Arc<ClassMetadata>,
+    ) -> Arc<dyn EntityHydrator> {
+        self.0.build_entity_hydrator(em, metadata)
+    }
+
+    fn get_region(&self, cache: &PhpArray) -> Result<Arc<dyn Region>, Thrown> {
+        self.0.get_region(cache)
+    }
+
+    fn get_timestamp_region(&self) -> Arc<dyn TimestampRegion> {
+        self.0.get_timestamp_region()
+    }
+
+    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
+        self.0.create_cache(em)
+    }
+}
+
+impl<T: DefaultCacheFactoryClass> CacheFactory for T {
+    fn build_cached_entity_persister(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        persister: Arc<dyn EntityPersisterInterface>,
+        metadata: Arc<ClassMetadata>,
+    ) -> Result<Arc<dyn CachedEntityPersister>, Thrown> {
+        DefaultCacheFactoryClass::build_cached_entity_persister(self, em, persister, metadata)
+    }
+
+    fn build_cached_collection_persister(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        persister: Arc<dyn CollectionPersister>,
+        mapping: &AssociationMapping,
+    ) -> Result<Arc<dyn CachedCollectionPersister>, Thrown> {
+        DefaultCacheFactoryClass::build_cached_collection_persister(self, em, persister, mapping)
+    }
+
+    fn build_query_cache(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        region_name: Option<&str>,
+    ) -> Result<Arc<dyn QueryCache>, Thrown> {
+        DefaultCacheFactoryClass::build_query_cache(self, em, region_name)
+    }
+
+    fn build_collection_hydrator(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        mapping: &AssociationMapping,
+    ) -> Arc<dyn CollectionHydrator> {
+        DefaultCacheFactoryClass::build_collection_hydrator(self, em, mapping)
+    }
+
+    fn build_entity_hydrator(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        metadata: &Arc<ClassMetadata>,
+    ) -> Arc<dyn EntityHydrator> {
+        DefaultCacheFactoryClass::build_entity_hydrator(self, em, metadata)
+    }
+
+    fn get_region(&self, cache: &PhpArray) -> Result<Arc<dyn Region>, Thrown> {
+        DefaultCacheFactoryClass::get_region(self, cache)
+    }
+
+    fn get_timestamp_region(&self) -> Arc<dyn TimestampRegion> {
+        DefaultCacheFactoryClass::get_timestamp_region(self)
+    }
+
+    fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
+        DefaultCacheFactoryClass::create_cache(self, em)
+    }
+}
+
+impl DefaultCacheFactoryClass for DefaultCacheFactory {
+    fn parent(&self) -> &DefaultCacheFactory {
+        self
+    }
+}
+
+impl DefaultCacheFactory {
+    /// `DefaultCacheFactory::getRegion()`.
+    fn default_get_region(&self, cache: &PhpArray) -> Result<Arc<dyn Region>, Thrown> {
         let name = to_text(&cache_field(cache, "region"));
         if let Some(region) = self.state().regions.get(&name) {
             return Ok(Arc::clone(region));
@@ -308,7 +457,8 @@ impl CacheFactory for DefaultCacheFactory {
         Ok(region)
     }
 
-    fn get_timestamp_region(&self) -> Arc<dyn TimestampRegion> {
+    /// `DefaultCacheFactory::getTimestampRegion()`.
+    fn default_get_timestamp_region(&self) -> Arc<dyn TimestampRegion> {
         let mut state = self.state();
         Arc::clone(state.timestamp_region.get_or_insert_with(|| {
             let lifetime = self
