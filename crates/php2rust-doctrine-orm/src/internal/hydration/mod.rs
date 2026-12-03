@@ -96,6 +96,7 @@ async fn do_hydrate_all(
     let class = columns.get_class_metadata(&class_name)?;
     let uow = em.get_unit_of_work();
     let platform = em.get_platform();
+    hints.is_partial = !rsm.partial_aliases.is_empty();
 
     let mut result = Vec::new();
     for mut row in rows {

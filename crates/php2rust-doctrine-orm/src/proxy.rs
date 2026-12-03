@@ -10,11 +10,14 @@
 
 use std::sync::{Arc, Weak};
 
-use php_value::{Object, PhpArray, Thrown};
+use php_value::{Object, PhpArray, Thrown, Value};
+use php2rust_doctrine_persistence::php_reflection;
 
 use crate::configuration::proxy_factory::{AUTOGENERATE_ALWAYS, AUTOGENERATE_NEVER};
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
+use crate::object::EntityObject;
+use crate::run_now::run_now;
 
 /// `https://github.com/doctrine/orm/pull/12005`.
 const PROXY_DEPRECATION: &str = "https://github.com/doctrine/orm/pull/12005";
@@ -134,6 +137,57 @@ impl ProxyFactory {
     /// Whether proxy classes are generated in every request.
     pub fn is_auto_generate_always(&self) -> bool {
         self.auto_generate == AUTOGENERATE_ALWAYS
+    }
+
+    /// `getEmbeddableProxy($className, $parentEntity, $entityIdentifier)`:
+    /// an uninitialized lazy ghost of the embeddable class whose
+    /// initializer loads the parent entity (`loadById()`), unless the
+    /// parent is initialized already.
+    pub fn get_embeddable_proxy(
+        &self,
+        class_name: &str,
+        parent_entity: &Object,
+        entity_identifier: &PhpArray,
+    ) -> Result<Object, Thrown> {
+        let em = self.em()?;
+        if !em.get_configuration().is_native_lazy_objects_enabled() {
+            return Err(Thrown::new(
+                "RuntimeException",
+                "Embeddable proxies are only supported with native lazy objects.",
+                0,
+            ));
+        }
+
+        let name = em.get_class_metadata(class_name)?.read().name.clone();
+        let weak_em = self.em.clone();
+        let parent = Arc::downgrade(parent_entity);
+        let identifier = entity_identifier.clone();
+        let class = name.clone();
+        EntityObject::new_lazy_ghost(&name, move |_object| {
+            let (Some(em), Some(parent)) = (weak_em.upgrade(), parent.upgrade()) else {
+                return Ok(());
+            };
+            let uow = em.get_unit_of_work();
+            // If the parent entity was already fully initialized (e.g.
+            // because another of its properties was accessed first), all
+            // embedded fields were already written onto this ghost during
+            // that hydration pass, so no SELECT is needed.
+            if !uow.is_uninitialized_object(&Value::Object(parent.clone())) {
+                return Ok(());
+            }
+            let persister = uow.get_entity_persister_interface(parent.class())?;
+            let original = run_now(persister.load_by_id(&identifier, Some(&parent)))?;
+            if original.is_none() {
+                return Err(
+                    crate::exception::entity_not_found_from_class_name_and_identifier(
+                        &class,
+                        &crate::utility::string_pairs(&identifier),
+                    ),
+                );
+            }
+            Ok(())
+        })
+        .ok_or_else(|| php_reflection::class_does_not_exist(&name))
     }
 
     /// `getProxy($className, $identifier)`: an uninitialized lazy ghost of

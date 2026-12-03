@@ -1,9 +1,7 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/QueryTest.php
 //!
 //! `toIterable()` reads the result whole, so the iterations see every
-//! entity of the result hydrated. The partial objects test needs partial
-//! objects (lazy ghosts of the selected fields), which the unit of work
-//! does not port.
+//! entity of the result hydrated.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -187,6 +185,41 @@ async fn testJoinQueries() {
     assert_eq!(articles.len(), 2);
     assert_loose_eq(&s("Doctrine 2"), &get(&articles[0], "topic"));
     assert_loose_eq(&s("Symfony 2"), &get(&articles[1], "topic"));
+}
+
+#[tokio::test]
+async fn testJoinPartialObjectHydration() {
+    let (em, log) = query_log::set_up_logged(&CMS_MODELS).await;
+    persist_user_with_articles(&em).await;
+    log.reset_and_enable();
+
+    let query = em.create_query(&format!(
+        "select partial u.{{id, username}}, partial a.{{id, topic}} from {CMS_USER} u join u.articles a ORDER BY a.topic"
+    ));
+    let users = list(&query.get_result(HYDRATE_OBJECT).await.unwrap());
+
+    let queries = log.queries().len();
+    let mut topics_by_username: Vec<(Value, Vec<Value>)> = Vec::new();
+    for user in &users {
+        let user = obj(user);
+        let topics = elements(&user, "articles")
+            .await
+            .iter()
+            .map(|article| get(article, "topic"))
+            .collect();
+        topics_by_username.push((get(&user, "username"), topics));
+    }
+
+    assert_eq!(queries, log.queries().len());
+    assert_eq!(
+        vec![(s("gblanco"), vec![s("Doctrine 2"), s("Symfony 2")])],
+        topics_by_username
+    );
+
+    let user_names: Vec<Value> = users.iter().map(|user| get(&obj(user), "name")).collect();
+
+    assert_eq!(queries + 1, log.queries().len());
+    assert_eq!(vec![s("Guilherme")], user_names);
 }
 
 #[tokio::test]

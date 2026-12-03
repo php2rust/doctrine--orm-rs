@@ -334,6 +334,12 @@ impl<'a> ObjectHydrator<'a> {
         }
 
         self.hints.fetch_alias = Some(dql_alias.to_owned());
+        self.hints.is_partial = self
+            .rsm()
+            .partial_aliases
+            .get(dql_alias)
+            .copied()
+            .unwrap_or(false);
         self.uow()
             .create_entity(&class_name, data, self.hints)
             .await

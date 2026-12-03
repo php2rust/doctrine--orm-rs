@@ -1149,6 +1149,7 @@ crates/php2rust-doctrine-orm/tests/paginator_test.rs	doctrine/orm	tests/Tests/OR
 crates/php2rust-doctrine-orm/tests/parameter_type_inferer_test.rs	doctrine/orm	tests/Tests/ORM/Query/ParameterTypeInfererTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/parser_result_test.rs	doctrine/orm	tests/Tests/ORM/Query/ParserResultTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/parser_test.rs	doctrine/orm	tests/Tests/ORM/Query/ParserTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+crates/php2rust-doctrine-orm/tests/partial_objects_test.rs	doctrine/orm	tests/Tests/ORM/Functional/PartialObjectsTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/performance_second_level_cache_test.rs	doctrine/orm	tests/Tests/ORM/Performance/SecondLevelCacheTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/persistent_collection_criteria_test.rs	doctrine/orm	tests/Tests/ORM/Functional/PersistentCollectionCriteriaTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 crates/php2rust-doctrine-orm/tests/persistent_collection_test.rs	doctrine/orm	tests/Tests/ORM/PersistentCollectionTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
