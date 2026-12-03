@@ -50,6 +50,8 @@ pub struct EntityManager {
     filters_used: std::sync::atomic::AtomicBool,
     /// The second level cache regions API.
     cache: std::sync::OnceLock<Arc<dyn crate::cache::Cache>>,
+    /// The proxy factory a test set (`setProxyFactory()`), if any.
+    proxy_factory: RwLock<Option<crate::proxy::ProxyFactory>>,
     /// The entity manager itself (`$this`), for the objects it creates.
     this: Weak<Self>,
 }
@@ -98,6 +100,7 @@ impl EntityManager {
             filter_collection: crate::query::FilterCollection::new(weak.clone()),
             filters_used: std::sync::atomic::AtomicBool::new(false),
             cache: std::sync::OnceLock::new(),
+            proxy_factory: RwLock::new(None),
             this: weak.clone(),
         });
         em.metadata_factory
@@ -536,7 +539,7 @@ impl EntityManager {
             return self.find(entity_name, Value::Array(sorted_id)).await;
         }
 
-        let entity = self.get_proxy(&name, &sorted_id)?;
+        let entity = self.get_proxy_factory().get_proxy(&name, &sorted_id)?;
         self.unit_of_work
             .register_managed_proxy(&entity, sorted_id)?;
         Ok(Some(entity))
@@ -545,7 +548,17 @@ impl EntityManager {
     /// Gets the proxy factory used by the `EntityManager` to create entity
     /// proxies.
     pub fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory {
+        let stored = self.proxy_factory.read().ignore_poison().clone();
+        if let Some(proxy_factory) = stored {
+            return proxy_factory;
+        }
         crate::proxy::ProxyFactory::new(&self.this())
+    }
+
+    /// `EntityManagerMock::setProxyFactory()` of upstream's tests: the
+    /// proxy factory the manager gives from now on.
+    pub fn set_proxy_factory(&self, proxy_factory: crate::proxy::ProxyFactory) {
+        *self.proxy_factory.write().ignore_poison() = Some(proxy_factory);
     }
 
     /// `ProxyFactory::getProxy()`: an uninitialized lazy ghost of the class
@@ -857,6 +870,10 @@ impl EntityManagerInterface for EntityManager {
 
     fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory {
         Self::get_proxy_factory(self)
+    }
+
+    fn set_proxy_factory(&self, proxy_factory: crate::proxy::ProxyFactory) {
+        Self::set_proxy_factory(self, proxy_factory);
     }
 
     fn get_filters(&self) -> &crate::query::FilterCollection {
