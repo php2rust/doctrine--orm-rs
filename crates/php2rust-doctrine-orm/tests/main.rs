@@ -96,6 +96,8 @@ mod taxi;
 mod ticket;
 #[path = "common/type_registry.rs"]
 mod type_registry;
+#[path = "common/unit_of_work_mock.rs"]
+mod unit_of_work_mock;
 #[path = "common/vct.rs"]
 mod vct;
 

@@ -30,6 +30,7 @@ use php2rust_doctrine_orm::query::{Parameter, Query};
 use php2rust_doctrine_persistence::mapping::driver::MappingDriverChain;
 use php2rust_doctrine_persistence::php_reflection;
 
+use crate::unit_of_work_mock::UnitOfWorkMock;
 use crate::{models, orm};
 
 const QUERY_EXCEPTION: &str = "Doctrine\\ORM\\Query\\QueryException";
@@ -644,11 +645,11 @@ async fn testSetParameterWithTypeJugglingWorks() {
     assert!(s("Doctrine").identical(query.get_parameter("name").unwrap().get_value()));
 }
 
-/// The unit of work is not a mock: the parameter of a specified type is
-/// bound as given, and the query finds nothing.
 #[tokio::test]
 async fn testValuesAreNotBeingResolvedForSpecifiedParameterTypes() {
     let em = entity_manager().await;
+    let unit_of_work = UnitOfWorkMock::set(&em);
+
     let query = em.create_query(&format!(
         "SELECT d FROM {DATE_TIME_MODEL} d WHERE d.datetime = :value"
     ));
@@ -661,6 +662,11 @@ async fn testValuesAreNotBeingResolvedForSpecifiedParameterTypes() {
 
     let result = query.get_result(HYDRATE_OBJECT).await.unwrap();
     assert!(!result.is_truthy());
+    // expects(self::never())->method('getSingleIdentifierValue')
+    assert_eq!(
+        0,
+        UnitOfWorkMock::calls(&unit_of_work.get_single_identifier_value)
+    );
 }
 
 #[tokio::test]

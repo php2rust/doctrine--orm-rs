@@ -17,6 +17,7 @@ use php2rust_doctrine_dbal::WrapperParameterType;
 use php2rust_doctrine_orm::query::ResultSetMapping;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
 
+use crate::unit_of_work_mock::UnitOfWorkMock;
 use crate::{orm, stub_connection};
 
 #[tokio::test]
@@ -25,6 +26,7 @@ async fn testValuesAreNotBeingResolvedForSpecifiedParameterTypes() {
         stub_connection::stub_connection(stub_connection::Failures::default()),
         None,
     );
+    let unit_of_work = UnitOfWorkMock::set(&em);
     let rsm = ResultSetMapping::new();
 
     let query = em
@@ -42,4 +44,9 @@ async fn testValuesAreNotBeingResolvedForSpecifiedParameterTypes() {
 
     let result = query.get_result(HYDRATE_OBJECT).await.unwrap();
     assert!(!result.is_truthy());
+    // expects(self::never())->method('getSingleIdentifierValue')
+    assert_eq!(
+        0,
+        UnitOfWorkMock::calls(&unit_of_work.get_single_identifier_value)
+    );
 }
