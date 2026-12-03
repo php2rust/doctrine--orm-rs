@@ -1,7 +1,7 @@
-//! Port of `ManyToManyPersisterTest`. The connection is a `SQLite` one
-//! with the schema and its statements logged (`tests/common/query_log.rs`)
-//! in place of the mocked `executeStatement()`: the `DELETE` the persister
-//! issues is the one logged statement after the log is reset.
+//! Port of `ManyToManyPersisterTest`. The mocked connection is the
+//! stubbed driver (`SQLitePlatform`) with `executeStatement()` replaced
+//! ([`ConnectionOverrides`]): it records its calls, and
+//! `expects($this->once())` counts the calls made after it.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Persisters/ManyToManyPersisterTest.php
 
@@ -12,13 +12,39 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use std::sync::{Arc, Mutex};
+
 use orm::{append, get, new_object, set};
 use php_value::{Object, PhpArray, Value};
+use php2rust_doctrine_dbal::driver::BoxFuture;
+use php2rust_doctrine_dbal::{Connection, ConnectionOverrides, Exception, ParameterTypes};
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::persisters::collection;
 
-use crate::{orm, query_log};
+use crate::{orm, stub_connection};
+
+/// The mocked `executeStatement()`: the SQL and parameters of each call.
+#[derive(Default)]
+struct ExecuteStatementMock {
+    calls: Mutex<Vec<(String, PhpArray)>>,
+}
+
+impl ConnectionOverrides for ExecuteStatementMock {
+    fn execute_statement<'a>(
+        &'a self,
+        _connection: &'a Connection,
+        sql: &'a str,
+        params: &'a PhpArray,
+        _types: &'a ParameterTypes,
+    ) -> Option<BoxFuture<'a, Result<i64, Exception>>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((sql.to_owned(), params.clone()));
+        Some(Box::pin(std::future::ready(Ok(0))))
+    }
+}
 
 const NS: &str = "Doctrine\\Tests\\Models\\ManyToManyPersister\\";
 
@@ -60,12 +86,11 @@ fn child_class(id1: i64, other_parent: &Object) -> Object {
 
 #[tokio::test]
 async fn testDeleteManyToManyCollection() {
-    let (em, log) = query_log::set_up_logged(&[
-        &class("ParentClass"),
-        &class("OtherParentClass"),
-        &class("ChildClass"),
-    ])
-    .await;
+    let connection = Arc::new(ExecuteStatementMock::default());
+    let em = orm::entity_manager(
+        stub_connection::stub_connection_with(connection.clone()),
+        None,
+    );
 
     let parent = parent_class(1);
     let other_parent = other_parent_class(42);
@@ -87,18 +112,20 @@ async fn testDeleteManyToManyCollection() {
         .expect("a ChildClass");
     assert_eq!(child_reloaded.class(), class("ChildClass"));
 
-    log.reset_and_enable();
+    // $connection->expects($this->once())->method('executeStatement')
+    connection.calls.lock().unwrap().clear();
 
     let parents = PersistentCollection::from_value(&get(&child_reloaded, "parents"))
         .expect("a persistent collection");
     collection::delete(&em, &parents).await.unwrap();
 
-    let entries = log.entries();
-    assert_eq!(entries.len(), 1, "{entries:#?}");
+    let calls = connection.calls.lock().unwrap();
+    assert_eq!(calls.len(), 1, "{calls:#?}");
     assert_eq!(
-        entries[0].0,
+        calls[0].0,
         "DELETE FROM parent_child WHERE child_id1 = ? AND child_id2 = ?"
     );
-    let params: Vec<Value> = entries[0].1.iter().map(|(_, v)| v.clone()).collect();
-    assert_eq!(params, vec![Value::Int(1), Value::Int(42)]);
+    let expected = Value::Array(PhpArray::list([Value::Int(1), Value::Int(42)]));
+    let params = Value::Array(calls[0].1.clone());
+    assert!(params.identical(&expected), "{params:?}");
 }

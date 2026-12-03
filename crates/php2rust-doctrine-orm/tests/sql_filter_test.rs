@@ -17,14 +17,16 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use orm::{
     CMS_ADDRESS, CMS_ARTICLE, CMS_GROUP, CMS_MODELS, CMS_USER, add_group, cms_address, cms_article,
     cms_group, cms_user_with, get, set,
 };
-use php_value::{Thrown, Value, php_array};
+use php_value::{PhpArray, PhpString, Thrown, Value, php_array};
 use php2rust_doctrine_dbal::types::Types;
+use php2rust_doctrine_dbal::{Connection, ConnectionOverrides, Exception};
 use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rust_doctrine_orm::collection_object as coll;
 use php2rust_doctrine_orm::configuration::Configuration;
@@ -34,10 +36,12 @@ use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
+use php2rust_doctrine_orm::query::{
+    FilterCollection, FilterCollectionOverrides, FilterConstraint, SqlFilter, register_filter_class,
+};
 use php2rust_doctrine_persistence::php_reflection::ReflectionClass;
 
-use crate::{company, orm};
+use crate::{company, orm, stub_connection};
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\";
 const MY_SOFT_DELETE_FILTER: &str = "Doctrine\\Tests\\ORM\\Functional\\MySoftDeleteFilter";
@@ -258,6 +262,94 @@ async fn set_up() -> Arc<dyn EntityManagerInterface> {
 }
 
 /// `getEntityManager()`: a new entity manager on an open connection.
+/// `getMockConnection()` with `quote()` mocked as
+/// `fn ($value) => "'" . $value . "'"`: it records each value.
+#[derive(Default)]
+struct QuoteMock {
+    calls: Mutex<Vec<String>>,
+}
+
+impl QuoteMock {
+    fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+}
+
+impl ConnectionOverrides for QuoteMock {
+    fn quote(
+        &self,
+        _connection: &Connection,
+        value: &[u8],
+    ) -> Option<Result<PhpString, Exception>> {
+        let value = String::from_utf8_lossy(value).into_owned();
+        let quoted = format!("'{value}'");
+        self.calls.lock().unwrap().push(value);
+        Some(Ok(PhpString::from(quoted)))
+    }
+}
+
+/// `addMockFilterCollection()`: `setFiltersStateDirty()` counts its calls.
+#[derive(Debug, Default)]
+struct FilterCollectionMock {
+    set_filters_state_dirty_calls: AtomicUsize,
+}
+
+impl FilterCollectionOverrides for FilterCollectionMock {
+    fn set_filters_state_dirty(&self, _filters: &FilterCollection) -> Option<()> {
+        self.set_filters_state_dirty_calls
+            .fetch_add(1, Ordering::SeqCst);
+        Some(())
+    }
+}
+
+/// `getMockEntityManager()`: `getConnection()` gives the mocked connection
+/// and counts its calls, `getFilters()` the mocked filter collection.
+struct EntityManagerStub {
+    wrapped: Arc<dyn EntityManagerInterface>,
+    connection: Arc<Connection>,
+    get_connection_calls: AtomicUsize,
+    filters: FilterCollection,
+    filters_dirty: Arc<FilterCollectionMock>,
+}
+
+impl EntityManagerDecorator for EntityManagerStub {
+    fn wrapped(&self) -> &Arc<dyn EntityManagerInterface> {
+        &self.wrapped
+    }
+
+    fn get_connection(&self) -> &Arc<Connection> {
+        self.get_connection_calls.fetch_add(1, Ordering::SeqCst);
+        &self.connection
+    }
+
+    fn get_filters(&self) -> &FilterCollection {
+        &self.filters
+    }
+}
+
+struct EntityManagerMock(Arc<Decorated<EntityManagerStub>>);
+
+impl EntityManagerMock {
+    async fn new(conn: &Arc<QuoteMock>) -> Self {
+        let wrapped = get_entity_manager().await;
+        let filters_dirty = Arc::new(FilterCollectionMock::default());
+        Self(Arc::new(Decorated(EntityManagerStub {
+            filters: FilterCollection::with_overrides(
+                Arc::downgrade(&wrapped),
+                filters_dirty.clone(),
+            ),
+            wrapped,
+            connection: stub_connection::stub_connection_with(conn.clone()),
+            get_connection_calls: AtomicUsize::new(0),
+            filters_dirty,
+        })))
+    }
+
+    fn manager(&self) -> Arc<dyn EntityManagerInterface> {
+        self.0.clone()
+    }
+}
+
 async fn get_entity_manager() -> Arc<dyn EntityManagerInterface> {
     register_filters();
     let em = orm::entity_manager(orm::connection(), None);
@@ -504,18 +596,30 @@ async fn testEntityManagerIsFilterEnabled() {
 
 #[tokio::test]
 async fn testSQLFilterGetSetParameter() {
-    let em = get_entity_manager().await;
-    assert!(em.get_filters().is_clean());
+    // Setup mock connection
+    let conn = QuoteMock::new();
 
-    let filter = SqlFilter::new(&em, MY_LOCALE_FILTER, Box::new(MyLocaleFilter));
+    let em = EntityManagerMock::new(&conn).await;
+
+    let filter = SqlFilter::new(&em.manager(), MY_LOCALE_FILTER, Box::new(MyLocaleFilter));
 
     filter
         .set_parameter("locale", Value::string("en"), Some(Types::STRING))
         .unwrap();
-    // `setFiltersStateDirty()` was called.
-    assert!(!em.get_filters().is_clean());
 
     assert_eq!(filter.get_parameter("locale").unwrap(), "'en'");
+
+    // $conn->expects(self::once())->method('quote')->with(self::equalTo('en'))
+    assert_eq!(vec!["en".to_owned()], *conn.calls.lock().unwrap());
+    // $em->expects(self::once())->method('getConnection')
+    assert_eq!(1, em.0.get_connection_calls.load(Ordering::SeqCst));
+    // $filterCollection->expects(self::once())->method('setFiltersStateDirty')
+    assert_eq!(
+        1,
+        em.0.filters_dirty
+            .set_filters_state_dirty_calls
+            .load(Ordering::SeqCst)
+    );
 }
 
 #[tokio::test]
@@ -561,32 +665,54 @@ async fn testSQLFilterGetConnection() {
 
 #[tokio::test]
 async fn testSQLFilterSetParameterInfersType() {
-    let em = get_entity_manager().await;
-    assert!(em.get_filters().is_clean());
+    // Setup mock connection
+    let conn = QuoteMock::new();
 
-    let filter = SqlFilter::new(&em, MY_LOCALE_FILTER, Box::new(MyLocaleFilter));
+    let em = EntityManagerMock::new(&conn).await;
+
+    let filter = SqlFilter::new(&em.manager(), MY_LOCALE_FILTER, Box::new(MyLocaleFilter));
 
     filter
         .set_parameter("locale", Value::string("en"), None)
         .unwrap();
-    assert!(!em.get_filters().is_clean());
 
     assert_eq!(filter.get_parameter("locale").unwrap(), "'en'");
+
+    assert_eq!(vec!["en".to_owned()], *conn.calls.lock().unwrap());
+    assert_eq!(1, em.0.get_connection_calls.load(Ordering::SeqCst));
+    assert_eq!(
+        1,
+        em.0.filters_dirty
+            .set_filters_state_dirty_calls
+            .load(Ordering::SeqCst)
+    );
 }
 
 #[tokio::test]
 async fn testSQLFilterSetArrayParameterInfersType() {
-    let em = get_entity_manager().await;
-    assert!(em.get_filters().is_clean());
+    // Setup mock connection
+    let conn = QuoteMock::new();
 
-    let filter = SqlFilter::new(&em, MY_LOCALE_FILTER, Box::new(MyLocaleFilter));
+    let em = EntityManagerMock::new(&conn).await;
+
+    let filter = SqlFilter::new(&em.manager(), MY_LOCALE_FILTER, Box::new(MyLocaleFilter));
 
     filter
-        .set_parameter_list("locale", php_array!["en", "es"], None)
+        .set_parameter_list(
+            "locale",
+            PhpArray::list([Value::string("en"), Value::string("es")]),
+            None,
+        )
         .unwrap();
-    assert!(!em.get_filters().is_clean());
 
     assert_eq!(filter.get_parameter_list("locale").unwrap(), "'en','es'");
+
+    assert_eq!(
+        1,
+        em.0.filters_dirty
+            .set_filters_state_dirty_calls
+            .load(Ordering::SeqCst)
+    );
 }
 
 #[tokio::test]

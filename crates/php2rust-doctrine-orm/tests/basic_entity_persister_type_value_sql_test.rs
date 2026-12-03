@@ -1,13 +1,12 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Persisters/BasicEntityPersisterTypeValueSqlTest.php
 //! Upstream: doctrine/orm tests/Tests/Models/Generic/NonAlphaColumnsEntity.php
 //!
-//! The entity manager is a `SQLite` one (`tests/common/orm.rs`) whose
-//! statements are logged, in place of `EntityManagerMock` and the mocked
-//! connections: the protected methods called by reflection are public,
-//! `propertyChanged()` (not ported) is the change set that
-//! `computeChangeSet()` finds from the registered original data, and the
-//! `executeStatement()` and `delete()` calls are the logged statements
-//! with their bound values and types.
+//! The entity manager is a `SQLite` one (`tests/common/orm.rs`) in place
+//! of `EntityManagerMock`: the protected methods called by reflection are
+//! public.
+//! The mocked connections are the stubbed driver with `executeStatement()`
+//! or `delete()` replaced ([`ConnectionOverrides`]): each records its
+//! arguments.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -16,40 +15,82 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use custom_types::{CUSTOM_TYPE_CHILD, CUSTOM_TYPE_PARENT, add_my_friend, custom_type_parent};
 use orm::{new_object, set};
-use php_value::{PhpArray, Value, php_array};
+use php_value::{Key, PhpArray, PhpString, Value, php_array};
 use php2rust_doctrine_collections::Criteria;
 use php2rust_doctrine_collections::expr::Comparison;
-use php2rust_doctrine_dbal::ParameterType;
+use php2rust_doctrine_dbal::driver::BoxFuture;
+use php2rust_doctrine_dbal::{
+    Connection, ConnectionOverrides, Exception, ParameterTypes, WrapperParameterType,
+};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::AssociationMapping;
 use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
 use php2rust_doctrine_orm::persisters::{BasicEntityPersister, PersisterCriteria};
-use query_log::QueryLog;
 
-use crate::{custom_types, orm, query_log};
+use crate::{custom_types, orm, query_log, stub_connection};
+
+/// The mocked `executeStatement()`: the SQL of each call.
+#[derive(Default)]
+struct ExecuteStatementMock {
+    calls: Mutex<Vec<String>>,
+}
+
+impl ConnectionOverrides for ExecuteStatementMock {
+    fn execute_statement<'a>(
+        &'a self,
+        _connection: &'a Connection,
+        sql: &'a str,
+        _params: &'a PhpArray,
+        _types: &'a ParameterTypes,
+    ) -> Option<BoxFuture<'a, Result<i64, Exception>>> {
+        self.calls.lock().unwrap().push(sql.to_owned());
+        Some(Box::pin(std::future::ready(Ok(1))))
+    }
+}
+
+/// The mocked `delete()`: the arguments of each call.
+#[derive(Default)]
+struct DeleteMock {
+    calls: Mutex<Vec<(String, PhpArray, ParameterTypes)>>,
+}
+
+impl ConnectionOverrides for DeleteMock {
+    fn delete<'a>(
+        &'a self,
+        _connection: &'a Connection,
+        table: &'a str,
+        criteria: &'a PhpArray,
+        types: &'a ParameterTypes,
+    ) -> Option<BoxFuture<'a, Result<i64, Exception>>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((table.to_owned(), criteria.clone(), types.clone()));
+        Some(Box::pin(std::future::ready(Ok(1))))
+    }
+}
 
 const NON_ALPHA_COLUMNS_ENTITY: &str = "Doctrine\\Tests\\Models\\Generic\\NonAlphaColumnsEntity";
 
 struct Test {
     em: Arc<dyn EntityManagerInterface>,
-    log: Arc<QueryLog>,
     persister: BasicEntityPersister,
 }
 
 async fn set_up() -> Test {
     custom_types::register_types();
-    let (em, log) = query_log::set_up_logged(&[
+    let (em, _log) = query_log::set_up_logged(&[
         CUSTOM_TYPE_CHILD,
         CUSTOM_TYPE_PARENT,
         NON_ALPHA_COLUMNS_ENTITY,
     ])
     .await;
     let persister = persister(&em, CUSTOM_TYPE_PARENT);
-    Test { em, log, persister }
+    Test { em, persister }
 }
 
 fn persister(em: &Arc<dyn EntityManagerInterface>, class: &str) -> BasicEntityPersister {
@@ -83,14 +124,20 @@ async fn testGetInsertSQLUsesTypeValuesSQL() {
 
 #[tokio::test]
 async fn testUpdateUsesTypeValuesSQL() {
-    let t = set_up().await;
+    custom_types::register_types();
+    let connection = Arc::new(ExecuteStatementMock::default());
+    let entity_manager = orm::entity_manager(
+        stub_connection::stub_connection_with(connection.clone()),
+        None,
+    );
+
     let child = new_object(CUSTOM_TYPE_CHILD);
 
     let parent = custom_type_parent();
     set(&parent, "customInteger", Value::Int(1));
     set(&parent, "child", Value::Object(child.clone()));
 
-    let uow = t.em.get_unit_of_work();
+    let uow = entity_manager.get_unit_of_work();
     uow.register_managed(
         &parent,
         id(1),
@@ -100,19 +147,19 @@ async fn testUpdateUsesTypeValuesSQL() {
     uow.register_managed(&child, id(1), PhpArray::new())
         .unwrap();
 
-    // propertyChanged($parent, 'customInteger', 0, 1) and
-    // propertyChanged($parent, 'child', null, $child)
-    let class = t.em.get_class_metadata(CUSTOM_TYPE_PARENT).unwrap();
-    uow.compute_change_set(&class, &parent).await.unwrap();
+    uow.property_changed(&parent, "customInteger", Value::Int(0), Value::Int(1))
+        .unwrap();
+    uow.property_changed(&parent, "child", Value::Null, Value::Object(child.clone()))
+        .unwrap();
 
-    let persister = persister(&t.em, CUSTOM_TYPE_PARENT);
+    let persister = persister(&entity_manager, CUSTOM_TYPE_PARENT);
 
-    t.log.reset_and_enable();
     persister.update(&parent).await.unwrap();
 
+    let calls = connection.calls.lock().unwrap();
     assert_eq!(
         vec!["UPDATE customtype_parents SET customInteger = ABS(?), child_id = ? WHERE id = ?"],
-        t.log.queries()
+        *calls
     );
 }
 
@@ -257,34 +304,54 @@ async fn testCountEntities() {
 #[tokio::test]
 async fn testDeleteManyToManyUsesTypeValuesSQL() {
     let t = set_up().await;
-    let persister = persister(&t.em, CUSTOM_TYPE_PARENT);
+    let connection = Arc::new(DeleteMock::default());
+    let entity_manager = orm::entity_manager(
+        stub_connection::stub_connection_with(connection.clone()),
+        None,
+    );
+
+    let persister = BasicEntityPersister::new(
+        &entity_manager,
+        t.em.get_class_metadata(CUSTOM_TYPE_PARENT).unwrap(),
+    );
 
     let friend = custom_type_parent();
     let parent = custom_type_parent();
     add_my_friend(&parent, &friend);
 
-    let uow = t.em.get_unit_of_work();
+    let uow = entity_manager.get_unit_of_work();
     uow.register_managed(&parent, id(1), PhpArray::new())
         .unwrap();
     uow.register_managed(&friend, id(2), PhpArray::new())
         .unwrap();
 
-    t.log.reset_and_enable();
     persister.delete(&parent).await.unwrap();
 
-    let delete_calls: Vec<_> = t.log.entries().into_iter().take(2).collect();
+    let delete_calls: Vec<_> = connection
+        .calls
+        .lock()
+        .unwrap()
+        .iter()
+        .take(2)
+        .cloned()
+        .collect();
+    let integer = || {
+        ParameterTypes::from([(
+            Key::Int(0),
+            WrapperParameterType::Name(PhpString::from("integer")),
+        )])
+    };
     assert_eq!(
         vec![
             (
-                "DELETE FROM customtype_parent_friends WHERE friend_customtypeparent_id = ?"
-                    .to_owned(),
-                php_array![1 => 1],
-                vec![ParameterType::Integer],
+                "customtype_parent_friends".to_owned(),
+                php_array!["friend_customtypeparent_id" => 1],
+                integer(),
             ),
             (
-                "DELETE FROM customtype_parent_friends WHERE customtypeparent_id = ?".to_owned(),
-                php_array![1 => 1],
-                vec![ParameterType::Integer],
+                "customtype_parent_friends".to_owned(),
+                php_array!["customtypeparent_id" => 1],
+                integer(),
             ),
         ],
         delete_calls

@@ -250,6 +250,7 @@ async fn testCommitThrowOptimisticLockExceptionWhenConnectionCommitFails() {
         stub_connection(Failures {
             commit: Some("commit failed"),
             roll_back: None,
+            ..Failures::default()
         }),
         None,
     );
@@ -387,7 +388,6 @@ struct MockState {
     post_insert_ids: Vec<(i64, Object)>,
     exists_called: bool,
     fail_inserts: bool,
-    mark_rollback_only: bool,
 }
 
 /// `EntityPersisterMock`: an entity persister used for mocking during
@@ -482,9 +482,6 @@ impl CommitPersister for EntityPersisterMock {
                 st.post_insert_ids.clone()
             };
             let em = self.em.upgrade().expect("the entity manager");
-            if self.st().mark_rollback_only {
-                em.get_connection().set_rollback_only().unwrap();
-            }
             for (generated_id, entity) in post_insert_ids {
                 em.get_unit_of_work()
                     .assign_post_insert_id(&entity, &Value::Int(generated_id))?;
@@ -804,6 +801,7 @@ async fn rollback_failure_keeps_insert_failure_as_previous() {
         stub_connection(Failures {
             commit: None,
             roll_back: Some("Rollback exception"),
+            ..Failures::default()
         }),
         None,
     );
@@ -822,13 +820,11 @@ async fn rollback_failure_keeps_insert_failure_as_previous() {
 }
 
 /// The message of the exception that was in flight when the rollback
-/// failed. PHP chains it after the rollback error's own previous
-/// exceptions: the stub fails in the driver, so DBAL's exception keeps the
-/// driver's exception as its previous one, and the exception in flight
-/// comes third.
+/// failed: the rollback error's previous exception.
 fn in_flight(error: &Thrown) -> String {
-    std::iter::successors(Some(error), |e| e.previous.as_deref())
-        .nth(2)
+    error
+        .previous
+        .as_deref()
         .unwrap()
         .message
         .to_string_lossy()
@@ -839,22 +835,17 @@ fn in_flight(error: &Thrown) -> String {
 async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
     let em = entity_manager(
         stub_connection(Failures {
-            commit: None,
+            commit: Some("Commit failed"),
             roll_back: Some("Rollback exception"),
+            ..Failures::default()
         }),
         None,
     );
     let persister = EntityPersisterMock::set(&em, FORUM_USER);
-    persister.st().mark_rollback_only = true;
     persister.set_mock_id_generator_type(GENERATOR_TYPE_IDENTITY);
     let user = forum_user(Some("Jasper"));
     em.persist(&user).unwrap();
     let error = em.get_unit_of_work().commit().await.unwrap_err();
-    assert!(
-        error
-            .message
-            .to_string_lossy()
-            .contains("Rollback exception")
-    );
+    assert_eq!("Rollback exception", error.message.to_string_lossy());
     assert_eq!(in_flight(&error), "Commit failed");
 }

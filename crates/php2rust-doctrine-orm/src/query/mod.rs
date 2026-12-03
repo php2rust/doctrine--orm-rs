@@ -28,7 +28,7 @@ pub(crate) mod utility;
 pub use dql_query::Query;
 pub use expr::Expr;
 pub use filter::{FilterConstraint, SqlFilter, register_filter_class};
-pub use filter_collection::FilterCollection;
+pub use filter_collection::{FilterCollection, FilterCollectionOverrides};
 pub use lexer::Lexer;
 pub use parameter::{Parameter, ParameterName};
 pub use parameter_type_inferer::ParameterTypeInferer;
