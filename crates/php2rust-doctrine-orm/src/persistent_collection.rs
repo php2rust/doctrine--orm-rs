@@ -19,6 +19,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
+use php_value::object::GenericObject;
 use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
 
@@ -34,6 +35,14 @@ use crate::utility::to_text;
 
 /// `Doctrine\ORM\PersistentCollection`.
 pub const CLASS: &str = "Doctrine\\ORM\\PersistentCollection";
+
+/// `AbstractLazyCollection`'s protected `$collection`, as serialized.
+const COLLECTION_PROPERTY: &str = "\0*\0collection";
+/// `AbstractLazyCollection`'s protected `$initialized`, as serialized.
+const INITIALIZED_PROPERTY: &str = "\0*\0initialized";
+/// `ArrayCollection`'s private `$elements`, as serialized.
+const ARRAY_COLLECTION_ELEMENTS: &str =
+    "\0Doctrine\\Common\\Collections\\ArrayCollection\0elements";
 
 #[derive(Debug)]
 #[expect(
@@ -732,19 +741,69 @@ impl PersistentCollection {
         Ok(copy)
     }
 
-    /// `unserialize(serialize($collection))`: a new collection with the
-    /// properties that `__sleep()` keeps (`collection`, `initialized`),
-    /// woken up by `__wakeup()`, so with no entity manager, owner or
-    /// association.
-    pub fn serialized_copy(&self) -> Arc<Self> {
+    /// `serialize($collection)`, with `__sleep()`: the `collection` (an
+    /// `ArrayCollection` of the elements) and `initialized` properties.
+    pub fn serialize(&self) -> php_value::PhpString {
         let (elements, initialized) = {
             let st = self.st();
             (st.collection.to_array(), st.initialized)
         };
-        let copy = Self::new(None, None, ArrayCollection::new(elements));
-        copy.set_initialized(initialized);
-        copy.wakeup();
-        copy
+        let mut collection = PhpArray::new();
+        collection.insert(ARRAY_COLLECTION_ELEMENTS, Value::Array(elements));
+        let mut properties = PhpArray::new();
+        properties.insert(
+            COLLECTION_PROPERTY,
+            Value::Object(Arc::new(GenericObject::new(
+                crate::collection_object::ARRAY_COLLECTION,
+                collection,
+            ))),
+        );
+        properties.insert(INITIALIZED_PROPERTY, Value::Bool(initialized));
+        php_value::serialize::serialize(&Value::Object(Arc::new(GenericObject::new(
+            CLASS, properties,
+        ))))
+    }
+
+    /// `unserialize($data, ['allowed_classes' => ...])` of a serialized
+    /// collection: `classes` are the classes its elements may have. The
+    /// collection is woken up by `__wakeup()`, so it has no entity manager,
+    /// owner or association. `None` when the data is not a collection.
+    pub fn unserialize(data: &[u8], classes: &php_value::serialize::Classes) -> Option<Arc<Self>> {
+        let mut classes = classes.clone();
+        classes
+            .allow(CLASS)
+            .allow(crate::collection_object::ARRAY_COLLECTION);
+        let Value::Object(object) = php_value::serialize::unserialize(
+            data,
+            &classes,
+            &php_value::constants::Registry::default(),
+        )?
+        else {
+            return None;
+        };
+        if !object.class().eq_ignore_ascii_case(CLASS) {
+            return None;
+        }
+        let properties = object.properties();
+        let elements = match properties.get(&Key::from(COLLECTION_PROPERTY)) {
+            Some(Value::Object(collection)) => {
+                match collection
+                    .properties()
+                    .get(&Key::from(ARRAY_COLLECTION_ELEMENTS))
+                {
+                    Some(Value::Array(elements)) => elements.clone(),
+                    _ => PhpArray::new(),
+                }
+            }
+            _ => return None,
+        };
+        let initialized = properties
+            .get(&Key::from(INITIALIZED_PROPERTY))
+            .is_some_and(Value::is_truthy);
+        let collection = Self::new(None, None, ArrayCollection::new(elements));
+        collection.set_initialized(initialized);
+        collection.wakeup();
+        Some(collection)
     }
 
     /// `__wakeup()`: an unserialized collection has no entity manager.

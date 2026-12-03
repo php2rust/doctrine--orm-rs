@@ -321,6 +321,46 @@ pub async fn php_to_iterable(
         .map(list_of)
 }
 
+/// `ArrayResultFactory::createWrapperResultFromArray($resultSet,
+/// $connection)`: a DBAL `Result` over an `ArrayResult` of the rows.
+pub fn create_wrapper_result_from_array<'c>(
+    result_set: &Value,
+    connection: &'c php2rust_doctrine_dbal::Connection,
+) -> php2rust_doctrine_dbal::Result<'c> {
+    let rows = rows_of(result_set);
+    let column_names = rows.first().map_or_else(Vec::new, |row| {
+        row.keys()
+            .map(|key| php_value::PhpString::from(to_text(&key.to_value())))
+            .collect()
+    });
+    let rows = rows
+        .iter()
+        .map(|row| PhpArray::list(row.values().cloned()))
+        .collect();
+    php2rust_doctrine_dbal::Result::new(
+        Box::new(php2rust_doctrine_dbal::cache::ArrayResult::new(
+            column_names,
+            rows,
+        )),
+        connection,
+    )
+}
+
+/// `$hydrator->toIterable($stmt, $rsm, $hints)` over a DBAL statement,
+/// iterated to its end.
+pub async fn php_to_iterable_from_result(
+    em: &Arc<dyn EntityManagerInterface>,
+    mode: i64,
+    stmt: &mut php2rust_doctrine_dbal::Result<'_>,
+    rsm: &ResultSetMapping,
+    hints: &Value,
+) -> Result<Value, Thrown> {
+    let (uow_hints, extra) = hints_of(hints);
+    hydration::to_iterable_from_statement(em, mode, stmt, rsm, &uow_hints, extra)
+        .await
+        .map(list_of)
+}
+
 /// `assertEquals($expected, $actual)`: PHP's `==`, by value for arrays
 /// and objects.
 pub fn assert_equals(expected: &Value, actual: &Value) {

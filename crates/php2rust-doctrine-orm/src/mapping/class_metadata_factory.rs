@@ -5,9 +5,10 @@
 //! field mapper, the quote strategy and the identity generation
 //! preferences from the entity manager's configuration, the platform
 //! from its connection, and dispatches `loadClassMetadata` and
-//! `onClassMetadataNotFound` through its event manager. The entity manager
-//! is not ported: [`FactoryConfiguration`] holds those parts, and its
-//! hooks stand in for the two events' listeners.
+//! `onClassMetadataNotFound` through its event manager. [`FactoryConfiguration`]
+//! holds those parts, and its hooks are listeners of the two events; when
+//! the factory has an entity manager (`setEntityManager($em)`), the
+//! events also go to the listeners of its event manager.
 //!
 //! Upstream: doctrine/orm src/Mapping/ClassMetadataFactory.php
 
@@ -984,6 +985,17 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
         for hook in &self.configuration()?.on_class_metadata_not_found {
             if let Some(metadata) = hook(class_name)? {
                 found = Some(metadata);
+            }
+        }
+        let em = self.em.read().ignore_poison().upgrade();
+        if let Some(em) = em {
+            let evm = em.get_event_manager();
+            if evm.has_listeners(crate::events::ON_CLASS_METADATA_NOT_FOUND) {
+                let args = crate::event::OnClassMetadataNotFoundEventArgs::new(class_name, em);
+                args.set_found_metadata(found);
+                evm.dispatch_event(crate::events::ON_CLASS_METADATA_NOT_FOUND, Some(&args))
+                    .map_err(crate::event::listener_error)?;
+                found = args.get_found_metadata();
             }
         }
         Ok(found)

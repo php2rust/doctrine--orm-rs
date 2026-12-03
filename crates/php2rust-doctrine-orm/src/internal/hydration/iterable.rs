@@ -8,7 +8,11 @@
 //! database, which a drop cannot do).
 //!
 //! The generator is an async block that parks itself at each `yield`; the
-//! value goes through a slot the iterable reads.
+//! value goes through a slot the iterable reads. It reads its rows from
+//! the rows a query fetched, or from a DBAL statement
+//! ([`Iterable::from_statement`]): then it parks itself when it needs the
+//! next row, and [`Iterable::next_from`] fetches that row from the
+//! statement it is given.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -21,6 +25,7 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 
 use php_value::{Key, PhpArray, Thrown, Value};
+use php2rust_doctrine_dbal::Result as DbalResult;
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, ListenerError,
 };
@@ -39,6 +44,45 @@ use crate::unit_of_work::Hints;
 type Generator = Pin<Box<dyn Future<Output = Result<(), Thrown>> + Send>>;
 
 type Slot = Arc<Mutex<Option<(Key, Value)>>>;
+
+/// The next row of a statement, which the iterable fetches when the
+/// generator asks for it.
+#[derive(Default)]
+struct Feed {
+    wanted: bool,
+    row: Option<Result<Option<PhpArray>, Thrown>>,
+}
+
+/// Where the generator reads its rows: `$this->statement()`.
+enum Rows {
+    /// The rows a query already fetched.
+    Fetched(std::vec::IntoIter<PhpArray>),
+    /// A statement that the iterable fetches from, row by row.
+    Fed(Arc<Mutex<Feed>>),
+}
+
+impl Rows {
+    /// `$this->statement()->fetchAssociative()`.
+    async fn next(&mut self) -> Result<Option<PhpArray>, Thrown> {
+        match self {
+            Self::Fetched(rows) => Ok(rows.next()),
+            Self::Fed(feed) => loop {
+                let row = {
+                    let mut feed = feed.lock().ignore_poison();
+                    let row = feed.row.take();
+                    if row.is_none() {
+                        feed.wanted = true;
+                    }
+                    row
+                };
+                match row {
+                    Some(row) => return row,
+                    None => Yield(false).await,
+                }
+            },
+        }
+    }
+}
 
 /// The hydrator as the `onClear` listener: it notes the event for the
 /// hydrator, which resets its state before the next row.
@@ -168,6 +212,8 @@ impl Yielder {
 pub struct Iterable {
     slot: Slot,
     generator: Option<Generator>,
+    /// Set when the rows come from a statement.
+    feed: Option<Arc<Mutex<Feed>>>,
 }
 
 impl std::fmt::Debug for Iterable {
@@ -196,6 +242,7 @@ impl Iterable {
                 }
                 Ok(())
             })),
+            feed: None,
         }
     }
 
@@ -210,11 +257,79 @@ impl Iterable {
         extra: HydrationHints,
     ) -> Self {
         let slot: Slot = Arc::default();
+        let rows = Rows::Fetched(rows.into_iter());
         let generator = generate(em, hydration_mode, rows, rsm, hints, extra, slot.clone());
         Self {
             slot,
             generator: Some(Box::pin(generator)),
+            feed: None,
         }
+    }
+
+    /// `$em->newHydrator($hydrationMode)->toIterable($stmt, $rsm, $hints)`
+    /// over a statement: [`Iterable::next_from`] fetches each row from it
+    /// when the hydrator needs it.
+    pub fn from_statement(
+        em: Arc<dyn EntityManagerInterface>,
+        hydration_mode: i64,
+        rsm: ResultSetMapping,
+        hints: Hints,
+        extra: HydrationHints,
+    ) -> Self {
+        let slot: Slot = Arc::default();
+        let feed: Arc<Mutex<Feed>> = Arc::default();
+        let rows = Rows::Fed(feed.clone());
+        let generator = generate(em, hydration_mode, rows, rsm, hints, extra, slot.clone());
+        Self {
+            slot,
+            generator: Some(Box::pin(generator)),
+            feed: Some(feed),
+        }
+    }
+
+    /// The next yielded value of an iterable over a statement
+    /// ([`Iterable::from_statement`]), which gives the rows; `None` at the
+    /// end, where the statement is freed (`cleanup()`).
+    pub async fn next_from(&mut self, stmt: &mut DbalResult<'_>) -> Option<Result<Value, Thrown>> {
+        let next = std::future::poll_fn(|cx| {
+            loop {
+                let Some(generator) = self.generator.as_mut() else {
+                    return Poll::Ready(None);
+                };
+                match generator.as_mut().poll(cx) {
+                    Poll::Ready(Ok(())) => {
+                        self.generator = None;
+                        return Poll::Ready(None);
+                    }
+                    Poll::Ready(Err(e)) => {
+                        self.generator = None;
+                        return Poll::Ready(Some(Err(e)));
+                    }
+                    Poll::Pending => {
+                        let yielded = self.slot.lock().ignore_poison().take();
+                        if let Some((_, value)) = yielded {
+                            return Poll::Ready(Some(Ok(value)));
+                        }
+                        let Some(feed) = &self.feed else {
+                            return Poll::Pending;
+                        };
+                        let mut feed = feed.lock().ignore_poison();
+                        if !std::mem::take(&mut feed.wanted) {
+                            return Poll::Pending;
+                        }
+                        feed.row = Some(
+                            stmt.fetch_associative()
+                                .map_err(|e| crate::exception::from_dbal(&e)),
+                        );
+                    }
+                }
+            }
+        })
+        .await;
+        if !matches!(next, Some(Ok(_))) {
+            stmt.free();
+        }
+        next
     }
 
     /// The next yielded value with its key; `None` at the end.
@@ -291,7 +406,7 @@ impl Iterable {
 async fn generate(
     em: Arc<dyn EntityManagerInterface>,
     hydration_mode: i64,
-    rows: Vec<PhpArray>,
+    mut rows: Rows,
     rsm: ResultSetMapping,
     mut hints: Hints,
     extra: HydrationHints,
@@ -333,7 +448,15 @@ async fn generate(
                 return Err(e);
             }
             let mut outcome = Ok(());
-            for row in rows {
+            loop {
+                let row = match rows.next().await {
+                    Ok(Some(row)) => row,
+                    Ok(None) => break,
+                    Err(e) => {
+                        outcome = Err(e);
+                        break;
+                    }
+                };
                 if on_clear.cleared.swap(false, Ordering::SeqCst) {
                     hydrator.on_clear();
                 }
@@ -355,22 +478,22 @@ async fn generate(
         HYDRATE_ARRAY => {
             let mut hydrator = ArrayHydrator::new(&em, &rsm, hints.force_dbal_type_conversion);
             hydrator.prepare();
-            for row in &rows {
+            while let Some(row) = rows.next().await? {
                 let mut result = PhpArray::new();
-                hydrator.hydrate_row_data(row, &mut result)?;
+                hydrator.hydrate_row_data(&row, &mut result)?;
                 yielder.yield_row(result).await;
             }
         }
         HYDRATE_SCALAR => {
             let mut columns = Columns::new(&em, &rsm, hints.force_dbal_type_conversion);
-            for row in &rows {
+            while let Some(row) = rows.next().await? {
                 let mut result = PhpArray::new();
-                let _ = result.push(Value::Array(columns.gather_scalar_row_data(row)?));
+                let _ = result.push(Value::Array(columns.gather_scalar_row_data(&row)?));
                 yielder.yield_row(result).await;
             }
         }
         HYDRATE_SIMPLEOBJECT => {
-            for row in rows {
+            while let Some(row) = rows.next().await? {
                 let entities = hydrate_all(&em, vec![row], &rsm, &mut hints, None).await?;
                 let mut result = PhpArray::new();
                 for entity in entities {

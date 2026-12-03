@@ -8,8 +8,8 @@
 //! persisted products of the cart (managed, so the loaded elements are the
 //! same objects). The test that mocks `scheduleCollectionDeletion()`
 //! counts its calls (`tests/common/unit_of_work_mock.rs`).
-//! `unserialize(serialize())`
-//! is `serialized_copy()`, `$collection[3] = ...` is `set(3, ...)`, and
+//! `unserialize(serialize())` is
+//! `PersistentCollection::unserialize(&collection.serialize(), ...)`, `$collection[3] = ...` is `set(3, ...)`, and
 //! `stdClass` elements are `ECommerceProduct` objects where the collection
 //! is loaded.
 
@@ -24,6 +24,7 @@ use std::sync::Arc;
 
 use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, ecommerce_product};
 use php_value::object::StdClass;
+use php_value::serialize::Classes;
 use php_value::{Key, Object, PhpArray, Value};
 use php2rust_doctrine_collections::ArrayCollection;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
@@ -324,7 +325,10 @@ async fn testModifyUOWForDeferredImplicitOwnerOnClear() {
 async fn testItCanBeSerializedAndUnserializedBack() {
     let t = set_up().await;
     t.collection.add(Value::Object(std_object())).unwrap();
-    let collection = t.collection.serialized_copy();
+    let mut allowed = Classes::new();
+    allowed.allow("stdClass");
+    let collection =
+        PersistentCollection::unserialize(&t.collection.serialize(), &allowed).unwrap();
     collection.add(Value::Object(std_object())).unwrap();
     collection
         .set(Key::Int(3), Value::Object(std_object()))

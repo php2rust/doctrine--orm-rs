@@ -18,8 +18,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use php_value::{Thrown, Value, php_array};
+use php2rust_doctrine_dbal::driver::BoxFuture;
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform};
-use php2rust_doctrine_orm::id::IdGenerator;
+use php2rust_doctrine_dbal::{Connection, ConnectionOverrides, Exception as DbalException};
+use php2rust_doctrine_event_manager::{
+    EventArgs, EventListener, EventListenerRegistry, ListenerError,
+};
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rust_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
+use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadata};
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::mapping::{
@@ -30,7 +37,7 @@ use php2rust_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
     ClassMetadataFactoryState, ReflectionService, RuntimeReflectionService,
 };
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rust_doctrine_persistence::php_reflection::{is_a, thrown_is_a};
 use platform::TestPlatform;
 
 use crate::{models, orm, platform};
@@ -93,6 +100,12 @@ struct ClassMetadataFactoryTestSubject {
     state: ClassMetadataFactoryState<ClassMetadata>,
     mock_metadata: Mutex<HashMap<String, Arc<ClassMetadata>>>,
     wakeup_count: AtomicUsize,
+    /// `wakeupReflection` is a mocked method (`onlyMethods([...,
+    /// 'wakeupReflection'])`): it only counts its calls. The metadata that
+    /// `newClassMetadataInstance()` gives is then `createStub(ClassMetadata::class)`:
+    /// its `initializeReflection()` does nothing, so it has no reflection
+    /// class (and `validateRuntimeMetadata()` skips it).
+    mocked_wakeup: bool,
 }
 
 impl ClassMetadataFactoryTestSubject {
@@ -102,6 +115,16 @@ impl ClassMetadataFactoryTestSubject {
             state: ClassMetadataFactoryState::new(),
             mock_metadata: Mutex::new(HashMap::new()),
             wakeup_count: AtomicUsize::new(0),
+            mocked_wakeup: false,
+        }
+    }
+
+    /// `getMockBuilder(ClassMetadataFactory::class)->onlyMethods(
+    /// ['newClassMetadataInstance', 'wakeupReflection'])->getMock()`.
+    fn with_mocked_wakeup() -> Self {
+        Self {
+            mocked_wakeup: true,
+            ..Self::new()
         }
     }
 
@@ -136,6 +159,9 @@ impl AbstractClassMetadataFactory for ClassMetadataFactoryTestSubject {
         refl_service: &dyn ReflectionService,
     ) -> Result<(), Thrown> {
         self.wakeup_count.fetch_add(1, Ordering::SeqCst);
+        if self.mocked_wakeup {
+            return Ok(());
+        }
         self.inner.wakeup_reflection(class, refl_service)
     }
 
@@ -144,6 +170,10 @@ impl AbstractClassMetadataFactory for ClassMetadataFactoryTestSubject {
         class: &Arc<ClassMetadata>,
         refl_service: &dyn ReflectionService,
     ) -> Result<(), Thrown> {
+        if self.mocked_wakeup {
+            // the stub metadata's initializeReflection()
+            return Ok(());
+        }
         self.inner.initialize_reflection(class, refl_service)
     }
 
@@ -301,12 +331,9 @@ fn testGetMetadataForReturnsLoadedCustomIdGenerator() {
     let actual = cmf.get_metadata_for(&name).unwrap();
 
     assert_eq!(cm::GENERATOR_TYPE_CUSTOM, actual.read().generator_type);
-    assert_eq!(
-        Some(IdGenerator::Custom {
-            class: ns("CustomIdGenerator")
-        }),
-        actual.read().id_generator
-    );
+    // assertInstanceOf(CustomIdGenerator::class, $actual->idGenerator)
+    let id_generator = actual.read().id_generator.clone().unwrap();
+    assert!(is_a(id_generator.class_name(), &ns("CustomIdGenerator")));
 }
 
 #[test]
@@ -388,12 +415,44 @@ fn testIsTransient() {
     assert_eq!(2, *driver.calls.lock().unwrap());
 }
 
+/// `createStub(Connection::class)` whose `getDatabasePlatform()` throws.
+struct BadConnection;
+
+impl ConnectionOverrides for BadConnection {
+    fn get_database_platform<'a>(
+        &'a self,
+        _connection: &'a Connection,
+    ) -> Option<
+        BoxFuture<'a, Result<&'a (dyn AbstractPlatform + Send + Sync + 'static), DbalException>>,
+    > {
+        Some(Box::pin(std::future::ready(Err(DbalException::new(
+            "Exception",
+            "Exception thrown in test when calling getDatabasePlatform",
+        )))))
+    }
+}
+
+/// `createEntityManager($metadataDriver, $conn)`: an entity manager over
+/// `conn` with the metadata driver.
+fn create_entity_manager_instance(
+    metadata_driver: Arc<dyn MappingDriver>,
+    conn: Arc<Connection>,
+) -> Arc<dyn EntityManagerInterface> {
+    orm::entity_manager_with(conn, |config| {
+        config.set_metadata_driver_impl(metadata_driver);
+    })
+}
+
 #[test]
 fn testGetAllMetadataWorksWithBadConnection() {
-    // DDC-3551: the configuration holds the platform rather than a
-    // connection that could fail to give one; getAllMetadata() does not
-    // read it.
-    let cmf = factory(Arc::new(MetadataDriverMock));
+    // DDC-3551
+    let conn = crate::stub_connection::stub_connection_with(Arc::new(BadConnection));
+
+    let mock_driver: Arc<dyn MappingDriver> = Arc::new(MetadataDriverMock);
+    let em = create_entity_manager_instance(mock_driver, conn);
+
+    let cmf = ClassMetadataFactory::new();
+    cmf.set_entity_manager_instance(&em);
 
     // getting all the metadata should work, even if get DatabasePlatform blows up
     let metadata = cmf.get_all_metadata().unwrap();
@@ -528,20 +587,48 @@ fn testQuoteMetadata() {
     );
 }
 
+/// The anonymous `onClassMetadataNotFound` listener of
+/// testFallbackLoadingCausesEventTriggeringThatCanModifyFetchedMetadata.
+struct FallbackListener {
+    metadata: Arc<ClassMetadata>,
+    em: std::sync::Weak<dyn EntityManagerInterface>,
+}
+
+impl EventListener for FallbackListener {
+    fn call(&self, event_name: &str, args: &dyn EventArgs) -> Result<(), ListenerError> {
+        assert_eq!(events::ON_CLASS_METADATA_NOT_FOUND, event_name);
+        let any: &dyn std::any::Any = args;
+        let args = any
+            .downcast_ref::<OnClassMetadataNotFoundEventArgs>()
+            .unwrap();
+        assert!(args.get_found_metadata().is_none());
+        assert_eq!("Foo", args.get_class_name());
+        assert!(Arc::ptr_eq(
+            &self.em.upgrade().unwrap(),
+            args.get_object_manager()
+        ));
+
+        args.set_found_metadata(Some(Arc::clone(&self.metadata)));
+        Ok(())
+    }
+}
+
 #[test]
 fn testFallbackLoadingCausesEventTriggeringThatCanModifyFetchedMetadata() {
     let metadata = Arc::new(ClassMetadata::new("Foo", None, None));
-    let mut configuration = create_entity_manager(Arc::new(MetadataDriverMock));
-    let found = Arc::clone(&metadata);
-    configuration
-        .on_class_metadata_not_found
-        .push(Arc::new(move |class_name: &str| {
-            // getFoundMetadata() is null: this is the only listener.
-            assert_eq!("Foo", class_name);
-            Ok(Some(Arc::clone(&found)))
-        }));
     let cmf = ClassMetadataFactory::new();
-    cmf.set_entity_manager(configuration);
+    let mock_driver: Arc<dyn MappingDriver> = Arc::new(MetadataDriverMock);
+    let em = create_entity_manager_instance(mock_driver, orm::connection());
+
+    cmf.set_entity_manager_instance(&em);
+
+    let listener: Arc<dyn EventListener> = Arc::new(FallbackListener {
+        metadata: Arc::clone(&metadata),
+        em: Arc::downgrade(&em),
+    });
+    em.with_event_manager(|evm| {
+        evm.add_event_listener(&[events::ON_CLASS_METADATA_NOT_FOUND], listener);
+    });
 
     assert!(Arc::ptr_eq(
         &metadata,
@@ -612,15 +699,26 @@ fn testAcceptsEntityManagerInterfaceInstances() {
 #[test]
 fn testIssue() {
     const FOO: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket\\DDC2359Foo";
-    models::register();
-    let factory = ClassMetadataFactoryTestSubject::new();
-    factory
-        .inner
-        .set_entity_manager(FactoryConfiguration::new(attribute_driver()));
-    let metadata = Arc::new(ClassMetadata::new(FOO, None, None));
-    factory.set_metadata_for_class(FOO, Arc::clone(&metadata));
+    let stub_driver: Arc<dyn MappingDriver> = Arc::new(MetadataDriverMock);
+    let stub_metadata = Arc::new(ClassMetadata::new(FOO, None, None));
+    // The entity manager stub: its configuration's getMetadataDriverImpl()
+    // gives the stub driver, getConnection() a stub connection,
+    // getEventManager() a new EventManager.
+    let connection =
+        crate::stub_connection::stub_connection(crate::stub_connection::Failures::default());
+    let entity_manager = create_entity_manager_instance(stub_driver, connection);
 
-    let loaded = factory.get_metadata_for(FOO).unwrap();
-    assert!(Arc::ptr_eq(&metadata, &loaded));
-    assert_eq!(factory.wakeup_count.load(Ordering::SeqCst), 1);
+    let metadata_factory = ClassMetadataFactoryTestSubject::with_mocked_wakeup();
+    metadata_factory.set_metadata_for_class(FOO, Arc::clone(&stub_metadata));
+
+    metadata_factory
+        .inner
+        .set_entity_manager_instance(&entity_manager);
+
+    assert!(Arc::ptr_eq(
+        &stub_metadata,
+        &metadata_factory.get_metadata_for(FOO).unwrap()
+    ));
+    // expects(self::once())->method('wakeupReflection')
+    assert_eq!(1, metadata_factory.wakeup_count.load(Ordering::SeqCst));
 }

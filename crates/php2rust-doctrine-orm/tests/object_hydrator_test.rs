@@ -2380,9 +2380,12 @@ async fn testResultIterationWithAliasedUserEntity() {
         array_of(vec![(s("u__id"), s("2")), (s("u__name"), s("jwage"))]),
     ]);
     let mut row_num = Value::Int(0);
-    let mut iterable_result = php_to_iterable(&em, HYDRATE_OBJECT, &result_set, &rsm, &Value::Null)
-        .await
-        .unwrap();
+    let stub = crate::stub_connection::stub_connection(crate::stub_connection::Failures::default());
+    let mut stmt = create_wrapper_result_from_array(&result_set, &stub);
+    let mut iterable_result =
+        php_to_iterable_from_result(&em, HYDRATE_OBJECT, &mut stmt, &rsm, &Value::Null)
+            .await
+            .unwrap();
     for row in iter(&iterable_result.clone()) {
         assert_count(&Value::Int(1), &row.clone());
         assert_array_has_key(&s("user"), &row.clone());
@@ -2401,9 +2404,11 @@ async fn testResultIterationWithAliasedUserEntity() {
     }
     assert_same(&Value::Int(2), &row_num.clone());
     row_num = Value::Int(0);
-    let mut iterable_result = php_to_iterable(&em, HYDRATE_OBJECT, &result_set, &rsm, &Value::Null)
-        .await
-        .unwrap();
+    let mut stmt = create_wrapper_result_from_array(&result_set, em.get_connection());
+    let mut iterable_result =
+        php_to_iterable_from_result(&em, HYDRATE_OBJECT, &mut stmt, &rsm, &Value::Null)
+            .await
+            .unwrap();
     for row in iter(&iterable_result.clone()) {
         assert_count(&Value::Int(1), &row.clone());
         assert_array_has_key(&s("user"), &row.clone());
