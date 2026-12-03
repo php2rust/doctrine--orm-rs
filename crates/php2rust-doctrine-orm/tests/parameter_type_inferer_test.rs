@@ -58,7 +58,7 @@ fn provider_parameter_type_inferer() -> Vec<(&'static str, Value, WrapperParamet
         ),
         (
             "datetime_object",
-            DateTime::object(now),
+            DateTime::object(now.clone()),
             Types::DATETIME_MUTABLE.into(),
         ),
         (

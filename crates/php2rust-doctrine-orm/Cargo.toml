@@ -14,13 +14,13 @@ name = "integration"
 path = "tests/main.rs"
 
 [dependencies]
-php2rust-doctrine-lexer = { git = "https://github.com/php2rust/doctrine--lexer-rs", rev = "18d39c79ef645e11e2f7b674a1674910b073176c" }
+php2rust-doctrine-lexer = { git = "https://github.com/php2rust/doctrine--lexer-rs", rev = "5c1568953d07595a1f2ff139e19cba9023d02655" }
 php-value = { workspace = true }
-php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", rev = "49ccc6b0885b97af901b9d12fc4172c95e33bb41" }
+php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", rev = "5633a01c765cd88e006c317347211cc82e6d90d9" }
 php2rust-doctrine-dbal = { workspace = true }
-php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "060ba8b0616b9639c38e6007806a1d205ef92c99" }
-php2rust-doctrine-inflector = { git = "https://github.com/php2rust/doctrine--inflector-rs", rev = "2e21a4b15df3f1f4ebf5d79181fcba01a0ae18f1" }
-php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "4e16b7842a5349f3d5abe45480b09fafd3ef2db1" }
+php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "4fd5e45d151e08b2a7b9158c06724171c0e98a22" }
+php2rust-doctrine-inflector = { git = "https://github.com/php2rust/doctrine--inflector-rs", rev = "1561b53b2f1c1a5a24ed3a159a479c9df375b1bd" }
+php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "dc0931987e195d94b20a18cb722bef59909d41c4" }
 php2rust-dom = { workspace = true }
 php-regex = { workspace = true }
 # The console commands (Tools/Console) need symfony/console; they are

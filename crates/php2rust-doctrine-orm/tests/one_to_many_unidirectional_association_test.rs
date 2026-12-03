@@ -55,7 +55,7 @@ fn berlin_bonn_leg(locations: &[php_value::Object]) -> php_value::Object {
     set_obj(&leg, "fromLocation", &locations[0]);
     set_obj(&leg, "toLocation", &locations[1]);
     let now = DateTimeImmutable::now(TimeZone::Utc);
-    set(&leg, "departureDate", DateTime::object(now));
+    set(&leg, "departureDate", DateTime::object(now.clone()));
     set(
         &leg,
         "arrivalDate",
