@@ -188,13 +188,20 @@ impl EntityManager {
     }
 
     /// Gets the metadata factory used to gather the metadata of classes.
-    /// Create a new instance for the given hydration mode: the hydrator of
-    /// a custom hydration mode (the built-in modes hydrate through the
-    /// queries).
+    /// Create a new instance for the given hydration mode: a built-in
+    /// mode's [`BuiltInHydrator`](crate::internal::hydration::BuiltInHydrator)
+    /// (the mode as a decimal string), or the hydrator of a custom mode.
     pub fn new_hydrator(
         &self,
         hydration_mode: &str,
     ) -> Result<Box<dyn crate::internal::hydration::AbstractHydrator>, Thrown> {
+        if let Some(hydrator) = hydration_mode
+            .parse::<i64>()
+            .ok()
+            .and_then(crate::internal::hydration::BuiltInHydrator::new)
+        {
+            return Ok(Box::new(hydrator));
+        }
         self.create_custom_hydrator(hydration_mode)
     }
 

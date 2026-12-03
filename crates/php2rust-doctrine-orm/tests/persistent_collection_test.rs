@@ -7,7 +7,8 @@
 //! the collection is persisted, and the elements the callback adds are
 //! persisted products of the cart (managed, so the loaded elements are the
 //! same objects). The test that mocks `scheduleCollectionDeletion()`
-//! checks `isCollectionScheduledForDeletion()`. `unserialize(serialize())`
+//! counts its calls (`tests/common/unit_of_work_mock.rs`).
+//! `unserialize(serialize())`
 //! is `serialized_copy()`, `$collection[3] = ...` is `set(3, ...)`, and
 //! `stdClass` elements are `ECommerceProduct` objects where the collection
 //! is loaded.
@@ -29,6 +30,7 @@ use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::orm;
+use crate::unit_of_work_mock::UnitOfWorkMock;
 
 struct Test {
     em: Arc<dyn EntityManagerInterface>,
@@ -307,12 +309,15 @@ async fn testWillNotMarkCollectionAsDirtyAfterInitializationIfNoElementsWereAdde
 #[tokio::test]
 async fn testModifyUOWForDeferredImplicitOwnerOnClear() {
     let t = set_up().await;
-    let unit_of_work = t.em.get_unit_of_work();
-    assert!(!unit_of_work.is_collection_scheduled_for_deletion(&t.collection));
+    let unit_of_work = UnitOfWorkMock::set(&t.em);
 
     t.collection.clear().await.unwrap();
 
-    assert!(unit_of_work.is_collection_scheduled_for_deletion(&t.collection));
+    // expects(self::once())->method('scheduleCollectionDeletion')
+    assert_eq!(
+        1,
+        UnitOfWorkMock::calls(&unit_of_work.schedule_collection_deletion)
+    );
 }
 
 #[tokio::test]

@@ -309,9 +309,34 @@ impl PostLoadListenersInvoker<Arc<ClassMetadata>> for UowListenersInvoker<'_> {
     }
 }
 
+/// The methods of `UnitOfWork` that a mock (PHPUnit's
+/// `createMock(UnitOfWork::class)`) replaces. Each gives `None` by
+/// default: the unit of work then runs its own body.
+pub trait UnitOfWorkOverrides: Send + Sync {
+    /// `getSingleIdentifierValue($entity)`.
+    fn get_single_identifier_value(
+        &self,
+        _unit_of_work: &UnitOfWork,
+        _entity: &Object,
+    ) -> Option<Result<Value, Thrown>> {
+        None
+    }
+
+    /// `scheduleCollectionDeletion($coll)`.
+    fn schedule_collection_deletion(
+        &self,
+        _unit_of_work: &UnitOfWork,
+        _coll: &Arc<PersistentCollection>,
+    ) -> Option<()> {
+        None
+    }
+}
+
 /// `Doctrine\ORM\UnitOfWork`.
 pub struct UnitOfWork {
     em: Weak<dyn EntityManagerInterface>,
+    /// The methods a mock replaces ([`UnitOfWork::set_overrides`]).
+    overrides: std::sync::RwLock<Option<Arc<dyn UnitOfWorkOverrides>>>,
     state: Mutex<State>,
     persisters: Mutex<HashMap<String, Arc<BasicEntityPersister>>>,
     /// The persisters `setEntityPersister()` set, by class name.
@@ -369,6 +394,7 @@ impl UnitOfWork {
     ) -> Self {
         Self {
             em,
+            overrides: std::sync::RwLock::new(None),
             state: Mutex::new(State::default()),
             persisters: Mutex::new(HashMap::new()),
             commit_persisters: Mutex::new(HashMap::new()),
@@ -380,6 +406,17 @@ impl UnitOfWork {
 
     fn st(&self) -> MutexGuard<'_, State> {
         self.state.lock().ignore_poison()
+    }
+
+    /// `$em->setUnitOfWork($this->createMock(UnitOfWork::class))` with
+    /// some methods mocked: this unit of work asks `overrides` first
+    /// ([`UnitOfWorkOverrides`]); `None` takes them away.
+    pub fn set_overrides(&self, overrides: Option<Arc<dyn UnitOfWorkOverrides>>) {
+        *self.overrides.write().ignore_poison() = overrides;
+    }
+
+    fn overrides(&self) -> Option<Arc<dyn UnitOfWorkOverrides>> {
+        self.overrides.read().ignore_poison().clone()
     }
 
     fn em(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
@@ -2538,6 +2575,13 @@ impl UnitOfWork {
     /// INTERNAL: Schedules a complete collection for removal when this
     /// `UnitOfWork` commits.
     pub fn schedule_collection_deletion(&self, coll: &Arc<PersistentCollection>) {
+        if self
+            .overrides()
+            .and_then(|o| o.schedule_collection_deletion(self, coll))
+            .is_some()
+        {
+            return;
+        }
         let coid = coll.oid();
         let mut st = self.st();
         // TODO: if $coll is already scheduled for recreation ... what to do?
@@ -3202,6 +3246,12 @@ impl UnitOfWork {
 
     /// Processes an entity instance to extract their identifier values.
     pub fn get_single_identifier_value(&self, entity: &Object) -> Result<Value, Thrown> {
+        if let Some(overridden) = self
+            .overrides()
+            .and_then(|o| o.get_single_identifier_value(self, entity))
+        {
+            return overridden;
+        }
         let class = self.em()?.get_class_metadata(entity.class())?;
         if class.read().is_identifier_composite {
             return Err(exception::invalid_composite_identifier());

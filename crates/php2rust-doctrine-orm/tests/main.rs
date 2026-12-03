@@ -52,6 +52,8 @@ mod dtos;
 mod entity_persister_test_case;
 #[path = "common/hydration.rs"]
 mod hydration;
+#[path = "common/hydrator_mock.rs"]
+mod hydrator_mock;
 #[path = "common/legacy.rs"]
 mod legacy;
 mod legacy_reflection_fields_test;
@@ -94,6 +96,8 @@ mod taxi;
 mod ticket;
 #[path = "common/type_registry.rs"]
 mod type_registry;
+#[path = "common/unit_of_work_mock.rs"]
+mod unit_of_work_mock;
 #[path = "common/vct.rs"]
 mod vct;
 

@@ -6,7 +6,9 @@
 //! (and `Author` references for `testGetNextCursorUnwrapsManyToOneAssociationToIdentifier`),
 //! and the COUNT query reads a `sclr_0` row. `executeQuery()`'s expected
 //! call count is the count of recorded queries. The page's count and
-//! cursor getters are `async`.
+//! cursor getters are `async`. The tests that check the hydrator's own
+//! items (`assertSame()`) use upstream's mocks
+//! (`tests/common/hydrator_mock.rs`).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Tools/Pagination/CursorPaginatorTest.php
 
@@ -19,6 +21,8 @@
 
 use std::sync::Arc;
 
+use hydrator_mock::list;
+use php_value::object::StdClass;
 use php_value::{PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::QueryBuilder;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
@@ -29,7 +33,7 @@ use php2rust_doctrine_orm::tools::pagination::{
 };
 use recording_connection::{SharedRecorder, recording_connection, row};
 
-use crate::{models, orm, recording_connection};
+use crate::{hydrator_mock, models, orm, recording_connection};
 
 const BLOG_POST_DQL: &str =
     r"SELECT p FROM Doctrine\Tests\ORM\Tools\Pagination\BlogPost p ORDER BY p.id ASC";
@@ -87,6 +91,13 @@ async fn paginate(
     paginator.paginate(query.into(), position).await
 }
 
+/// `(object) ['id' => $id]`.
+fn std_object(id: i64) -> Value {
+    let mut properties = PhpArray::new();
+    properties.insert("id", Value::Int(id));
+    StdClass::object(properties)
+}
+
 fn without_duplicates(limit: i64) -> CursorPaginator {
     CursorPaginator::new(limit, false, None)
 }
@@ -101,8 +112,9 @@ fn ids(page: &CursorPage) -> Vec<Value> {
 
 #[tokio::test]
 async fn testPaginatorAcceptsQueryBuilder() {
-    let t = set_up();
-    t.posts(&[1]);
+    let t = hydrator_mock::set_up_with_create_query();
+    let items = list([std_object(1)]);
+    t.hydrator.will_return(items.clone());
 
     // not $this->em->createQueryBuilder(): the decorator would bind the builder to the
     // wrapped entity manager, bypassing the mocked hydrator.
@@ -119,7 +131,7 @@ async fn testPaginatorAcceptsQueryBuilder() {
         .await
         .unwrap();
 
-    assert_eq!(vec![Value::Int(1)], ids(&page));
+    assert!(items.identical(&list(page.get_items().iter().cloned())));
 }
 
 #[tokio::test]
@@ -317,10 +329,12 @@ async fn testIteratorReturnsItems() {
 
 #[tokio::test]
 async fn testGetItemsReturnsRawEntities() {
-    let t = set_up();
-    t.posts(&[1, 2]);
+    let t = hydrator_mock::set_up_with_create_query();
+    let items = [std_object(1), std_object(2)];
+    t.hydrator.will_return(list(items.iter().cloned()));
 
-    let query = t.query(BLOG_POST_DQL);
+    let query = Query::new(&t.em);
+    query.set_dql(BLOG_POST_DQL);
 
     let page = paginate(without_duplicates(10), &query, &Value::Null)
         .await
@@ -329,8 +343,8 @@ async fn testGetItemsReturnsRawEntities() {
     let values = page.get_items();
 
     assert_eq!(2, values.len());
-    assert_eq!(Value::Int(1), id(&values[0]));
-    assert_eq!(Value::Int(2), id(&values[1]));
+    assert!(items[0].identical(&values[0]));
+    assert!(items[1].identical(&values[1]));
 }
 
 #[tokio::test]
