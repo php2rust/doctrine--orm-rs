@@ -1,10 +1,10 @@
-//! The `PaginatorTest` and `OffsetPaginatorTest` connection: a driver
+//! The `CursorPaginatorTest` connection: a driver
 //! connection stub that records the parameters of each query it runs
 //! (`executeQuery()`'s `willReturnCallback()`) and gives the rows queued
 //! for it, in order (none once the queue is empty), in place of the
 //! upstream hydrator stub's `hydrateAll()` results.
 //!
-//! Upstream: doctrine/orm tests/Tests/ORM/Tools/Pagination/PaginatorTest.php
+//! Upstream: doctrine/orm tests/Tests/ORM/Tools/Pagination/CursorPaginatorTest.php
 
 #![allow(dead_code, reason = "each test binary uses a part of the helpers")]
 #![allow(

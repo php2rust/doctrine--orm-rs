@@ -901,8 +901,13 @@ impl QueryState {
         let rsm = self
             .get_result_set_mapping()
             .ok_or_else(|| Thrown::new("LogicException", "Uninitialized result set mapping.", 0))?;
-        let (mut hints, extra) = self.hydration_hints();
         let mode = self.get_hydration_mode();
+        let mut hydrator = self.em.new_hydrator(&mode.to_string())?;
+        if hydrator.built_in_mode() != Some(mode) {
+            let hints = self.hints_array();
+            return hydration::hydrate_fetched(&mut *hydrator, &self.em, rows, &rsm, hints);
+        }
+        let (mut hints, extra) = self.hydration_hints();
         hydration::hydrate(&self.em, mode, rows, &rsm, &mut hints, extra).await
     }
 

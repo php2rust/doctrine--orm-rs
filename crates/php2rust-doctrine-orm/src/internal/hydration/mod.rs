@@ -4,9 +4,11 @@
 //! loads of collections add the hydrated entities to the collection as
 //! the object hydrator does (`hydrateAdd()` / `hydrateSet()`), without
 //! joined entities. The queries hydrate with [`hydrate`] in their
-//! hydration mode. Enum fields' cases are not built from the backing
-//! values (the simple object hydrator checks them), and custom hydration
-//! modes are not ported.
+//! hydration mode, after `EntityManagerInterface::newHydrator()` gave a
+//! [`BuiltInHydrator`] for it; another hydrator (a custom mode, or a
+//! manager's stub) hydrates the fetched rows through `hydrateAll()`. Enum
+//! fields' cases are not built from the backing values (the simple object
+//! hydrator checks them).
 //!
 //! Upstream: doctrine/orm src/Internal/Hydration/SimpleObjectHydrator.php src/Internal/Hydration/ScalarHydrator.php src/Internal/Hydration/SingleScalarHydrator.php src/Internal/Hydration/ScalarColumnHydrator.php
 
@@ -29,11 +31,11 @@ pub use abstract_hydrator::{
     register_new_object_class_with_arguments,
 };
 use array_hydrator::ArrayHydrator;
-pub(crate) use custom_hydrator::new_hydrator_of_class;
 pub use custom_hydrator::{
-    AbstractHydrator, HydrationContext, HydratorConstructor, ToIterable,
+    AbstractHydrator, BuiltInHydrator, HydrationContext, HydratorConstructor, ToIterable,
     hydrate_all as hydrate_all_with, register_hydrator_class, to_iterable as to_iterable_with,
 };
+pub(crate) use custom_hydrator::{hydrate_fetched, new_hydrator_of_class};
 pub use iterable::Iterable;
 use object_hydrator::ObjectHydrator;
 use php_value::{Key, Object, PhpArray, Thrown, Value};

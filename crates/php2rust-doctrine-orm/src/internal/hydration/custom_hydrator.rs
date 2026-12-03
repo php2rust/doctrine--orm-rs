@@ -88,6 +88,132 @@ pub trait AbstractHydrator: Send {
     /// When executed in a `hydrate()` loop we have to clear internal state to
     /// decrease memory consumption.
     fn on_clear(&mut self) {}
+
+    /// The hydration mode of a built-in hydrator ([`BuiltInHydrator`]):
+    /// a query hydrates its rows with `hydration::hydrate()` then.
+    fn built_in_mode(&self) -> Option<i64> {
+        None
+    }
+}
+
+/// The hydrator of a built-in hydration mode (`ObjectHydrator`, ...).
+///
+/// `EntityManager::newHydrator()` gives it. A query that gets it hydrates
+/// with `hydration::hydrate()` and its hints. `hydrateAll()` called on it
+/// directly reads all rows of the statement and hydrates them without
+/// hints.
+pub struct BuiltInHydrator {
+    mode: i64,
+}
+
+impl BuiltInHydrator {
+    /// The hydrator of `mode`, when it is a built-in mode.
+    pub fn new(mode: i64) -> Option<Self> {
+        Self::class_of(mode).map(|_| Self { mode })
+    }
+
+    fn class_of(mode: i64) -> Option<&'static str> {
+        use crate::query::context::{
+            HYDRATE_ARRAY, HYDRATE_OBJECT, HYDRATE_SCALAR, HYDRATE_SCALAR_COLUMN,
+            HYDRATE_SIMPLEOBJECT, HYDRATE_SINGLE_SCALAR,
+        };
+        Some(match mode {
+            HYDRATE_OBJECT => "Doctrine\\ORM\\Internal\\Hydration\\ObjectHydrator",
+            HYDRATE_ARRAY => "Doctrine\\ORM\\Internal\\Hydration\\ArrayHydrator",
+            HYDRATE_SCALAR => "Doctrine\\ORM\\Internal\\Hydration\\ScalarHydrator",
+            HYDRATE_SINGLE_SCALAR => "Doctrine\\ORM\\Internal\\Hydration\\SingleScalarHydrator",
+            HYDRATE_SIMPLEOBJECT => "Doctrine\\ORM\\Internal\\Hydration\\SimpleObjectHydrator",
+            HYDRATE_SCALAR_COLUMN => "Doctrine\\ORM\\Internal\\Hydration\\ScalarColumnHydrator",
+            _ => return None,
+        })
+    }
+}
+
+impl AbstractHydrator for BuiltInHydrator {
+    fn class(&self) -> &str {
+        Self::class_of(self.mode).unwrap_or_default()
+    }
+
+    fn built_in_mode(&self) -> Option<i64> {
+        Some(self.mode)
+    }
+
+    fn hydrate_all_data(
+        &mut self,
+        context: &mut HydrationContext<'_, '_>,
+    ) -> Result<Value, Thrown> {
+        let rows = context
+            .statement()
+            .fetch_all_associative()
+            .map_err(|e| crate::exception::from_dbal(&e))?;
+        let em = context.em.clone();
+        let rsm = context.result_set_mapping().clone();
+        crate::run_now::run_now(super::hydrate(
+            &em,
+            self.mode,
+            rows,
+            &rsm,
+            &mut crate::unit_of_work::Hints::default(),
+            super::HydrationHints::default(),
+        ))
+    }
+}
+
+/// A statement over rows already fetched: what a hydrator of the
+/// application reads when a query hydrates through it.
+struct FetchedRows {
+    rows: VecDeque<PhpArray>,
+    column_count: usize,
+}
+
+impl php2rust_doctrine_dbal::driver::Result for FetchedRows {
+    fn fetch_numeric(&mut self) -> Result<Option<PhpArray>, php2rust_doctrine_dbal::Exception> {
+        Ok(self
+            .rows
+            .pop_front()
+            .map(|row| PhpArray::list(row.values().cloned())))
+    }
+
+    fn fetch_associative(&mut self) -> Result<Option<PhpArray>, php2rust_doctrine_dbal::Exception> {
+        Ok(self.rows.pop_front())
+    }
+
+    fn row_count(&self) -> Result<i64, php2rust_doctrine_dbal::Exception> {
+        Ok(i64::try_from(self.rows.len()).unwrap_or(i64::MAX))
+    }
+
+    fn column_count(&self) -> Result<usize, php2rust_doctrine_dbal::Exception> {
+        Ok(self.column_count)
+    }
+
+    fn free(&mut self) {
+        self.rows.clear();
+    }
+
+    fn class(&self) -> &'static str {
+        "Doctrine\\DBAL\\Driver\\Result"
+    }
+}
+
+/// `$hydrator->hydrateAll($stmt, $rsm, $hints)` over rows a query fetched:
+/// the statement gives them again.
+pub(crate) fn hydrate_fetched(
+    hydrator: &mut dyn AbstractHydrator,
+    em: &Arc<dyn EntityManagerInterface>,
+    rows: Vec<PhpArray>,
+    result_set_mapping: &ResultSetMapping,
+    hints: PhpArray,
+) -> Result<Value, Thrown> {
+    let column_count = rows.first().map_or(0, PhpArray::len);
+    let connection = em.get_connection().clone();
+    let mut stmt = DbalResult::new(
+        Box::new(FetchedRows {
+            rows: rows.into(),
+            column_count,
+        }),
+        &connection,
+    );
+    hydrate_all(hydrator, em, &mut stmt, result_set_mapping, hints)
 }
 
 /// `new $class($em)` for a hydrator class.

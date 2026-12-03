@@ -52,6 +52,8 @@ mod dtos;
 mod entity_persister_test_case;
 #[path = "common/hydration.rs"]
 mod hydration;
+#[path = "common/hydrator_mock.rs"]
+mod hydrator_mock;
 #[path = "common/legacy.rs"]
 mod legacy;
 mod legacy_reflection_fields_test;
