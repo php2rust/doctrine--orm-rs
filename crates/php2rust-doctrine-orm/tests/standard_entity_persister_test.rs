@@ -11,9 +11,10 @@
 )]
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use orm::{
-    CMS_MODELS, ECOMMERCE_CART, ECOMMERCE_CUSTOMER, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT,
+    CMS_MODELS, CMS_USER, ECOMMERCE_CART, ECOMMERCE_CUSTOMER, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT,
     add_feature, assert_loose_eq, count_of, ecommerce_feature, elements, get, list, new_object,
     obj, s, same, set, set_obj,
 };
@@ -21,6 +22,7 @@ use php_value::{Object, PhpArray};
 use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rust_doctrine_orm::unit_of_work::Hints;
 
@@ -155,4 +157,34 @@ async fn testAddPersistRetrieve() {
 
     // Persisted Product now must have 3 Feature items
     assert_eq!(count_of(&obj(&res[0]), "features").await, 3);
+}
+
+#[tokio::test]
+async fn testPersistLazyGhost() {
+    let em = set_up().await;
+    let initialized = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&initialized);
+    let lazy_ghost = EntityObject::new_lazy_ghost(CMS_USER, move |object| {
+        flag.store(true, Ordering::SeqCst);
+        set(object, "username", s("lazyGhost"));
+        set(object, "name", s("LazyGhostInitialized"));
+        set(object, "status", s("active"));
+        Ok(())
+    })
+    .unwrap();
+
+    assert!(
+        !initialized.load(Ordering::SeqCst),
+        "Lazy ghost should not be initialized before persist."
+    );
+    em.persist(&lazy_ghost).unwrap();
+    em.flush().await.unwrap();
+    assert!(
+        initialized.load(Ordering::SeqCst),
+        "Lazy ghost should be initialized during flush."
+    );
+    em.clear().unwrap();
+    let retrieved_entity = em.find(CMS_USER, get(&lazy_ghost, "id")).await.unwrap();
+    let retrieved_entity = retrieved_entity.expect("assertNotNull");
+    assert_loose_eq(&s("LazyGhostInitialized"), &get(&retrieved_entity, "name"));
 }

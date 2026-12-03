@@ -654,7 +654,12 @@ impl UnitOfWork {
         for entity in insertions {
             let class = em.get_class_metadata(entity.class())?;
             if self.is_uninitialized_object(&Value::Object(entity.clone())) {
-                self.initialize_object(&entity).await?;
+                // `$class->reflClass->initializeLazyObject($entity)`: the
+                // ghost's own initializer runs.
+                match downcast::<EntityObject>(&entity) {
+                    Some(ghost) if ghost.has_initializer() => ghost.initialize()?,
+                    _ => self.initialize_object(&entity).await?,
+                }
             }
             self.compute_change_set(&class, &entity).await?;
         }

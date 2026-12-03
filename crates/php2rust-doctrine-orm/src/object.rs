@@ -125,6 +125,24 @@ impl EntityObject {
         }))
     }
 
+    /// `(new ReflectionClass($class))->newLazyGhost($initializer)`: an
+    /// uninitialized lazy ghost whose first access to a property runs
+    /// `initializer` with the object. `None` when the class is not
+    /// declared.
+    pub fn new_lazy_ghost(
+        class: &str,
+        initializer: impl Fn(&Object) -> Result<(), Thrown> + Send + Sync + 'static,
+    ) -> Option<Object> {
+        let ghost = Self::instantiate(class)?;
+        let this = Arc::downgrade(&ghost);
+        ghost.set_initializer(Arc::new(move || match this.upgrade() {
+            Some(object) => initializer(&(object as Object)),
+            None => Ok(()),
+        }));
+        ghost.set_lazy(true);
+        Some(ghost as Object)
+    }
+
     /// As a `php_value::Object`.
     pub fn object(class: &str) -> Option<Object> {
         Self::instantiate(class).map(|object| object as Object)
@@ -214,7 +232,17 @@ impl EntityObject {
         }
         let result = initializer();
         self.initializing.store(false, Ordering::Release);
+        if result.is_ok() {
+            // PHP marks the object initialized once its initializer returns.
+            self.set_lazy(false);
+        }
         result
+    }
+
+    /// Whether the lazy ghost has an initializer (`newLazyGhost()` gave
+    /// it one).
+    pub fn has_initializer(&self) -> bool {
+        self.initializer.read().ignore_poison().is_some()
     }
 
     /// Writes a declared property (`$object->name = $value`): `false` when
