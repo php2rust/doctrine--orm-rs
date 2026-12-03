@@ -322,6 +322,11 @@ pub trait UnitOfWorkOverrides: Send + Sync {
         None
     }
 
+    /// `clear()`.
+    fn clear(&self, _unit_of_work: &UnitOfWork) -> Option<Result<(), Thrown>> {
+        None
+    }
+
     /// `scheduleCollectionDeletion($coll)`.
     fn schedule_collection_deletion(
         &self,
@@ -413,6 +418,18 @@ impl UnitOfWork {
     /// ([`UnitOfWorkOverrides`]); `None` takes them away.
     pub fn set_overrides(&self, overrides: Option<Arc<dyn UnitOfWorkOverrides>>) {
         *self.overrides.write().ignore_poison() = overrides;
+    }
+
+    /// The unit of work as a new one: its state and overrides dropped
+    /// (`resetAsLazyGhost()` of its entity manager).
+    pub(crate) fn reset(&self) {
+        {
+            let mut st = self.st();
+            let handler = std::mem::take(&mut st.hydration_complete_handler);
+            *st = State::default();
+            st.hydration_complete_handler = handler;
+        }
+        self.set_overrides(None);
     }
 
     fn overrides(&self) -> Option<Arc<dyn UnitOfWorkOverrides>> {
@@ -2553,6 +2570,9 @@ impl UnitOfWork {
 
     /// Clears the `UnitOfWork`.
     pub fn clear(&self) -> Result<(), Thrown> {
+        if let Some(overridden) = self.overrides().and_then(|o| o.clear(self)) {
+            return overridden;
+        }
         {
             let mut st = self.st();
             let handler = std::mem::take(&mut st.hydration_complete_handler);

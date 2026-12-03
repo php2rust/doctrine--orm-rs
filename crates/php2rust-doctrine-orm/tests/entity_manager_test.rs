@@ -11,8 +11,11 @@
 //! `isTransactionActive()` is false, and a rollback would fail with the
 //! `Assert::fail()` message, which would replace the commit's.
 //!
-//! Pending: `testLazyGhostEntityManager` (a lazy ghost of the entity
-//! manager through reflection).
+//! `testLazyGhostEntityManager`'s lazy ghost is
+//! `EntityManager::new_lazy_ghost()`, over the test connection and
+//! configuration (a Rust entity manager is not built without them); its
+//! initializer sets a unit of work whose `clear()` does nothing (a
+//! `UnitOfWorkOverrides`).
 
 #![allow(non_snake_case)]
 #![allow(
@@ -26,9 +29,13 @@ use std::sync::Arc;
 use orm::CMS_USER;
 use php_value::object::GenericObject;
 use php_value::{Object, PhpArray, Thrown, Value};
+use php2rust_doctrine_orm::configuration::Configuration;
+use php2rust_doctrine_orm::entity_manager::{EntityManager, EntityManagerInitializer};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::exception::ENTITY_MANAGER_CLOSED;
+use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rust_doctrine_orm::unit_of_work::{UnitOfWork, UnitOfWorkOverrides};
 
 use crate::{orm, stub_connection};
 
@@ -246,4 +253,40 @@ async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
     assert_eq!("Rollback exception", error.message.to_string_lossy());
     let previous = error.previous.as_deref().unwrap();
     assert_eq!("Original exception", previous.message.to_string_lossy());
+}
+
+/// The anonymous `UnitOfWork` subclass of testLazyGhostEntityManager:
+/// `clear()` does nothing.
+struct NoClearUnitOfWork;
+
+impl UnitOfWorkOverrides for NoClearUnitOfWork {
+    fn clear(&self, _unit_of_work: &UnitOfWork) -> Option<Result<(), Thrown>> {
+        Some(Ok(()))
+    }
+}
+
+/// Resetting the `EntityManager` relies on lazy objects until
+/// <https://github.com/doctrine/orm/issues/5933> is resolved
+#[test]
+fn testLazyGhostEntityManager() {
+    let config = Configuration::new();
+    config.set_metadata_driver_impl(Arc::new(
+        AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
+    ));
+    config.enable_native_lazy_objects(true).unwrap();
+
+    let initializer: EntityManagerInitializer = Arc::new(|em: &EntityManager| {
+        em.get_unit_of_work()
+            .set_overrides(Some(Arc::new(NoClearUnitOfWork)));
+        Ok(())
+    });
+    let em =
+        EntityManager::new_lazy_ghost(orm::connection(), config, Arc::clone(&initializer)).unwrap();
+
+    assert!(em.is_open());
+    em.close();
+    assert!(!em.is_open());
+
+    em.reset_as_lazy_ghost(initializer);
+    assert!(em.is_open());
 }
