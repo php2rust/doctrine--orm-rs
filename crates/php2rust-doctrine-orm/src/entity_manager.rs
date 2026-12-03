@@ -52,9 +52,16 @@ pub struct EntityManager {
     cache: std::sync::OnceLock<Arc<dyn crate::cache::Cache>>,
     /// The proxy factory a test set (`setProxyFactory()`), if any.
     proxy_factory: RwLock<Option<crate::proxy::ProxyFactory>>,
+    /// The initializer of the entity manager while it is an uninitialized
+    /// lazy ghost (`newLazyGhost()`, `resetAsLazyGhost()`).
+    lazy_initializer: RwLock<Option<EntityManagerInitializer>>,
     /// The entity manager itself (`$this`), for the objects it creates.
     this: Weak<Self>,
 }
+
+/// The initializer of an entity manager that is a lazy ghost: it gets the
+/// entity manager, as PHP's closure gets the object.
+pub type EntityManagerInitializer = Arc<dyn Fn(&EntityManager) -> Result<(), Thrown> + Send + Sync>;
 
 impl std::fmt::Debug for EntityManager {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -101,6 +108,7 @@ impl EntityManager {
             filters_used: std::sync::atomic::AtomicBool::new(false),
             cache: std::sync::OnceLock::new(),
             proxy_factory: RwLock::new(None),
+            lazy_initializer: RwLock::new(None),
             this: weak.clone(),
         });
         em.metadata_factory
@@ -597,12 +605,57 @@ impl EntityManager {
     /// by this `EntityManager` become detached. The `EntityManager` may no
     /// longer be used after it is closed.
     pub fn close(&self) {
+        self.initialize_lazy();
         let _ = self.clear();
         *self.closed.write().ignore_poison() = true;
     }
 
     fn is_closed(&self) -> bool {
+        self.initialize_lazy();
         *self.closed.read().ignore_poison()
+    }
+
+    /// `(new ReflectionClass(EntityManager::class))->newLazyGhost($initializer)`:
+    /// an entity manager that runs `initializer` the first time it is used.
+    /// Rust has no object without its parts, so the ghost is built over
+    /// `conn` and `config` as `create()` builds it.
+    ///
+    /// # Errors
+    ///
+    /// What `create()` throws.
+    pub fn new_lazy_ghost(
+        conn: Arc<Connection>,
+        config: Configuration,
+        initializer: EntityManagerInitializer,
+    ) -> Result<Arc<Self>, Thrown> {
+        let em = Self::create(conn, config, None)?;
+        *em.lazy_initializer.write().ignore_poison() = Some(initializer);
+        Ok(em)
+    }
+
+    /// `ReflectionClass::resetAsLazyGhost($em, $initializer)`: the entity
+    /// manager's state goes back to a new one's (open, with an empty unit
+    /// of work), and `initializer` runs the next time it is used.
+    pub fn reset_as_lazy_ghost(&self, initializer: EntityManagerInitializer) {
+        *self.closed.write().ignore_poison() = false;
+        self.unit_of_work.reset();
+        *self.lazy_initializer.write().ignore_poison() = Some(initializer);
+    }
+
+    /// `ReflectionClass::isUninitializedLazyObject($em)`.
+    pub fn is_uninitialized_lazy_object(&self) -> bool {
+        self.lazy_initializer.read().ignore_poison().is_some()
+    }
+
+    /// Runs the lazy ghost's initializer once, on first use. A failed
+    /// initializer leaves the entity manager lazy, as PHP leaves it.
+    fn initialize_lazy(&self) {
+        let initializer = self.lazy_initializer.write().ignore_poison().take();
+        if let Some(initializer) = initializer
+            && initializer(self).is_err()
+        {
+            *self.lazy_initializer.write().ignore_poison() = Some(initializer);
+        }
     }
 
     /// Tells the `EntityManager` to make an instance managed and persistent.
@@ -696,6 +749,7 @@ impl EntityManager {
     }
 
     pub fn get_unit_of_work(&self) -> &UnitOfWork {
+        self.initialize_lazy();
         &self.unit_of_work
     }
 

@@ -254,7 +254,7 @@ tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testGetUnitOfWork	porte
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testIsOpen	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testIsOpen
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testItDoesNotAttemptToRollbackIfNoTransactionIsActive	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testItDoesNotAttemptToRollbackIfNoTransactionIsActive
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testItPreservesTheOriginalExceptionOnRollbackFailure	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testItPreservesTheOriginalExceptionOnRollbackFailure
-tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testLazyGhostEntityManager	pending	a lazy ghost of the entity manager through reflection (ReflectionClass::newLazyGhost) is not ported
+tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testLazyGhostEntityManager	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testLazyGhostEntityManager
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionAcceptsReturn	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testWrapInTransactionAcceptsReturn
 tests/Tests/ORM/EntityManagerTest.php	EntityManagerTest::testWrapInTransactionReThrowsThrowables	ported	crates/php2rust-doctrine-orm/tests/entity_manager_test.rs::testWrapInTransactionReThrowsThrowables
 tests/Tests/ORM/EntityNotFoundExceptionTest.php	EntityNotFoundExceptionTest::testFromClassNameAndIdentifier	ported	crates/php2rust-doctrine-orm/tests/entity_not_found_exception_test.rs::testFromClassNameAndIdentifier
