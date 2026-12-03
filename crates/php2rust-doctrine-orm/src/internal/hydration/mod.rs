@@ -455,6 +455,31 @@ pub async fn to_iterable(
     .await
 }
 
+/// `$hydrator->toIterable($stmt, $rsm, $hints)` over a DBAL statement:
+/// the hydrator fetches each row from `stmt` when it needs it, and frees
+/// the statement at the end.
+pub async fn to_iterable_from_statement(
+    em: &Arc<dyn EntityManagerInterface>,
+    hydration_mode: i64,
+    stmt: &mut php2rust_doctrine_dbal::Result<'_>,
+    rsm: &ResultSetMapping,
+    hints: &Hints,
+    extra: HydrationHints,
+) -> Result<Vec<Value>, Thrown> {
+    let mut iterable = Iterable::from_statement(
+        em.clone(),
+        hydration_mode,
+        rsm.clone(),
+        hints.clone(),
+        extra,
+    );
+    let mut values = Vec::new();
+    while let Some(value) = iterable.next_from(stmt).await {
+        values.push(value?);
+    }
+    Ok(values)
+}
+
 /// [`to_iterable`] with the generator's keys: the index-by keys of
 /// `yield from $result`, and the generator's own integer keys (from 0)
 /// for the other values.

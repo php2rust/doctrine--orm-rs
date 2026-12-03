@@ -881,7 +881,7 @@ The thirteen cases retain metadata, quoted field, generator, transient and inher
 
 ## Ported-test audit: persistent collections
 
-Collection state, keys, values and dirty-initialization outcomes are retained. The serialization test uses serialized_copy instead of a serialize/unserialize round trip. Clear and dirty-load tests check actual unit-of-work outcomes using real fixtures rather than upstream mock expectations for exactly one scheduling/loading call; exact call counts are not checked. Tracker: 1,557 reviewed, 1,542 unreviewed.
+Collection state, keys, values and dirty-initialization outcomes are retained. The serialization test does a serialize/unserialize round trip (resolved 2026-12-03, F127). Clear and dirty-load tests check actual unit-of-work outcomes using real fixtures rather than upstream mock expectations for exactly one scheduling/loading call; exact call counts are not checked. Tracker: 1,557 reviewed, 1,542 unreviewed.
 
 ## Ported-test audit: inheritance mappings
 
