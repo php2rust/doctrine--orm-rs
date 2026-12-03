@@ -148,7 +148,9 @@ async fn testFailedProxyCloningDoesNotMarkTheProxyAsInitialized() {
         .unwrap();
 
     // $cloned = clone $proxy; $cloned->__load();
-    let error = entity(&proxy).initialize().unwrap_err();
+    // PHP 8.4 initializes the lazy object before it clones it, so the
+    // clone itself throws.
+    let error = php2rust_doctrine_orm::object::clone_object(&proxy).unwrap_err();
     assert_eq!(ENTITY_NOT_FOUND_EXCEPTION, error.class);
 
     assert_uninitialized_lazy_object(&*t.em, &proxy);

@@ -464,6 +464,73 @@ pub fn construct(class: &str, arguments: &[Value]) -> Result<Object, Thrown> {
     Ok(object)
 }
 
+/// `clone $object` (PHP 8.4).
+///
+/// An uninitialized lazy ghost is initialized first. Then the clone gets
+/// a copy of every property (objects stay shared handles), is not lazy,
+/// and runs the class's `__clone()` body when one is registered
+/// (decision D2).
+///
+/// # Errors
+///
+/// What the initializer or `__clone()` throws, or PHP's `Error` for an
+/// object that is not an entity (`Trying to clone an uncloneable object`).
+///
+/// A `PersistentCollection` clones through its own `__clone()`
+/// ([`crate::persistent_collection::PersistentCollection::clone_collection`]),
+/// and an `ArrayCollection` copies its elements.
+pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
+    if let Some(collection) = crate::persistent_collection::PersistentCollection::from_value(
+        &Value::Object(object.clone()),
+    ) {
+        let copy = crate::run_now::run_now(collection.clone_collection())?;
+        return Ok(copy);
+    }
+    if let Some(collection) =
+        crate::collection_object::ArrayCollectionObject::from_value(&Value::Object(object.clone()))
+    {
+        // `clone $arrayCollection`: a copy of its elements.
+        let elements = collection.lock().to_array();
+        return Ok(crate::collection_object::ArrayCollectionObject::new(
+            elements,
+        ));
+    }
+    let Some(entity) = object.downcast_ref::<EntityObject>() else {
+        return Err(Thrown::new(
+            "Error",
+            format!(
+                "Trying to clone an uncloneable object of class {}",
+                object.class()
+            ),
+            0,
+        ));
+    };
+    entity.initialize()?;
+    let properties = entity.properties.read().ignore_poison().clone();
+    let proxy = entity.proxy.as_ref().map(|state| {
+        let state = state.read().ignore_poison();
+        RwLock::new(ProxyState {
+            initialized: state.initialized,
+            set_initialized_calls: 0,
+        })
+    });
+    let clone: Arc<EntityObject> = Arc::new_cyclic(|this| EntityObject {
+        class: entity.class.clone(),
+        this: this.clone(),
+        properties: RwLock::new(properties),
+        readonly: entity.readonly.clone(),
+        proxy,
+        lazy: RwLock::new(LazyProperties::default()),
+        initializer: RwLock::new(None),
+        initializing: AtomicBool::new(false),
+    });
+    let clone: Object = clone;
+    if let Some(body) = find_method(clone.class(), "__clone") {
+        body(&clone, Call::default())?;
+    }
+    Ok(clone)
+}
+
 impl RawProperties for EntityObject {
     fn raw_property(&self, name: &str) -> Option<Result<Value, Thrown>> {
         let properties = self.properties.read().ignore_poison();
