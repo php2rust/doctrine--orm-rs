@@ -99,6 +99,7 @@ static LOCK: Mutex<()> = Mutex::const_new(());
 pub struct ServerEm {
     pub em: Arc<dyn EntityManagerInterface>,
     pub log: Arc<QueryLog>,
+    pub server: Server,
     _guard: MutexGuard<'static, ()>,
 }
 
@@ -107,6 +108,20 @@ impl std::ops::Deref for ServerEm {
 
     fn deref(&self) -> &Self::Target {
         &self.em
+    }
+}
+
+impl ServerEm {
+    /// `$this->getEntityManager(TestUtil::getConnection())`: an entity
+    /// manager on a second connection to the same database.
+    pub fn other_entity_manager(&self) -> Arc<dyn EntityManagerInterface> {
+        let params = self.server.params().expect("the server's variable is set");
+        crate::orm::entity_manager(connection(params, &Arc::new(QueryLog::default())), None)
+    }
+
+    /// `createSchemaManager()`'s connection.
+    pub fn connection(&self) -> &Arc<Connection> {
+        self.em.get_connection()
     }
 }
 
@@ -145,6 +160,7 @@ pub async fn set_up(test: &str, server: Server, classes: &[&str]) -> Option<Serv
     Some(ServerEm {
         em,
         log,
+        server,
         _guard: guard,
     })
 }
@@ -195,4 +211,27 @@ pub async fn on_servers(test: &str, classes: &[&str], body: impl AsyncFn(&Server
             body(&server_em).await;
         }
     }
+}
+
+/// `$platform instanceof MySQLPlatform` (`MySQL` 8.0 and 8.4 extend it;
+/// `MariaDB`'s platforms do not).
+pub fn is_mysql_platform(em: &dyn EntityManagerInterface) -> bool {
+    em.get_platform()
+        .class()
+        .starts_with("Doctrine\\DBAL\\Platforms\\MySQL")
+}
+
+/// `$platform instanceof PostgreSQLPlatform`.
+pub fn is_postgresql_platform(em: &dyn EntityManagerInterface) -> bool {
+    em.get_platform()
+        .class()
+        .starts_with("Doctrine\\DBAL\\Platforms\\PostgreSQL")
+}
+
+/// `assertThat($actual, logicalOr(equalTo(...), ...))`.
+pub fn assert_one_of(actual: &str, expected: &[&str]) {
+    assert!(
+        expected.contains(&actual),
+        "{actual}\nis none of\n{expected:#?}"
+    );
 }

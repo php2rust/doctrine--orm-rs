@@ -355,6 +355,9 @@ pub struct UnitOfWork {
     /// `$collectionPersisters`, by role, with the cached ones.
     collection_persisters: Mutex<CollectionPersisters>,
     listeners_invoker: ListenersInvoker,
+    /// The state of each class's `SequenceGenerator` (its allocated bag of
+    /// values), which upstream keeps on the class metadata's generator.
+    sequence_generators: Mutex<HashMap<String, Arc<crate::id::SequenceGenerator>>>,
 }
 
 impl std::fmt::Debug for UnitOfWork {
@@ -410,6 +413,7 @@ impl UnitOfWork {
             cached_persisters: Mutex::new(HashMap::new()),
             collection_persisters: Mutex::default(),
             listeners_invoker: ListenersInvoker::new(resolver),
+            sequence_generators: Mutex::default(),
         }
     }
 
@@ -1284,13 +1288,36 @@ impl UnitOfWork {
                     class.read().set_identifier_values(entity, &identifier)?;
                     identifier
                 }
-                IdGenerator::Sequence { sequence_name, .. } => {
-                    // The sequence's next value needs a query the platform
-                    // gives; SQLite has no sequences.
-                    em.get_platform()
-                        .get_sequence_next_val_sql(sequence_name)
-                        .map_err(|e| exception::from_dbal(&e))?;
-                    return Err(exception::not_supported());
+                IdGenerator::Sequence {
+                    sequence_name,
+                    allocation_size,
+                } => {
+                    let class_name = class.read().name.clone();
+                    let generator = self
+                        .sequence_generators
+                        .lock()
+                        .ignore_poison()
+                        .entry(class_name)
+                        .or_insert_with(|| {
+                            Arc::new(crate::id::SequenceGenerator::new(
+                                sequence_name.clone(),
+                                *allocation_size,
+                            ))
+                        })
+                        .clone();
+                    // The sequence's next value is a query: synchronous
+                    // drivers finish it at once (PLAN.md D1).
+                    let generated =
+                        crate::run_now::run_now(generator.generate_id(&*em, Some(entity)))?;
+                    let field = class.read().get_single_identifier_field_name()?;
+                    let value = self.convert_single_field_identifier_to_php_value(
+                        class,
+                        &Value::Int(generated),
+                    )?;
+                    let mut identifier = PhpArray::new();
+                    identifier.insert(field.as_str(), value);
+                    class.read().set_identifier_values(entity, &identifier)?;
+                    identifier
                 }
                 _ => return Err(exception::not_supported()),
             };
