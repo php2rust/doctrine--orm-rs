@@ -3,8 +3,6 @@
 //! are recorded in `tests/data/models.json`; their constructors are the
 //! functions below. `assertEquals()` on entities from the identity map
 //! is `same()`. The data provider's rows run in one test, labelled.
-//! `testPartialDqlOnEmbeddedObjectsField` is pending: a partial object is
-//! not a lazy ghost of its selected fields.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/ValueObjectsTest.php
 
@@ -291,6 +289,77 @@ async fn testDqlOnEmbeddedObjectsField() {
             .unwrap()
             .is_none()
     );
+}
+
+#[tokio::test]
+async fn testPartialDqlOnEmbeddedObjectsField() {
+    let em = set_up().await;
+    let person = person(
+        Some("Karl"),
+        Some(address("Foo", "12345", "Gosport", Some(country("England")))),
+    );
+    em.persist(&person).unwrap();
+    em.flush().await.unwrap();
+    em.clear().unwrap();
+
+    // Prove that the entity was persisted correctly.
+    let dql = format!("SELECT p FROM {NS}\\DDC93Person p WHERE p.name = :name");
+    let query = em.create_query(&dql);
+    query.set_parameter("name", s("Karl"), None);
+    let person = obj(&query.get_single_result(None).await.unwrap());
+
+    assert_eq!(s("Gosport"), get(&address_of(&person), "city"));
+    assert_eq!(s("Foo"), get(&address_of(&person), "street"));
+    assert_eq!(s("12345"), get(&address_of(&person), "zip"));
+    assert_eq!(s("England"), country_name(&person));
+
+    let uow = em.get_unit_of_work();
+    let uninitialized =
+        |object: &Object| uow.is_uninitialized_object(&Value::Object(object.clone()));
+
+    for dql in [
+        // Clear the EM and prove that the embeddable can be the subject of
+        // a partial query.
+        format!(
+            "SELECT PARTIAL p.{{id,address.city}} FROM {NS}\\DDC93Person p WHERE p.name = :name"
+        ),
+        // Clear the EM and prove that the embeddable can be the subject of
+        // a partial query regardless of attributes positions.
+        format!(
+            "SELECT PARTIAL p.{{address.city, id}} FROM {NS}\\DDC93Person p WHERE p.name = :name"
+        ),
+    ] {
+        em.clear().unwrap();
+
+        let query = em.create_query(&dql);
+        query.set_parameter("name", s("Karl"), None);
+        let person = obj(&query.get_single_result(None).await.unwrap());
+
+        // Immediately after loading: the entity ghost and its embedded
+        // address ghost are both uninitialized; no SELECT has been issued
+        // yet.
+        assert!(uninitialized(&person));
+        assert!(uninitialized(&address_of(&person)));
+
+        // Accessing the pre-loaded field (city) does NOT trigger lazy init.
+        assert_eq!(s("Gosport"), get(&address_of(&person), "city"));
+        assert!(uninitialized(&person));
+        assert!(uninitialized(&address_of(&person)));
+
+        // Accessing an unloaded embedded field triggers the embeddable
+        // ghost's lazy initializer, which calls loadById on the parent
+        // entity. Both the embeddable ghost and the parent entity are now
+        // initialized.
+        assert_eq!(s("Foo"), get(&address_of(&person), "street"));
+        assert!(!uninitialized(&person));
+        assert!(!uninitialized(&address_of(&person)));
+
+        // All remaining fields are now available without further queries.
+        assert_eq!(s("12345"), get(&address_of(&person), "zip"));
+        assert!(get_object(&address_of(&person), "country").is_some());
+        assert_eq!(s("England"), country_name(&person));
+        assert_eq!(s("Karl"), get(&person, "name"));
+    }
 }
 
 #[tokio::test]

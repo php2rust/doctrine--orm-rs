@@ -105,6 +105,8 @@ pub struct Hints {
     pub internal_iteration: bool,
     /// `Query::HINT_CACHE_ENABLED`.
     pub cache_enabled: bool,
+    /// `isPartial`: the hydrator loads a `PARTIAL` alias.
+    pub is_partial: bool,
 }
 
 impl Hints {
@@ -227,8 +229,10 @@ struct State {
     entity_identifiers: HashMap<usize, PhpArray>,
     /// Map of the original entity data of managed entities.
     original_entity_data: HashMap<usize, PhpArray>,
-    /// Native lazy proxies registered without a complete snapshot.
-    partial_object_loaded_fields: HashSet<usize>,
+    /// The fields a native lazy ghost had loaded when it was registered
+    /// without a complete snapshot (a partial object or a proxy), by
+    /// object id.
+    partial_object_loaded_fields: HashMap<usize, Vec<String>>,
     /// Map of entity changes.
     entity_change_sets: HashMap<usize, PhpArray>,
     /// The (cached) states of any known entities.
@@ -899,9 +903,11 @@ impl UnitOfWork {
                 // Entity is "fully" MANAGED: it was already fully
                 // persisted before and we have a copy of the original data
                 let mut change_set = PhpArray::new();
-                if self.st().partial_object_loaded_fields.contains(&oid)
+                let mut partial_fields = self.st().partial_object_loaded_fields.get(&oid).cloned();
+                if partial_fields.is_some()
                     && !self.is_uninitialized_object(&Value::Object(entity.clone()))
                 {
+                    // reconcileStalePartialLoadTracking()
                     let info = class.read();
                     for (key, value) in actual_data.iter() {
                         let name = crate::utility::key_text(key);
@@ -917,12 +923,21 @@ impl UnitOfWork {
                     self.st()
                         .original_entity_data
                         .insert(oid, original_data.clone());
+                    partial_fields = None;
                 }
                 for (prop_key, actual_value) in actual_data.iter() {
                     let prop_name = crate::utility::key_text(prop_key);
-                    // skip field, its a partially omitted one!
-                    let Some(org_value) = original_data.get(prop_key).cloned() else {
-                        continue;
+                    let org_value = if let Some(partial_fields) = &partial_fields {
+                        if !partial_fields.contains(&prop_name) {
+                            continue;
+                        }
+                        original_data.get(prop_key).cloned().unwrap_or(Value::Null)
+                    } else {
+                        // skip field, its a partially omitted one!
+                        let Some(org_value) = original_data.get(prop_key).cloned() else {
+                            continue;
+                        };
+                        org_value
                     };
                     let enum_type = class
                         .read()
@@ -2649,6 +2664,9 @@ impl UnitOfWork {
         let existing = self.get_by_id_hash(&id_hash, &root);
         let entity: Object;
         let oid: usize;
+        // The fields a partial object loaded before the lazy ghost's
+        // initializer runs: they keep their (maybe changed) values.
+        let mut existing_data = PhpArray::new();
         if let Some(found) = existing {
             let mut found = found;
             if hints.refresh
@@ -2665,6 +2683,30 @@ impl UnitOfWork {
             entity = found;
             oid = object_id(&entity);
 
+            // When a partial proxy (native lazy ghost with only some fields
+            // loaded) is being fully initialized by the lazy ghost
+            // initializer, HINT_REFRESH_ENTITY is the proxy itself. Capture
+            // the already-loaded field snapshot before overwriting so that
+            // (a) user modifications to partial fields are preserved and
+            // (b) the changeset snapshot reflects the original DB values
+            // from the partial query.
+            if hints
+                .refresh_entity
+                .as_ref()
+                .is_some_and(|r| same(r, &entity))
+            {
+                let st = self.st();
+                if let Some(partial_fields) = st.partial_object_loaded_fields.get(&oid)
+                    && let Some(original) = st.original_entity_data.get(&oid)
+                {
+                    for (key, value) in original.iter() {
+                        if partial_fields.contains(&crate::utility::key_text(key)) {
+                            existing_data.insert(key.clone(), value.clone());
+                        }
+                    }
+                }
+            }
+
             if self.is_uninitialized_object(&Value::Object(entity.clone())) {
                 if let Some(ghost) = downcast::<EntityObject>(&entity) {
                     ghost.set_lazy(false);
@@ -2679,22 +2721,103 @@ impl UnitOfWork {
             }
 
             {
+                // Merge rather than replace when initializing a partial
+                // proxy: existing partial-load snapshot values take priority.
+                let mut original = existing_data.clone();
+                for (key, value) in data.iter() {
+                    if !original.contains_key(key) {
+                        original.insert(key.clone(), value.clone());
+                    }
+                }
                 let mut st = self.st();
-                st.original_entity_data.insert(oid, data.clone());
+                st.original_entity_data.insert(oid, original);
                 st.partial_object_loaded_fields.remove(&oid);
             }
         } else {
-            entity = class.read().new_instance()?;
+            let allows_partial_lazy_object =
+                em.get_configuration().is_native_lazy_objects_enabled() && hints.is_partial;
+            if allows_partial_lazy_object {
+                let proxy_factory = em.get_proxy_factory();
+                let class_name = class.read().name.clone();
+                entity = proxy_factory.get_proxy(&class_name, &id)?;
+
+                // For each embeddable create a lazy ghost whose initializer
+                // loads the parent entity, so that only accessing an
+                // unloaded embedded field triggers a SELECT. embeddedClasses
+                // is ordered: top-level entries appear before nested ones.
+                let embedded: Vec<(String, crate::mapping::EmbeddedClassMapping)> = class
+                    .read()
+                    .embedded_classes
+                    .iter()
+                    .map(|(k, v)| (k.to_owned(), v.clone()))
+                    .collect();
+                let mut embeddable_ghosts: HashMap<String, Object> = HashMap::new();
+                for (property, embeddable_mapping) in &embedded {
+                    let embeddable_ghost = proxy_factory.get_embeddable_proxy(
+                        &embeddable_mapping.class,
+                        &entity,
+                        &id,
+                    )?;
+                    embeddable_ghosts.insert(property.clone(), embeddable_ghost.clone());
+
+                    if let Some(declared_field) = &embeddable_mapping.declared_field {
+                        // Nested embeddable: wire it onto its parent
+                        // embeddable ghost.
+                        let parent_class = class
+                            .read()
+                            .embedded_classes
+                            .get(declared_field)
+                            .map_or_default(|e| e.class.clone());
+                        let accessor =
+                            crate::mapping::property_accessors::create_property_accessor(
+                                &parent_class,
+                                embeddable_mapping
+                                    .original_field
+                                    .as_deref()
+                                    .unwrap_or_default(),
+                            )?;
+                        if let Some(parent_ghost) = embeddable_ghosts.get(declared_field) {
+                            accessor.set_value(parent_ghost, Value::Object(embeddable_ghost))?;
+                        }
+                    } else {
+                        // Top-level embeddable: wire it directly onto the
+                        // entity ghost.
+                        class.read().set_field_value(
+                            &entity,
+                            property,
+                            Value::Object(embeddable_ghost),
+                        )?;
+                    }
+                }
+            } else {
+                entity = class.read().new_instance()?;
+            }
             oid = object_id(&entity);
             self.register_managed(&entity, id.clone(), data.clone())?;
             if hints.read_only {
                 self.st().read_only_objects.insert(oid);
+            }
+
+            if allows_partial_lazy_object {
+                let loaded_fields: Vec<String> = {
+                    let info = class.read();
+                    data.iter()
+                        .map(|(key, _)| crate::utility::key_text(key))
+                        .filter(|field| info.field_mappings.contains_key(field))
+                        .collect()
+                };
+                self.st()
+                    .partial_object_loaded_fields
+                    .insert(oid, loaded_fields);
             }
         }
 
         {
             let info = class.read();
             for (field, value) in data.iter() {
+                if existing_data.contains_key(field) {
+                    continue;
+                }
                 let field = crate::utility::key_text(field);
                 if info.field_mappings.contains_key(&field) {
                     info.set_field_value(&entity, &field, value.clone())?;
@@ -3609,7 +3732,7 @@ impl UnitOfWork {
         {
             self.st()
                 .partial_object_loaded_fields
-                .insert(object_id(entity));
+                .insert(object_id(entity), Vec::new());
         }
         Ok(())
     }

@@ -546,6 +546,7 @@ mod paginator_test;
 mod parameter_type_inferer_test;
 mod parser_result_test;
 mod parser_test;
+mod partial_objects_test;
 mod performance_second_level_cache_test;
 mod persistent_collection_criteria_test;
 mod persistent_collection_test;
