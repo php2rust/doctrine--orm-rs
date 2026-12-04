@@ -20,7 +20,7 @@ php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--c
 php2rust-doctrine-dbal = { workspace = true }
 php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "6b7b1dc8689e3e58362aaed7c8da9dc87eb80543" }
 php2rust-doctrine-inflector = { git = "https://github.com/php2rust/doctrine--inflector-rs", rev = "673c385bb738f2e574cc2307a54b6ed7a28c9ae7" }
-php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "14f891002f867230b78c4c6a0ea376981556c73a" }
+php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "cdceca844af7dedcb99f1a24b6c4234cb2c38b9e" }
 php2rust-dom = { workspace = true }
 php-regex = { workspace = true }
 # The console commands (Tools/Console) need symfony/console; they are
