@@ -24,16 +24,16 @@ class ReferenceParityTests(unittest.TestCase):
             "parity/packages.tsv": "symfony/example\tv1\t123\tunused\n",
             "upstream.tsv": "# name\trepo\tref\n",
             "parity/done.txt": "symfony/example\n",
-            "crates/example/src/lib.rs": "//! Upstream: symfony/example Example.php\n",
-            "crates/example/tests/test.rs": (
+            "src/lib.rs": "//! Upstream: symfony/example Example.php\n",
+            "tests/test.rs": (
                 "//! Upstream: symfony/example Example.php Tests/ExampleTest.php\n"
                 "#[test]\nfn testOne() {}\n"
                 "#[tokio::test]\nasync fn testTwo() {}\n"
             ),
             "parity/symfony/example.tsv": (
                 "# file\ttest\tstatus\trust\n"
-                "Tests/ExampleTest.php\ttestOne\tported\tcrates/example/tests/test.rs::testOne\n"
-                "Tests/ExampleTest.php\ttestTwo\tported\tcrates/example/tests/test.rs::testTwo\n"
+                "Tests/ExampleTest.php\ttestOne\tported\ttests/test.rs::testOne\n"
+                "Tests/ExampleTest.php\ttestTwo\tported\ttests/test.rs::testTwo\n"
             ),
         }
         for name, content in self.files.items():
@@ -100,7 +100,7 @@ class ReferenceParityTests(unittest.TestCase):
         self.write("parity/symfony/example.tsv",
                    "Tests/ExampleTest.php\ttestOne\tpending\n"
                    "Tests/ExampleTest.php\ttestTwo\tn/a: PHP reflection\n")
-        self.write("crates/example/tests/test.rs", "//! Upstream: none\n")
+        self.write("tests/test.rs", "//! Upstream: none\n")
         self.compare_parity(0)
 
     def test_partial_rows_need_open_findings(self):
@@ -128,12 +128,12 @@ class ReferenceParityTests(unittest.TestCase):
                 self.compare_parity(expected)
 
     def test_unclaimed_context_and_generic_test(self):
-        name = "crates/example/tests/test.rs"
+        name = "tests/test.rs"
         self.write(name, self.files[name] + "#[test]\n// comment\nfn testExtra<T>() {}\n")
         self.compare_parity(1)
 
     def test_single_and_multiple_test_paths_require_claims(self):
-        name = "crates/example/tests/test.rs"
+        name = "tests/test.rs"
         body = self.files[name].split("\n", 1)[1]
         for paths in (
             "Tests/ExampleTest.php",
@@ -149,7 +149,7 @@ class ReferenceParityTests(unittest.TestCase):
                 self.compare_parity(1)
 
     def test_production_paths_and_other_lines_do_not_claim_tests(self):
-        name = "crates/example/tests/test.rs"
+        name = "tests/test.rs"
         for mapping in (
             "//! Upstream: none",
             "//! Upstream: symfony/example NotTests/Example.php",
@@ -162,7 +162,7 @@ class ReferenceParityTests(unittest.TestCase):
                 self.compare_parity(0)
 
     def test_broken_source_rules(self):
-        name = "crates/example/src/lib.rs"
+        name = "src/lib.rs"
         for content in (
             "// missing mapping\n",
             "//! Upstream: symfony/unknown Example.php\n",

@@ -1,6 +1,6 @@
 <?php
 // Describes the doctrine/orm test models that the mapping tests load, for
-// crates/php2rust-doctrine-orm/tests/common/models.rs: each class's kind,
+// tests/common/models.rs: each class's kind,
 // flags, parent and interfaces, its declared properties (type, default,
 // visibility) and methods, an enum's cases, and the mapping attributes of
 // the class, its properties and its methods (newInstance()'s public

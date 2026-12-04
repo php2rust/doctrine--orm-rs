@@ -1,7 +1,7 @@
 <?php
 // Records what doctrine/orm's DQL expression builder (Doctrine\ORM\Query\Expr
 // and the Expr\* classes) gives for expressions its tests leave open, for
-// crates/php2rust-doctrine-orm/tests/query_expr_vectors.rs: composites of
+// tests/query_expr_vectors.rs: composites of
 // strings, comparisons and nested composites (DDC-1237's parentheses),
 // functions and math over every kind of PHP value, quoting of literals and
 // IN() lists, joins, froms, order-bys with their deprecations, and the
