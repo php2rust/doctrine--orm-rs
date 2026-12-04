@@ -1,7 +1,7 @@
 <?php
 // Describes the models of the doctrine/orm DQL tests (the Parser, SqlWalker
 // and tree walker tests, QueryBuilderTest and the pagination tests) for
-// crates/php2rust-doctrine-orm/tests/common/models.rs, through orm_models.php: the test files, the models that their
+// tests/common/models.rs, through orm_models.php: the test files, the models that their
 // DQL strings and imports name, and the whole CMS and Company model sets.
 
 $root  = __DIR__ . '/../../upstream/doctrine/orm/tests/Tests';

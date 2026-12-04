@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Record test vectors from real PHP and the Doctrine packages (the oracle in
-# oracle/, Docker) into crates/php2rust-doctrine-<name>/tests/data/.
+# oracle/, Docker) into tests/data/.
 #
 #   scripts/record.sh TARGET           targets are added with their recorders
 #
@@ -30,10 +30,10 @@ record() {
 }
 
 case "${1:-}" in
-    orm-query-lexer) record orm_query_lexer.php crates/php2rust-doctrine-orm/tests/data/query_lexer.json ;;
-    orm-query-expr) record orm_query_expr.php crates/php2rust-doctrine-orm/tests/data/query_expr.json ;;
-    orm-models) record orm_models.php crates/php2rust-doctrine-orm/tests/data/models.json ;;
+    orm-query-lexer) record orm_query_lexer.php tests/data/query_lexer.json ;;
+    orm-query-expr) record orm_query_expr.php tests/data/query_expr.json ;;
+    orm-models) record orm_models.php tests/data/models.json ;;
     orm-query-models)
-        record orm_query_models.php crates/php2rust-doctrine-orm/tests/data/query_models.json ;;
+        record orm_query_models.php tests/data/query_models.json ;;
     *) echo "usage: scripts/record.sh orm-query-lexer|orm-query-expr|orm-models|orm-query-models" >&2; exit 2 ;;
 esac

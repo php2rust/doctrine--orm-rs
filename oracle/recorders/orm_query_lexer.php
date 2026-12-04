@@ -1,7 +1,7 @@
 <?php
 // Records the tokens doctrine/orm's DQL lexer (Doctrine\ORM\Query\Lexer)
 // makes for the Rust port:
-// crates/php2rust-doctrine-orm/tests/data/query_lexer.json.
+// tests/data/query_lexer.json.
 //
 //   scripts/record.sh orm-query-lexer
 //

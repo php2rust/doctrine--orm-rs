@@ -1,4 +1,4 @@
-//! Port of doctrine/orm 3.7.5. See README.md for the contract.
+//! Port of doctrine/orm 3.7.5. See docs/port.md for the contract.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -7,7 +7,7 @@
 #![forbid(unsafe_code)]
 
 #[cfg(doctest)]
-#[doc = include_str!("../README.md")]
+#[doc = include_str!("../docs/port.md")]
 struct ReadmeExample;
 
 pub use query_builder::QueryBuilder;
