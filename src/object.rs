@@ -330,6 +330,20 @@ impl PhpObject for EntityObject {
         find_method(&self.class, "__toString").is_some()
     }
 
+    /// `$entity->$name = $value` from outside the class (the engine's
+    /// fallback for an object without a class description): the lazy
+    /// ghost's initializer and the `readonly` check run as for
+    /// [`EntityObject::assign`]. `None` when the class declares no such
+    /// property; the caller checks its visibility.
+    fn set_property(&self, name: &[u8], value: Value) -> Option<Result<(), Thrown>> {
+        let name = std::str::from_utf8(name).ok()?;
+        match self.assign(name, value) {
+            Ok(true) => Some(Ok(())),
+            Ok(false) => None,
+            Err(thrown) => Some(Err(thrown)),
+        }
+    }
+
     /// `$entity->$name(...$arguments)`: the registered body of the method
     /// (decision D2), `None` when the class has none.
     fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {

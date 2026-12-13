@@ -342,6 +342,7 @@ mod entity_listener_resolver_test;
 mod entity_listeners_test;
 mod entity_manager_test;
 mod entity_not_found_exception_test;
+mod entity_object_test;
 mod entity_repository_criteria_test;
 mod entity_repository_test;
 mod enum_property_accessor_test;
