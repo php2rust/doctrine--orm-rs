@@ -25,6 +25,7 @@
 mod cache;
 #[path = "common/cache_region_mock.rs"]
 mod cache_region_mock;
+mod collection_object_test;
 #[path = "common/collection_persister_test_case.rs"]
 mod collection_persister_test_case;
 #[path = "common/company.rs"]
