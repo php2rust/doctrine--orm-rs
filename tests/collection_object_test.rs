@@ -104,7 +104,11 @@ fn offset_get() {
 fn offset_get_refuses_keys_that_are_not_string_or_int() {
     let collection = collection();
     for (key, given) in bad_keys() {
-        assert_type_error("get", given, &collection.offset_get(&key).unwrap().unwrap_err());
+        assert_type_error(
+            "get",
+            given,
+            &collection.offset_get(&key).unwrap().unwrap_err(),
+        );
     }
 }
 
