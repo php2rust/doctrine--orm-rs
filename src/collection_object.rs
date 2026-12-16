@@ -16,6 +16,7 @@ use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::ArrayCollection;
 
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
+use crate::mapping::property_value::value_name;
 use crate::persistent_collection::PersistentCollection;
 use crate::poison::IgnorePoison;
 
@@ -96,6 +97,55 @@ impl PhpObject for ArrayCollectionObject {
             .iter()
             .map(|(k, v)| (k.to_value(), v.clone()))
             .collect()))
+    }
+
+    /// `$collection[$offset]`: `offsetGet()` calls `get($offset)`.
+    fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
+        Some(key_argument("get", offset).map(|key| self.lock().offset_get(&key)))
+    }
+
+    /// `isset($collection[$offset])`: `offsetExists()` calls
+    /// `containsKey($offset)`.
+    fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
+        Some(key_argument("containsKey", offset).map(|key| self.lock().offset_exists(&key)))
+    }
+
+    /// `$collection[$offset] = $value`: `offsetSet()` calls `add($value)`
+    /// for a `null` offset (`$collection[] = $value` too), else
+    /// `set($offset, $value)`.
+    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
+        let key = match offset {
+            None | Some(Value::Null) => None,
+            Some(offset) => match key_argument("set", offset) {
+                Ok(key) => Some(key),
+                Err(error) => return Some(Err(error)),
+            },
+        };
+        Some(self.lock().offset_set(key, value))
+    }
+
+    /// `unset($collection[$offset])`: `offsetUnset()` calls
+    /// `remove($offset)`.
+    fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
+        Some(key_argument("remove", offset).map(|key| self.lock().offset_unset(&key)))
+    }
+}
+
+/// The `string|int $key` argument of the `ArrayCollection` method an
+/// `ArrayAccess` method calls (under `strict_types`): PHP's `TypeError`
+/// for any other value, without its `, called in <file> on line <n>` part.
+fn key_argument(method: &str, offset: &Value) -> Result<Key, Thrown> {
+    match offset {
+        Value::Int(i) => Ok(Key::Int(*i)),
+        Value::String(s) => Ok(Key::from(s.clone())),
+        _ => Err(Thrown::new(
+            "TypeError",
+            format!(
+                "{ARRAY_COLLECTION}::{method}(): Argument #1 ($key) must be of type string|int, {} given",
+                value_name(offset)
+            ),
+            0,
+        )),
     }
 }
 

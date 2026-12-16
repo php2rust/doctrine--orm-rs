@@ -822,12 +822,12 @@ dependencies = [
 [[package]]
 name = "php2rust-dom"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=de8a1f2e478d2f7f24d404535b826650a0827d7f#de8a1f2e478d2f7f24d404535b826650a0827d7f"
+source = "git+https://github.com/php2rust/compatibility-tools-rs?rev=7ba204b424f74b849683bad93e61fec4d54429d1#7ba204b424f74b849683bad93e61fec4d54429d1"
 
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=de8a1f2e478d2f7f24d404535b826650a0827d7f#de8a1f2e478d2f7f24d404535b826650a0827d7f"
+source = "git+https://github.com/php2rust/compatibility-tools-rs?rev=7ba204b424f74b849683bad93e61fec4d54429d1#7ba204b424f74b849683bad93e61fec4d54429d1"
 dependencies = [
  "fancy-regex",
 ]
@@ -851,7 +851,7 @@ source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=5984e8b613a615
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=de8a1f2e478d2f7f24d404535b826650a0827d7f#de8a1f2e478d2f7f24d404535b826650a0827d7f"
+source = "git+https://github.com/php2rust/compatibility-tools-rs?rev=7ba204b424f74b849683bad93e61fec4d54429d1#7ba204b424f74b849683bad93e61fec4d54429d1"
 dependencies = [
  "jiff",
  "serde_json",

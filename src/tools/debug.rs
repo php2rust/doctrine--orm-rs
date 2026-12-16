@@ -200,8 +200,8 @@ pub fn export(
         }
 
         let storage = downcast::<ArrayObject>(&object)
-            .map(|array| array.storage().clone())
-            .or_else(|| downcast::<ArrayIterator>(&object).map(|it| it.storage().clone()));
+            .map(|array| array.storage())
+            .or_else(|| downcast::<ArrayIterator>(&object).map(|it| it.storage()));
         if let Some(storage) = storage {
             r#return.insert(
                 "__STORAGE__",
