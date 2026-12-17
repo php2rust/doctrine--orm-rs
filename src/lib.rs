@@ -35,6 +35,7 @@ pub mod object;
 pub mod orm_setup;
 pub mod persistent_collection;
 pub mod persisters;
+pub mod php_view;
 mod poison;
 pub mod proxy;
 pub mod query;

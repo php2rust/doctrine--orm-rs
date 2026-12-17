@@ -336,3 +336,52 @@ async fn testItCanBeSerializedAndUnserializedBack() {
         .unwrap();
     assert_eq!(3, collection.count().await.unwrap());
 }
+
+/// `(array) $collection`, as `var_dump()` and symfony/var-dumper read it:
+/// the properties in PHP's order (the parent's protected ones first),
+/// with the entity manager and the metadata as objects of their classes.
+/// Not an upstream test: PHP 8.4.27 gives these keys for a collection
+/// made by `setUpPersistentCollection()`.
+#[tokio::test]
+async fn properties_as_an_array_cast() {
+    use php_value::PhpObject;
+
+    let t = set_up().await;
+    let properties = t.collection.properties();
+    let keys: Vec<String> = properties
+        .keys()
+        .map(|key| String::from_utf8_lossy(&key.bytes()).replace('\0', "|"))
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "|*|collection",
+            "|*|initialized",
+            "|Doctrine\\ORM\\PersistentCollection|snapshot",
+            "|Doctrine\\ORM\\PersistentCollection|owner",
+            "|Doctrine\\ORM\\PersistentCollection|association",
+            "|Doctrine\\ORM\\PersistentCollection|backRefFieldName",
+            "|Doctrine\\ORM\\PersistentCollection|isDirty",
+            "|Doctrine\\ORM\\PersistentCollection|em",
+            "|Doctrine\\ORM\\PersistentCollection|typeClass",
+        ]
+    );
+    let class_of = |name: &str| match properties.get(&Key::from_bytes(
+        format!("\0Doctrine\\ORM\\PersistentCollection\0{name}").as_bytes(),
+    )) {
+        Some(Value::Object(object)) => object.class().to_owned(),
+        other => format!("{other:?}"),
+    };
+    assert_eq!(
+        [
+            class_of("association"),
+            class_of("em"),
+            class_of("typeClass")
+        ],
+        [
+            "Doctrine\\ORM\\Mapping\\ManyToManyOwningSideMapping",
+            "Doctrine\\ORM\\EntityManager",
+            "Doctrine\\ORM\\Mapping\\ClassMetadata",
+        ]
+    );
+}
