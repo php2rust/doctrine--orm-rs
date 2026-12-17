@@ -64,6 +64,14 @@ pub trait EntityManagerInterface: Send + Sync {
     /// interface extends it).
     fn as_object_manager(&self) -> &dyn ObjectManager;
 
+    /// The manager as a PHP property value (a `PersistentCollection`'s
+    /// `$em`, as `(array)` and `var_dump()` show it): an object of the
+    /// manager's class. The manager's own state is not shown as PHP
+    /// properties.
+    fn php_object(&self) -> php_value::Object {
+        crate::php_view::entity_manager_object()
+    }
+
     /// The manager as the parser and the walkers see it.
     #[doc(hidden)]
     fn as_query_context(self: Arc<Self>) -> Arc<dyn QueryContext>;

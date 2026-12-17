@@ -84,6 +84,12 @@ impl std::fmt::Debug for PersistentCollection {
     }
 }
 
+/// The key of a private property of `PersistentCollection`, as `(array)`
+/// gives it.
+fn private_property(name: &str) -> Key {
+    Key::from_bytes(format!("\0{CLASS}\0{name}").as_bytes())
+}
+
 fn no_em() -> Thrown {
     Thrown::new(
         "Error",
@@ -895,8 +901,66 @@ impl PhpObject for PersistentCollection {
         CLASS
     }
 
+    /// `(array) $collection`: `AbstractLazyCollection`'s `$collection`
+    /// (an `ArrayCollection` of the elements) and `$initialized`, then the
+    /// collection's private properties in declaration order. `$em`,
+    /// `$typeClass` and `$association` are [`crate::php_view`] objects.
     fn properties(&self) -> PhpArray {
-        PhpArray::new()
+        let mut properties = PhpArray::new();
+        {
+            let st = self.st();
+            let mut collection = PhpArray::new();
+            collection.insert(
+                ARRAY_COLLECTION_ELEMENTS,
+                Value::Array(st.collection.to_array()),
+            );
+            properties.insert(
+                COLLECTION_PROPERTY,
+                Value::Object(Arc::new(GenericObject::new(
+                    crate::collection_object::ARRAY_COLLECTION,
+                    collection,
+                ))),
+            );
+            properties.insert(INITIALIZED_PROPERTY, Value::Bool(st.initialized));
+            properties.insert(
+                private_property("snapshot"),
+                Value::Array(st.snapshot.clone()),
+            );
+            properties.insert(
+                private_property("owner"),
+                st.owner
+                    .as_ref()
+                    .and_then(Weak::upgrade)
+                    .map_or(Value::Null, Value::Object),
+            );
+            properties.insert(
+                private_property("association"),
+                st.association.as_ref().map_or(Value::Null, |association| {
+                    Value::Object(crate::php_view::association_mapping_object(
+                        association.class_name(),
+                    ))
+                }),
+            );
+            properties.insert(
+                private_property("backRefFieldName"),
+                st.back_ref_field_name
+                    .as_deref()
+                    .map_or(Value::Null, Value::from),
+            );
+            properties.insert(private_property("isDirty"), Value::Bool(st.is_dirty));
+        }
+        properties.insert(
+            private_property("em"),
+            self.em()
+                .map_or(Value::Null, |em| Value::Object(em.php_object())),
+        );
+        properties.insert(
+            private_property("typeClass"),
+            self.type_class.as_ref().map_or(Value::Null, |_| {
+                Value::Object(crate::php_view::class_metadata_object())
+            }),
+        );
+        properties
     }
 
     fn instance_of(&self, class: &str) -> bool {

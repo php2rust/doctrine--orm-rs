@@ -35,6 +35,12 @@ pub trait EntityManagerDecorator: Send + Sync + 'static {
     /// `$this->wrapped`: the manager this decorator wraps.
     fn wrapped(&self) -> &Arc<dyn EntityManagerInterface>;
 
+    /// The decorator as a PHP property value: an object of the decorator's
+    /// class (`EntityManagerDecorator` unless the decorator names its own).
+    fn php_object(&self) -> Object {
+        crate::php_view::entity_manager_decorator_object()
+    }
+
     /// Gets the repository for an entity class.
     fn get_repository(&self, class_name: &str) -> Result<Arc<EntityRepository>, Thrown> {
         self.wrapped().get_repository(class_name)
@@ -329,6 +335,10 @@ impl<T: EntityManagerDecorator> EntityManagerInterface for Decorated<T> {
 
     fn query_context(&self) -> &dyn QueryContext {
         self
+    }
+
+    fn php_object(&self) -> Object {
+        EntityManagerDecorator::php_object(&self.0)
     }
 
     fn get_repository(&self, class_name: &str) -> Result<Arc<EntityRepository>, Thrown> {
