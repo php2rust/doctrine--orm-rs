@@ -331,6 +331,18 @@ pub trait UnitOfWorkOverrides: Send + Sync {
         None
     }
 
+    /// `getIdentityMap()`.
+    #[expect(
+        clippy::type_complexity,
+        reason = "the identity map as UnitOfWork::get_identity_map() gives it"
+    )]
+    fn get_identity_map(
+        &self,
+        _unit_of_work: &UnitOfWork,
+    ) -> Option<Vec<(String, Vec<(String, Object)>)>> {
+        None
+    }
+
     /// `scheduleCollectionDeletion($coll)`.
     fn schedule_collection_deletion(
         &self,
@@ -3367,6 +3379,10 @@ impl UnitOfWork {
     /// Gets the identity map of the `UnitOfWork`: root class name => id hash
     /// => entity.
     pub fn get_identity_map(&self) -> Vec<(String, Vec<(String, Object)>)> {
+        let overrides = self.overrides();
+        if let Some(identity_map) = overrides.and_then(|o| o.get_identity_map(self)) {
+            return identity_map;
+        }
         self.st()
             .identity_map
             .iter()

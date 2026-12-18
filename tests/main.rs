@@ -55,6 +55,7 @@ mod entity_persister_test_case;
 mod hydration;
 #[path = "common/hydrator_mock.rs"]
 mod hydrator_mock;
+mod lazy_entity_manager_test;
 #[path = "common/legacy.rs"]
 mod legacy;
 mod legacy_reflection_fields_test;
@@ -130,6 +131,7 @@ mod cascade_remove_order_test;
 mod change_filters_indexed_relation_test;
 mod change_filters_test;
 mod class_metadata_builder_test;
+mod class_metadata_factory_name_test;
 mod class_metadata_factory_test;
 mod class_metadata_load_event_test;
 mod class_metadata_test;
@@ -620,6 +622,7 @@ mod standard_entity_persister_test;
 mod static_php_mapping_driver_test;
 mod statistics_cache_logger_test;
 mod strongly_connected_components_test;
+mod subclass_overrides_test;
 mod switch_context_test;
 mod symfony_xml_driver_test;
 mod sync_collection_test;

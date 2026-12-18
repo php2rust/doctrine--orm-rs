@@ -10,6 +10,13 @@
 //! the factory has an entity manager (`setEntityManager($em)`), the
 //! events also go to the listeners of its event manager.
 //!
+//! A class that extends the factory (`Configuration::setClassMetadataFactoryName()`,
+//! which the entity manager instantiates: `new $metadataFactoryClassName()`)
+//! is a [`ClassMetadataFactorySubclass`] registered under its name
+//! ([`register_class_metadata_factory_class`]): the methods it overrides
+//! run where the ORM's would, and its `parent::` calls are the factory's
+//! `parent_*` methods.
+//!
 //! Upstream: doctrine/orm src/Mapping/ClassMetadataFactory.php
 
 use std::collections::HashSet;
@@ -223,9 +230,92 @@ impl FactoryConfiguration {
     }
 }
 
+/// A class that extends `Doctrine\ORM\Mapping\ClassMetadataFactory`.
+///
+/// Its methods are the ones a PHP subclass can override. Each method gets
+/// the factory as `$this`; its default is the ORM's own method
+/// (`parent::`), which the factory's `parent_*` method runs.
+pub trait ClassMetadataFactorySubclass: Send + Sync {
+    /// `getMetadataFor($className)`.
+    fn get_metadata_for(
+        &self,
+        this: &ClassMetadataFactory,
+        class_name: &str,
+    ) -> Result<Arc<ClassMetadata>, Thrown> {
+        this.parent_get_metadata_for(class_name)
+    }
+
+    /// `isTransient($className)`.
+    fn is_transient(&self, this: &ClassMetadataFactory, class_name: &str) -> Result<bool, Thrown> {
+        this.parent_is_transient(class_name)
+    }
+
+    /// `getLoadedMetadata()`.
+    fn get_loaded_metadata(
+        &self,
+        this: &ClassMetadataFactory,
+    ) -> Vec<(String, Arc<ClassMetadata>)> {
+        this.parent_get_loaded_metadata()
+    }
+
+    /// `doLoadMetadata($class, $parent, $rootEntityFound, $nonSuperclassParents)`.
+    fn do_load_metadata(
+        &self,
+        this: &ClassMetadataFactory,
+        class: &Arc<ClassMetadata>,
+        parent: Option<&Arc<ClassMetadata>>,
+        root_entity_found: bool,
+        non_superclass_parents: &[String],
+    ) -> Result<(), Thrown> {
+        this.parent_do_load_metadata(class, parent, root_entity_found, non_superclass_parents)
+    }
+}
+
+/// `new $class()` for a class that extends the factory.
+pub type ClassMetadataFactoryConstructor =
+    Arc<dyn Fn() -> Arc<dyn ClassMetadataFactorySubclass> + Send + Sync>;
+
+/// The registered subclasses, by lowercase name without a leading `\`.
+fn factory_classes()
+-> &'static RwLock<std::collections::HashMap<String, (String, ClassMetadataFactoryConstructor)>> {
+    static CLASSES: std::sync::OnceLock<
+        RwLock<std::collections::HashMap<String, (String, ClassMetadataFactoryConstructor)>>,
+    > = std::sync::OnceLock::new();
+    CLASSES.get_or_init(Default::default)
+}
+
+/// PHP's class lookup key: case-insensitive, without a leading `\`.
+fn class_key(class_name: &str) -> String {
+    class_name.trim_start_matches('\\').to_ascii_lowercase()
+}
+
+/// Registers `class_name`, a class that extends the ORM's factory.
+///
+/// `Configuration::setClassMetadataFactoryName()` can then name it. The
+/// class is declared to persistence's class registry as extending
+/// `Doctrine\ORM\Mapping\ClassMetadataFactory`.
+pub fn register_class_metadata_factory_class(
+    class_name: &str,
+    constructor: ClassMetadataFactoryConstructor,
+) {
+    use php_reflection::{ClassInfo, register_class};
+
+    let name = class_name.trim_start_matches('\\');
+    register_class(
+        ClassInfo::class(name).extends(crate::configuration::CLASS_METADATA_FACTORY_CLASS),
+    );
+    factory_classes()
+        .write()
+        .ignore_poison()
+        .insert(class_key(name), (name.to_owned(), constructor));
+}
+
 /// `Doctrine\ORM\Mapping\ClassMetadataFactory`.
 pub struct ClassMetadataFactory {
     state: ClassMetadataFactoryState<ClassMetadata>,
+    /// The class of the factory (`get_class($this)`) and, for a subclass,
+    /// its overrides.
+    class: (String, Option<Arc<dyn ClassMetadataFactorySubclass>>),
     configuration: RwLock<Option<FactoryConfiguration>>,
     driver: RwLock<Option<Arc<dyn MappingDriver>>>,
     embeddables_active_nesting: Mutex<HashSet<String>>,
@@ -266,7 +356,98 @@ impl ClassMetadataFactory {
             driver: RwLock::new(None),
             embeddables_active_nesting: Mutex::new(HashSet::new()),
             em: RwLock::new(Weak::<crate::entity_manager::EntityManager>::new()),
+            class: (
+                crate::configuration::CLASS_METADATA_FACTORY_CLASS.to_owned(),
+                None,
+            ),
         }
+    }
+
+    /// `new $className()`: the ORM's factory, or a registered class that
+    /// extends it ([`register_class_metadata_factory_class`]).
+    ///
+    /// # Errors
+    ///
+    /// PHP's `Error` for a class that is not registered.
+    pub fn new_of_class(class_name: &str) -> Result<Self, Thrown> {
+        let key = class_key(class_name);
+        if key == class_key(crate::configuration::CLASS_METADATA_FACTORY_CLASS) {
+            return Ok(Self::new());
+        }
+        let registered = factory_classes().read().ignore_poison().get(&key).cloned();
+        let Some((name, constructor)) = registered else {
+            return Err(Thrown::new(
+                "Error",
+                format!("Class \"{class_name}\" not found"),
+                0,
+            ));
+        };
+        let mut factory = Self::new();
+        factory.class = (name, Some(constructor()));
+        Ok(factory)
+    }
+
+    /// `new class () extends ClassMetadataFactory` (or a PHPUnit mock of
+    /// the factory): a factory of the class `class_name` whose overrides
+    /// are `subclass`, not registered for
+    /// `Configuration::setClassMetadataFactoryName()`.
+    pub fn new_subclass(class_name: &str, subclass: Arc<dyn ClassMetadataFactorySubclass>) -> Self {
+        let mut factory = Self::new();
+        factory.class = (
+            class_name.trim_start_matches('\\').to_owned(),
+            Some(subclass),
+        );
+        factory
+    }
+
+    /// `get_class($factory)`.
+    pub fn get_class_name(&self) -> &str {
+        &self.class.0
+    }
+
+    /// `getLoadedMetadata()`: the metadata loaded so far, or a subclass's
+    /// override of it.
+    pub fn get_loaded_metadata(&self) -> Vec<(String, Arc<ClassMetadata>)> {
+        match &self.class.1 {
+            Some(subclass) => subclass.get_loaded_metadata(self),
+            None => self.parent_get_loaded_metadata(),
+        }
+    }
+
+    /// `parent::getLoadedMetadata()`: the ORM's own method, for a
+    /// subclass's override.
+    pub fn parent_get_loaded_metadata(&self) -> Vec<(String, Arc<ClassMetadata>)> {
+        AbstractClassMetadataFactory::get_loaded_metadata(self)
+    }
+
+    /// `parent::getMetadataFor($className)`: the ORM's own method, for a
+    /// subclass's override.
+    pub fn parent_get_metadata_for(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
+        php2rust_doctrine_persistence::mapping::abstract_factory::get_metadata_for(self, class_name)
+    }
+
+    /// `parent::isTransient($className)`: the ORM's own method, for a
+    /// subclass's override.
+    pub fn parent_is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
+        php2rust_doctrine_persistence::mapping::abstract_factory::is_transient(self, class_name)
+    }
+
+    /// `parent::doLoadMetadata(...)`: the ORM's own method, for a
+    /// subclass's override.
+    pub fn parent_do_load_metadata(
+        &self,
+        class: &Arc<ClassMetadata>,
+        parent: Option<&Arc<ClassMetadata>>,
+        root_entity_found: bool,
+        non_superclass_parents: &[String],
+    ) -> Result<(), Thrown> {
+        let parent = parent.map(|parent| parent.read().clone());
+        self.load(
+            class,
+            parent.as_ref(),
+            root_entity_found,
+            non_superclass_parents,
+        )
     }
 
     /// `setEntityManager($em)` with an entity manager: the factory keeps
@@ -1042,13 +1223,35 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
         root_entity_found: bool,
         non_superclass_parents: &[String],
     ) -> Result<(), Thrown> {
-        let parent = parent.map(|parent| parent.read().clone());
-        self.load(
-            class,
-            parent.as_ref(),
-            root_entity_found,
-            non_superclass_parents,
-        )
+        match &self.class.1 {
+            Some(subclass) => subclass.do_load_metadata(
+                self,
+                class,
+                parent,
+                root_entity_found,
+                non_superclass_parents,
+            ),
+            None => self.parent_do_load_metadata(
+                class,
+                parent,
+                root_entity_found,
+                non_superclass_parents,
+            ),
+        }
+    }
+
+    fn get_metadata_for(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
+        match &self.class.1 {
+            Some(subclass) => subclass.get_metadata_for(self, class_name),
+            None => self.parent_get_metadata_for(class_name),
+        }
+    }
+
+    fn is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
+        match &self.class.1 {
+            Some(subclass) => subclass.is_transient(self, class_name),
+            None => self.parent_is_transient(class_name),
+        }
     }
 
     fn new_class_metadata_instance(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
