@@ -24,6 +24,7 @@ use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::mapping::class_metadata_factory::{
     ClassMetadataFactory, ClassMetadataFactorySubclass, register_class_metadata_factory_class,
 };
+use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory as _;
 use php2rust_doctrine_persistence::php_reflection;
 
 use crate::orm::{self, CMS_USER};
