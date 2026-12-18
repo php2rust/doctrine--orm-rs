@@ -251,7 +251,10 @@ pub trait ClassMetadataFactorySubclass: Send + Sync {
     }
 
     /// `getLoadedMetadata()`.
-    fn get_loaded_metadata(&self, this: &ClassMetadataFactory) -> Vec<(String, Arc<ClassMetadata>)> {
+    fn get_loaded_metadata(
+        &self,
+        this: &ClassMetadataFactory,
+    ) -> Vec<(String, Arc<ClassMetadata>)> {
         this.parent_get_loaded_metadata()
     }
 
@@ -390,7 +393,10 @@ impl ClassMetadataFactory {
     /// `Configuration::setClassMetadataFactoryName()`.
     pub fn new_subclass(class_name: &str, subclass: Arc<dyn ClassMetadataFactorySubclass>) -> Self {
         let mut factory = Self::new();
-        factory.class = (class_name.trim_start_matches('\\').to_owned(), Some(subclass));
+        factory.class = (
+            class_name.trim_start_matches('\\').to_owned(),
+            Some(subclass),
+        );
         factory
     }
 

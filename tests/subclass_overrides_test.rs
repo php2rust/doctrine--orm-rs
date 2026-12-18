@@ -59,7 +59,10 @@ fn mocked_class_metadata_factory() {
         Arc::new(FactoryMock(vec![Arc::clone(&first), first])),
     );
 
-    assert_eq!(factory.get_class_name(), "MockObject_ClassMetadataFactory_1");
+    assert_eq!(
+        factory.get_class_name(),
+        "MockObject_ClassMetadataFactory_1"
+    );
     let loaded = factory.get_loaded_metadata();
     assert_eq!(loaded.len(), 2);
     assert_eq!(loaded[0].0, "App\\First");
