@@ -130,6 +130,7 @@ mod cascade_remove_order_test;
 mod change_filters_indexed_relation_test;
 mod change_filters_test;
 mod class_metadata_builder_test;
+mod class_metadata_factory_name_test;
 mod class_metadata_factory_test;
 mod class_metadata_load_event_test;
 mod class_metadata_test;

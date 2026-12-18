@@ -83,12 +83,15 @@ impl EntityManager {
         let Some(driver) = config.get_metadata_driver_impl() else {
             return Err(exception::missing_mapping_driver_implementation());
         };
+        // `new $metadataFactoryClassName()`.
+        let metadata_factory = Arc::new(ClassMetadataFactory::new_of_class(
+            &config.get_class_metadata_factory_name(),
+        )?);
         // `$this->proxyFactory = new ProxyFactory($this, ...)`.
         crate::proxy::check_lazy_objects(&config)?;
         // `$conn->getDatabasePlatform()`, asked the first time it is
         // needed.
         let platform = LazyPlatform::of_connection(conn.clone());
-        let metadata_factory = Arc::new(ClassMetadataFactory::new());
         let factory_config =
             FactoryConfiguration::from_configuration(&config, driver, platform.clone());
         metadata_factory.set_entity_manager(factory_config);
