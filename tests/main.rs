@@ -55,9 +55,9 @@ mod entity_persister_test_case;
 mod hydration;
 #[path = "common/hydrator_mock.rs"]
 mod hydrator_mock;
+mod lazy_entity_manager_test;
 #[path = "common/legacy.rs"]
 mod legacy;
-mod lazy_entity_manager_test;
 mod legacy_reflection_fields_test;
 #[path = "common/load_metadata.rs"]
 mod load_metadata;

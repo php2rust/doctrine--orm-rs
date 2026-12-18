@@ -293,7 +293,9 @@ pub fn register_class_metadata_factory_class(
     use php_reflection::{ClassInfo, register_class};
 
     let name = class_name.trim_start_matches('\\');
-    register_class(ClassInfo::class(name).extends(crate::configuration::CLASS_METADATA_FACTORY_CLASS));
+    register_class(
+        ClassInfo::class(name).extends(crate::configuration::CLASS_METADATA_FACTORY_CLASS),
+    );
     factory_classes()
         .write()
         .ignore_poison()
@@ -346,7 +348,10 @@ impl ClassMetadataFactory {
             driver: RwLock::new(None),
             embeddables_active_nesting: Mutex::new(HashSet::new()),
             em: RwLock::new(Weak::<crate::entity_manager::EntityManager>::new()),
-            class: (crate::configuration::CLASS_METADATA_FACTORY_CLASS.to_owned(), None),
+            class: (
+                crate::configuration::CLASS_METADATA_FACTORY_CLASS.to_owned(),
+                None,
+            ),
         }
     }
 
@@ -382,17 +387,13 @@ impl ClassMetadataFactory {
     /// `parent::getMetadataFor($className)`: the ORM's own method, for a
     /// subclass's override.
     pub fn parent_get_metadata_for(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
-        php2rust_doctrine_persistence::mapping::abstract_factory::get_metadata_for(
-            self, class_name,
-        )
+        php2rust_doctrine_persistence::mapping::abstract_factory::get_metadata_for(self, class_name)
     }
 
     /// `parent::isTransient($className)`: the ORM's own method, for a
     /// subclass's override.
     pub fn parent_is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
-        php2rust_doctrine_persistence::mapping::abstract_factory::is_transient(
-            self, class_name,
-        )
+        php2rust_doctrine_persistence::mapping::abstract_factory::is_transient(self, class_name)
     }
 
     /// `parent::doLoadMetadata(...)`: the ORM's own method, for a

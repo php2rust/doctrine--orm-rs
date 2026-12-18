@@ -90,9 +90,8 @@ fn default_class_metadata_factory() {
 fn custom_class_metadata_factory_is_instantiated() {
     register();
     let em = orm::entity_manager_with(orm::connection(), |config| {
-        config.set_class_metadata_factory_name(
-            "\\doctrine\\tests\\orm\\CUSTOMCLASSMETADATAFACTORY",
-        );
+        config
+            .set_class_metadata_factory_name("\\doctrine\\tests\\orm\\CUSTOMCLASSMETADATAFACTORY");
     });
     let factory = em.get_metadata_factory();
 
@@ -105,7 +104,10 @@ fn custom_class_metadata_factory_is_instantiated() {
     assert!(!em.get_metadata_factory().is_transient("stdClass").unwrap());
 
     let loads = LOADS.load(Ordering::SeqCst);
-    assert_eq!(em.get_class_metadata("stdClass").unwrap().read().name, CMS_USER);
+    assert_eq!(
+        em.get_class_metadata("stdClass").unwrap().read().name,
+        CMS_USER
+    );
     assert!(LOADS.load(Ordering::SeqCst) > loads);
 }
 
