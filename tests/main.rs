@@ -624,6 +624,7 @@ mod statistics_cache_logger_test;
 mod strongly_connected_components_test;
 mod switch_context_test;
 mod symfony_xml_driver_test;
+mod subclass_overrides_test;
 mod sync_collection_test;
 mod table_mapping_test;
 mod ticket2481_test;

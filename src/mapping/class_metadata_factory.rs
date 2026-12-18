@@ -250,6 +250,11 @@ pub trait ClassMetadataFactorySubclass: Send + Sync {
         this.parent_is_transient(class_name)
     }
 
+    /// `getLoadedMetadata()`.
+    fn get_loaded_metadata(&self, this: &ClassMetadataFactory) -> Vec<(String, Arc<ClassMetadata>)> {
+        this.parent_get_loaded_metadata()
+    }
+
     /// `doLoadMetadata($class, $parent, $rootEntityFound, $nonSuperclassParents)`.
     fn do_load_metadata(
         &self,
@@ -379,9 +384,34 @@ impl ClassMetadataFactory {
         Ok(factory)
     }
 
+    /// `new class () extends ClassMetadataFactory` (or a PHPUnit mock of
+    /// the factory): a factory of the class `class_name` whose overrides
+    /// are `subclass`, not registered for
+    /// `Configuration::setClassMetadataFactoryName()`.
+    pub fn new_subclass(class_name: &str, subclass: Arc<dyn ClassMetadataFactorySubclass>) -> Self {
+        let mut factory = Self::new();
+        factory.class = (class_name.trim_start_matches('\\').to_owned(), Some(subclass));
+        factory
+    }
+
     /// `get_class($factory)`.
     pub fn get_class_name(&self) -> &str {
         &self.class.0
+    }
+
+    /// `getLoadedMetadata()`: the metadata loaded so far, or a subclass's
+    /// override of it.
+    pub fn get_loaded_metadata(&self) -> Vec<(String, Arc<ClassMetadata>)> {
+        match &self.class.1 {
+            Some(subclass) => subclass.get_loaded_metadata(self),
+            None => self.parent_get_loaded_metadata(),
+        }
+    }
+
+    /// `parent::getLoadedMetadata()`: the ORM's own method, for a
+    /// subclass's override.
+    pub fn parent_get_loaded_metadata(&self) -> Vec<(String, Arc<ClassMetadata>)> {
+        AbstractClassMetadataFactory::get_loaded_metadata(self)
     }
 
     /// `parent::getMetadataFor($className)`: the ORM's own method, for a
