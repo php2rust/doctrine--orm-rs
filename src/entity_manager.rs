@@ -836,10 +836,6 @@ impl EntityManager {
     ///
     /// Upstream keeps one `Expr` per entity manager; `Expr` has no state,
     /// so this is a new one.
-    #[expect(
-        clippy::unused_self,
-        reason = "an instance method in PHP; callers keep its call shape"
-    )]
     pub fn get_expression_builder(&self) -> crate::query::Expr {
         self.initialize_lazy();
         crate::query::Expr::new()

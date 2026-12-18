@@ -230,10 +230,11 @@ impl FactoryConfiguration {
     }
 }
 
-/// A class that extends `Doctrine\ORM\Mapping\ClassMetadataFactory`:
-/// the methods a PHP subclass can override. Each method gets the factory
-/// as `$this`; its default is the ORM's own method (`parent::`), which
-/// the factory's `parent_*` method runs.
+/// A class that extends `Doctrine\ORM\Mapping\ClassMetadataFactory`.
+///
+/// Its methods are the ones a PHP subclass can override. Each method gets
+/// the factory as `$this`; its default is the ORM's own method
+/// (`parent::`), which the factory's `parent_*` method runs.
 pub trait ClassMetadataFactorySubclass: Send + Sync {
     /// `getMetadataFor($className)`.
     fn get_metadata_for(
@@ -280,10 +281,11 @@ fn class_key(class_name: &str) -> String {
     class_name.trim_start_matches('\\').to_ascii_lowercase()
 }
 
-/// Registers `class_name`, a class that extends
-/// `Doctrine\ORM\Mapping\ClassMetadataFactory`, for
-/// `Configuration::setClassMetadataFactoryName()`. The class is declared
-/// to persistence's class registry as extending the ORM's factory.
+/// Registers `class_name`, a class that extends the ORM's factory.
+///
+/// `Configuration::setClassMetadataFactoryName()` can then name it. The
+/// class is declared to persistence's class registry as extending
+/// `Doctrine\ORM\Mapping\ClassMetadataFactory`.
 pub fn register_class_metadata_factory_class(
     class_name: &str,
     constructor: ClassMetadataFactoryConstructor,
