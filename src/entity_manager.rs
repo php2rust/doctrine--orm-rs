@@ -140,6 +140,7 @@ impl EntityManager {
     /// `getCache()`: the second level cache regions API, when the second
     /// level cache is enabled.
     pub fn get_cache(&self) -> Option<Arc<dyn crate::cache::Cache>> {
+        self.initialize_lazy();
         self.cache.get().cloned()
     }
 
@@ -156,6 +157,7 @@ impl EntityManager {
     }
 
     pub fn create_query(&self, dql: &str) -> crate::query::Query {
+        self.initialize_lazy();
         let query = crate::query::Query::new(&self.this());
         // `! empty($dql)`: "0" is empty too.
         if !dql.is_empty() && dql != "0" {
@@ -170,6 +172,7 @@ impl EntityManager {
         sql: &str,
         rsm: crate::query::ResultSetMapping,
     ) -> Result<crate::native_query::NativeQuery, Thrown> {
+        self.try_initialize_lazy()?;
         let query = crate::native_query::NativeQuery::new(&self.this());
         query.set_sql(sql);
         query.set_result_set_mapping(rsm)?;
@@ -178,6 +181,7 @@ impl EntityManager {
 
     /// Gets the enabled filters.
     pub fn get_filters(&self) -> &crate::query::FilterCollection {
+        self.initialize_lazy();
         self.filters_used
             .store(true, std::sync::atomic::Ordering::Relaxed);
         &self.filter_collection
@@ -185,16 +189,19 @@ impl EntityManager {
 
     /// Checks whether the state of the filter collection is clean.
     pub fn is_filters_state_clean(&self) -> bool {
+        self.initialize_lazy();
         !self.has_filters() || self.filter_collection.is_clean()
     }
 
     /// Checks whether the Entity Manager has filters.
     pub fn has_filters(&self) -> bool {
+        self.initialize_lazy();
         self.filters_used.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Gets the database connection object used by the `EntityManager`.
     pub fn get_connection(&self) -> &Arc<Connection> {
+        self.initialize_lazy();
         &self.conn
     }
 
@@ -204,6 +211,7 @@ impl EntityManager {
     /// this is the `SQLite` platform; the next database call throws the
     /// connection's error.
     pub fn get_platform(&self) -> &(dyn AbstractPlatform + Send + Sync) {
+        self.initialize_lazy();
         self.platform.get_or_sqlite()
     }
 
@@ -215,6 +223,7 @@ impl EntityManager {
         &self,
         hydration_mode: &str,
     ) -> Result<Box<dyn crate::internal::hydration::AbstractHydrator>, Thrown> {
+        self.try_initialize_lazy()?;
         if let Some(hydrator) = hydration_mode
             .parse::<i64>()
             .ok()
@@ -238,15 +247,18 @@ impl EntityManager {
 
     /// The platform as the metadata factory keeps it.
     pub fn shared_platform(&self) -> LazyPlatform {
+        self.initialize_lazy();
         self.platform.clone()
     }
 
     pub fn get_metadata_factory(&self) -> &Arc<ClassMetadataFactory> {
+        self.initialize_lazy();
         &self.metadata_factory
     }
 
     /// Starts a transaction on the underlying database connection.
     pub async fn begin_transaction(&self) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.conn
             .begin_transaction()
             .await
@@ -293,6 +305,7 @@ impl EntityManager {
 
     /// Commits a transaction on the underlying database connection.
     pub async fn commit(&self) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.conn
             .commit()
             .await
@@ -301,6 +314,7 @@ impl EntityManager {
 
     /// Performs a rollback on the underlying database connection.
     pub async fn rollback(&self) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.conn
             .roll_back()
             .await
@@ -309,17 +323,20 @@ impl EntityManager {
 
     /// Returns the ORM metadata descriptor for a class.
     pub fn get_class_metadata(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
+        self.try_initialize_lazy()?;
         self.metadata_factory.get_metadata_for(class_name)
     }
 
     /// `$em->getMetadataFactory()->isTransient($className)`.
     pub fn is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
+        self.try_initialize_lazy()?;
         self.metadata_factory.is_transient(class_name)
     }
 
     /// Flushes all changes to objects that have been queued up to now to
     /// the database.
     pub async fn flush(&self) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.error_if_closed()?;
         self.unit_of_work.commit().await
     }
@@ -343,6 +360,7 @@ impl EntityManager {
         lock_mode: impl Into<Option<LockMode>>,
         lock_version: Option<Value>,
     ) -> Result<Option<Object>, Thrown> {
+        self.try_initialize_lazy()?;
         let lock_mode = Self::lock_mode_or_none(lock_mode.into(), "find");
         let class = self
             .metadata_factory
@@ -470,6 +488,7 @@ impl EntityManager {
         lock_mode: LockMode,
         lock_version: Option<&Value>,
     ) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.unit_of_work
             .lock(entity, lock_mode, lock_version)
             .await
@@ -505,6 +524,7 @@ impl EntityManager {
         entity_name: &str,
         id: Value,
     ) -> Result<Option<Object>, Thrown> {
+        self.try_initialize_lazy()?;
         let class = self
             .metadata_factory
             .get_metadata_for(entity_name.trim_start_matches('\\'))?;
@@ -562,6 +582,7 @@ impl EntityManager {
     /// Gets the proxy factory used by the `EntityManager` to create entity
     /// proxies.
     pub fn get_proxy_factory(&self) -> crate::proxy::ProxyFactory {
+        self.initialize_lazy();
         let stored = self.proxy_factory.read().ignore_poison().clone();
         if let Some(proxy_factory) = stored {
             return proxy_factory;
@@ -572,12 +593,14 @@ impl EntityManager {
     /// `EntityManagerMock::setProxyFactory()` of upstream's tests: the
     /// proxy factory the manager gives from now on.
     pub fn set_proxy_factory(&self, proxy_factory: crate::proxy::ProxyFactory) {
+        self.initialize_lazy();
         *self.proxy_factory.write().ignore_poison() = Some(proxy_factory);
     }
 
     /// `ProxyFactory::getProxy()`: an uninitialized lazy ghost of the class
     /// with its identifier set.
     pub fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown> {
+        self.try_initialize_lazy()?;
         let class = self.get_class_metadata(class_name)?;
         let info = class.read();
         let proxy = info.new_instance()?;
@@ -604,6 +627,7 @@ impl EntityManager {
     /// Clears the `EntityManager`. All entities that are currently managed
     /// by this `EntityManager` become detached.
     pub fn clear(&self) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.unit_of_work.clear()
     }
 
@@ -653,25 +677,50 @@ impl EntityManager {
         self.lazy_initializer.read().ignore_poison().is_some()
     }
 
-    /// Runs the lazy ghost's initializer once, on first use. A failed
-    /// initializer leaves the entity manager lazy, as PHP leaves it.
+    /// `ReflectionClass::initializeLazyObject($em)`: runs the lazy
+    /// ghost's initializer, if it has not run.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer throws; the entity manager stays lazy.
+    pub fn initialize_lazy_object(&self) -> Result<(), Thrown> {
+        self.try_initialize_lazy()
+    }
+
+    /// Runs the lazy ghost's initializer once, on first use, as PHP does
+    /// on the first access to the ghost's state. A method that cannot
+    /// throw ignores the initializer's error.
     fn initialize_lazy(&self) {
+        let _ = self.try_initialize_lazy();
+    }
+
+    /// Runs the lazy ghost's initializer once, on first use. A failed
+    /// initializer leaves the entity manager lazy, as PHP leaves it, and
+    /// its error is the method's.
+    fn try_initialize_lazy(&self) -> Result<(), Thrown> {
+        if self.lazy_initializer.read().ignore_poison().is_none() {
+            return Ok(());
+        }
         let initializer = self.lazy_initializer.write().ignore_poison().take();
         if let Some(initializer) = initializer
-            && initializer(self).is_err()
+            && let Err(error) = initializer(self)
         {
             *self.lazy_initializer.write().ignore_poison() = Some(initializer);
+            return Err(error);
         }
+        Ok(())
     }
 
     /// Tells the `EntityManager` to make an instance managed and persistent.
     pub fn persist(&self, object: &Object) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.error_if_closed()?;
         self.unit_of_work.persist(object)
     }
 
     /// Removes an entity instance.
     pub async fn remove(&self, object: &Object) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.error_if_closed()?;
         self.unit_of_work.remove(object).await
     }
@@ -689,6 +738,7 @@ impl EntityManager {
         object: &Object,
         lock_mode: impl Into<Option<LockMode>>,
     ) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         let lock_mode = Self::lock_mode_or_none(lock_mode.into(), "refresh");
 
         self.error_if_closed()?;
@@ -712,11 +762,13 @@ impl EntityManager {
     /// Detaches an entity from the `EntityManager`, causing a managed entity
     /// to become detached.
     pub fn detach(&self, object: &Object) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.unit_of_work.detach(object)
     }
 
     /// Gets the repository for an entity class.
     pub fn get_repository(&self, class_name: &str) -> Result<Arc<EntityRepository>, Thrown> {
+        self.try_initialize_lazy()?;
         self.repository_factory
             .get_repository(&self.this(), class_name)
     }
@@ -724,6 +776,7 @@ impl EntityManager {
     /// Determines whether an entity instance is managed in this
     /// `EntityManager`.
     pub fn contains(&self, object: &Object) -> Result<bool, Thrown> {
+        self.try_initialize_lazy()?;
         Ok(self.unit_of_work.is_scheduled_for_insert(object)
             || self.unit_of_work.is_in_identity_map(object)?
                 && !self.unit_of_work.is_scheduled_for_delete(object))
@@ -731,15 +784,18 @@ impl EntityManager {
 
     /// The event manager (a copy; [`Self::with_event_manager`] changes it).
     pub fn get_event_manager(&self) -> EventManager {
+        self.initialize_lazy();
         self.event_manager.read().ignore_poison().clone()
     }
 
     /// Changes the event manager (`$em->getEventManager()->addEventListener(...)`).
     pub fn with_event_manager<T>(&self, f: impl FnOnce(&mut EventManager) -> T) -> T {
+        self.initialize_lazy();
         f(&mut self.event_manager.write().ignore_poison())
     }
 
     pub fn get_configuration(&self) -> &Configuration {
+        self.initialize_lazy();
         &self.config
     }
 
@@ -762,12 +818,14 @@ impl EntityManager {
     /// Helper method to initialize a lazy loading proxy or persistent
     /// collection.
     pub async fn initialize_object(&self, obj: &Object) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
         self.unit_of_work.initialize_object(obj).await
     }
 
     /// Helper method to check whether a lazy loading proxy or persistent
     /// collection has been initialized.
     pub fn is_uninitialized_object(&self, value: &Value) -> bool {
+        self.initialize_lazy();
         self.unit_of_work.is_uninitialized_object(value)
     }
 }
@@ -783,16 +841,26 @@ impl EntityManager {
         reason = "an instance method in PHP; callers keep its call shape"
     )]
     pub fn get_expression_builder(&self) -> crate::query::Expr {
+        self.initialize_lazy();
         crate::query::Expr::new()
     }
 
     /// Create a `QueryBuilder` instance
     pub fn create_query_builder(&self) -> crate::query_builder::QueryBuilder {
+        self.initialize_lazy();
         crate::query_builder::QueryBuilder::new(self.this().as_query_context())
     }
 }
 
 impl EntityManagerInterface for EntityManager {
+    fn is_uninitialized_lazy_object(&self) -> bool {
+        Self::is_uninitialized_lazy_object(self)
+    }
+
+    fn as_entity_manager(&self) -> Option<&EntityManager> {
+        Some(self)
+    }
+
     fn as_object_manager(&self) -> &dyn php2rust_doctrine_persistence::ObjectManager {
         self
     }

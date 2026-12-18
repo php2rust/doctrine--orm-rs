@@ -266,6 +266,23 @@ pub trait EntityManagerInterface: Send + Sync {
     /// the generic `with_event_manager` calls it.
     #[doc(hidden)]
     fn with_event_manager_dyn(&self, f: &mut dyn FnMut(&mut EventManager));
+
+    /// `(new ReflectionClass($em))->isUninitializedLazyObject($em)`: whether
+    /// the manager is a lazy object whose initializer has not run (an
+    /// [`EntityManager`](crate::entity_manager::EntityManager) made by
+    /// `new_lazy_ghost()` or `reset_as_lazy_ghost()`). Other managers,
+    /// decorators included, are not lazy objects.
+    fn is_uninitialized_lazy_object(&self) -> bool {
+        false
+    }
+
+    /// `$em instanceof EntityManager ? $em : null`: the manager as the
+    /// ORM's own `EntityManager` (not a decorator or another
+    /// implementation), for its methods outside the interface
+    /// (`reset_as_lazy_ghost()`, `initialize_lazy_object()`).
+    fn as_entity_manager(&self) -> Option<&crate::entity_manager::EntityManager> {
+        None
+    }
 }
 
 impl std::fmt::Debug for dyn EntityManagerInterface + '_ {
