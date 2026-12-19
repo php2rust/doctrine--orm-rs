@@ -182,7 +182,10 @@ fn a_generator_service_is_an_abstract_id_generator_object() {
     assert_eq!(object.class(), "App\\Doctrine\\ServiceGenerator");
     assert!(object.instance_of("Doctrine\\ORM\\Id\\AbstractIdGenerator"));
     assert_eq!(
-        object.call_method("isPostInsertGenerator", &[]).unwrap().unwrap(),
+        object
+            .call_method("isPostInsertGenerator", &[])
+            .unwrap()
+            .unwrap(),
         Value::Bool(false)
     );
 
