@@ -604,23 +604,19 @@ impl EntityManager {
         let class = self.get_class_metadata(class_name)?;
         let info = class.read();
         let proxy = info.new_instance()?;
-        info.set_identifier_values(&proxy, identifier)?;
         if let Some(ghost) = downcast::<EntityObject>(&proxy) {
-            ghost.set_lazy(true);
-            for field in &info.identifier {
-                ghost.skip_lazy_property(field);
-            }
             // The proxy factory's initializer: the entity manager loads
             // the ghost where code reads it (PLAN.md, D1).
             let em = self.this.clone();
-            let object = Arc::downgrade(&proxy);
-            ghost.set_initializer(Arc::new(move || {
-                let (Some(em), Some(object)) = (em.upgrade(), object.upgrade()) else {
+            ghost.make_managed_ghost(Arc::new(move |object| {
+                let Some(em) = em.upgrade() else {
                     return Ok(());
                 };
-                crate::run_now::run_now(em.initialize_object(&object))
+                em.try_initialize_lazy()?;
+                crate::run_now::run_now(em.unit_of_work.load_ghost(object))
             }));
         }
+        info.set_identifier_values(&proxy, identifier)?;
         Ok(proxy)
     }
 

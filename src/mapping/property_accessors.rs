@@ -43,11 +43,18 @@ fn set_raw(reflection: &ReflectionProperty, object: &Object, value: Value) -> Re
         proxy.set_initialized(false);
         return result;
     }
+    // setRawValueWithoutLazyInitialization()
+    if let Some(entity) = object.downcast_ref::<EntityObject>() {
+        return entity.set_without_initialization(reflection.get_name(), value);
+    }
     reflection.set_value(object.as_ref(), value)
 }
 
-/// `((array) $object)[$key] ?? null`.
+/// `((array) $object)[$key] ?? null`: a lazy ghost stays uninitialized.
 fn get_raw(reflection: &ReflectionProperty, object: &Object) -> Value {
+    if let Some(entity) = object.downcast_ref::<EntityObject>() {
+        return entity.get(reflection.get_name()).unwrap_or_default();
+    }
     php_reflection::read_property(object.as_ref(), reflection.get_name())
         .and_then(Result::ok)
         .unwrap_or_default()
@@ -180,6 +187,11 @@ impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
     }
 
     fn get_value(&self, object: &Object) -> Result<Value, Thrown> {
+        // `isInitialized()` initializes a lazy ghost, or throws what its
+        // initializer throws.
+        if let Some(entity) = object.downcast_ref::<EntityObject>() {
+            entity.initialize_for(self.reflection_property.get_name())?;
+        }
         if self.reflection_property.is_initialized(object.as_ref()) {
             self.parent.get_value(object)
         } else {
@@ -229,7 +241,13 @@ impl ReadonlyAccessor {
 
 impl PropertyAccessor for ReadonlyAccessor {
     fn set_value(&self, object: &Object, value: Value) -> Result<(), Thrown> {
-        if !self.reflection_property.is_initialized(object.as_ref()) {
+        // `isLazy()` first: a lazy property is written without
+        // initializing the object.
+        let initialized = object.downcast_ref::<EntityObject>().map_or_else(
+            || self.reflection_property.is_initialized(object.as_ref()),
+            |entity| entity.is_initialized(self.reflection_property.get_name()),
+        );
+        if !initialized {
             return self.parent.set_value(object, value);
         }
         if !self.parent.get_value(object)?.identical(&value) {

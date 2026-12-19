@@ -697,12 +697,8 @@ impl UnitOfWork {
         for entity in insertions {
             let class = em.get_class_metadata(entity.class())?;
             if self.is_uninitialized_object(&Value::Object(entity.clone())) {
-                // `$class->reflClass->initializeLazyObject($entity)`: the
-                // ghost's own initializer runs.
-                match downcast::<EntityObject>(&entity) {
-                    Some(ghost) if ghost.has_initializer() => ghost.initialize()?,
-                    _ => self.initialize_object(&entity).await?,
-                }
+                // `$class->reflClass->initializeLazyObject($entity)`
+                self.initialize_object(&entity).await?;
             }
             self.compute_change_set(&class, &entity).await?;
         }
@@ -2754,7 +2750,7 @@ impl UnitOfWork {
 
             if self.is_uninitialized_object(&Value::Object(entity.clone())) {
                 if let Some(ghost) = downcast::<EntityObject>(&entity) {
-                    ghost.set_lazy(false);
+                    ghost.mark_lazy_object_as_initialized();
                 }
             } else if !hints.refresh
                 || hints
@@ -3891,33 +3887,44 @@ impl UnitOfWork {
         if let Some(pc) = downcast::<PersistentCollection>(obj) {
             return pc.initialize().await;
         }
-        if let Some(ghost) = downcast::<EntityObject>(obj)
-            && ghost.is_uninitialized_lazy_object()
-        {
-            let em = self.em()?;
-            let class = em.get_class_metadata(obj.class())?;
-            let name = class.read().name.clone();
-            let registered = self.st().entity_identifiers.get(&object_id(obj)).cloned();
-            // A proxy of `ProxyFactory::getProxy()` that is not managed
-            // loads by the identifier it was made with (set on it).
-            let id = match registered {
-                Some(id) => id,
-                None => class.read().get_identifier_values(obj)?,
-            };
-            let identifier = self.normalize_identifier(&class, &id).await?;
-            // The proxy factory's persister: the cached one when the
-            // entity is cached.
-            let found = self
-                .get_entity_persister_interface(&name)?
-                .load_by_id(&identifier, Some(obj))
-                .await?;
-            if found.is_none() {
-                return Err(exception::entity_not_found_from_class_name_and_identifier(
-                    &name,
-                    &crate::utility::string_pairs(&id),
-                ));
-            }
-            ghost.set_lazy(false);
+        let Some(ghost) = downcast::<EntityObject>(obj) else {
+            return Ok(());
+        };
+        if !ghost.is_loaded_by_manager() {
+            return ghost.initialize();
+        }
+        if let Some(initialization) = ghost.begin_initialization() {
+            self.load_ghost(obj).await?;
+            initialization.finish();
+        }
+        Ok(())
+    }
+
+    /// The initializer of the lazy ghosts of `ProxyFactory::getProxy()`:
+    /// loads the entity by its identifier.
+    pub(crate) async fn load_ghost(&self, obj: &Object) -> Result<(), Thrown> {
+        let em = self.em()?;
+        let class = em.get_class_metadata(obj.class())?;
+        let name = class.read().name.clone();
+        let registered = self.st().entity_identifiers.get(&object_id(obj)).cloned();
+        // A proxy of `ProxyFactory::getProxy()` that is not managed
+        // loads by the identifier it was made with (set on it).
+        let id = match registered {
+            Some(id) => id,
+            None => class.read().get_identifier_values(obj)?,
+        };
+        let identifier = self.normalize_identifier(&class, &id).await?;
+        // The proxy factory's persister: the cached one when the
+        // entity is cached.
+        let found = self
+            .get_entity_persister_interface(&name)?
+            .load_by_id(&identifier, Some(obj))
+            .await?;
+        if found.is_none() {
+            return Err(exception::entity_not_found_from_class_name_and_identifier(
+                &name,
+                &crate::utility::string_pairs(&id),
+            ));
         }
         Ok(())
     }

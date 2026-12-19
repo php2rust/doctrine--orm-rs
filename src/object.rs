@@ -8,13 +8,20 @@
 //! constructor. Reflection reads and writes them through
 //! `php_reflection::ReflectionObject`.
 //!
+//! An object may be one of PHP 8.4's native lazy ghosts:
+//! [`EntityObject::new_lazy_ghost`] makes one,
+//! [`EntityObject::reset_as_lazy_ghost`] turns an object back into one, and
+//! the first access to a property that is still lazy runs the initializer.
+//! The object counts as initialized while its initializer runs. The
+//! `DocumentObject` of php2rust/doctrine--mongodb-odm-rs has the same
+//! methods.
+//!
 //! A class and a parent that both declare a private property of the same
 //! name share one slot here (PHP keeps both).
 //!
 //! Upstream: doctrine/orm src/Proxy/InternalProxy.php
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock, Weak};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use php_value::lazy_properties::LazyProperties;
 use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
@@ -35,29 +42,83 @@ struct ProxyState {
     set_initialized_calls: u64,
 }
 
-/// A lazy ghost's initializer (`newLazyGhost($initializer)`): loads the
-/// object's state.
-pub type Initializer = Arc<dyn Fn() -> Result<(), Thrown> + Send + Sync>;
+/// The declared properties of an object, in order; `None` is an
+/// uninitialized typed property (or one that is still lazy).
+type Properties = Vec<(String, Option<Value>)>;
+
+/// A lazy ghost's initializer (`newLazyGhost($initializer)`): it gets the
+/// object and loads its state.
+pub type Initializer = Arc<dyn Fn(&Object) -> Result<(), Thrown> + Send + Sync>;
+
+/// Who loads a lazy ghost.
+#[derive(Clone)]
+enum Loader {
+    /// The initializer its maker gave it.
+    Own(Initializer),
+    /// The entity manager that made it (`ProxyFactory::getProxy()`), which
+    /// can also load it asynchronously (`UnitOfWork::initialize_object()`).
+    /// The initializer loads it where a property is read.
+    Manager(Initializer),
+}
+
+/// The lazy ghost state of an object (none for an ordinary object).
+#[derive(Default)]
+struct Ghost {
+    lazy: LazyProperties,
+    /// What loads the object; set while it is an uninitialized ghost.
+    loader: Option<Loader>,
+    /// The initializer is running: the object is not lazy meanwhile.
+    initializing: bool,
+}
 
 /// An instance of a registered class.
 pub struct EntityObject {
     class: String,
     /// The object itself, for `$this` in the bodies of its methods.
     this: Weak<Self>,
-    /// The declared properties; `None` is an uninitialized typed
-    /// property.
-    properties: RwLock<Vec<(String, Option<Value>)>>,
+    properties: RwLock<Properties>,
     /// The `readonly` properties, with the class that declares each.
     readonly: Vec<(String, String)>,
     proxy: Option<RwLock<ProxyState>>,
-    /// PHP 8.4's lazy ghost state (`ReflectionClass::newLazyGhost()`):
-    /// `true` while the object is an uninitialized lazy object.
-    lazy: RwLock<LazyProperties>,
-    /// What loads the object while it is a lazy ghost.
-    initializer: RwLock<Option<Initializer>>,
-    /// The initializer is running: PHP marks the object non-lazy while it
-    /// runs, so its own reads and writes do not start it again.
-    initializing: AtomicBool,
+    ghost: Mutex<Ghost>,
+}
+
+/// The non-static properties `$class` and its parents declare, with their
+/// defaults, and the `readonly` ones with their declaring class. `None`
+/// when the class is not declared.
+fn declared_properties(class: &str) -> Option<(Properties, Vec<(String, String)>)> {
+    let mut properties = Properties::new();
+    let mut readonly = Vec::new();
+    let mut current = Some(php_reflection::class_info(class)?);
+    let mut depth = 0;
+    while let Some(class_info) = current {
+        for property in class_info.properties() {
+            let name = property.name();
+            if properties.iter().any(|(known, _)| known == name) {
+                continue;
+            }
+            let Ok(reflection) = ReflectionProperty::new(class_info.name(), name) else {
+                continue;
+            };
+            if reflection.is_static() {
+                continue;
+            }
+            if reflection.is_readonly() {
+                readonly.push((name.to_owned(), class_info.name().to_owned()));
+            }
+            let value = reflection
+                .has_default_value()
+                .then(|| reflection.get_default_value())
+                .or_else(|| (!reflection.has_type()).then_some(Value::Null));
+            properties.push((name.to_owned(), value));
+        }
+        depth += 1;
+        current = class_info
+            .parent()
+            .filter(|_| depth < 64)
+            .and_then(php_reflection::class_info);
+    }
+    Some((properties, readonly))
 }
 
 impl std::fmt::Debug for EntityObject {
@@ -66,7 +127,7 @@ impl std::fmt::Debug for EntityObject {
             .field("class", &self.class)
             .field("properties", &self.properties)
             .field("proxy", &self.proxy)
-            .field("lazy", &self.lazy)
+            .field("lazy", &self.is_uninitialized_lazy_object())
             .finish_non_exhaustive()
     }
 }
@@ -80,37 +141,7 @@ impl EntityObject {
     pub fn instantiate(class: &str) -> Option<Arc<Self>> {
         register_reflection_object::<Self>();
         let info = php_reflection::class_info(class)?;
-        let mut properties: Vec<(String, Option<Value>)> = Vec::new();
-        let mut readonly: Vec<(String, String)> = Vec::new();
-        let mut current = Some(info.clone());
-        let mut depth = 0;
-        while let Some(class_info) = current {
-            for property in class_info.properties() {
-                let name = property.name();
-                if properties.iter().any(|(known, _)| known == name) {
-                    continue;
-                }
-                let Ok(reflection) = ReflectionProperty::new(class_info.name(), name) else {
-                    continue;
-                };
-                if reflection.is_static() {
-                    continue;
-                }
-                if reflection.is_readonly() {
-                    readonly.push((name.to_owned(), class_info.name().to_owned()));
-                }
-                let value = reflection
-                    .has_default_value()
-                    .then(|| reflection.get_default_value())
-                    .or_else(|| (!reflection.has_type()).then_some(Value::Null));
-                properties.push((name.to_owned(), value));
-            }
-            depth += 1;
-            current = class_info
-                .parent()
-                .filter(|_| depth < 64)
-                .and_then(php_reflection::class_info);
-        }
+        let (properties, readonly) = declared_properties(class)?;
         let proxy = php_reflection::is_a(info.name(), INTERNAL_PROXY)
             .then(|| RwLock::new(ProxyState::default()));
         Some(Arc::new_cyclic(|this| Self {
@@ -119,9 +150,7 @@ impl EntityObject {
             properties: RwLock::new(properties),
             readonly,
             proxy,
-            lazy: RwLock::new(LazyProperties::default()),
-            initializer: RwLock::new(None),
-            initializing: AtomicBool::new(false),
+            ghost: Mutex::default(),
         }))
     }
 
@@ -134,13 +163,66 @@ impl EntityObject {
         initializer: impl Fn(&Object) -> Result<(), Thrown> + Send + Sync + 'static,
     ) -> Option<Object> {
         let ghost = Self::instantiate(class)?;
-        let this = Arc::downgrade(&ghost);
-        ghost.set_initializer(Arc::new(move || match this.upgrade() {
-            Some(object) => initializer(&(object as Object)),
-            None => Ok(()),
-        }));
-        ghost.set_lazy(true);
-        Some(ghost as Object)
+        ghost.make_lazy(Loader::Own(Arc::new(initializer)));
+        Some(ghost)
+    }
+
+    /// `ReflectionClass::resetAsLazyGhost($object, $initializer)`: the
+    /// object loses its state and becomes an uninitialized lazy ghost. An
+    /// object of a final class keeps its initialized `readonly`
+    /// properties.
+    ///
+    /// # Errors
+    ///
+    /// `ReflectionException` for an object that is lazy already, `Error`
+    /// while its initializer is running.
+    pub fn reset_as_lazy_ghost(
+        &self,
+        initializer: impl Fn(&Object) -> Result<(), Thrown> + Send + Sync + 'static,
+    ) -> Result<(), Thrown> {
+        let (lazy, initializing) = {
+            let ghost = self.ghost.lock().ignore_poison();
+            (ghost.lazy.is_uninitialized(), ghost.initializing)
+        };
+        if initializing {
+            return Err(Thrown::new(
+                "Error",
+                "Can not reset an object while it is being initialized",
+                0,
+            ));
+        }
+        if lazy {
+            return Err(Thrown::new(
+                "ReflectionException",
+                "Object is already lazy",
+                0,
+            ));
+        }
+        self.make_lazy(Loader::Own(Arc::new(initializer)));
+        Ok(())
+    }
+
+    /// Makes a new object a lazy ghost that its entity manager loads
+    /// (`ProxyFactory::getProxy()`).
+    pub(crate) fn make_managed_ghost(&self, initializer: Initializer) {
+        self.make_lazy(Loader::Manager(initializer));
+    }
+
+    fn make_lazy(&self, loader: Loader) {
+        let is_final = php_reflection::class_info(&self.class).is_some_and(|info| info.is_final());
+        let mut names = Vec::new();
+        for (name, value) in self.properties.write().ignore_poison().iter_mut() {
+            let kept = is_final && value.is_some() && self.is_readonly(name);
+            if !kept {
+                *value = None;
+                names.push(name.clone());
+            }
+        }
+        *self.ghost.lock().ignore_poison() = Ghost {
+            lazy: LazyProperties::new(names),
+            loader: Some(loader),
+            initializing: false,
+        };
     }
 
     /// As a `php_value::Object`.
@@ -148,7 +230,9 @@ impl EntityObject {
         Self::instantiate(class).map(|object| object as Object)
     }
 
-    /// The value of an initialized property.
+    /// `((array) $object)[$name] ?? null`: the value of an initialized
+    /// property. It does not initialize a lazy ghost: use [`Self::read`]
+    /// for `$object->name`.
     pub fn get(&self, name: &str) -> Option<Value> {
         self.properties
             .read()
@@ -202,56 +286,107 @@ impl EntityObject {
         self.readonly.iter().any(|(known, _)| known == name)
     }
 
-    /// Sets the initializer of a lazy ghost.
-    pub fn set_initializer(&self, initializer: Initializer) {
-        *self.initializer.write().ignore_poison() = Some(initializer);
-    }
-
-    /// Runs the initializer when `name` is a lazy property and it is not
-    /// already running.
-    fn initialize_for(&self, name: &str) -> Result<(), Thrown> {
-        let lazy = self.lazy.read().ignore_poison().is_lazy(name);
-        if lazy {
+    /// Initializes the object when `name` is one of its lazy properties.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer throws.
+    pub fn initialize_for(&self, name: &str) -> Result<(), Thrown> {
+        if self.is_lazy_property(name) {
             self.initialize()?;
         }
         Ok(())
     }
 
-    /// Initializes the lazy ghost (`initializeLazyObject()`): runs its
-    /// initializer once, unless the object is not lazy, has none, or is
-    /// being initialized.
+    /// `ReflectionClass::initializeLazyObject($object)`: runs the
+    /// initializer of an uninitialized lazy ghost, once. The lazy
+    /// properties get their defaults first.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer throws; the object is as it was before, and
+    /// still lazy, then.
     pub fn initialize(&self) -> Result<(), Thrown> {
-        if !self.is_uninitialized_lazy_object() {
-            return Ok(());
-        }
-        let Some(initializer) = self.initializer.read().ignore_poison().clone() else {
+        let Some(this) = self.this.upgrade() else {
             return Ok(());
         };
-        if self.initializing.swap(true, Ordering::AcqRel) {
+        let Some(initialization) = self.begin_initialization() else {
             return Ok(());
-        }
-        let result = initializer();
-        self.initializing.store(false, Ordering::Release);
-        if result.is_ok() {
-            // PHP marks the object initialized once its initializer returns.
-            self.set_lazy(false);
-        }
-        result
+        };
+        let (Loader::Own(initializer) | Loader::Manager(initializer)) = &initialization.loader;
+        initializer(&(this as Object))?;
+        initialization.finish();
+        Ok(())
     }
 
-    /// Whether the lazy ghost has an initializer (`newLazyGhost()` gave
-    /// it one).
-    pub fn has_initializer(&self) -> bool {
-        self.initializer.read().ignore_poison().is_some()
+    /// Starts the initialization of an uninitialized lazy ghost (`None` for
+    /// another object): its lazy properties get their defaults, and it is
+    /// not lazy from now on. It is a ghost again, as it was before, when
+    /// the result is dropped without [`Initialization::finish`].
+    pub(crate) fn begin_initialization(&self) -> Option<Initialization<'_>> {
+        let mut ghost = self.ghost.lock().ignore_poison();
+        if !ghost.lazy.is_uninitialized() {
+            return None;
+        }
+        let loader = ghost.loader.take()?;
+        let before = self.properties.read().ignore_poison().clone();
+        let lazy_names = before
+            .iter()
+            .filter(|(name, _)| ghost.lazy.is_lazy(name))
+            .map(|(name, _)| name.clone())
+            .collect();
+        self.write_lazy_defaults(&ghost.lazy);
+        ghost.lazy.mark_initialized();
+        ghost.initializing = true;
+        drop(ghost);
+        Some(Initialization {
+            entity: self,
+            loader,
+            before: Some((before, lazy_names)),
+        })
     }
 
-    /// Writes a declared property (`$object->name = $value`): `false` when
-    /// the class declares no such property.
+    /// Whether the object is an uninitialized lazy ghost that its entity
+    /// manager loads, not an initializer of its own.
+    pub(crate) fn is_loaded_by_manager(&self) -> bool {
+        matches!(
+            self.ghost.lock().ignore_poison().loader,
+            Some(Loader::Manager(_))
+        )
+    }
+
+    /// `ReflectionProperty::setRawValueWithoutLazyInitialization($object,
+    /// $value)`: writes a declared property, `readonly` or not, without
+    /// initializing a lazy ghost; `false` when the class declares no such
+    /// property.
     pub fn set(&self, name: &str, value: Value) -> bool {
-        self.write(name, Some(value)).is_some()
+        let written = self.write(name, Some(value)).is_some();
+        if written {
+            self.complete_property(name);
+        }
+        written
     }
 
-    /// Whether a declared property is initialized.
+    /// The same, with PHP's `Error` for a `readonly` property that is
+    /// initialized already.
+    pub(crate) fn set_without_initialization(
+        &self,
+        name: &str,
+        value: Value,
+    ) -> Result<(), Thrown> {
+        self.check_readonly(name, "modify")?;
+        if self.set(name, value) {
+            Ok(())
+        } else {
+            Err(Thrown::new(
+                "ReflectionException",
+                format!("Property {}::${name} does not exist", self.class),
+                0,
+            ))
+        }
+    }
+
+    /// Whether a declared property is initialized (a lazy one is not).
     pub fn is_initialized(&self, name: &str) -> bool {
         self.get(name).is_some()
     }
@@ -265,33 +400,102 @@ impl EntityObject {
         })
     }
 
-    /// `ReflectionClass::isUninitializedLazyObject()`.
+    /// `ReflectionClass::isUninitializedLazyObject($object)`: `false` while
+    /// the initializer runs.
     pub fn is_uninitialized_lazy_object(&self) -> bool {
-        self.lazy.read().ignore_poison().is_uninitialized()
+        self.ghost.lock().ignore_poison().lazy.is_uninitialized()
     }
 
-    /// Makes the object an uninitialized lazy ghost (`newLazyGhost()`), or
-    /// marks it initialized (`markLazyObjectAsInitialized()`).
-    pub fn set_lazy(&self, lazy: bool) {
-        let mut state = self.lazy.write().ignore_poison();
-        if lazy {
-            let properties = self.properties.read().ignore_poison();
-            *state = LazyProperties::new(properties.iter().map(|(name, _)| name.clone()));
-        } else {
-            state.mark_initialized();
+    /// `ReflectionClass::markLazyObjectAsInitialized($object)`: the lazy
+    /// properties get their defaults, and the initializer does not run.
+    pub fn mark_lazy_object_as_initialized(&self) {
+        let mut ghost = self.ghost.lock().ignore_poison();
+        if ghost.lazy.is_uninitialized() {
+            self.write_lazy_defaults(&ghost.lazy);
+            ghost.lazy.mark_initialized();
+            ghost.loader = None;
         }
     }
 
-    /// Mark an identifier property as excluded from lazy initialization.
+    /// `ReflectionProperty::skipLazyInitialization($object)`: the property
+    /// gets its default and no longer runs the initializer.
     pub fn skip_lazy_property(&self, name: &str) {
-        self.lazy.write().ignore_poison().complete_property(name);
+        if !self.is_lazy_property(name) {
+            return;
+        }
+        let default = declared_properties(&self.class)
+            .and_then(|(declared, _)| declared.into_iter().find(|(known, _)| known == name))
+            .and_then(|(_, value)| value);
+        self.write(name, default);
+        self.complete_property(name);
     }
 
-    fn write(&self, name: &str, value: Option<Value>) -> Option<Result<(), Thrown>> {
-        let mut properties = self.properties.write().ignore_poison();
-        let slot = properties.iter_mut().find(|(known, _)| known == name)?;
-        slot.1 = value;
-        Some(Ok(()))
+    fn is_lazy_property(&self, name: &str) -> bool {
+        self.ghost.lock().ignore_poison().lazy.is_lazy(name)
+    }
+
+    /// The property is no longer lazy; nor is the object, after its last
+    /// lazy property.
+    fn complete_property(&self, name: &str) {
+        let mut ghost = self.ghost.lock().ignore_poison();
+        if ghost.lazy.is_uninitialized() {
+            ghost.lazy.complete_property(name);
+            if !ghost.lazy.is_uninitialized() {
+                ghost.loader = None;
+            }
+        }
+    }
+
+    fn write_lazy_defaults(&self, lazy: &LazyProperties) {
+        let Some((declared, _)) = declared_properties(&self.class) else {
+            return;
+        };
+        for (name, default) in declared {
+            if lazy.is_lazy(&name) {
+                self.write(&name, default);
+            }
+        }
+    }
+
+    /// Writes a declared property; `None` when the class has none of this
+    /// name.
+    fn write(&self, name: &str, value: Option<Value>) -> Option<()> {
+        self.properties
+            .write()
+            .ignore_poison()
+            .iter_mut()
+            .find(|(known, _)| known == name)?
+            .1 = value;
+        Some(())
+    }
+}
+
+/// A lazy ghost whose initializer is running
+/// ([`EntityObject::begin_initialization`]).
+pub(crate) struct Initialization<'a> {
+    entity: &'a EntityObject,
+    loader: Loader,
+    /// The properties and the names of the lazy ones before, which a
+    /// failed initializer leaves; `None` once it succeeded.
+    before: Option<(Properties, Vec<String>)>,
+}
+
+impl Initialization<'_> {
+    /// The initializer returned: the object stays initialized.
+    pub(crate) fn finish(mut self) {
+        self.before = None;
+    }
+}
+
+impl Drop for Initialization<'_> {
+    fn drop(&mut self) {
+        let mut ghost = self.entity.ghost.lock().ignore_poison();
+        ghost.initializing = false;
+        if let Some((properties, lazy_names)) = self.before.take() {
+            *self.entity.properties.write().ignore_poison() = properties;
+            ghost.lazy = LazyProperties::new(lazy_names);
+            ghost.loader = Some(self.loader.clone());
+        }
     }
 }
 
@@ -300,6 +504,8 @@ impl PhpObject for EntityObject {
         &self.class
     }
 
+    /// `(array) $object`: a lazy ghost stays uninitialized, and its lazy
+    /// properties are missing.
     fn properties(&self) -> PhpArray {
         let mut array = PhpArray::new();
         for (name, value) in self.properties.read().ignore_poison().iter() {
@@ -308,6 +514,16 @@ impl PhpObject for EntityObject {
             }
         }
         array
+    }
+
+    /// `$object->name`. An error of a lazy ghost's initializer reads as no
+    /// value here; [`EntityObject::read`] and `try_property()` give it.
+    fn property(&self, name: &[u8]) -> Option<Value> {
+        self.try_property(name).ok()?
+    }
+
+    fn try_property(&self, name: &[u8]) -> Result<Option<Value>, Thrown> {
+        str::from_utf8(name).map_or(Ok(None), |name| self.read(name))
     }
 
     fn instance_of(&self, class: &str) -> bool {
@@ -548,9 +764,7 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
         properties: RwLock::new(properties),
         readonly: entity.readonly.clone(),
         proxy,
-        lazy: RwLock::new(LazyProperties::default()),
-        initializer: RwLock::new(None),
-        initializing: AtomicBool::new(false),
+        ghost: Mutex::default(),
     });
     let clone: Object = clone;
     if let Some(body) = find_method(clone.class(), "__clone") {
@@ -560,7 +774,12 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
 }
 
 impl RawProperties for EntityObject {
+    /// `ReflectionProperty::getValue($this)`: the initializer runs first
+    /// when the property is lazy.
     fn raw_property(&self, name: &str) -> Option<Result<Value, Thrown>> {
+        if let Err(error) = self.initialize_for(name) {
+            return Some(Err(error));
+        }
         let properties = self.properties.read().ignore_poison();
         let (_, value) = properties.iter().find(|(known, _)| known == name)?;
         Some(value.clone().ok_or_else(|| {
@@ -578,21 +797,23 @@ impl RawProperties for EntityObject {
 
 impl ReflectionObject for EntityObject {
     fn set_raw_property(&self, name: &str, value: Value) -> Option<Result<(), Thrown>> {
-        if let Err(error) = self.check_readonly(name, "modify") {
+        if let Err(error) = self
+            .initialize_for(name)
+            .and_then(|()| self.check_readonly(name, "modify"))
+        {
             return Some(Err(error));
         }
-        let result = self.write(name, Some(value));
-        if matches!(result, Some(Ok(()))) {
-            self.lazy.write().ignore_poison().complete_property(name);
-        }
-        result
+        self.write(name, Some(value)).map(Ok)
     }
 
     fn unset_raw_property(&self, name: &str) -> Option<Result<(), Thrown>> {
-        if let Err(error) = self.check_readonly(name, "unset") {
+        if let Err(error) = self
+            .initialize_for(name)
+            .and_then(|()| self.check_readonly(name, "unset"))
+        {
             return Some(Err(error));
         }
-        self.write(name, None)
+        self.write(name, None).map(Ok)
     }
 
     fn as_proxy(&self) -> Option<&dyn Proxy> {

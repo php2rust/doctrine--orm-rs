@@ -23,7 +23,7 @@ async fn testChangeIsPersistedAfterEntityIsInitializedWithoutGoingThroughCreateE
     // $this->_em->getClassMetadata(...)->reflClass->markLazyObjectAsInitialized($reference)
     downcast::<EntityObject>(&reference)
         .unwrap()
-        .set_lazy(false);
+        .mark_lazy_object_as_initialized();
     assert!(!em.is_uninitialized_object(&Value::Object(reference.clone())));
     set(&reference, "name", s("new name"));
     em.flush().await.unwrap();
