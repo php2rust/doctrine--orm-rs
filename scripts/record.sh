@@ -29,11 +29,25 @@ record() {
     echo "written to $out"
 }
 
+# The packages of oracle/composer.json, for the recorders that run an entity
+# manager: a Composer install in upstream/oracle-vendor/, made on first use.
+install() {
+    local vendor=upstream/oracle-vendor dir
+    [[ -f $vendor/vendor/autoload.php ]] && return 0
+    mkdir -p "$vendor"
+    cp oracle/composer.json "$vendor/composer.json"
+    # A path Docker can mount, in Git Bash too (`pwd -W`).
+    dir=$(cd "$vendor" && { pwd -W 2>/dev/null || pwd; })
+    docker run --rm --name oracle-orm-composer -v "$dir:/app" -w /app composer:2 \
+        install --no-interaction --no-dev --ignore-platform-reqs >&2
+}
+
 case "${1:-}" in
+    lazy-ghosts) install; record lazy_ghosts.php tests/data/lazy_ghosts.json ;;
     orm-query-lexer) record orm_query_lexer.php tests/data/query_lexer.json ;;
     orm-query-expr) record orm_query_expr.php tests/data/query_expr.json ;;
     orm-models) record orm_models.php tests/data/models.json ;;
     orm-query-models)
         record orm_query_models.php tests/data/query_models.json ;;
-    *) echo "usage: scripts/record.sh orm-query-lexer|orm-query-expr|orm-models|orm-query-models" >&2; exit 2 ;;
+    *) echo "usage: scripts/record.sh lazy-ghosts|orm-query-lexer|orm-query-expr|orm-models|orm-query-models" >&2; exit 2 ;;
 esac

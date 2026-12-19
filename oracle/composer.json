@@ -1,0 +1,16 @@
+{
+    "description": "The Composer install of the recorders that run an entity manager (scripts/record.sh makes it in upstream/oracle-vendor/): doctrine/orm at the version parity/packages.tsv pins.",
+    "require": {
+        "doctrine/orm": "3.7.5",
+        "doctrine/persistence": "4.2.1",
+        "doctrine/collections": "3.1.0",
+        "doctrine/event-manager": "2.1.1",
+        "doctrine/instantiator": "2.1.0"
+    },
+    "config": {
+        "allow-plugins": false,
+        "audit": {
+            "block-insecure": false
+        }
+    }
+}

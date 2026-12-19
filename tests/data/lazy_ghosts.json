@@ -1,0 +1,547 @@
+{
+    "new": {
+        "lazy": true,
+        "raw": [],
+        "calls": 0
+    },
+    "new_read": {
+        "name": "loaded",
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "reset": {
+        "lazy": true,
+        "raw": [],
+        "calls": 0
+    },
+    "reset_again": {
+        "class": "ReflectionException",
+        "message": "Object is already lazy"
+    },
+    "reset_write": {
+        "count": 7,
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 7,
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "reset_loaded": {
+        "lazy": true,
+        "raw": [],
+        "calls": 1
+    },
+    "isset": {
+        "isset": false,
+        "lazy": false,
+        "calls": 1
+    },
+    "is_initialized": {
+        "initialized": true,
+        "lazy": false,
+        "calls": 1
+    },
+    "get_value": {
+        "value": 5,
+        "lazy": false,
+        "calls": 1
+    },
+    "set_value": {
+        "name": "set",
+        "lazy": false,
+        "calls": 1
+    },
+    "unset": {
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "skipped": {
+        "id": 3,
+        "unmapped": "default",
+        "lazy": true,
+        "calls": 0,
+        "raw": {
+            "id": 3,
+            "unmapped": "default"
+        }
+    },
+    "skipped_write": {
+        "lazy": true,
+        "calls": 0,
+        "id": 4
+    },
+    "skipped_loaded": {
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "all_skipped": {
+        "lazy": false,
+        "calls": 0,
+        "raw": {
+            "id": null,
+            "name": null,
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "marked": {
+        "lazy": false,
+        "calls": 0,
+        "raw": {
+            "id": null,
+            "name": null,
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "initialized": {
+        "lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "cloned": {
+        "lazy": false,
+        "clone_lazy": false,
+        "calls": 1,
+        "raw": {
+            "id": 9,
+            "name": "loaded",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        }
+    },
+    "failed": {
+        "error": {
+            "class": "RuntimeException",
+            "message": "failed"
+        },
+        "lazy": true,
+        "calls": 1,
+        "raw": [],
+        "again": {
+            "class": "RuntimeException",
+            "message": "failed"
+        },
+        "calls_again": 2
+    },
+    "failed_skipped": {
+        "lazy": true,
+        "raw": {
+            "id": 3
+        },
+        "id": 3,
+        "calls": 1
+    },
+    "inside": {
+        "lazy": false,
+        "name": null,
+        "count": 5,
+        "raw": {
+            "id": null,
+            "name": null,
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "reset": {
+            "class": "Error",
+            "message": "Can not reset an object while it is being initialized"
+        }
+    },
+    "readonly": {
+        "ReadonlyItem": {
+            "lazy": true,
+            "raw": [],
+            "prop": 2,
+            "calls": 1,
+            "id": null,
+            "calls_after_id": 1,
+            "lazy_after": false,
+            "raw_after": {
+                "id": null,
+                "prop": 2
+            }
+        },
+        "FinalReadonlyItem": {
+            "lazy": true,
+            "raw": {
+                "prop": 1
+            },
+            "prop": 1,
+            "calls": 0,
+            "id": {
+                "class": "Error",
+                "message": "Cannot modify readonly property Lazy\\FinalReadonlyItem::$prop"
+            },
+            "calls_after_id": 1,
+            "lazy_after": true,
+            "raw_after": {
+                "prop": 1
+            }
+        }
+    },
+    "managed": {
+        "lazy": true,
+        "uninitialized": true,
+        "contains": true,
+        "in_identity_map": true,
+        "state": 1,
+        "identifier": {
+            "id": 1
+        },
+        "identifier_values": [],
+        "name_value": null,
+        "lazy_after": true
+    },
+    "managed_flush": {
+        "lazy": true,
+        "log": [],
+        "stored": [
+            {
+                "id": 1,
+                "name": "one",
+                "count": 5
+            },
+            {
+                "id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "managed_read": {
+        "name": "foo",
+        "inside": {
+            "lazy": false,
+            "uninitialized": false
+        },
+        "lazy": false,
+        "contains": true,
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "log": [
+            "postLoad initialized"
+        ]
+    },
+    "managed_write": {
+        "log": [
+            "preUpdate initialized",
+            "postUpdate initialized"
+        ],
+        "stored": [
+            {
+                "id": 1,
+                "name": "bar",
+                "count": 5
+            },
+            {
+                "id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "written": {
+        "raw": {
+            "id": 1,
+            "name": "written",
+            "count": 8,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "log": [
+            "postLoad initialized",
+            "preUpdate initialized",
+            "postUpdate initialized"
+        ],
+        "stored": [
+            {
+                "id": 1,
+                "name": "written",
+                "count": 8
+            },
+            {
+                "id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "find": {
+        "same": true,
+        "lazy": true,
+        "log": []
+    },
+    "find_one_by": {
+        "same": true,
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "log": [
+            "postLoad initialized"
+        ]
+    },
+    "refresh": {
+        "inside": null,
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "log": [
+            "postLoad initialized"
+        ]
+    },
+    "initialize_object": {
+        "inside": {
+            "lazy": false,
+            "uninitialized": false
+        },
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "log": [
+            "postLoad initialized"
+        ]
+    },
+    "detached": {
+        "lazy": true,
+        "name": "foo",
+        "raw": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "contains": false,
+        "found": {
+            "id": 1,
+            "name": "foo",
+            "count": 5,
+            "ref": null,
+            "unmapped": "default"
+        },
+        "log": [
+            "postLoad initialized"
+        ]
+    },
+    "deleted": {
+        "managed": {
+            "name": "one",
+            "raw": {
+                "id": 1,
+                "name": "one",
+                "count": 5,
+                "ref": null,
+                "unmapped": "changed"
+            },
+            "lazy": false,
+            "contains": false
+        },
+        "cleared": {
+            "name": "one",
+            "raw": {
+                "id": 1,
+                "name": "one",
+                "count": 5,
+                "ref": null,
+                "unmapped": "changed"
+            },
+            "lazy": false,
+            "contains": false
+        }
+    },
+    "removed": {
+        "lazy": true,
+        "contains": false
+    },
+    "removed_flush": {
+        "lazy": true,
+        "log": [
+            "preRemove lazy",
+            "postRemove lazy"
+        ],
+        "stored": [
+            {
+                "id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "persisted": {
+        "lazy": true,
+        "stored": [
+            {
+                "id": 1,
+                "name": "one",
+                "count": 5
+            },
+            {
+                "id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "persisted_flush": {
+        "lazy": false,
+        "stored": [
+            {
+                "id": 1,
+                "name": "one",
+                "count": 5
+            },
+            {
+                "id": 2,
+                "name": "two",
+                "count": 5
+            },
+            {
+                "id": 3,
+                "name": "three",
+                "count": 5
+            }
+        ]
+    },
+    "referenced": {
+        "lazy": true,
+        "log": [
+            "preUpdate initialized",
+            "postUpdate initialized"
+        ],
+        "stored": [
+            {
+                "id": 1,
+                "name": "changed",
+                "count": 5
+            },
+            {
+                "id": 2,
+                "name": "two",
+                "count": 5
+            }
+        ]
+    },
+    "readonly_entity": {
+        "ReadonlyItem": {
+            "lazy": true,
+            "prop": 1,
+            "id": 1,
+            "lazy_after": false,
+            "contains": true
+        },
+        "FinalReadonlyItem": {
+            "lazy": true,
+            "prop": 1,
+            "id": 1,
+            "lazy_after": false,
+            "contains": true
+        }
+    },
+    "reference": {
+        "lazy": true,
+        "raw": {
+            "id": 1
+        },
+        "id": 1,
+        "lazy_after": true,
+        "same": true
+    },
+    "reference_read": {
+        "name": "one",
+        "lazy": false,
+        "raw": {
+            "id": 1,
+            "name": "one",
+            "count": 5,
+            "ref": "Lazy\\Item",
+            "unmapped": "default"
+        },
+        "log": [
+            "postLoad initialized"
+        ],
+        "ref": {
+            "id": 2
+        },
+        "ref_lazy": true
+    },
+    "reference_reset": {
+        "lazy": true,
+        "name": "again",
+        "log": [
+            "postLoad initialized"
+        ]
+    },
+    "reference_lazy_reset": {
+        "class": "ReflectionException",
+        "message": "Object is already lazy"
+    },
+    "missing": {
+        "error": {
+            "class": "Doctrine\\ORM\\EntityNotFoundException",
+            "message": "Entity of type 'Lazy\\Item' for IDs id(42) was not found"
+        },
+        "initialize": {
+            "class": "Doctrine\\ORM\\EntityNotFoundException",
+            "message": "Entity of type 'Lazy\\Item' for IDs id(42) was not found"
+        },
+        "lazy": true,
+        "raw": {
+            "id": 42
+        },
+        "contains": true
+    }
+}
