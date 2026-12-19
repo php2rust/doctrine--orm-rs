@@ -18,9 +18,9 @@ php2rust-doctrine-lexer = { git = "https://github.com/php2rust/doctrine--lexer-r
 php-value = { workspace = true }
 php2rust-doctrine-collections = { git = "https://github.com/php2rust/doctrine--collections-rs", rev = "c801f9a3a2b7376a025fd31d67c61fd8170a19d3" }
 php2rust-doctrine-dbal = { workspace = true }
-php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "876165a757c5305e17f42c953c5cab9e9c4f46aa" }
+php2rust-doctrine-event-manager = { git = "https://github.com/php2rust/doctrine--event-manager-rs", rev = "afb861408f8f3774776fd95ee70da23e7dbbcb9f" }
 php2rust-doctrine-inflector = { git = "https://github.com/php2rust/doctrine--inflector-rs", rev = "673c385bb738f2e574cc2307a54b6ed7a28c9ae7" }
-php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "4905c3d0bed19f9270d650128c1c6b4d118e286a" }
+php2rust-doctrine-persistence = { git = "https://github.com/php2rust/doctrine--persistence-rs", rev = "87f6aebe804e8cc2e06c67c9eb6fd12749703798" }
 php2rust-dom = { workspace = true }
 php-regex = { workspace = true }
 # The console commands (Tools/Console) need symfony/console; they are

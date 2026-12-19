@@ -22,7 +22,7 @@ use std::sync::Arc;
 use orm::*;
 use php_value::{Object, Thrown, Value};
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
+    EventArgs, EventListener, ListenerError,
 };
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::events;
@@ -70,7 +70,8 @@ fn get_translation(relation: &Object) -> Result<Value, Thrown> {
 async fn testPostLoadCalledOnProxy() {
     let em = orm::set_up(&[GH11524_ENTITY, GH11524_RELATION]).await;
     let listener: Arc<dyn EventListener> = Arc::new(GH11524Listener);
-    em.get_event_manager().add_event_listener(&[events::POST_LOAD], listener);
+    em.get_event_manager()
+        .add_event_listener(&[events::POST_LOAD], listener);
 
     let relation = new_object(GH11524_RELATION);
     set(&relation, "name", s("test"));

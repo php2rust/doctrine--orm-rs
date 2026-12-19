@@ -15,7 +15,7 @@ use std::any::Any;
 use std::sync::Arc;
 
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
+    EventArgs, EventListener, ListenerError,
 };
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::events;
@@ -57,7 +57,8 @@ async fn testPostPersistListenerUpdatingObjectFieldWhileOtherInsertPending() {
     em.persist(&entity2).unwrap();
 
     let listener: Arc<dyn EventListener> = Arc::new(PostPersistListener);
-    em.get_event_manager().add_event_listener(&[events::POST_PERSIST], listener);
+    em.get_event_manager()
+        .add_event_listener(&[events::POST_PERSIST], listener);
 
     em.flush().await.unwrap();
     em.clear().unwrap();

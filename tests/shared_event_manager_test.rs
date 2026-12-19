@@ -15,8 +15,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use php2rust_doctrine_event_manager::{
     EventArgs, EventListener, EventManager, EventManagerInterface, ListenerError,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
+use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::events;
 
 use crate::orm;

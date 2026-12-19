@@ -19,7 +19,7 @@ use php_value::object::GenericObject;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_collections::ReadableCollection;
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
+    EventArgs, EventListener, ListenerError,
 };
 use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
@@ -190,7 +190,8 @@ impl EventListener for DDC2602PostLoadListener {
 async fn testPostLoadListenerShouldBeAbleToRunQueries() {
     let em = set_up().await;
     let listener: Arc<dyn EventListener> = Arc::new(DDC2602PostLoadListener);
-    em.get_event_manager().add_event_listener(&[events::POST_LOAD], listener);
+    em.get_event_manager()
+        .add_event_listener(&[events::POST_LOAD], listener);
 
     let result = list(
         &em.create_query(

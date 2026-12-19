@@ -21,7 +21,7 @@ use orm::{
 };
 use php_value::{Key, Value};
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
+    EventArgs, EventListener, ListenerError,
 };
 use php2rust_doctrine_orm::event::ManagerEventArgs;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
@@ -78,7 +78,8 @@ impl EventListener for OnFlushListener {
 async fn testPersistNewEntitiesOnPreFlush() {
     let em = orm::entity_manager(orm::connection(), None);
     create_schema(&em, &CMS_MODELS).await;
-    em.get_event_manager().add_event_listener(&[events::ON_FLUSH], Arc::new(OnFlushListener));
+    em.get_event_manager()
+        .add_event_listener(&[events::ON_FLUSH], Arc::new(OnFlushListener));
 
     let user = cms_user();
     set(&user, "username", Value::string("romanb"));

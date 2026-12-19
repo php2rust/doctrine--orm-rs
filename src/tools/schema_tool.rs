@@ -24,7 +24,6 @@ use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager as _, ComparatorConfig, Index, IndexType, Schema, SchemaManager,
     Sequence, Table,
 };
-use php2rust_doctrine_event_manager::EventDispatcher;
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::{

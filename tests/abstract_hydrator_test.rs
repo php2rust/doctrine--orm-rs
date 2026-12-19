@@ -16,7 +16,6 @@
 use std::sync::Arc;
 
 use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_event_manager::EventListenerIntrospector;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::internal::hydration::{

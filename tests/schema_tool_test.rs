@@ -28,7 +28,7 @@ use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::deprecations as dbal_deprecations;
 use php2rust_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema, Table};
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
+    EventArgs, EventListener, ListenerError,
 };
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::mapping::class_metadata::{

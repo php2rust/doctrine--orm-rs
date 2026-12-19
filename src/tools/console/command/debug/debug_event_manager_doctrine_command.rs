@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use php_value::Value;
-use php2rust_doctrine_event_manager::{EventListenerIntrospector, Listeners};
+use php2rust_doctrine_event_manager::Listeners;
 use php2rust_doctrine_persistence::ManagerRegistry;
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::completion::completion_input::CompletionInput;

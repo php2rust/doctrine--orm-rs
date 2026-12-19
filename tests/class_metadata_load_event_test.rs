@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use php_value::php_array;
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry as _, ListenerError,
+    EventArgs, EventListener, ListenerError,
 };
 use php2rust_doctrine_orm::event::LoadClassMetadataEventArgs;
 use php2rust_doctrine_orm::events;
@@ -55,9 +55,9 @@ fn testEvent() {
     let entity_manager = orm::entity_manager(orm::connection(), None);
     let metadata_factory = entity_manager.get_metadata_factory();
     entity_manager.get_event_manager().add_event_listener(
-            &[events::LOAD_CLASS_METADATA],
-            Arc::new(ClassMetadataLoadEventTest),
-        );
+        &[events::LOAD_CLASS_METADATA],
+        Arc::new(ClassMetadataLoadEventTest),
+    );
     let class_metadata = metadata_factory
         .get_metadata_for(r"Doctrine\Tests\ORM\Mapping\LoadEventTestEntity")
         .unwrap();

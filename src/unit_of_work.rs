@@ -488,8 +488,14 @@ impl UnitOfWork {
     ) -> Result<(), Thrown> {
         let args = LifecycleEventArgs::new(args_class, entity.clone(), em.clone());
         let info = class.read();
-        self.listeners_invoker
-            .invoke(&info, &*em.get_event_manager(), event, entity, &args, invoke)
+        self.listeners_invoker.invoke(
+            &info,
+            &*em.get_event_manager(),
+            event,
+            entity,
+            &args,
+            invoke,
+        )
     }
 
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
