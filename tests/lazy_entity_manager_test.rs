@@ -47,7 +47,7 @@ fn ghost(runs: &Arc<AtomicUsize>) -> (Arc<dyn EntityManagerInterface>, EntityMan
         Ok(())
     });
     let em =
-        EntityManager::new_lazy_ghost(orm::connection(), configuration(), Arc::clone(&initializer))
+        EntityManager::new_lazy_ghost(orm::connection(), configuration(), None, Arc::clone(&initializer))
             .unwrap();
     (em, initializer)
 }
@@ -83,7 +83,7 @@ fn failed_initializer_is_thrown_and_leaves_the_ghost_lazy() {
     let initializer: EntityManagerInitializer =
         Arc::new(|_: &EntityManager| Err(Thrown::new("LogicException", "not now", 0)));
     let em =
-        EntityManager::new_lazy_ghost(orm::connection(), configuration(), initializer).unwrap();
+        EntityManager::new_lazy_ghost(orm::connection(), configuration(), None, initializer).unwrap();
     let em: Arc<dyn EntityManagerInterface> = em;
     crate::models::register();
     let user = construct(CMS_USER, &[]).unwrap();

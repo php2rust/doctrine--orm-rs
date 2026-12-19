@@ -648,7 +648,7 @@ impl EntityManager {
     /// `(new ReflectionClass(EntityManager::class))->newLazyGhost($initializer)`:
     /// an entity manager that runs `initializer` the first time it is used.
     /// Rust has no object without its parts, so the ghost is built over
-    /// `conn` and `config` as `create()` builds it.
+    /// `conn`, `config` and `event_manager` as `create()` builds it.
     ///
     /// # Errors
     ///
@@ -656,9 +656,10 @@ impl EntityManager {
     pub fn new_lazy_ghost(
         conn: Arc<Connection>,
         config: Configuration,
+        event_manager: Option<Arc<dyn EventManagerInterface>>,
         initializer: EntityManagerInitializer,
     ) -> Result<Arc<Self>, Thrown> {
-        let em = Self::create(conn, config, None)?;
+        let em = Self::create(conn, config, event_manager)?;
         *em.lazy_initializer.write().ignore_poison() = Some(initializer);
         Ok(em)
     }
