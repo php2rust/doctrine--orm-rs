@@ -14,9 +14,7 @@
 use std::any::Any;
 use std::sync::Arc;
 
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::events;
 use php2rust_doctrine_orm::run_now::run_now;

@@ -23,9 +23,7 @@ use std::sync::{Arc, Once};
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::ReadableCollection;
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
 use php2rust_doctrine_orm::event::{self, PreUpdateEventArgs, event_args_class};
 use php2rust_doctrine_orm::events;

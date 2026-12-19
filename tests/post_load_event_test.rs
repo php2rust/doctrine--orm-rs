@@ -23,9 +23,7 @@ use orm::{
     get, set_address, set_email,
 };
 use php_value::{Thrown, Value};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;

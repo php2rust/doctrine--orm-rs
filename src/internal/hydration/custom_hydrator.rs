@@ -24,9 +24,7 @@ use std::sync::{Arc, OnceLock, RwLock};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::Result as DbalResult;
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 
 use super::abstract_hydrator::hydration_exception;
 use crate::entity_manager_interface::EntityManagerInterface;

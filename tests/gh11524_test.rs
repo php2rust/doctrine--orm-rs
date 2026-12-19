@@ -21,9 +21,7 @@ use std::sync::Arc;
 
 use orm::*;
 use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::events;
 

@@ -13,9 +13,7 @@
 use std::sync::Arc;
 
 use php_value::{Thrown, Value};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::events;
 use slc_functional::{COUNTRY, STATE, id, name, set_up};
 

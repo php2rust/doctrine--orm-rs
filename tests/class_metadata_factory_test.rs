@@ -21,9 +21,7 @@ use php_value::{Thrown, Value, php_array};
 use php2rust_doctrine_dbal::driver::BoxFuture;
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform};
 use php2rust_doctrine_dbal::{Connection, ConnectionOverrides, Exception as DbalException};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
 use php2rust_doctrine_orm::events;

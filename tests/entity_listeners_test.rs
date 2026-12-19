@@ -20,9 +20,7 @@ use std::sync::{Arc, Weak};
 use company::{COMPANY_FIX_CONTRACT, company_contract, company_person};
 use orm::{get, same, set};
 use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::{event, events};
 

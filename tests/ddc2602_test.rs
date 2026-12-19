@@ -18,9 +18,7 @@ use std::sync::Arc;
 use php_value::object::GenericObject;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_collections::ReadableCollection;
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
