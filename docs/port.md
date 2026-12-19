@@ -331,8 +331,10 @@ Custom ID generators are objects, as in PHP: `id::AbstractIdGenerator`
 constructor registered with `id::register_custom_generator_class()`, or
 the closure of `id::register_custom_generator()` (one shared object, so
 what it captures is shared as a service is). A bundle sets an instance its
-container built with `setIdGenerator(IdGenerator::custom(...))`, as
-DoctrineBundle's `ClassMetadataFactory` does; a generator may hold services
+container built with `setIdGenerator(IdGenerator::custom(...))` (or
+`IdGenerator::from_service()` of the service's `IdGeneratorObject`, which
+is `instanceof AbstractIdGenerator`), as DoctrineBundle's
+`ClassMetadataFactory` does; a generator may hold services
 (Symfony's `UlidGenerator` and its `UlidFactory`). The unit of work calls a
 pre-insert generator with the entity manager and entity, converts its result
 with the identifier's DBAL type, and sets the entity's identifier; the
