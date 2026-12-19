@@ -56,6 +56,7 @@ mod hydration;
 #[path = "common/hydrator_mock.rs"]
 mod hydrator_mock;
 mod lazy_entity_manager_test;
+mod lazy_ghosts_test;
 #[path = "common/legacy.rs"]
 mod legacy;
 mod legacy_reflection_fields_test;
