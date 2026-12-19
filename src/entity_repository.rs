@@ -192,6 +192,19 @@ impl EntityRepository {
             .await
     }
 
+    /// [`Self::count`] where PHP code is synchronous (a decorator's
+    /// `count()`, a test assertion): it runs through
+    /// [`crate::run_now::run_now`] (PLAN.md, D1), as the finders of
+    /// persistence's `ObjectRepository` do; on an asynchronous driver it
+    /// fails with `run_now()`'s `LogicException`.
+    ///
+    /// # Errors
+    ///
+    /// What [`Self::count`] throws, or the `LogicException`.
+    pub fn count_now(&self, criteria: &PhpArray) -> Result<i64, Thrown> {
+        crate::run_now::run_now(self.count(criteria))
+    }
+
     /// `__call()`: adds support for magic method calls (`findByX`,
     /// `findOneByX`, `countByX`). `findBy` gives a list, `findOneBy` the
     /// entity or `null`, `countBy` an int.
