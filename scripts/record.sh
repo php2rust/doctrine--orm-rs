@@ -44,10 +44,12 @@ install() {
 
 case "${1:-}" in
     lazy-ghosts) install; record lazy_ghosts.php tests/data/lazy_ghosts.json ;;
+    shadowed-properties)
+        install; record shadowed_properties.php tests/data/shadowed_properties.json ;;
     orm-query-lexer) record orm_query_lexer.php tests/data/query_lexer.json ;;
     orm-query-expr) record orm_query_expr.php tests/data/query_expr.json ;;
     orm-models) record orm_models.php tests/data/models.json ;;
     orm-query-models)
         record orm_query_models.php tests/data/query_models.json ;;
-    *) echo "usage: scripts/record.sh lazy-ghosts|orm-query-lexer|orm-query-expr|orm-models|orm-query-models" >&2; exit 2 ;;
+    *) echo "usage: scripts/record.sh lazy-ghosts|shadowed-properties|orm-query-lexer|orm-query-expr|orm-models|orm-query-models" >&2; exit 2 ;;
 esac

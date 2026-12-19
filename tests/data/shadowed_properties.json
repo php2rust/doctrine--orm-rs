@@ -1,0 +1,227 @@
+{
+    "new": {
+        "Child": {
+            "\u0000Shadow\\Base\u0000id": null,
+            "\u0000Shadow\\Base\u0000secret": "base default",
+            "\u0000Shadow\\Child\u0000secret": "child default",
+            "name": null
+        },
+        "MappedChild": {
+            "\u0000Shadow\\MappedChild\u0000secret": "child default",
+            "\u0000Shadow\\PlainBase\u0000secret": "base default",
+            "id": null
+        },
+        "Middle": {
+            "\u0000Shadow\\Middle\u0000secret": "middle default",
+            "\u0000Shadow\\PlainBase\u0000secret": "base default"
+        },
+        "Leaf": {
+            "\u0000Shadow\\Middle\u0000secret": "middle default",
+            "\u0000Shadow\\PlainBase\u0000secret": "base default"
+        },
+        "PublicChild": {
+            "\u0000Shadow\\PlainBase\u0000secret": "base default",
+            "secret": "child default"
+        },
+        "ReadonlyChild": []
+    },
+    "declaring": {
+        "Child": "Shadow\\Child",
+        "Leaf": {
+            "class": "ReflectionException",
+            "message": "Property Shadow\\Leaf::$secret does not exist"
+        },
+        "PublicChild": "Shadow\\PublicChild"
+    },
+    "set_base": {
+        "\u0000Shadow\\Base\u0000id": null,
+        "\u0000Shadow\\Base\u0000secret": "base",
+        "\u0000Shadow\\Child\u0000secret": "child default",
+        "name": null
+    },
+    "set_child": {
+        "\u0000Shadow\\Base\u0000id": null,
+        "\u0000Shadow\\Base\u0000secret": "base",
+        "\u0000Shadow\\Child\u0000secret": "child",
+        "name": null
+    },
+    "get": {
+        "base": "base",
+        "child": "child"
+    },
+    "typed": {
+        "base": true,
+        "child": false,
+        "base_value": 1,
+        "child_value": {
+            "class": "Error",
+            "message": "Typed property Shadow\\Child::$code must not be accessed before initialization"
+        },
+        "raw": {
+            "\u0000Shadow\\Base\u0000code": 1,
+            "\u0000Shadow\\Base\u0000id": null,
+            "\u0000Shadow\\Base\u0000secret": "base",
+            "\u0000Shadow\\Child\u0000secret": "child",
+            "name": null
+        }
+    },
+    "unset_base": {
+        "\u0000Shadow\\Base\u0000code": 1,
+        "\u0000Shadow\\Base\u0000id": null,
+        "\u0000Shadow\\Child\u0000secret": "child",
+        "name": null
+    },
+    "clone": {
+        "\u0000Shadow\\Base\u0000code": 1,
+        "\u0000Shadow\\Base\u0000id": null,
+        "\u0000Shadow\\Child\u0000secret": "child",
+        "name": null
+    },
+    "readonly": {
+        "raw": {
+            "\u0000Shadow\\ReadonlyBase\u0000prop": 1
+        },
+        "child": null,
+        "base_again": {
+            "class": "Error",
+            "message": "Cannot modify readonly property Shadow\\ReadonlyBase::$prop"
+        },
+        "child_again": {
+            "class": "Error",
+            "message": "Cannot modify readonly property Shadow\\ReadonlyChild::$prop"
+        },
+        "raw_after": {
+            "\u0000Shadow\\ReadonlyBase\u0000prop": 1,
+            "\u0000Shadow\\ReadonlyChild\u0000prop": 2
+        }
+    },
+    "ghost": {
+        "lazy": true,
+        "raw": []
+    },
+    "ghost_raw_child": {
+        "lazy": true,
+        "raw": {
+            "\u0000Shadow\\Child\u0000secret": "raw child"
+        }
+    },
+    "ghost_read_child": {
+        "value": "raw child",
+        "lazy": true
+    },
+    "ghost_read_base": {
+        "value": "loaded base",
+        "lazy": false,
+        "raw": {
+            "\u0000Shadow\\Base\u0000id": null,
+            "\u0000Shadow\\Base\u0000secret": "loaded base",
+            "\u0000Shadow\\Child\u0000secret": "raw child",
+            "name": null
+        }
+    },
+    "ghost_marked": {
+        "\u0000Shadow\\Base\u0000id": null,
+        "\u0000Shadow\\Base\u0000secret": "base default",
+        "\u0000Shadow\\Child\u0000secret": "child default",
+        "name": null
+    },
+    "fields": {
+        "Child": [
+            "id",
+            "base_secret",
+            "code",
+            "name"
+        ],
+        "MappedChild": [
+            "id",
+            "secret"
+        ],
+        "Both": {
+            "class": "Doctrine\\ORM\\Mapping\\MappingException",
+            "message": "Property \"secret\" in \"Shadow\\Both\" was already declared, but it must be declared only once"
+        }
+    },
+    "child_stored": [
+        {
+            "id": 1,
+            "base_secret": "base",
+            "code": 10,
+            "name": null
+        }
+    ],
+    "child_change": [],
+    "base_change": {
+        "secret": [
+            "base",
+            "base changed"
+        ]
+    },
+    "base_stored": [
+        {
+            "id": 1,
+            "base_secret": "base changed",
+            "code": 10,
+            "name": null
+        }
+    ],
+    "child_found": {
+        "\u0000Shadow\\Base\u0000code": 10,
+        "\u0000Shadow\\Base\u0000id": 1,
+        "\u0000Shadow\\Base\u0000secret": "base changed",
+        "\u0000Shadow\\Child\u0000secret": "child default",
+        "name": null
+    },
+    "child_field": {
+        "get": "base changed",
+        "set": {
+            "\u0000Shadow\\Base\u0000code": 10,
+            "\u0000Shadow\\Base\u0000id": 1,
+            "\u0000Shadow\\Base\u0000secret": "field",
+            "\u0000Shadow\\Child\u0000secret": "child default",
+            "name": null
+        }
+    },
+    "child_refreshed": {
+        "\u0000Shadow\\Base\u0000code": 10,
+        "\u0000Shadow\\Base\u0000id": 1,
+        "\u0000Shadow\\Base\u0000secret": "base changed",
+        "\u0000Shadow\\Child\u0000secret": "child default",
+        "name": null
+    },
+    "reference": {
+        "lazy": true,
+        "raw": {
+            "\u0000Shadow\\Base\u0000id": 1
+        }
+    },
+    "reference_read": {
+        "child": "child default",
+        "base": "base changed",
+        "lazy": false,
+        "raw": {
+            "\u0000Shadow\\Base\u0000code": 10,
+            "\u0000Shadow\\Base\u0000id": 1,
+            "\u0000Shadow\\Base\u0000secret": "base changed",
+            "\u0000Shadow\\Child\u0000secret": "child default",
+            "name": null
+        }
+    },
+    "mapped_stored": [
+        {
+            "id": 1,
+            "secret": "child"
+        }
+    ],
+    "mapped_base_change": [],
+    "mapped_child_change": {
+        "secret": [
+            "child",
+            "child changed"
+        ]
+    },
+    "mapped_found": {
+        "\u0000Shadow\\MappedChild\u0000secret": "child changed",
+        "\u0000Shadow\\PlainBase\u0000secret": "base default",
+        "id": 1
+    }
+}
