@@ -171,3 +171,23 @@ async fn count_runs_at_once_where_php_code_is_synchronous() {
     criteria.insert("status", Value::string("dev"));
     assert_eq!(repository.count_now(&criteria).unwrap(), 2);
 }
+
+#[test]
+fn a_generator_service_is_an_abstract_id_generator_object() {
+    let generator: Arc<dyn AbstractIdGenerator> = Arc::new(ServiceGenerator {
+        sequence: Arc::new(Sequence::default()),
+    });
+    let service = id::IdGeneratorObject::value("App\\Doctrine\\ServiceGenerator", generator);
+    let object = service.as_object().unwrap();
+    assert_eq!(object.class(), "App\\Doctrine\\ServiceGenerator");
+    assert!(object.instance_of("Doctrine\\ORM\\Id\\AbstractIdGenerator"));
+    assert_eq!(
+        object.call_method("isPostInsertGenerator", &[]).unwrap().unwrap(),
+        Value::Bool(false)
+    );
+
+    let from_service = IdGenerator::from_service(&service).unwrap();
+    assert_eq!(from_service.class_name(), "App\\Doctrine\\ServiceGenerator");
+    assert_eq!(from_service, IdGenerator::from_service(&service).unwrap());
+    assert!(IdGenerator::from_service(&Value::Null).is_none());
+}

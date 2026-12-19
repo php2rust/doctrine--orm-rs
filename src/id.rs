@@ -93,6 +93,68 @@ impl PartialEq for CustomIdGenerator {
 
 impl Eq for CustomIdGenerator {}
 
+/// `AbstractIdGenerator::class`.
+pub const ABSTRACT_ID_GENERATOR: &str = "Doctrine\\ORM\\Id\\AbstractIdGenerator";
+
+/// A generator object as a PHP value: a container's id generator service
+/// (`$object instanceof AbstractIdGenerator`), of its class.
+#[derive(Clone)]
+pub struct IdGeneratorObject {
+    class: String,
+    generator: Arc<dyn AbstractIdGenerator>,
+}
+
+impl IdGeneratorObject {
+    /// The generator, an object of `class`, as a PHP value.
+    pub fn value(class: impl Into<String>, generator: Arc<dyn AbstractIdGenerator>) -> Value {
+        Value::Object(Arc::new(Self {
+            class: class.into(),
+            generator,
+        }))
+    }
+
+    /// The generator a value holds, and its class: `None` when the value
+    /// is no generator object.
+    pub fn of(value: &Value) -> Option<(&str, &Arc<dyn AbstractIdGenerator>)> {
+        let object = value.as_object()?.downcast_ref::<Self>()?;
+        Some((object.class.as_str(), &object.generator))
+    }
+}
+
+impl fmt::Debug for IdGeneratorObject {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.class)
+    }
+}
+
+impl php_value::PhpObject for IdGeneratorObject {
+    fn class(&self) -> &str {
+        &self.class
+    }
+
+    fn properties(&self) -> php_value::PhpArray {
+        php_value::PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        class
+            .trim_start_matches('\\')
+            .eq_ignore_ascii_case(ABSTRACT_ID_GENERATOR)
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["generateId".to_owned(), "isPostInsertGenerator".to_owned()]
+    }
+
+    /// `isPostInsertGenerator()`; `generateId()` takes the entity
+    /// manager, which is no PHP value here: call the generator.
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let _ = arguments;
+        name.eq_ignore_ascii_case("isPostInsertGenerator")
+            .then(|| Ok(Value::Bool(self.generator.is_post_insert_generator())))
+    }
+}
+
 /// The `new $class()` of a custom generator class.
 type Constructor = Arc<dyn Fn() -> Arc<dyn AbstractIdGenerator> + Send + Sync>;
 
@@ -175,6 +237,13 @@ impl IdGenerator {
             class: class.into(),
             instance: Some(CustomIdGenerator(instance)),
         }
+    }
+
+    /// `$class->setIdGenerator($value)` with a container's generator
+    /// service ([`IdGeneratorObject`]): `None` for a value that is none.
+    pub fn from_service(value: &Value) -> Option<Self> {
+        let (class, generator) = IdGeneratorObject::of(value)?;
+        Some(Self::custom(class, Arc::clone(generator)))
     }
 
     /// A custom generator of the class, built with `new $class()` when the
