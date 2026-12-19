@@ -612,6 +612,7 @@ mod second_level_cache_single_table_inheritance_test;
 mod second_level_cache_test;
 mod select_sql_generation_test;
 mod sequence_generator_test;
+mod shadowed_properties_test;
 mod shared_event_manager_test;
 mod simple_object_hydrator_test;
 mod single_scalar_hydrator_test;

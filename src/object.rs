@@ -16,11 +16,14 @@
 //! `DocumentObject` of php2rust/doctrine--mongodb-odm-rs has the same
 //! methods.
 //!
-//! A class and a parent that both declare a private property of the same
-//! name share one slot here (PHP keeps both).
+//! When a class redeclares a private property of a parent, the object has a
+//! value for each, as in PHP. The child's goes by the property's name, the
+//! parent's by PHP's `(array)` key for it, `"\0Parent\0name"`, in every
+//! method here; `ReflectionProperty` finds the right one.
 //!
 //! Upstream: doctrine/orm src/Proxy/InternalProxy.php
 
+use std::borrow::Cow;
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use php_value::lazy_properties::LazyProperties;
@@ -77,10 +80,23 @@ pub struct EntityObject {
     /// The object itself, for `$this` in the bodies of its methods.
     this: Weak<Self>,
     properties: RwLock<Properties>,
+    /// Whether a class and a parent both declare a private property of the
+    /// same name.
+    has_shadowed: bool,
     /// The `readonly` properties, with the class that declares each.
     readonly: Vec<(String, String)>,
     proxy: Option<RwLock<ProxyState>>,
     ghost: Mutex<Ghost>,
+}
+
+/// PHP's `(array)` key for the private property `$name` of `$class`.
+fn private_key(class: &str, name: &str) -> String {
+    format!("\0{class}\0{name}")
+}
+
+/// The declared name of the property that goes by `key`.
+fn declared_name(key: &str) -> &str {
+    key.rsplit_once('\0').map_or(key, |(_, name)| name)
 }
 
 /// The non-static properties `$class` and its parents declare, with their
@@ -94,23 +110,27 @@ fn declared_properties(class: &str) -> Option<(Properties, Vec<(String, String)>
     while let Some(class_info) = current {
         for property in class_info.properties() {
             let name = property.name();
-            if properties.iter().any(|(known, _)| known == name) {
-                continue;
-            }
             let Ok(reflection) = ReflectionProperty::new(class_info.name(), name) else {
                 continue;
             };
             if reflection.is_static() {
                 continue;
             }
+            let name = if properties.iter().all(|(known, _)| known != name) {
+                name.to_owned()
+            } else if reflection.is_private() {
+                private_key(class_info.name(), name)
+            } else {
+                continue;
+            };
             if reflection.is_readonly() {
-                readonly.push((name.to_owned(), class_info.name().to_owned()));
+                readonly.push((name.clone(), class_info.name().to_owned()));
             }
             let value = reflection
                 .has_default_value()
                 .then(|| reflection.get_default_value())
                 .or_else(|| (!reflection.has_type()).then_some(Value::Null));
-            properties.push((name.to_owned(), value));
+            properties.push((name, value));
         }
         depth += 1;
         current = class_info
@@ -147,6 +167,7 @@ impl EntityObject {
         Some(Arc::new_cyclic(|this| Self {
             class: info.name().to_owned(),
             this: this.clone(),
+            has_shadowed: properties.iter().any(|(name, _)| name.starts_with('\0')),
             properties: RwLock::new(properties),
             readonly,
             proxy,
@@ -274,7 +295,10 @@ impl EntityObject {
         match self.readonly.iter().find(|(known, _)| known == name) {
             Some((_, class)) if self.is_initialized(name) => Err(Thrown::new(
                 "Error",
-                format!("Cannot {action} readonly property {class}::${name}"),
+                format!(
+                    "Cannot {action} readonly property {class}::${}",
+                    declared_name(name)
+                ),
                 0,
             )),
             _ => Ok(()),
@@ -762,6 +786,7 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
         class: entity.class.clone(),
         this: this.clone(),
         properties: RwLock::new(properties),
+        has_shadowed: entity.has_shadowed,
         readonly: entity.readonly.clone(),
         proxy,
         ghost: Mutex::default(),
@@ -786,8 +811,11 @@ impl RawProperties for EntityObject {
             Thrown::new(
                 "Error",
                 format!(
-                    "Typed property {}::${name} must not be accessed before initialization",
-                    self.class
+                    "Typed property {}::${} must not be accessed before initialization",
+                    name.strip_prefix('\0')
+                        .and_then(|key| key.rsplit_once('\0'))
+                        .map_or(self.class.as_str(), |(class, _)| class),
+                    declared_name(name)
                 ),
                 0,
             )
@@ -814,6 +842,17 @@ impl ReflectionObject for EntityObject {
             return Some(Err(error));
         }
         self.write(name, None).map(Ok)
+    }
+
+    fn raw_property_key<'a>(&self, class: &str, name: &'a str) -> Cow<'a, str> {
+        if self.has_shadowed {
+            let key = private_key(class, name);
+            let properties = self.properties.read().ignore_poison();
+            if properties.iter().any(|(known, _)| *known == key) {
+                return Cow::Owned(key);
+            }
+        }
+        Cow::Borrowed(name)
     }
 
     fn as_proxy(&self) -> Option<&dyn Proxy> {

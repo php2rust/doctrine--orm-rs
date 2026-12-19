@@ -10,12 +10,13 @@
 //!
 //! Upstream: doctrine/orm src/Mapping/PropertyAccessors/PropertyAccessor.php src/Mapping/PropertyAccessors/PropertyAccessorFactory.php src/Mapping/PropertyAccessors/RawValuePropertyAccessor.php src/Mapping/PropertyAccessors/ObjectCastPropertyAccessor.php src/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessor.php src/Mapping/PropertyAccessors/ReadonlyAccessor.php src/Mapping/PropertyAccessors/EnumPropertyAccessor.php src/Mapping/PropertyAccessors/EmbeddablePropertyAccessor.php
 
+use std::borrow::Cow;
 use std::fmt;
 use std::sync::Arc;
 
 use php_value::object::backed_enum_from;
 use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionProperty};
+use php2rust_doctrine_persistence::php_reflection::{self, ReflectionObject, ReflectionProperty};
 
 use crate::object::EntityObject;
 
@@ -29,6 +30,11 @@ pub trait PropertyAccessor: Send + Sync + fmt::Debug {
 
     /// The accessor's class name.
     fn class_name(&self) -> &'static str;
+}
+
+/// The name under which `entity` knows the property.
+fn key<'a>(reflection: &'a ReflectionProperty, entity: &EntityObject) -> Cow<'a, str> {
+    entity.raw_property_key(reflection.class(), reflection.get_name())
 }
 
 /// `$object instanceof InternalProxy && ! $object->__isInitialized()`:
@@ -45,7 +51,7 @@ fn set_raw(reflection: &ReflectionProperty, object: &Object, value: Value) -> Re
     }
     // setRawValueWithoutLazyInitialization()
     if let Some(entity) = object.downcast_ref::<EntityObject>() {
-        return entity.set_without_initialization(reflection.get_name(), value);
+        return entity.set_without_initialization(&key(reflection, entity), value);
     }
     reflection.set_value(object.as_ref(), value)
 }
@@ -53,9 +59,10 @@ fn set_raw(reflection: &ReflectionProperty, object: &Object, value: Value) -> Re
 /// `((array) $object)[$key] ?? null`: a lazy ghost stays uninitialized.
 fn get_raw(reflection: &ReflectionProperty, object: &Object) -> Value {
     if let Some(entity) = object.downcast_ref::<EntityObject>() {
-        return entity.get(reflection.get_name()).unwrap_or_default();
+        return entity.get(&key(reflection, entity)).unwrap_or_default();
     }
-    php_reflection::read_property(object.as_ref(), reflection.get_name())
+    reflection
+        .read_raw(object.as_ref())
         .and_then(Result::ok)
         .unwrap_or_default()
 }
@@ -177,11 +184,7 @@ impl TypedNoDefaultPropertyAccessor {
 impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
     fn set_value(&self, object: &Object, value: Value) -> Result<(), Thrown> {
         if matches!(value, Value::Null) {
-            return php_reflection::write_property(
-                object.as_ref(),
-                self.reflection_property.get_name(),
-                None,
-            );
+            return self.reflection_property.unset_value(object.as_ref());
         }
         self.parent.set_value(object, value)
     }
@@ -190,7 +193,7 @@ impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
         // `isInitialized()` initializes a lazy ghost, or throws what its
         // initializer throws.
         if let Some(entity) = object.downcast_ref::<EntityObject>() {
-            entity.initialize_for(self.reflection_property.get_name())?;
+            entity.initialize_for(&key(&self.reflection_property, entity))?;
         }
         if self.reflection_property.is_initialized(object.as_ref()) {
             self.parent.get_value(object)
@@ -245,7 +248,7 @@ impl PropertyAccessor for ReadonlyAccessor {
         // initializing the object.
         let initialized = object.downcast_ref::<EntityObject>().map_or_else(
             || self.reflection_property.is_initialized(object.as_ref()),
-            |entity| entity.is_initialized(self.reflection_property.get_name()),
+            |entity| entity.is_initialized(&key(&self.reflection_property, entity)),
         );
         if !initialized {
             return self.parent.set_value(object, value);
