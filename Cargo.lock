@@ -1338,7 +1338,7 @@ dependencies = [
 [[package]]
 name = "php2rust-doctrine-event-manager"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/doctrine--event-manager-rs?rev=afb861408f8f3774776fd95ee70da23e7dbbcb9f#afb861408f8f3774776fd95ee70da23e7dbbcb9f"
+source = "git+https://github.com/php2rust/doctrine--event-manager-rs?rev=d4ca2be79c2035c301319b035eb5396c3d11f2af#d4ca2be79c2035c301319b035eb5396c3d11f2af"
 dependencies = [
  "php2rust-value",
 ]
@@ -1384,7 +1384,7 @@ dependencies = [
 [[package]]
 name = "php2rust-doctrine-persistence"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/doctrine--persistence-rs?rev=87f6aebe804e8cc2e06c67c9eb6fd12749703798#87f6aebe804e8cc2e06c67c9eb6fd12749703798"
+source = "git+https://github.com/php2rust/doctrine--persistence-rs?rev=65634012aef62deed418596458c6be8d2e4cd93b#65634012aef62deed418596458c6be8d2e4cd93b"
 dependencies = [
  "php2rust-doctrine-collections",
  "php2rust-doctrine-event-manager",
