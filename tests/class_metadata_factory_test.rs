@@ -631,9 +631,7 @@ fn testFallbackLoadingCausesEventTriggeringThatCanModifyFetchedMetadata() {
         metadata: Arc::clone(&metadata),
         em: Arc::downgrade(&em),
     });
-    em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::ON_CLASS_METADATA_NOT_FOUND], listener);
-    });
+    em.get_event_manager().add_event_listener(&[events::ON_CLASS_METADATA_NOT_FOUND], listener);
 
     assert!(Arc::ptr_eq(
         &metadata,

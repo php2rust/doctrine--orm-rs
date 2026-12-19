@@ -78,9 +78,7 @@ impl EventListener for OnFlushListener {
 async fn testPersistNewEntitiesOnPreFlush() {
     let em = orm::entity_manager(orm::connection(), None);
     create_schema(&em, &CMS_MODELS).await;
-    em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::ON_FLUSH], Arc::new(OnFlushListener));
-    });
+    em.get_event_manager().add_event_listener(&[events::ON_FLUSH], Arc::new(OnFlushListener));
 
     let user = cms_user();
     set(&user, "username", Value::string("romanb"));
@@ -142,11 +140,10 @@ async fn testPreAndOnFlushCalledAlways() {
     let em = orm::entity_manager(orm::connection(), None);
     create_schema(&em, &CMS_MODELS).await;
     let listener = Arc::new(OnFlushCalledListener::default());
-    em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::ON_FLUSH], listener.clone());
-        evm.add_event_listener(&[events::PRE_FLUSH], listener.clone());
-        evm.add_event_listener(&[events::POST_FLUSH], listener.clone());
-    });
+    let evm = em.get_event_manager();
+    evm.add_event_listener(&[events::ON_FLUSH], listener.clone());
+    evm.add_event_listener(&[events::PRE_FLUSH], listener.clone());
+    evm.add_event_listener(&[events::POST_FLUSH], listener.clone());
 
     em.flush().await.unwrap();
 

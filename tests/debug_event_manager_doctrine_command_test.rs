@@ -145,14 +145,14 @@ fn testComplete() {
 
 /// `getMockManagerRegistry()`.
 fn get_mock_manager_registry() -> Arc<ManagerRegistryStub> {
-    let mut event_manager = EventManager::new();
+    let event_manager = EventManager::new();
     event_manager.add_event_listener(&["preUpdate"], Arc::new(FooListener));
     event_manager.add_event_listener(&["preUpdate"], Arc::new(BarListener));
     event_manager.add_event_listener(&["postPersist"], Arc::new(BazListener));
 
     let em_stub = object_manager(EntityManagerStub {
         wrapped: orm::entity_manager(orm::connection(), None),
-        event_manager,
+        event_manager: Arc::new(event_manager),
         class_metadata: None,
     });
 

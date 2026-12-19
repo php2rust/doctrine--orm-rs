@@ -273,7 +273,7 @@ impl EventListener for OnClearListener {
 fn add_listener(em: &dyn EntityManagerInterface) -> Arc<OnClearListener> {
     let listener = Arc::new(OnClearListener::default());
     let as_listener: Arc<dyn EventListener> = listener.clone();
-    em.with_event_manager(|evm| evm.add_event_listener(&[events::ON_CLEAR], as_listener));
+    em.get_event_manager().add_event_listener(&[events::ON_CLEAR], as_listener);
     listener
 }
 
@@ -283,7 +283,7 @@ fn cleanup(context: &mut HydrationContext<'_, '_>, listener: &Arc<OnClearListene
     let as_listener: Arc<dyn EventListener> = listener.clone();
     context
         .em
-        .with_event_manager(|evm| evm.remove_event_listener(&[events::ON_CLEAR], &as_listener));
+        .get_event_manager().remove_event_listener(&[events::ON_CLEAR], &as_listener);
 }
 
 /// `$hydrator->hydrateAll($stmt, $resultSetMapping, $hints)`: hydrates

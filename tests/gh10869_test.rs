@@ -57,7 +57,7 @@ async fn testPostPersistListenerUpdatingObjectFieldWhileOtherInsertPending() {
     em.persist(&entity2).unwrap();
 
     let listener: Arc<dyn EventListener> = Arc::new(PostPersistListener);
-    em.with_event_manager(|evm| evm.add_event_listener(&[events::POST_PERSIST], listener));
+    em.get_event_manager().add_event_listener(&[events::POST_PERSIST], listener);
 
     em.flush().await.unwrap();
     em.clear().unwrap();

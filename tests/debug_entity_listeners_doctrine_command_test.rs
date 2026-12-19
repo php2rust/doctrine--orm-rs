@@ -203,7 +203,7 @@ fn get_mock_manager_registry() -> Arc<ManagerRegistryStub> {
 
     let em_stub = object_manager(EntityManagerStub {
         wrapped,
-        event_manager: EventManager::new(),
+        event_manager: Arc::new(EventManager::new()),
         class_metadata: Some(Arc::new(class_metadata)),
     });
 

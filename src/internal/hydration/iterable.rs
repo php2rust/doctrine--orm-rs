@@ -116,9 +116,7 @@ struct CleanupGuard {
 
 impl CleanupGuard {
     fn remove_listener(&self) {
-        self.em.with_event_manager(|evm| {
-            evm.remove_event_listener(&[events::ON_CLEAR], &self.listener);
-        });
+        self.em.get_event_manager().remove_event_listener(&[events::ON_CLEAR], &self.listener);
     }
 }
 
@@ -425,7 +423,7 @@ async fn generate(
     // $evm->addEventListener([Events::onClear], $this)
     let on_clear = Arc::new(OnClearListener::default());
     let listener: Arc<dyn EventListener> = on_clear.clone();
-    em.with_event_manager(|evm| evm.add_event_listener(&[events::ON_CLEAR], listener.clone()));
+    em.get_event_manager().add_event_listener(&[events::ON_CLEAR], listener.clone());
     let mut guard = CleanupGuard {
         em: em.clone(),
         listener,

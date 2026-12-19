@@ -16,7 +16,7 @@ use std::sync::Arc;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{Connection, LockMode};
-use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_event_manager::EventManagerInterface;
 
 use crate::configuration::Configuration;
 use crate::entity_manager_interface::{
@@ -175,9 +175,8 @@ pub trait EntityManagerDecorator: Send + Sync + 'static {
         self.wrapped().lock(entity, lock_mode, lock_version)
     }
 
-    /// Gets the `EventManager` used by the `EntityManager` (a copy; the
-    /// inherent `with_event_manager` changes it).
-    fn get_event_manager(&self) -> EventManager {
+    /// Gets the `EventManager` used by the `EntityManager`.
+    fn get_event_manager(&self) -> Arc<dyn EventManagerInterface> {
         self.wrapped().get_event_manager()
     }
 
@@ -300,13 +299,6 @@ pub trait EntityManagerDecorator: Send + Sync + 'static {
     #[doc(hidden)]
     fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown> {
         self.wrapped().get_proxy(class_name, identifier)
-    }
-
-    /// Changes the event manager (`getEventManager()->addEventListener()`);
-    /// the generic `with_event_manager` calls it.
-    #[doc(hidden)]
-    fn with_event_manager_dyn(&self, f: &mut dyn FnMut(&mut EventManager)) {
-        self.wrapped().with_event_manager_dyn(f);
     }
 }
 
@@ -447,7 +439,7 @@ impl<T: EntityManagerDecorator> EntityManagerInterface for Decorated<T> {
         EntityManagerDecorator::lock(&self.0, entity, lock_mode, lock_version)
     }
 
-    fn get_event_manager(&self) -> EventManager {
+    fn get_event_manager(&self) -> Arc<dyn EventManagerInterface> {
         EntityManagerDecorator::get_event_manager(&self.0)
     }
 
@@ -540,10 +532,6 @@ impl<T: EntityManagerDecorator> EntityManagerInterface for Decorated<T> {
 
     fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown> {
         EntityManagerDecorator::get_proxy(&self.0, class_name, identifier)
-    }
-
-    fn with_event_manager_dyn(&self, f: &mut dyn FnMut(&mut EventManager)) {
-        EntityManagerDecorator::with_event_manager_dyn(&self.0, f);
     }
 }
 

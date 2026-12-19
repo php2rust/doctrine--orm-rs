@@ -335,9 +335,7 @@ fn add_listener(
     events: &[&str],
     listener: Arc<dyn EventListener>,
 ) {
-    em.with_event_manager(|evm| {
-        evm.add_event_listener(events, listener);
-    });
+    em.get_event_manager().add_event_listener(events, listener);
 }
 
 #[test]

@@ -58,7 +58,7 @@ impl EventListener for DDC3160OnFlushListener {
 #[tokio::test]
 async fn testNoUpdateOnInsert() {
     let listener = Arc::new(DDC3160OnFlushListener::default());
-    let mut event_manager = EventManager::new();
+    let event_manager = EventManager::new();
     event_manager.add_event_listener(&[events::ON_FLUSH], listener.clone());
     let em = entity_manager(connection(), Some(event_manager));
     create_schema(&em, &CMS_MODELS).await;

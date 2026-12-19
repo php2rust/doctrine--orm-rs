@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use php_value::{Handle, Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_collections::ArrayCollection;
 use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_event_manager::EventDispatcher;
+use php2rust_doctrine_event_manager::EventManagerInterface;
 
 use crate::cache::{CachedCollectionPersister, CachedEntityPersister};
 use crate::collection_object::{ArrayCollectionObject, downcast};
@@ -285,12 +285,12 @@ struct State {
 /// event manager, as the `HydrationCompleteHandler` calls it.
 struct UowListenersInvoker<'a> {
     listeners_invoker: &'a ListenersInvoker,
-    event_manager: php2rust_doctrine_event_manager::EventManager,
+    event_manager: Arc<dyn EventManagerInterface>,
 }
 
 impl PostLoadListenersInvoker<Arc<ClassMetadata>> for UowListenersInvoker<'_> {
     fn get_subscribed_systems(&self, class: &Arc<ClassMetadata>, event_name: &str) -> i32 {
-        ListenersInvoker::get_subscribed_systems(&class.read(), &self.event_manager, event_name)
+        ListenersInvoker::get_subscribed_systems(&class.read(), &*self.event_manager, event_name)
     }
 
     fn invoke(
@@ -304,7 +304,7 @@ impl PostLoadListenersInvoker<Arc<ClassMetadata>> for UowListenersInvoker<'_> {
         let info = class.read();
         self.listeners_invoker.invoke(
             &info,
-            &self.event_manager,
+            &*self.event_manager,
             event_name,
             entity,
             event,
@@ -474,7 +474,7 @@ impl UnitOfWork {
         class: &ClassMetadata,
         event: &str,
     ) -> i32 {
-        ListenersInvoker::get_subscribed_systems(&class.read(), &em.get_event_manager(), event)
+        ListenersInvoker::get_subscribed_systems(&class.read(), &*em.get_event_manager(), event)
     }
 
     fn invoke_lifecycle(
@@ -489,7 +489,7 @@ impl UnitOfWork {
         let args = LifecycleEventArgs::new(args_class, entity.clone(), em.clone());
         let info = class.read();
         self.listeners_invoker
-            .invoke(&info, &em.get_event_manager(), event, entity, &args, invoke)
+            .invoke(&info, &*em.get_event_manager(), event, entity, &args, invoke)
     }
 
     #[allow(clippy::unused_self, reason = "an instance method upstream")]
@@ -810,7 +810,7 @@ impl UnitOfWork {
             let info = class.read();
             self.listeners_invoker.invoke(
                 &info,
-                &em.get_event_manager(),
+                &*em.get_event_manager(),
                 events::PRE_FLUSH,
                 entity,
                 &args,
@@ -1601,7 +1601,7 @@ impl UnitOfWork {
                     let info = class.read();
                     self.listeners_invoker.invoke(
                         &info,
-                        &em.get_event_manager(),
+                        &*em.get_event_manager(),
                         events::PRE_UPDATE,
                         &entity,
                         &args,

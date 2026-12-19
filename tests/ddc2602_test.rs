@@ -190,7 +190,7 @@ impl EventListener for DDC2602PostLoadListener {
 async fn testPostLoadListenerShouldBeAbleToRunQueries() {
     let em = set_up().await;
     let listener: Arc<dyn EventListener> = Arc::new(DDC2602PostLoadListener);
-    em.with_event_manager(|evm| evm.add_event_listener(&[events::POST_LOAD], listener));
+    em.get_event_manager().add_event_listener(&[events::POST_LOAD], listener);
 
     let result = list(
         &em.create_query(

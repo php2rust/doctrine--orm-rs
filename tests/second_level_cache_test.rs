@@ -45,7 +45,7 @@ fn add_listener(
     let listener = Arc::new(ListenerSecondLevelCacheTest {
         callbacks: vec![(event, message)],
     });
-    em.with_event_manager(|evm| evm.add_event_listener(&[event], listener));
+    em.get_event_manager().add_event_listener(&[event], listener);
 }
 
 #[tokio::test]

@@ -56,7 +56,7 @@ impl EventListener for PostFlushListener {
 #[tokio::test]
 async fn testIssue() {
     let listener = Arc::new(PostFlushListener::default());
-    let mut event_manager = EventManager::new();
+    let event_manager = EventManager::new();
     event_manager.add_event_listener(&[events::POST_FLUSH], listener.clone());
     let em = entity_manager(connection(), Some(event_manager));
     create_schema(&em, &CMS_MODELS).await;

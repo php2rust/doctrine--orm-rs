@@ -54,12 +54,10 @@ impl EventListener for ClassMetadataLoadEventTest {
 fn testEvent() {
     let entity_manager = orm::entity_manager(orm::connection(), None);
     let metadata_factory = entity_manager.get_metadata_factory();
-    entity_manager.with_event_manager(|evm| {
-        evm.add_event_listener(
+    entity_manager.get_event_manager().add_event_listener(
             &[events::LOAD_CLASS_METADATA],
             Arc::new(ClassMetadataLoadEventTest),
         );
-    });
     let class_metadata = metadata_factory
         .get_metadata_for(r"Doctrine\Tests\ORM\Mapping\LoadEventTestEntity")
         .unwrap();
