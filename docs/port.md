@@ -74,6 +74,7 @@ assert_eq!(PhpString::from("O'Neil"), lexer.token().unwrap().value);
 | Collections' synchronous `Collection`, `ReadableCollection` and `Selectable` traits on `CollectionRef` (an `ArrayCollection` object, a `PersistentCollection` or a `LazyCriteriaCollection`): a method that needs the elements loads them through `run_now()` (D1 a), with `PersistentCollection`'s extra-lazy and dirty-marking methods, and `AbstractLazyCollection`'s initialize-then-delegate for the rest; on an asynchronous driver the `LogicException` of `run_now()` | `PersistentCollection.php`, collections `AbstractLazyCollection.php` | sync_collection_test (1, on SQLite) |
 | `Proxy\DefaultProxyClassNameResolver`: `resolveClassName()` (the part after the last `\__CG__\`) and `getClass()`, with the PHP 8.4 deprecation (`pull/12005`) for calls from outside the ORM; `InternalProxy` declared as extending persistence's `Proxy`; the post-insert generators' `generateId()` casts of `lastInsertId()` (`IdentityGenerator` `(int)`, `BigIntegerIdentityGenerator` `(string)`); custom generator objects (`AbstractIdGenerator`, pre- and post-insert); the deprecated `#[JoinColumns]` attribute, which has no effect | `Proxy/DefaultProxyClassNameResolver.php`, `Proxy/InternalProxy.php`, `Id/AbstractIdGenerator.php`, `Id/BigIntegerIdentityGenerator.php`, `Mapping/JoinColumns.php` | small_ports_test (4; no upstream test calls these directly), custom_id_generator_instance_test (4) |
 | The deprecated reflection facades: `ClassMetadata::$reflFields` (`LegacyReflectionFields`: `offsetExists()`, `offsetGet()` with its readonly, enum and embedded properties, `offsetSet()`, `offsetUnset()`, `getIterator()`, the `pull/11659` deprecation) and its getters `getReflectionProperties()`, `getReflectionProperty()`, `getSingleIdReflectionProperty()` (they take the reflection service); `ReflectionEnumProperty` (backing values in and out, `MappingException::invalidEnumValue()` for an unknown case); `SqlValueVisitorImplementation`, whose `walkValue()` gives `null` | `Mapping/LegacyReflectionFields.php`, `Mapping/ReflectionEnumProperty.php`, `Persisters/SqlValueVisitorImplementation.php` | legacy_reflection_fields_test (4), reflection_enum_property_test (4) (no upstream test calls these) |
+| PHP 8.4's lazy ghosts on entities: `EntityObject::new_lazy_ghost()` (`newLazyGhost()`), `reset_as_lazy_ghost()` (`resetAsLazyGhost()`), `initialize()`, `mark_lazy_object_as_initialized()`, `skip_lazy_property()`, `is_uninitialized_lazy_object()`; reading, writing, testing or unsetting a lazy property (through the object or reflection) and `clone` run the initializer, the property accessors do not; an entity counts as initialized while its initializer runs, and is the ghost it was when that fails; `UnitOfWork::initializeObject()` and `flush()` run an entity's own initializer | `Proxy/ProxyFactory.php`, `UnitOfWork.php`, `Mapping/PropertyAccessors/*.php` | lazy_ghosts_test (21, recorded with `scripts/record.sh lazy-ghosts`; no upstream test) |
 | `Tools\DebugUnitOfWorkListener`: `onFlush()` (as an event listener of `onFlush` only) and `dumpIdentityMap()` to `php://output`, `php://stderr` or a new file (`fopen($file, 'xb+')`), with the port's object ids (addresses) | `Tools/DebugUnitOfWorkListener.php` | debug_unit_of_work_listener_test (2; no upstream test uses it) |
 | `orm:run-dql` (`RunDqlCommand`): the DQL argument, `--hydrate`, `--first-result`, `--max-result`, `--depth`, `--show-sql`, with upstream's messages; `Debug::dump()` (`var_dump()` of the export through `html_entity_decode()` and a `strip_tags()` of plain tags; object handles count from 1); `LoadClassMetadataEventArgs` mapped to the event module | `Tools/Console/Command/RunDqlCommand.php`, `Tools/Debug.php`, `Event/LoadClassMetadataEventArgs.php` | run_dql_command_test (3) |
 | `orm:debug:event-manager` and `orm:debug:entity-listeners` (`Debug\AbstractCommand` on a persistence `ManagerRegistry`; a manager that is not an ORM entity manager is an `AssertionError`): the listeners by event (`ksort()`), the event filter, `--em`, completion, with upstream's messages; a listener's class and `__invoke()` come from event-manager's `EventListener::class()` and `is_invokable()`. symfony-console's port has no `SymfonyStyle::choice()`, so `orm:debug:entity-listeners` without an entity takes the default answer when not interactive and fails with a `LogicException` when interactive | `Tools/Console/Command/Debug/AbstractCommand.php`, `Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php`, `Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php` | debug_event_manager_doctrine_command_test (4), debug_entity_listeners_doctrine_command_test (4) |
@@ -566,7 +567,8 @@ Persistence, not reproduced and so not claimed:
   GH5562, GH6217, GH7067, GH7735). Reading a property of a lazy proxy does
   not load it, so these tests call `initialize_object()` where PHP's
   getter would. `uniqid()` and `random_int()` are fixed values.
-- `markLazyObjectAsInitialized()` is `EntityObject::set_lazy(false)`.
+- `markLazyObjectAsInitialized()` is
+  `EntityObject::mark_lazy_object_as_initialized()`.
 - The custom DBAL types of the Ticket tests are Rust `Type`s in the test
   files, registered with `ticket::add_type()` (`Type::addType()`, or
   `overrideType()` when another test of the binary added it). Their
@@ -658,8 +660,9 @@ Queries and hydration, not reproduced and so not claimed:
   objects as parameter values.
 - The query setters take `&self` and return `&Self` (PHP's fluent
   `static`); results are `Value`s.
-- Reading a property of a lazy object does not load it: the tests call
-  `initialize_object()` where PHP's property read would.
+- Reading a property of a lazy object loads it with a synchronous driver
+  only (`run_now()`): the tests call `initialize_object()` where PHP's
+  property read would.
 - Criteria: `EntityRepository::matching()` clones the `Criteria` (PHP
   keeps the object). `PersistentCollection::matching()` and
   `EntityRepository::matching()` give a `Value`: an
@@ -709,7 +712,9 @@ Differences in the small functional and unit tests:
 - `OnClassMetadataNotFoundEventArgs` is ported as a type; the factory's
   `onClassMetadataNotFound` listeners are `ClassMetadataNotFoundHook`s,
   which return the metadata, so the factory does not dispatch it.
-- A write to an uninitialized ghost does not initialize it:
+- A write to an uninitialized ghost through `EntityObject::assign()` or
+  reflection initializes it; `EntityObject::set()` does not
+  (`setRawValueWithoutLazyInitialization()`).
   `ProxiesLikeEntitiesTest::testPersistUpdate` calls
   `initialize_object()` where PHP's write would.
   `ProxiesLikeEntitiesTest::testFindWithProxyName` is `n/a` (skipped
