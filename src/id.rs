@@ -7,7 +7,7 @@
 //! services (Symfony's `UlidGenerator` holds its `UlidFactory`). The
 //! metadata factory builds it with `new $class()` from the constructor
 //! registered for its class; a bundle can also set an instance its
-//! container built ([`IdGenerator::custom`], as DoctrineBundle's
+//! container built ([`IdGenerator::custom`], as `DoctrineBundle`'s
 //! `ClassMetadataFactory` does).
 //!
 //! `AssignedGenerator` generates through the unit of work;

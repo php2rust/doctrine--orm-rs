@@ -1,6 +1,6 @@
 //! Custom identifier generators as objects (`AbstractIdGenerator`
 //! instances): a generator that holds a service, as a container builds
-//! Symfony's `UlidGenerator` with its `UlidFactory` and DoctrineBundle's
+//! Symfony's `UlidGenerator` with its `UlidFactory` and `DoctrineBundle`'s
 //! `ClassMetadataFactory` sets it with `setIdGenerator()`; `new $class()`
 //! once per class; a custom post-insert generator; and
 //! `EntityRepository::count()` from synchronous code.
