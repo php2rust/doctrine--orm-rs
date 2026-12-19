@@ -1284,14 +1284,14 @@ impl UnitOfWork {
                 IdGenerator::Assigned => self.generate_assigned_id(&*em, entity)?,
                 IdGenerator::Custom {
                     class: generator_class,
+                    ..
                 } => {
-                    let generator =
-                        crate::id::custom_generator(generator_class).ok_or_else(|| {
-                            php2rust_doctrine_persistence::php_reflection::class_does_not_exist(
-                                generator_class,
-                            )
-                        })?;
-                    let generated = generator(&*em, Some(entity))?;
+                    let generator = id_gen.custom_instance().ok_or_else(|| {
+                        php2rust_doctrine_persistence::php_reflection::class_does_not_exist(
+                            generator_class,
+                        )
+                    })?;
+                    let generated = generator.generate_id(&*em, Some(entity))?;
                     let field = class.read().get_single_identifier_field_name()?;
                     let value =
                         self.convert_single_field_identifier_to_php_value(class, &generated)?;

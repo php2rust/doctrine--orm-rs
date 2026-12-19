@@ -1,8 +1,14 @@
 //! The identifier generators `ClassMetadata::$idGenerator` holds.
 //!
-//! The ORM's `Doctrine\ORM\Id` classes generate values through the entity
-//! manager, which this port does not have yet: here they are the generator's
-//! class and its settings, as `ClassMetadataFactory` configures them.
+//! The ORM's own `Doctrine\ORM\Id` classes are the [`IdGenerator`] variants:
+//! the generator's class and its settings, as `ClassMetadataFactory`
+//! configures them. A custom generator (`#[CustomIdGenerator]`) is an
+//! object, as in PHP: an [`AbstractIdGenerator`] instance that may hold
+//! services (Symfony's `UlidGenerator` holds its `UlidFactory`). The
+//! metadata factory builds it with `new $class()` from the constructor
+//! registered for its class; a bundle can also set an instance its
+//! container built ([`IdGenerator::custom`], as `DoctrineBundle`'s
+//! `ClassMetadataFactory` does).
 //!
 //! `AssignedGenerator` generates through the unit of work;
 //! `SequenceGenerator` allocates its values from the connection. Its
@@ -11,36 +17,192 @@
 //! Upstream: doctrine/orm src/Id/AssignedGenerator.php src/Id/SequenceGenerator.php
 //! Upstream: doctrine/orm src/Id/AbstractIdGenerator.php src/Id/BigIntegerIdentityGenerator.php src/Id/IdentityGenerator.php
 
+use std::collections::HashMap;
+use std::fmt;
+use std::sync::{Arc, OnceLock, RwLock};
+
+use php_value::{Object, Thrown, Value};
+
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::poison::IgnorePoison;
 
-/// A registered custom generator's `generateId()` implementation.
-pub type CustomIdGenerator = fn(
-    &dyn crate::entity_manager_interface::EntityManagerInterface,
-    Option<&php_value::Object>,
-) -> Result<php_value::Value, php_value::Thrown>;
+/// `Doctrine\ORM\Id\AbstractIdGenerator`: a generator object, which a
+/// custom generator class extends.
+///
+/// A closure or function `Fn(&dyn EntityManagerInterface,
+/// Option<&Object>) -> Result<Value, Thrown>` is a pre-insert generator
+/// whose `generateId()` is its body.
+pub trait AbstractIdGenerator: Send + Sync {
+    /// `generateId($em, $entity)`: generates an identifier for an entity.
+    ///
+    /// # Errors
+    ///
+    /// What the generator throws.
+    fn generate_id(
+        &self,
+        em: &dyn EntityManagerInterface,
+        entity: Option<&Object>,
+    ) -> Result<Value, Thrown>;
 
-fn custom_generators()
--> &'static std::sync::RwLock<std::collections::HashMap<String, CustomIdGenerator>> {
-    static GENERATORS: std::sync::OnceLock<
-        std::sync::RwLock<std::collections::HashMap<String, CustomIdGenerator>>,
-    > = std::sync::OnceLock::new();
+    /// `isPostInsertGenerator()`: whether the identifier is generated
+    /// after the entity's row is inserted. `false`, as upstream.
+    fn is_post_insert_generator(&self) -> bool {
+        false
+    }
+}
+
+impl<F> AbstractIdGenerator for F
+where
+    F: Fn(&dyn EntityManagerInterface, Option<&Object>) -> Result<Value, Thrown> + Send + Sync,
+{
+    fn generate_id(
+        &self,
+        em: &dyn EntityManagerInterface,
+        entity: Option<&Object>,
+    ) -> Result<Value, Thrown> {
+        self(em, entity)
+    }
+}
+
+/// A custom generator object held by [`IdGenerator::Custom`]. Two are
+/// equal when they are the same object (PHP's `===`): a subclass inherits
+/// its parent's instance.
+#[derive(Clone)]
+pub struct CustomIdGenerator(pub Arc<dyn AbstractIdGenerator>);
+
+impl CustomIdGenerator {
+    /// The generator object.
+    pub fn instance(&self) -> &Arc<dyn AbstractIdGenerator> {
+        &self.0
+    }
+}
+
+impl fmt::Debug for CustomIdGenerator {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("CustomIdGenerator")
+            .field(&Arc::as_ptr(&self.0).cast::<()>())
+            .finish()
+    }
+}
+
+impl PartialEq for CustomIdGenerator {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for CustomIdGenerator {}
+
+/// `AbstractIdGenerator::class`.
+pub const ABSTRACT_ID_GENERATOR: &str = "Doctrine\\ORM\\Id\\AbstractIdGenerator";
+
+/// A generator object as a PHP value: a container's id generator service
+/// (`$object instanceof AbstractIdGenerator`), of its class.
+#[derive(Clone)]
+pub struct IdGeneratorObject {
+    class: String,
+    generator: Arc<dyn AbstractIdGenerator>,
+}
+
+impl IdGeneratorObject {
+    /// The generator, an object of `class`, as a PHP value.
+    pub fn value(class: impl Into<String>, generator: Arc<dyn AbstractIdGenerator>) -> Value {
+        Value::Object(Arc::new(Self {
+            class: class.into(),
+            generator,
+        }))
+    }
+
+    /// The generator a value holds, and its class: `None` when the value
+    /// is no generator object.
+    pub fn of(value: &Value) -> Option<(&str, &Arc<dyn AbstractIdGenerator>)> {
+        let object = value.as_object()?.downcast_ref::<Self>()?;
+        Some((object.class.as_str(), &object.generator))
+    }
+}
+
+impl fmt::Debug for IdGeneratorObject {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.class)
+    }
+}
+
+impl php_value::PhpObject for IdGeneratorObject {
+    fn class(&self) -> &str {
+        &self.class
+    }
+
+    fn properties(&self) -> php_value::PhpArray {
+        php_value::PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        class
+            .trim_start_matches('\\')
+            .eq_ignore_ascii_case(ABSTRACT_ID_GENERATOR)
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["generateId".to_owned(), "isPostInsertGenerator".to_owned()]
+    }
+
+    /// `isPostInsertGenerator()`; `generateId()` takes the entity
+    /// manager, which is no PHP value here: call the generator.
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let _ = arguments;
+        name.eq_ignore_ascii_case("isPostInsertGenerator")
+            .then(|| Ok(Value::Bool(self.generator.is_post_insert_generator())))
+    }
+}
+
+/// The `new $class()` of a custom generator class.
+type Constructor = Arc<dyn Fn() -> Arc<dyn AbstractIdGenerator> + Send + Sync>;
+
+fn custom_generators() -> &'static RwLock<HashMap<String, Constructor>> {
+    static GENERATORS: OnceLock<RwLock<HashMap<String, Constructor>>> = OnceLock::new();
     GENERATORS.get_or_init(Default::default)
 }
 
-/// Register a custom pre-insert generator by its PHP class name.
-pub fn register_custom_generator(class_name: &str, generator: CustomIdGenerator) {
+fn key(class_name: &str) -> String {
+    class_name.trim_start_matches('\\').to_ascii_lowercase()
+}
+
+/// Register a custom pre-insert generator by its PHP class name: the
+/// class's `generateId()`. Every `new $class()` gives this one object, so
+/// what the closure captures is shared, as a container's service is.
+pub fn register_custom_generator(
+    class_name: &str,
+    generator: impl Fn(&dyn EntityManagerInterface, Option<&Object>) -> Result<Value, Thrown>
+    + Send
+    + Sync
+    + 'static,
+) {
+    let generator: Arc<dyn AbstractIdGenerator> = Arc::new(generator);
+    register_custom_generator_class(class_name, move || Arc::clone(&generator));
+}
+
+/// Register the constructor of a custom generator class: the metadata
+/// factory's `new $definition['class']()` calls it once for each class
+/// whose metadata it completes.
+pub fn register_custom_generator_class(
+    class_name: &str,
+    constructor: impl Fn() -> Arc<dyn AbstractIdGenerator> + Send + Sync + 'static,
+) {
     custom_generators()
         .write()
         .ignore_poison()
-        .insert(class_name.trim_start_matches('\\').to_owned(), generator);
+        .insert(key(class_name), Arc::new(constructor));
 }
 
-pub(crate) fn custom_generator(class_name: &str) -> Option<CustomIdGenerator> {
-    custom_generators()
+/// `new $class()` of a registered custom generator class, or `None` when
+/// no Rust implementation is registered for it.
+pub fn new_custom_generator(class_name: &str) -> Option<Arc<dyn AbstractIdGenerator>> {
+    let constructor = custom_generators()
         .read()
         .ignore_poison()
-        .get(class_name.trim_start_matches('\\'))
-        .copied()
+        .get(&key(class_name))
+        .cloned()?;
+    Some(constructor())
 }
 
 /// `Doctrine\ORM\Id\AbstractIdGenerator` and its subclasses.
@@ -57,11 +219,56 @@ pub enum IdGenerator {
         sequence_name: String,
         allocation_size: i64,
     },
-    /// A custom generator class (`#[CustomIdGenerator]`).
-    Custom { class: String },
+    /// An object of a custom generator class (`#[CustomIdGenerator]`).
+    /// `instance` is `None` when the class has no registered Rust
+    /// implementation yet; the unit of work then builds one when it
+    /// generates.
+    Custom {
+        class: String,
+        instance: Option<CustomIdGenerator>,
+    },
 }
 
 impl IdGenerator {
+    /// A custom generator object (`$class->setIdGenerator($generator)`
+    /// with an instance a container built).
+    pub fn custom(class: impl Into<String>, instance: Arc<dyn AbstractIdGenerator>) -> Self {
+        Self::Custom {
+            class: class.into(),
+            instance: Some(CustomIdGenerator(instance)),
+        }
+    }
+
+    /// `$class->setIdGenerator($value)` with a container's generator
+    /// service ([`IdGeneratorObject`]): `None` for a value that is none.
+    pub fn from_service(value: &Value) -> Option<Self> {
+        let (class, generator) = IdGeneratorObject::of(value)?;
+        Some(Self::custom(class, Arc::clone(generator)))
+    }
+
+    /// A custom generator of the class, built with `new $class()` when the
+    /// class has a registered implementation.
+    pub fn new_custom(class: impl Into<String>) -> Self {
+        let class = class.into();
+        let instance = new_custom_generator(&class).map(CustomIdGenerator);
+        Self::Custom { class, instance }
+    }
+
+    /// The custom generator's object: its own, or a new one of its class.
+    pub fn custom_instance(&self) -> Option<Arc<dyn AbstractIdGenerator>> {
+        match self {
+            Self::Custom {
+                instance: Some(instance),
+                ..
+            } => Some(Arc::clone(instance.instance())),
+            Self::Custom {
+                class,
+                instance: None,
+            } => new_custom_generator(class),
+            _ => None,
+        }
+    }
+
     /// The generator's class name.
     pub fn class_name(&self) -> &str {
         match self {
@@ -69,25 +276,31 @@ impl IdGenerator {
             Self::Identity => "Doctrine\\ORM\\Id\\IdentityGenerator",
             Self::BigIntegerIdentity => "Doctrine\\ORM\\Id\\BigIntegerIdentityGenerator",
             Self::Sequence { .. } => "Doctrine\\ORM\\Id\\SequenceGenerator",
-            Self::Custom { class } => class,
+            Self::Custom { class, .. } => class,
         }
     }
 
     /// `isPostInsertGenerator()`.
     pub fn is_post_insert_generator(&self) -> bool {
-        matches!(self, Self::Identity | Self::BigIntegerIdentity)
+        match self {
+            Self::Identity | Self::BigIntegerIdentity => true,
+            Self::Custom { .. } => self
+                .custom_instance()
+                .is_some_and(|generator| generator.is_post_insert_generator()),
+            _ => false,
+        }
     }
 
     /// `generateId()` of a post-insert generator, from the connection's
     /// `lastInsertId()`: `IdentityGenerator` gives `(int)`,
     /// `BigIntegerIdentityGenerator` gives `(string)` (so ids beyond the
     /// int range keep their digits). Other generators keep the value.
-    pub fn post_insert_id(&self, last_insert_id: &php_value::Value) -> php_value::Value {
+    pub fn post_insert_id(&self, last_insert_id: &Value) -> Value {
         match self {
-            Self::Identity => php_value::Value::Int(php_value::numeric::int_cast(last_insert_id)),
+            Self::Identity => Value::Int(php_value::numeric::int_cast(last_insert_id)),
             Self::BigIntegerIdentity => last_insert_id
                 .to_php_string()
-                .map_or_else(|| last_insert_id.clone(), php_value::Value::String),
+                .map_or_else(|| last_insert_id.clone(), Value::String),
             _ => last_insert_id.clone(),
         }
     }
@@ -110,9 +323,9 @@ impl AssignedGenerator {
     )]
     pub fn generate_id(
         self,
-        em: &dyn crate::entity_manager_interface::EntityManagerInterface,
-        entity: &php_value::Object,
-    ) -> Result<php_value::PhpArray, php_value::Thrown> {
+        em: &dyn EntityManagerInterface,
+        entity: &Object,
+    ) -> Result<php_value::PhpArray, Thrown> {
         em.get_unit_of_work().generate_assigned_id(em, entity)
     }
 }
@@ -143,9 +356,9 @@ impl SequenceGenerator {
     /// `generateId($em, $entity)`.
     pub async fn generate_id(
         &self,
-        em: &dyn crate::entity_manager_interface::EntityManagerInterface,
-        _entity: Option<&php_value::Object>,
-    ) -> Result<i64, php_value::Thrown> {
+        em: &dyn EntityManagerInterface,
+        _entity: Option<&Object>,
+    ) -> Result<i64, Thrown> {
         let (next_value, max_value) = *self.values();
         if max_value.is_none_or(|max_value| next_value == max_value) {
             // Allocate new values
@@ -165,7 +378,7 @@ impl SequenceGenerator {
                 )
                 .await
                 .map_err(|e| crate::exception::from_dbal(&e))?
-                .unwrap_or(php_value::Value::Bool(false));
+                .unwrap_or(Value::Bool(false));
             let next_value = php_value::ops::to_int(&fetched);
             *self.values() = (next_value, Some(next_value + self.allocation_size));
         }

@@ -361,11 +361,19 @@ impl BasicEntityPersister {
             let id = if is_post_insert_id {
                 // $idGenerator->generateId(): IdentityGenerator's (int) or
                 // BigIntegerIdentityGenerator's (string) of lastInsertId().
-                let last_insert_id = conn.last_insert_id().await.map_err(|e| dbal(&e))?;
-                let generated_id = self.class.read().id_generator.as_ref().map_or_else(
-                    || last_insert_id.clone(),
-                    |g| g.post_insert_id(&last_insert_id),
-                );
+                // A custom post-insert generator's own generateId().
+                let id_generator = self.class.read().id_generator.clone();
+                let generated_id = if let Some(custom) =
+                    id_generator.as_ref().and_then(IdGenerator::custom_instance)
+                {
+                    custom.generate_id(&*em, Some(&entity))?
+                } else {
+                    let last_insert_id = conn.last_insert_id().await.map_err(|e| dbal(&e))?;
+                    id_generator.as_ref().map_or_else(
+                        || last_insert_id.clone(),
+                        |g| g.post_insert_id(&last_insert_id),
+                    )
+                };
                 let id_field = self
                     .class
                     .read()
