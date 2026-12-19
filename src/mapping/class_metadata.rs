@@ -2257,9 +2257,7 @@ impl IdGenerator {
                 allocation_size: int_of(pv::get(&properties, "allocationSize")).unwrap_or(0),
             }
         } else {
-            Self::Custom {
-                class: class.to_owned(),
-            }
+            Self::new_custom(class)
         }
     }
 }

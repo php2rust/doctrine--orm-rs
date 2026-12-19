@@ -983,10 +983,11 @@ impl ClassMetadataFactory {
                         ),
                     );
                 }
-                class.set_id_generator(IdGenerator::Custom {
-                    class: php_reflection::class_info(&generator_class)
+                // new $definition['class']()
+                class.set_id_generator(IdGenerator::new_custom(
+                    php_reflection::class_info(&generator_class)
                         .map_or(generator_class, |info| info.name().to_owned()),
-                });
+                ));
             }
             other => return Err(mapping_exception::unknown_generator_type(other)),
         }

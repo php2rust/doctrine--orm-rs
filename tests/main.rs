@@ -156,6 +156,7 @@ mod cursor_walker_test;
 mod custom_foreign_key_name_test;
 mod custom_functions_test;
 mod custom_hydrator_test;
+mod custom_id_generator_instance_test;
 mod custom_id_object_type_test;
 mod custom_tree_walkers_join_test;
 mod custom_tree_walkers_test;
