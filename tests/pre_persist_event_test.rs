@@ -68,7 +68,7 @@ impl EventListener for PrePersistUnmappedPersistListener {
 
 #[tokio::test]
 async fn testCallingPersistInPrePersistHook() {
-    let mut event_manager = EventManager::new();
+    let event_manager = EventManager::new();
     event_manager.add_event_listener(
         &[events::PRE_PERSIST],
         Arc::new(PrePersistUnmappedPersistListener),

@@ -1,6 +1,5 @@
 //! Port of `ClearEventTest`. The listener is added to the event manager
-//! the entity manager is created with (`getEventManager()` returns a
-//! copy here).
+//! the entity manager is created with.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/ClearEventTest.php
 
@@ -43,7 +42,7 @@ impl EventListener for OnClearListener {
 #[tokio::test]
 async fn testEventIsCalledOnClear() {
     let listener = Arc::new(OnClearListener::default());
-    let mut event_manager = EventManager::new();
+    let event_manager = EventManager::new();
     event_manager.add_event_listener(&[events::ON_CLEAR], listener.clone());
     let em = orm::entity_manager(orm::connection(), Some(event_manager));
 

@@ -5,9 +5,7 @@
 use std::sync::Arc;
 
 use php_value::{Object, Thrown};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventDispatcher, EventListenerIntrospector, EventManager,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventManagerInterface};
 
 use crate::mapping::ClassMetadataInfo;
 use crate::mapping::entity_listener_resolver::EntityListenerResolver;
@@ -35,7 +33,7 @@ impl ListenersInvoker {
     /// Get the subscribed event systems.
     pub fn get_subscribed_systems(
         metadata: &ClassMetadataInfo,
-        event_manager: &EventManager,
+        event_manager: &dyn EventManagerInterface,
         event_name: &str,
     ) -> i32 {
         let mut invoke = Self::INVOKE_NONE;
@@ -55,7 +53,7 @@ impl ListenersInvoker {
     pub fn invoke(
         &self,
         metadata: &ClassMetadataInfo,
-        event_manager: &EventManager,
+        event_manager: &dyn EventManagerInterface,
         event_name: &str,
         entity: &Object,
         event: &dyn EventArgs,

@@ -20,9 +20,7 @@ use std::sync::{Arc, Weak};
 use company::{COMPANY_FIX_CONTRACT, company_contract, company_person};
 use orm::{get, same, set};
 use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::{event, events};
 
@@ -177,9 +175,8 @@ async fn testPostPersistCalledAfterAllInsertsHaveBeenPerformedAndIdsHaveBeenAssi
         invocation_count: AtomicUsize::new(0),
     });
 
-    f.em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::POST_PERSIST], listener.clone());
-    });
+    f.em.get_event_manager()
+        .add_event_listener(&[events::POST_PERSIST], listener.clone());
     f.em.flush().await.unwrap();
 
     assert_eq!(2, listener.invocation_count.load(Ordering::SeqCst));
@@ -292,9 +289,8 @@ async fn testPostRemoveCalledAfterAllRemovalsHaveBeenPerformed() {
         invocation_count: AtomicUsize::new(0),
     });
 
-    f.em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::POST_REMOVE], listener.clone());
-    });
+    f.em.get_event_manager()
+        .add_event_listener(&[events::POST_REMOVE], listener.clone());
     f.em.remove(&object1).await.unwrap();
     f.em.remove(&object2).await.unwrap();
     f.em.flush().await.unwrap();

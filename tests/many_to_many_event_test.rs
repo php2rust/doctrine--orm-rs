@@ -46,7 +46,7 @@ impl EventListener for PostUpdateListener {
 /// `setUp()`.
 async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<PostUpdateListener>) {
     let listener = Arc::new(PostUpdateListener::default());
-    let mut evm = EventManager::new();
+    let evm = EventManager::new();
     evm.add_event_listener(&[events::POST_UPDATE], listener.clone());
     let em = orm::entity_manager(orm::connection(), Some(evm));
     create_schema(&em, &CMS_MODELS).await;

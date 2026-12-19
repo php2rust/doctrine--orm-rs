@@ -23,9 +23,7 @@ use std::sync::{Arc, Once};
 use orm::*;
 use php_value::{Object, PhpArray, Value};
 use php2rust_doctrine_collections::ReadableCollection;
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry as _, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
 use php2rust_doctrine_orm::event::{self, PreUpdateEventArgs, event_args_class};
 use php2rust_doctrine_orm::events;
@@ -588,9 +586,8 @@ impl EventListener for LifecycleListenerPreUpdate {
 async fn testLifecycleListenerChangeUpdateChangeSet() {
     let em = set_up_test().await;
     let listener: Arc<dyn EventListener> = Arc::new(LifecycleListenerPreUpdate);
-    em.with_event_manager(|event_manager| {
-        event_manager.add_event_listener(&[events::PRE_UPDATE], listener.clone());
-    });
+    em.get_event_manager()
+        .add_event_listener(&[events::PRE_UPDATE], listener.clone());
 
     let user = new_object(&class("LifecycleCallbackTestUser"));
     set(&user, "name", s("Bob"));
@@ -606,9 +603,8 @@ async fn testLifecycleListenerChangeUpdateChangeSet() {
     em.flush().await.unwrap(); // preUpdate reverts Alice to Bob
     em.clear().unwrap();
 
-    em.with_event_manager(|event_manager| {
-        event_manager.remove_event_listener(&[events::PRE_UPDATE], &listener);
-    });
+    em.get_event_manager()
+        .remove_event_listener(&[events::PRE_UPDATE], &listener);
 
     let bob = obj(&em.create_query(dql).get_single_result(None).await.unwrap());
 

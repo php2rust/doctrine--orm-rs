@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use php_value::Thrown;
 use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventManager, ListenerError, undefined_method,
+    EventArgs, EventListener, EventManagerInterface, ListenerError, undefined_method,
 };
 use php2rust_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
@@ -88,7 +88,7 @@ impl EventListener for BazListener {
 /// wrapped manager's.
 pub struct EntityManagerStub {
     pub wrapped: Arc<dyn EntityManagerInterface>,
-    pub event_manager: EventManager,
+    pub event_manager: Arc<dyn EventManagerInterface>,
     pub class_metadata: Option<Arc<ClassMetadata>>,
 }
 
@@ -97,8 +97,8 @@ impl EntityManagerDecorator for EntityManagerStub {
         &self.wrapped
     }
 
-    fn get_event_manager(&self) -> EventManager {
-        self.event_manager.clone()
+    fn get_event_manager(&self) -> Arc<dyn EventManagerInterface> {
+        Arc::clone(&self.event_manager)
     }
 
     fn get_class_metadata(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {

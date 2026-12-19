@@ -36,7 +36,7 @@ use std::sync::Arc;
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{Connection, LockMode};
-use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_event_manager::EventManagerInterface;
 use php2rust_doctrine_persistence::ObjectManager;
 
 use crate::configuration::Configuration;
@@ -179,9 +179,8 @@ pub trait EntityManagerInterface: Send + Sync {
         lock_version: Option<&'a Value>,
     ) -> BoxFuture<'a, Result<(), Thrown>>;
 
-    /// Gets the `EventManager` used by the `EntityManager` (a copy; the
-    /// inherent `with_event_manager` changes it).
-    fn get_event_manager(&self) -> EventManager;
+    /// Gets the `EventManager` used by the `EntityManager`.
+    fn get_event_manager(&self) -> Arc<dyn EventManagerInterface>;
 
     /// Gets the `Configuration` used by the `EntityManager`.
     fn get_configuration(&self) -> &Configuration;
@@ -262,11 +261,6 @@ pub trait EntityManagerInterface: Send + Sync {
     #[doc(hidden)]
     fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown>;
 
-    /// Changes the event manager (`getEventManager()->addEventListener()`);
-    /// the generic `with_event_manager` calls it.
-    #[doc(hidden)]
-    fn with_event_manager_dyn(&self, f: &mut dyn FnMut(&mut EventManager));
-
     /// `(new ReflectionClass($em))->isUninitializedLazyObject($em)`: whether
     /// the manager is a lazy object whose initializer has not run (an
     /// [`EntityManager`](crate::entity_manager::EntityManager) made by
@@ -295,11 +289,6 @@ impl std::fmt::Debug for dyn EntityManagerInterface + '_ {
 
 /// The generic methods of the entity manager on the trait object.
 impl dyn EntityManagerInterface + '_ {
-    /// Changes the event manager (`$em->getEventManager()->addEventListener(...)`).
-    pub fn with_event_manager<T>(&self, f: impl FnOnce(&mut EventManager) -> T) -> T {
-        with_event_manager(self, f)
-    }
-
     /// Executes a function in a transaction: the function gets the entity
     /// manager; the entity manager is flushed before the commit, and
     /// closed (and the transaction rolled back) when anything fails.
@@ -310,24 +299,6 @@ impl dyn EntityManagerInterface + '_ {
         Fut: Future<Output = Result<T, Thrown>> + Send,
     {
         wrap_in_transaction(self, func).await
-    }
-}
-
-/// `with_event_manager` with a `FnOnce` over the trait's `FnMut`.
-pub(crate) fn with_event_manager<E, T>(em: &E, f: impl FnOnce(&mut EventManager) -> T) -> T
-where
-    E: EntityManagerInterface + ?Sized,
-{
-    let mut f = Some(f);
-    let mut out = None;
-    em.with_event_manager_dyn(&mut |event_manager| {
-        if let Some(f) = f.take() {
-            out = Some(f(event_manager));
-        }
-    });
-    match out {
-        Some(out) => out,
-        None => unreachable!("with_event_manager() calls its function once"),
     }
 }
 

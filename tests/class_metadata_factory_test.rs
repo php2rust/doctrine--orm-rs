@@ -21,9 +21,7 @@ use php_value::{Thrown, Value, php_array};
 use php2rust_doctrine_dbal::driver::BoxFuture;
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform};
 use php2rust_doctrine_dbal::{Connection, ConnectionOverrides, Exception as DbalException};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
 use php2rust_doctrine_orm::events;
@@ -631,9 +629,8 @@ fn testFallbackLoadingCausesEventTriggeringThatCanModifyFetchedMetadata() {
         metadata: Arc::clone(&metadata),
         em: Arc::downgrade(&em),
     });
-    em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::ON_CLASS_METADATA_NOT_FOUND], listener);
-    });
+    em.get_event_manager()
+        .add_event_listener(&[events::ON_CLASS_METADATA_NOT_FOUND], listener);
 
     assert!(Arc::ptr_eq(
         &metadata,

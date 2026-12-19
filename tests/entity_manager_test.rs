@@ -86,7 +86,8 @@ fn testGetUnitOfWork() {
 #[test]
 fn testGetEventManager() {
     let entity_manager = set_up();
-    let _: php2rust_doctrine_event_manager::EventManager = entity_manager.get_event_manager();
+    let event_manager = entity_manager.get_event_manager();
+    assert!(event_manager.get_all_listeners().is_empty());
 }
 
 #[test]
@@ -281,7 +282,8 @@ fn testLazyGhostEntityManager() {
         Ok(())
     });
     let em =
-        EntityManager::new_lazy_ghost(orm::connection(), config, Arc::clone(&initializer)).unwrap();
+        EntityManager::new_lazy_ghost(orm::connection(), config, None, Arc::clone(&initializer))
+            .unwrap();
 
     assert!(em.is_open());
     em.close();

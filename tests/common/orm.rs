@@ -21,7 +21,7 @@ use std::sync::{Arc, Once};
 
 use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::{Connection, DriverManager, ParameterTypes};
-use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_event_manager::{EventManager, EventManagerInterface};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::entity_manager::EntityManager;
@@ -92,6 +92,7 @@ pub fn entity_manager(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));
     config.enable_native_lazy_objects(true).unwrap();
+    let event_manager = event_manager.map(|evm| Arc::new(evm) as Arc<dyn EventManagerInterface>);
     EntityManager::create(conn, config, event_manager).unwrap()
 }
 

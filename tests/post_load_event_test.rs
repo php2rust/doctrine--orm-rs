@@ -23,9 +23,7 @@ use orm::{
     get, set_address, set_email,
 };
 use php_value::{Thrown, Value};
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::event::LifecycleEventArgs;
 use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
@@ -68,9 +66,9 @@ impl Fixture {
     /// `$eventManager->addEventListener([Events::postLoad], $mockListener)`.
     fn add_listener(&self, listener: &Arc<PostLoadListener>) {
         let listener: Arc<dyn EventListener> = listener.clone();
-        self.em.with_event_manager(|evm| {
-            evm.add_event_listener(&[events::POST_LOAD], listener);
-        });
+        self.em
+            .get_event_manager()
+            .add_event_listener(&[events::POST_LOAD], listener);
     }
 
     /// `$query->setParameter('id', $this->userId)->getResult()`.
@@ -159,9 +157,8 @@ async fn testLoadedProxyEntityShouldTriggerEvent() {
 
     // Now deactivate original listener and attach new one
     let removed: Arc<dyn EventListener> = mock_listener.clone();
-    f.em.with_event_manager(|evm| {
-        evm.remove_event_listener(&[events::POST_LOAD], &removed);
-    });
+    f.em.get_event_manager()
+        .remove_event_listener(&[events::POST_LOAD], &removed);
 
     let mock_listener2 = Arc::new(PostLoadListener::default());
     f.add_listener(&mock_listener2);
@@ -255,9 +252,8 @@ async fn testAssociationsArePopulatedWhenEventIsFired() {
     let f = set_up().await;
     let checker_listener = Arc::new(PostLoadListenerCheckAssociationsArePopulated::default());
     let listener: Arc<dyn EventListener> = checker_listener.clone();
-    f.em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::POST_LOAD], listener);
-    });
+    f.em.get_event_manager()
+        .add_event_listener(&[events::POST_LOAD], listener);
 
     let mut qb =
         f.em.get_repository(CMS_USER)
@@ -352,9 +348,8 @@ async fn testEventRaisedCorrectTimesWhenOtherEntityLoadedInEventHandler() {
     let f = set_up().await;
     let listener = Arc::new(PostLoadListenerLoadEntityInEventHandler::default());
     let as_listener: Arc<dyn EventListener> = listener.clone();
-    f.em.with_event_manager(|evm| {
-        evm.add_event_listener(&[events::POST_LOAD], as_listener);
-    });
+    f.em.get_event_manager()
+        .add_event_listener(&[events::POST_LOAD], as_listener);
 
     f.find_user().await;
     assert_eq!(

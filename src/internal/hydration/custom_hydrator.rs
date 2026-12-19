@@ -24,9 +24,7 @@ use std::sync::{Arc, OnceLock, RwLock};
 
 use php_value::{Key, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::Result as DbalResult;
-use php2rust_doctrine_event_manager::{
-    EventArgs, EventListener, EventListenerRegistry, ListenerError,
-};
+use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 
 use super::abstract_hydrator::hydration_exception;
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -273,7 +271,8 @@ impl EventListener for OnClearListener {
 fn add_listener(em: &dyn EntityManagerInterface) -> Arc<OnClearListener> {
     let listener = Arc::new(OnClearListener::default());
     let as_listener: Arc<dyn EventListener> = listener.clone();
-    em.with_event_manager(|evm| evm.add_event_listener(&[events::ON_CLEAR], as_listener));
+    em.get_event_manager()
+        .add_event_listener(&[events::ON_CLEAR], as_listener);
     listener
 }
 
@@ -283,7 +282,8 @@ fn cleanup(context: &mut HydrationContext<'_, '_>, listener: &Arc<OnClearListene
     let as_listener: Arc<dyn EventListener> = listener.clone();
     context
         .em
-        .with_event_manager(|evm| evm.remove_event_listener(&[events::ON_CLEAR], &as_listener));
+        .get_event_manager()
+        .remove_event_listener(&[events::ON_CLEAR], &as_listener);
 }
 
 /// `$hydrator->hydrateAll($stmt, $resultSetMapping, $hints)`: hydrates

@@ -45,7 +45,7 @@ impl EventSubscriber for Listener {
 #[tokio::test]
 async fn testIsListenerCalledOnlyOnceOnPreFlush() {
     let listener = Arc::new(Listener::default());
-    let mut event_manager = EventManager::new();
+    let event_manager = EventManager::new();
     event_manager.add_event_subscriber(listener.clone());
     let em = entity_manager(connection(), Some(event_manager));
     create_schema(&em, &[class("DDC2692Foo").as_str()]).await;

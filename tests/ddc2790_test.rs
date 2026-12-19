@@ -68,7 +68,7 @@ async fn count(
 // even if their properties are changed after the remove() call
 #[tokio::test]
 async fn testIssue() {
-    let mut event_manager = EventManager::new();
+    let event_manager = EventManager::new();
     event_manager.add_event_listener(&[events::ON_FLUSH], Arc::new(OnFlushListener));
     let em = entity_manager(connection(), Some(event_manager));
     create_schema(&em, &CMS_MODELS).await;

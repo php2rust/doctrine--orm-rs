@@ -16,7 +16,7 @@ use std::sync::{Arc, RwLock, Weak};
 use php_value::{Key, Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{Connection, LockMode};
-use php2rust_doctrine_event_manager::EventManager;
+use php2rust_doctrine_event_manager::{EventManager, EventManagerInterface};
 use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::collection_object::downcast;
@@ -40,7 +40,7 @@ pub struct EntityManager {
     metadata_factory: Arc<ClassMetadataFactory>,
     repository_factory: Arc<dyn RepositoryFactory>,
     unit_of_work: UnitOfWork,
-    event_manager: RwLock<EventManager>,
+    event_manager: Arc<dyn EventManagerInterface>,
     platform: LazyPlatform,
     closed: RwLock<bool>,
     /// The collection of query filters (`$filterCollection`).
@@ -78,7 +78,7 @@ impl EntityManager {
     pub fn create(
         conn: Arc<Connection>,
         config: Configuration,
-        event_manager: Option<EventManager>,
+        event_manager: Option<Arc<dyn EventManagerInterface>>,
     ) -> Result<Arc<Self>, Thrown> {
         let Some(driver) = config.get_metadata_driver_impl() else {
             return Err(exception::missing_mapping_driver_implementation());
@@ -106,7 +106,7 @@ impl EntityManager {
             metadata_factory,
             repository_factory,
             unit_of_work: UnitOfWork::new(weak.clone(), entity_listener_resolver),
-            event_manager: RwLock::new(event_manager.unwrap_or_default()),
+            event_manager: event_manager.unwrap_or_else(|| Arc::new(EventManager::new())),
             platform,
             closed: RwLock::new(false),
             filter_collection: crate::query::FilterCollection::new(weak.clone()),
@@ -648,7 +648,7 @@ impl EntityManager {
     /// `(new ReflectionClass(EntityManager::class))->newLazyGhost($initializer)`:
     /// an entity manager that runs `initializer` the first time it is used.
     /// Rust has no object without its parts, so the ghost is built over
-    /// `conn` and `config` as `create()` builds it.
+    /// `conn`, `config` and `event_manager` as `create()` builds it.
     ///
     /// # Errors
     ///
@@ -656,9 +656,10 @@ impl EntityManager {
     pub fn new_lazy_ghost(
         conn: Arc<Connection>,
         config: Configuration,
+        event_manager: Option<Arc<dyn EventManagerInterface>>,
         initializer: EntityManagerInitializer,
     ) -> Result<Arc<Self>, Thrown> {
-        let em = Self::create(conn, config, None)?;
+        let em = Self::create(conn, config, event_manager)?;
         *em.lazy_initializer.write().ignore_poison() = Some(initializer);
         Ok(em)
     }
@@ -782,16 +783,11 @@ impl EntityManager {
                 && !self.unit_of_work.is_scheduled_for_delete(object))
     }
 
-    /// The event manager (a copy; [`Self::with_event_manager`] changes it).
-    pub fn get_event_manager(&self) -> EventManager {
+    /// The event manager, which the connection and other entity managers may
+    /// share.
+    pub fn get_event_manager(&self) -> Arc<dyn EventManagerInterface> {
         self.initialize_lazy();
-        self.event_manager.read().ignore_poison().clone()
-    }
-
-    /// Changes the event manager (`$em->getEventManager()->addEventListener(...)`).
-    pub fn with_event_manager<T>(&self, f: impl FnOnce(&mut EventManager) -> T) -> T {
-        self.initialize_lazy();
-        f(&mut self.event_manager.write().ignore_poison())
+        Arc::clone(&self.event_manager)
     }
 
     pub fn get_configuration(&self) -> &Configuration {
@@ -969,7 +965,7 @@ impl EntityManagerInterface for EntityManager {
         Box::pin(Self::lock(self, entity, lock_mode, lock_version))
     }
 
-    fn get_event_manager(&self) -> EventManager {
+    fn get_event_manager(&self) -> Arc<dyn EventManagerInterface> {
         Self::get_event_manager(self)
     }
 
@@ -1062,10 +1058,6 @@ impl EntityManagerInterface for EntityManager {
 
     fn get_proxy(&self, class_name: &str, identifier: &PhpArray) -> Result<Object, Thrown> {
         Self::get_proxy(self, class_name, identifier)
-    }
-
-    fn with_event_manager_dyn(&self, f: &mut dyn FnMut(&mut EventManager)) {
-        Self::with_event_manager(self, f);
     }
 }
 
