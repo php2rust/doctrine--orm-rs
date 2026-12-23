@@ -411,7 +411,7 @@ async fn php_functions_and_operators_load_the_collection() {
     assert!(collection.is_initialized());
 
     let collection = not_loaded();
-    assert!(collection.traverse().unwrap().unwrap().is_empty());
+    assert_eq!(collection.traverse().unwrap().unwrap().len(), 0);
     assert!(collection.is_initialized());
 
     let collection = not_loaded();

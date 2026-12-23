@@ -46,6 +46,7 @@ pdo_pgsql = ["php2rust-doctrine-dbal/pdo_pgsql"]
 pgsql = ["php2rust-doctrine-dbal/pgsql"]
 
 [dev-dependencies]
+php-regex = { workspace = true }
 php-value = { workspace = true, features = ["vectors"] }
 serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync"] }
