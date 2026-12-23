@@ -1,6 +1,8 @@
 //! Port of `Doctrine\ORM\Tools\Console\Command\ClearCache\QueryCommand`:
-//! clears the query cache of the entity manager. A cache pool does not tell its class,
-//! so the `ApcuAdapter` refusal is not reproduced yet: the command clears the pool.
+//! clears the query cache of the entity manager.
+//!
+//! A cache pool does not tell its class, so the `ApcuAdapter` refusal is not reproduced
+//! yet: the command clears the pool.
 //!
 //! Upstream: doctrine/orm src/Tools/Console/Command/ClearCache/QueryCommand.php
 
