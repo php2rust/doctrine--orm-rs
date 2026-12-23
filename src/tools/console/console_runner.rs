@@ -1,14 +1,8 @@
 //! Port of `Doctrine\ORM\Tools\Console\ConsoleRunner`: the console
 //! application with the ORM's commands and DBAL's `dbal:run-sql`.
 //!
-//! symfony-console's `Application` has no `run()` and no
-//! `setCatchExceptions()`, so `ConsoleRunner::run()` is not ported and
-//! the application keeps its default. DBAL 4 has no `ReservedWordsCommand`
-//! (`class_exists()` is false). The version is
+//! DBAL 4 has no `ReservedWordsCommand` (`class_exists()` is false). The version is
 //! `InstalledVersions::getVersion('doctrine/orm')` of the ported release.
-//! The DBAL connection provider is made here, so a provider whose
-//! `getDefaultManager()` throws throws from [`add_commands`] (see
-//! [`ConnectionFromManagerProvider`]).
 //!
 //! Upstream: doctrine/orm src/Tools/Console/ConsoleRunner.php
 
@@ -19,7 +13,6 @@ use symfony_console::application::Application;
 use symfony_console::command::command::Command;
 use symfony_console::exception::Result;
 
-use super::command::abstract_entity_manager_command::thrown;
 use super::command::clear_cache::{
     CollectionRegionCommand, EntityRegionCommand, MetadataCommand, QueryCommand,
     QueryRegionCommand, ResultCommand,
@@ -36,6 +29,20 @@ use super::entity_manager_provider::EntityManagerProvider;
 /// (3.7.5), normalized.
 pub const VERSION: &str = "3.7.5.0";
 
+/// `ConsoleRunner::run($entityManagerProvider, $commands)`: runs the
+/// console with the process's arguments, and gives the exit code that
+/// PHP's `Application::run()` returns.
+///
+/// # Errors
+///
+/// An exception that the application does not catch.
+pub fn run(
+    entity_manager_provider: &Arc<dyn EntityManagerProvider>,
+    commands: Vec<Command>,
+) -> Result<i64> {
+    create_application(entity_manager_provider, commands)?.run_default()
+}
+
 /// `ConsoleRunner::createApplication($entityManagerProvider, $commands)`:
 /// creates a console application with the given commands after the
 /// ORM's.
@@ -44,6 +51,7 @@ pub fn create_application(
     commands: Vec<Command>,
 ) -> Result<Application> {
     let mut cli = Application::new("Doctrine Command Line Interface", VERSION);
+    cli.set_catch_exceptions(true);
 
     add_commands(&mut cli, entity_manager_provider)?;
     cli.add_commands(commands.into_iter().map(Into::into).collect())?;
@@ -56,9 +64,9 @@ pub fn add_commands(
     cli: &mut Application,
     entity_manager_provider: &Arc<dyn EntityManagerProvider>,
 ) -> Result<()> {
-    let connection_provider = Arc::new(
-        ConnectionFromManagerProvider::new(Arc::clone(entity_manager_provider)).map_err(thrown)?,
-    );
+    let connection_provider = Arc::new(ConnectionFromManagerProvider::new(Arc::clone(
+        entity_manager_provider,
+    )));
 
     let p = || Arc::clone(entity_manager_provider);
     cli.add_commands(

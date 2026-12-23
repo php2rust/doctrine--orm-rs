@@ -237,6 +237,18 @@ pub fn detached_entity_cannot(entity: &Object, operation: &str) -> Thrown {
     )
 }
 
+/// `invalidObject($context, $given, $parameterIndex)`; PHP's default
+/// parameter index is 1.
+pub fn invalid_object(context: &str, given: &Value, parameter_index: i64) -> Thrown {
+    new(
+        ORM_INVALID_ARGUMENT_EXCEPTION,
+        format!(
+            "{context} expects parameter {parameter_index} to be an entity object, {} given.",
+            given.gettype()
+        ),
+    )
+}
+
 pub fn invalid_composite_identifier() -> Thrown {
     new(
         ORM_INVALID_ARGUMENT_EXCEPTION,
@@ -398,6 +410,12 @@ pub fn invalid_orientation(class_name: &str, field: &str) -> Thrown {
         INVALID_ORIENTATION,
         format!("Invalid order by orientation specified for {class_name}#{field}"),
     )
+}
+
+/// `UnrecognizedField::byName()`, which upstream deprecates in favour of
+/// `byFullyQualifiedName()` ([`unrecognized_field`]).
+pub fn unrecognized_field_by_name(field: &str) -> Thrown {
+    new(UNRECOGNIZED_FIELD, format!("Unrecognized field: {field}"))
 }
 
 pub fn unrecognized_field(class_name: &str, field: &str) -> Thrown {

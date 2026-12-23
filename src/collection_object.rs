@@ -91,23 +91,21 @@ impl PhpObject for ArrayCollectionObject {
     }
 
     fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
-        Some(Ok(self
-            .lock()
-            .to_array()
-            .iter()
-            .map(|(k, v)| (k.to_value(), v.clone()))
-            .collect()))
+        Some(Ok(pairs(&self.lock().to_array())))
     }
 
     /// `$collection[$offset]`: `offsetGet()` calls `get($offset)`.
     fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
-        Some(key_argument("get", offset).map(|key| self.lock().offset_get(&key)))
+        Some(key_argument(ARRAY_COLLECTION, "get", offset).map(|key| self.lock().offset_get(&key)))
     }
 
     /// `isset($collection[$offset])`: `offsetExists()` calls
     /// `containsKey($offset)`.
     fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
-        Some(key_argument("containsKey", offset).map(|key| self.lock().offset_exists(&key)))
+        Some(
+            key_argument(ARRAY_COLLECTION, "containsKey", offset)
+                .map(|key| self.lock().offset_exists(&key)),
+        )
     }
 
     /// `$collection[$offset] = $value`: `offsetSet()` calls `add($value)`
@@ -116,7 +114,7 @@ impl PhpObject for ArrayCollectionObject {
     fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
         let key = match offset {
             None | Some(Value::Null) => None,
-            Some(offset) => match key_argument("set", offset) {
+            Some(offset) => match key_argument(ARRAY_COLLECTION, "set", offset) {
                 Ok(key) => Some(key),
                 Err(error) => return Some(Err(error)),
             },
@@ -127,21 +125,32 @@ impl PhpObject for ArrayCollectionObject {
     /// `unset($collection[$offset])`: `offsetUnset()` calls
     /// `remove($offset)`.
     fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
-        Some(key_argument("remove", offset).map(|key| self.lock().offset_unset(&key)))
+        Some(
+            key_argument(ARRAY_COLLECTION, "remove", offset)
+                .map(|key| self.lock().offset_unset(&key)),
+        )
     }
 }
 
-/// The `string|int $key` argument of the `ArrayCollection` method an
+/// A collection's elements, as `foreach` gives them.
+pub(crate) fn pairs(elements: &PhpArray) -> Vec<(Value, Value)> {
+    elements
+        .iter()
+        .map(|(k, v)| (k.to_value(), v.clone()))
+        .collect()
+}
+
+/// The `string|int $key` argument of the method of `class` that an
 /// `ArrayAccess` method calls (under `strict_types`): PHP's `TypeError`
 /// for any other value, without its `, called in <file> on line <n>` part.
-fn key_argument(method: &str, offset: &Value) -> Result<Key, Thrown> {
+pub(crate) fn key_argument(class: &str, method: &str, offset: &Value) -> Result<Key, Thrown> {
     match offset {
         Value::Int(i) => Ok(Key::Int(*i)),
         Value::String(s) => Ok(Key::from(s.clone())),
         _ => Err(Thrown::new(
             "TypeError",
             format!(
-                "{ARRAY_COLLECTION}::{method}(): Argument #1 ($key) must be of type string|int, {} given",
+                "{class}::{method}(): Argument #1 ($key) must be of type string|int, {} given",
                 value_name(offset)
             ),
             0,

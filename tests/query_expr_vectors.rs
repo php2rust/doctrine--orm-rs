@@ -229,7 +229,7 @@ fn recorded_expressions() {
             },
             value @ Outcome::Value(_) => value,
         };
-        if actual != expected || Some(triggered) != case["deprecations"].as_u64() {
+        if actual != expected || Some(triggered) != case["deprecations"].as_i64() {
             failures.push(format!(
                 "{}\n  expected {expected:?} ({} deprecations)\n  actual   {actual:?} ({triggered})",
                 case["spec"], case["deprecations"]

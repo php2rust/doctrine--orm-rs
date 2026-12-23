@@ -25,7 +25,7 @@ use std::sync::Arc;
 use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, ecommerce_product};
 use php_value::object::StdClass;
 use php_value::serialize::Classes;
-use php_value::{Key, Object, PhpArray, Value};
+use php_value::{Key, Object, PhpArray, PhpObject as _, Value};
 use php2rust_doctrine_collections::ArrayCollection;
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
@@ -383,5 +383,70 @@ async fn properties_as_an_array_cast() {
             "Doctrine\\ORM\\EntityManager",
             "Doctrine\\ORM\\Mapping\\ClassMetadata",
         ]
+    );
+}
+
+/// PHP's `count()`, `foreach` and `[]` on a collection that is not loaded
+/// load it. Not an upstream test.
+#[tokio::test]
+async fn php_functions_and_operators_load_the_collection() {
+    let em = orm::set_up(&ECOMMERCE_MODELS).await;
+    let owner = ecommerce_cart("");
+    let product = ecommerce_product("Shopping");
+    let products = PersistentCollection::new(
+        Some(&em),
+        Some(em.get_class_metadata(ECOMMERCE_PRODUCT).unwrap()),
+        ArrayCollection::new(PhpArray::list([Value::Object(product.clone())])),
+    );
+    assert_eq!(products.php_count().unwrap().unwrap(), 1);
+
+    em.persist(&product).unwrap();
+    em.persist(&owner).unwrap();
+    let not_loaded = || set_up_persistent_collection(&em, &owner);
+    em.flush().await.unwrap();
+
+    // Nothing links the product to the cart: each load gives no element.
+    let collection = not_loaded();
+    assert_eq!(collection.php_count().unwrap().unwrap(), 0);
+    assert!(collection.is_initialized());
+
+    let collection = not_loaded();
+    assert_eq!(collection.traverse().unwrap().unwrap().len(), 0);
+    assert!(collection.is_initialized());
+
+    let collection = not_loaded();
+    assert!(!collection.offset_exists(&Value::Int(0)).unwrap().unwrap());
+    assert!(collection.is_initialized());
+
+    // $collection[] = $product; $collection['key'] = $product
+    let object = Value::Object(product.clone());
+    collection
+        .offset_set(None, object.clone())
+        .unwrap()
+        .unwrap();
+    collection
+        .offset_set(Some(&Value::from("key")), object)
+        .unwrap()
+        .unwrap();
+    assert_eq!(collection.php_count().unwrap().unwrap(), 2);
+    let got = collection.offset_get(&Value::from("key")).unwrap().unwrap();
+    assert!(matches!(got, Value::Object(got) if Arc::ptr_eq(&got, &product)));
+    collection.offset_unset(&Value::Int(0)).unwrap().unwrap();
+    let keys: Vec<Value> = collection
+        .traverse()
+        .unwrap()
+        .unwrap()
+        .into_iter()
+        .map(|(key, _)| key)
+        .collect();
+    assert_eq!(keys, [Value::from("key")]);
+
+    let error = collection
+        .offset_get(&Value::Bool(true))
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(
+        String::from_utf8_lossy(error.message.as_bytes()),
+        "Doctrine\\ORM\\PersistentCollection::get(): Argument #1 ($key) must be of type string|int, true given"
     );
 }

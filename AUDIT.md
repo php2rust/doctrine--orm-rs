@@ -1,5 +1,7 @@
 # ORM audit: initial findings
 
+**This file is a dated record.** Its counts, its lists of pending tests and its lists of unmapped files are those of 2026-12-01. On 2026-12-23 no test, class or finding is pending: `PLAN.md` gives the present counts.
+
 Baseline: 2026-12-01; `feat/remaining-orm-tests`, code commit `0fe25b5`, plan commit `13e9883`. This is an initial audit, not a claim that the complete source and all assertions have been examined.
 
 **Findings ledger (2026-12-02).** The concrete test defects described below are extracted into `parity/findings.tsv`: one row per finding per upstream test, with its cause, kind, status and the line of this file that describes it. Tests with an open finding are `partial` in `parity/doctrine/orm.tsv`. Sections that only note an accepted representation (async collection calls, Rust fixture constructors, static types in place of `instanceof`, SQLite in place of a platform matrix) produced no rows. Two findings are not tied to one test and are not in the table: the native-query casing helper is fixed to SQLite casing (line 926), and a BasicFunctionalTest identity-collision case fixes the error to flush and uses unordered substrings (line 966). The section texts and tracker counts below are the historical review log; use the findings table for current status.

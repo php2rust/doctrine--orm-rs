@@ -37,7 +37,11 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::{Connection, LockMode};
 use php2rust_doctrine_event_manager::EventManagerInterface;
-use php2rust_doctrine_persistence::ObjectManager;
+use php2rust_doctrine_persistence::mapping::{
+    ClassMetadata as PersistenceClassMetadata,
+    ClassMetadataFactory as PersistenceClassMetadataFactory,
+};
+use php2rust_doctrine_persistence::{ObjectManager, ObjectRepository};
 
 use crate::configuration::Configuration;
 use crate::entity_repository::EntityRepository;
@@ -334,6 +338,77 @@ pub fn entity_manager_of(
         .downcast::<Arc<dyn EntityManagerInterface>>()
         .ok()
         .map(|em| *em)
+}
+
+/// An entity manager as a shared persistence `ObjectManager`, for code
+/// that takes any `ObjectManager` (upstream's interface extends it):
+/// [`entity_manager_of`] gives the entity manager back.
+pub fn object_manager_of(em: Arc<dyn EntityManagerInterface>) -> Arc<dyn ObjectManager> {
+    Arc::new(SharedObjectManager(em))
+}
+
+/// The `ObjectManager` of [`object_manager_of`].
+struct SharedObjectManager(Arc<dyn EntityManagerInterface>);
+
+impl ObjectManager for SharedObjectManager {
+    fn find(&self, class_name: &str, id: &Value) -> Result<Option<Object>, Thrown> {
+        self.0.as_object_manager().find(class_name, id)
+    }
+
+    fn persist(&self, object: &Object) -> Result<(), Thrown> {
+        self.0.persist(object)
+    }
+
+    fn remove(&self, object: &Object) -> Result<(), Thrown> {
+        self.0.as_object_manager().remove(object)
+    }
+
+    fn clear(&self) -> Result<(), Thrown> {
+        self.0.clear()
+    }
+
+    fn detach(&self, object: &Object) -> Result<(), Thrown> {
+        self.0.detach(object)
+    }
+
+    fn refresh(&self, object: &Object) -> Result<(), Thrown> {
+        self.0.as_object_manager().refresh(object)
+    }
+
+    fn flush(&self) -> Result<(), Thrown> {
+        self.0.as_object_manager().flush()
+    }
+
+    fn get_repository(&self, class_name: &str) -> Result<Arc<dyn ObjectRepository>, Thrown> {
+        self.0.as_object_manager().get_repository(class_name)
+    }
+
+    fn get_class_metadata(
+        &self,
+        class_name: &str,
+    ) -> Result<Arc<dyn PersistenceClassMetadata>, Thrown> {
+        self.0.as_object_manager().get_class_metadata(class_name)
+    }
+
+    fn get_metadata_factory(&self) -> Arc<dyn PersistenceClassMetadataFactory> {
+        self.0.as_object_manager().get_metadata_factory()
+    }
+
+    fn initialize_object(&self, obj: &Object) -> Result<(), Thrown> {
+        self.0.as_object_manager().initialize_object(obj)
+    }
+
+    fn is_uninitialized_object(&self, value: &Value) -> bool {
+        self.0.is_uninitialized_object(value)
+    }
+
+    fn contains(&self, object: &Object) -> bool {
+        self.0.as_object_manager().contains(object)
+    }
+
+    fn into_any(self: Arc<Self>) -> Option<Box<dyn Any + Send + Sync>> {
+        Some(Box::new(Arc::clone(&self.0)))
+    }
 }
 
 /// Persistence's synchronous `ObjectManager` over the

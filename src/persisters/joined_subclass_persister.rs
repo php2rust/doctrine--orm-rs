@@ -3,8 +3,7 @@
 //! Inheritance</tt> strategy.
 //!
 //! `BasicEntityPersister` with `PersisterKind::JoinedSubclass` runs these
-//! overrides. Lock modes and filters are not ported, as in the parent: the
-//! lock SQL is empty and there is no filter SQL.
+//! overrides.
 //!
 //! @see <https://martinfowler.com/eaaCatalog/classTableInheritance.html>
 //!

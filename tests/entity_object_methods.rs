@@ -1,0 +1,90 @@
+//! What an `EntityObject` tells PHP functions about its methods:
+//! `get_class_methods()` and `json_encode()` over a `JsonSerializable`
+//! entity.
+//!
+//! Upstream: none
+
+use std::sync::Arc;
+
+use php_value::json::encode;
+use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rust_doctrine_orm::object::{EntityObject, method, register_method};
+use php2rust_doctrine_persistence::php_reflection::{
+    ClassInfo, MethodInfo, Visibility, register_class,
+};
+
+fn returns(value: &'static str) -> php2rust_doctrine_orm::object::MethodBody {
+    method(move |_, _| Ok(Value::from(value)))
+}
+
+fn new_entity(class: &str) -> Arc<EntityObject> {
+    EntityObject::instantiate(class).unwrap()
+}
+
+#[test]
+fn methods_lists_the_public_methods_with_those_of_the_parents() {
+    register_class(
+        ClassInfo::class("EntityMethodsParent")
+            .method(MethodInfo::new("getId"))
+            .method(MethodInfo::new("getName")),
+    );
+    register_class(
+        ClassInfo::class("EntityMethodsChild")
+            .extends("EntityMethodsParent")
+            .method(MethodInfo::new("getName"))
+            .method(MethodInfo::new("secret").visibility(Visibility::Private)),
+    );
+    register_method("EntityMethodsParent", "getId", returns("id"));
+    register_method("EntityMethodsParent", "getName", returns("parent"));
+    register_method("EntityMethodsChild", "getName", returns("child"));
+    register_method("EntityMethodsChild", "secret", returns("secret"));
+
+    let entity = new_entity("EntityMethodsChild");
+
+    assert_eq!(entity.methods(), ["getName", "getId"]);
+}
+
+#[test]
+fn json_encode_calls_json_serialize() {
+    register_class(ClassInfo::class("EntityJsonParent").implements("JsonSerializable"));
+    register_class(ClassInfo::class("EntityJsonChild").extends("EntityJsonParent"));
+    register_method(
+        "EntityJsonParent",
+        "jsonSerialize",
+        method(|_, _| {
+            let mut data = PhpArray::new();
+            data.insert("name", Value::from("Ada"));
+            Ok(Value::Array(data))
+        }),
+    );
+
+    let entity = Value::Object(new_entity("EntityJsonChild"));
+
+    let encoded = encode(&entity, 0, 512).unwrap();
+    assert_eq!(encoded.json.as_deref(), Some("{\"name\":\"Ada\"}"));
+}
+
+#[test]
+fn json_serialize_passes_what_the_method_throws() {
+    register_class(ClassInfo::class("EntityJsonThrows").implements("JsonSerializable"));
+    register_method(
+        "EntityJsonThrows",
+        "jsonSerialize",
+        method(|_, _| Err(Thrown::new("LogicException", "no", 0))),
+    );
+
+    let thrown = new_entity("EntityJsonThrows")
+        .json_serialize()
+        .unwrap()
+        .unwrap_err();
+
+    assert_eq!(thrown.class, "LogicException");
+}
+
+#[test]
+fn a_class_that_is_not_json_serializable_has_no_json_value() {
+    register_class(ClassInfo::class("EntityJsonPlain"));
+    register_method("EntityJsonPlain", "jsonSerialize", returns("unused"));
+
+    assert!(new_entity("EntityJsonPlain").json_serialize().is_none());
+}

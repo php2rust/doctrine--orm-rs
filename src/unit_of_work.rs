@@ -8,9 +8,7 @@
 //! `refresh()`, `createEntity()`, `loadCollection()`, ...) are `async`;
 //! `persist()`, `detach()` and the bookkeeping methods are not. Objects
 //! are told apart by their address (`spl_object_id()`), and the unit of
-//! work holds the objects it tracks. The second level cache, filters,
-//! the `NOTIFY` change tracking policy's listener and partial objects are
-//! not ported.
+//! work holds the objects it tracks.
 //!
 //! Upstream: doctrine/orm src/UnitOfWork.php src/Internal/HydrationCompleteHandler.php
 //! Upstream: doctrine/orm src/Id/AssignedGenerator.php src/Id/IdentityGenerator.php src/Id/SequenceGenerator.php
