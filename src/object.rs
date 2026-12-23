@@ -337,6 +337,26 @@ impl PhpObject for EntityObject {
         let this: Object = self.this.upgrade()?;
         Some(body(&this, Call::with(arguments)))
     }
+
+    /// `get_class_methods($entity)` from outside the class: the public
+    /// methods that have a registered body (decision D2), the class's own
+    /// before its parents'.
+    fn methods(&self) -> Vec<String> {
+        public_methods(&self.class)
+    }
+
+    /// `$entity->jsonSerialize()` when the class implements
+    /// `\JsonSerializable`. An implementation without a registered body
+    /// throws PHP's `Error` for an undefined method.
+    fn json_serialize(&self) -> Option<Result<Value, Thrown>> {
+        if !php_reflection::is_a(&self.class, "JsonSerializable") {
+            return None;
+        }
+        Some(
+            self.call_method("jsonSerialize", &[])
+                .unwrap_or_else(|| Err(undefined_method(&self.class, "jsonSerialize"))),
+        )
+    }
 }
 
 /// The arguments of a call to an entity method (D2).
@@ -424,6 +444,45 @@ pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
             .filter(|_| depth < 64);
     }
     None
+}
+
+/// The public methods of `$class` and its parents that have a registered
+/// body. A method that the class table declares as protected or private is
+/// left out; one that it does not declare counts as public.
+fn public_methods(class: &str) -> Vec<String> {
+    let methods = METHODS.read().ignore_poison();
+    let mut names: Vec<String> = Vec::new();
+    // Includes the hidden names, so that a parent's method cannot show
+    // through an override.
+    let mut seen: Vec<String> = Vec::new();
+    let mut current = Some(class.to_owned());
+    let mut depth = 0;
+    while let Some(name) = current {
+        let info = php_reflection::class_info(&name);
+        for (_, method, _) in methods
+            .iter()
+            .filter(|(c, ..)| c.eq_ignore_ascii_case(&name))
+        {
+            if seen.iter().any(|s| s.eq_ignore_ascii_case(method)) {
+                continue;
+            }
+            seen.push(method.clone());
+            let is_public = info.as_ref().is_none_or(|info| {
+                info.methods()
+                    .iter()
+                    .find(|m| m.name().eq_ignore_ascii_case(method))
+                    .is_none_or(php_reflection::MethodInfo::is_public)
+            });
+            if is_public {
+                names.push(method.clone());
+            }
+        }
+        depth += 1;
+        current = info
+            .and_then(|info| info.parent().map(str::to_owned))
+            .filter(|_| depth < 64);
+    }
+    names
 }
 
 /// PHP's `Error` for a call to a method the class does not have.
