@@ -5,6 +5,7 @@
 //!
 //! Upstream: none
 
+pub mod apcu_adapter;
 mod cache_entry;
 mod cache_key;
 pub mod collection_persister;
