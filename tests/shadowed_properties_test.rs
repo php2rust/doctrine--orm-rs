@@ -406,7 +406,9 @@ async fn find(em: &Arc<dyn EntityManagerInterface>, class: &str) -> Object {
 async fn both_properties_cannot_be_mapped() {
     declare();
     let em = set_up(&[CHILD, MAPPED_CHILD]).await;
-    let error = em.get_class_metadata(BOTH).err().expect("an error");
+    let Err(error) = em.get_class_metadata(BOTH) else {
+        panic!("an error");
+    };
     assert_eq!(
         at(&recorded("fields"), "Both"),
         attempt(Err::<Value, _>(error))

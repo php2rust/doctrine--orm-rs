@@ -15,7 +15,7 @@ use std::any::Any;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once};
 
-use php_value::{Object, PhpArray, PhpObject, Thrown, Value, json, php_array};
+use php_value::{Object, PhpArray, Thrown, Value, json, php_array};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
