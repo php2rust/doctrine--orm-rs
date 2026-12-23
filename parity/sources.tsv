@@ -816,6 +816,7 @@ tests/ddc3644_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC3644Test
 tests/ddc3719_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC3719Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/ddc371_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC371Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/ddc3785_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC3785Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+tests/ddc381_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC381Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/ddc3967_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC3967Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/ddc4003_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC4003Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/ddc4024_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/DDC4024Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -906,6 +907,8 @@ tests/flush_event_test.rs	doctrine/orm	tests/Tests/ORM/Functional/FlushEventTest
 tests/functional_query_test.rs	doctrine/orm	tests/Tests/ORM/Functional/QueryTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/functional_schema_validator_test.rs	doctrine/orm	tests/Tests/ORM/Functional/SchemaValidatorTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/functional_sequence_generator_test.rs	doctrine/orm	tests/Tests/ORM/Functional/SequenceGeneratorTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+tests/gearman_lock_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Locking/GearmanLockTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+tests/gearman_lock_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Locking/LockAgentWorker.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/gh10049_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH10049/GH10049Test.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/gh10049_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH10049/ReadOnlyPropertyInheritor.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/gh10049_test.rs	doctrine/orm	tests/Tests/ORM/Functional/Ticket/GH10049/ReadOnlyPropertyOwner.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -1156,6 +1159,7 @@ tests/pagination_test.rs	doctrine/orm	tests/Tests/Models/Pagination/User1.php	00
 tests/pagination_test.rs	doctrine/orm	tests/Tests/Models/CustomType/CustomIdObjectTypeParent.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/paginator_test.rs	doctrine/orm	tests/Tests/ORM/Tools/Pagination/PaginatorTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/parameter_type_inferer_test.rs	doctrine/orm	tests/Tests/ORM/Query/ParameterTypeInfererTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+tests/parser_result_serialization_test.rs	doctrine/orm	tests/Tests/ORM/Functional/ParserResultSerializationTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/parser_result_test.rs	doctrine/orm	tests/Tests/ORM/Query/ParserResultTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/parser_test.rs	doctrine/orm	tests/Tests/ORM/Query/ParserTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/partial_objects_test.rs	doctrine/orm	tests/Tests/ORM/Functional/PartialObjectsTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
@@ -1166,6 +1170,8 @@ tests/post_flush_event_test.rs	doctrine/orm	tests/Tests/ORM/Functional/PostFlush
 tests/post_load_event_test.rs	doctrine/orm	tests/Tests/ORM/Functional/PostLoadEventTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/postgresql_schema_tool_test.rs	doctrine/orm	tests/Tests/ORM/Functional/SchemaTool/PostgreSqlSchemaToolTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/pre_persist_event_test.rs	doctrine/orm	tests/Tests/ORM/Functional/PrePersistEventTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+tests/property_hooks_test.rs	doctrine/orm	tests/Tests/ORM/Functional/PropertyHooksTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
+tests/property_hooks_test.rs	doctrine/orm	tests/Tests/ORM/Mapping/PropertyAccessors/RawValuePropertyAccessorTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/proxies_like_entities_test.rs	doctrine/orm	tests/Tests/ORM/Functional/ProxiesLikeEntitiesTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/proxy_factory_test.rs	doctrine/orm	tests/Tests/ORM/Proxy/ProxyFactoryTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa
 tests/query_builder_parenthesis_test.rs	doctrine/orm	tests/Tests/ORM/Functional/QueryBuilderParenthesisTest.php	00c2fd70da291cca1ec75f4dae5344fe3df588fa

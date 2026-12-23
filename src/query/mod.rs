@@ -19,6 +19,7 @@ pub mod query_exception;
 pub mod query_expression_visitor;
 pub mod result_set_mapping;
 pub mod result_set_mapping_builder;
+mod serialization;
 mod sort_direction;
 pub mod sql_walker;
 mod token_type;

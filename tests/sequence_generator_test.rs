@@ -15,7 +15,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use php_value::{PhpArray, PhpString, Value};
+use dql::ExpectDeprecation;
+use php_value::{PhpArray, PhpString, Value, php_array};
 use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
 use php2rust_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
@@ -25,7 +26,7 @@ use php2rust_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersion
 use php2rust_doctrine_orm::id::SequenceGenerator;
 use platform::TestPlatform;
 
-use crate::{orm, platform};
+use crate::{dql, orm, platform};
 
 /// `$i` of the test and the number of `fetchOne()` calls.
 #[derive(Default)]
@@ -222,4 +223,27 @@ async fn testGeneration() {
 
     // Sequence values should be generated once per ten identifiers
     assert_eq!(5, shared.fetch_one_calls.load(Ordering::SeqCst));
+}
+
+/// Upstream has no test of the `Serializable` methods. The string is
+/// PHP's `serialize(['allocationSize' => 10, 'sequenceName' => 'seq'])`.
+#[test]
+fn serialize_and_unserialize() {
+    let _deprecation = ExpectDeprecation::new("https://github.com/doctrine/orm/pull/11468");
+    let serialized = SequenceGenerator::new("seq", 10).serialize();
+    assert_eq!(
+        "a:2:{s:14:\"allocationSize\";i:10;s:12:\"sequenceName\";s:3:\"seq\";}",
+        serialized.to_string_lossy()
+    );
+
+    let mut generator = SequenceGenerator::new("other", 1);
+    generator.unserialize(serialized.as_bytes()).unwrap();
+    assert_eq!(
+        php_array!["allocationSize" => 10, "sequenceName" => "seq"],
+        generator.magic_serialize()
+    );
+    assert_eq!(
+        "TypeError",
+        generator.unserialize(b"i:1;").unwrap_err().class
+    );
 }

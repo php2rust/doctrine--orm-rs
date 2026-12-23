@@ -11,8 +11,7 @@
 //! `ClassMetadataFactory` does).
 //!
 //! `AssignedGenerator` generates through the unit of work;
-//! `SequenceGenerator` allocates its values from the connection. Its
-//! `Serializable` methods are not ported.
+//! `SequenceGenerator` allocates its values from the connection.
 //!
 //! Upstream: doctrine/orm src/Id/AssignedGenerator.php src/Id/SequenceGenerator.php
 //! Upstream: doctrine/orm src/Id/AbstractIdGenerator.php src/Id/BigIntegerIdentityGenerator.php src/Id/IdentityGenerator.php
@@ -21,7 +20,9 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, OnceLock, RwLock};
 
-use php_value::{Object, Thrown, Value};
+use php_value::constants::Registry;
+use php_value::serialize::{self, Classes};
+use php_value::{Key, Object, PhpArray, PhpString, Thrown, Value, php_array};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::poison::IgnorePoison;
@@ -325,7 +326,7 @@ impl AssignedGenerator {
         self,
         em: &dyn EntityManagerInterface,
         entity: &Object,
-    ) -> Result<php_value::PhpArray, Thrown> {
+    ) -> Result<PhpArray, Thrown> {
         em.get_unit_of_work().generate_assigned_id(em, entity)
     }
 }
@@ -373,7 +374,7 @@ impl SequenceGenerator {
             let fetched = connection
                 .fetch_one(
                     &sql,
-                    &php_value::PhpArray::new(),
+                    &PhpArray::new(),
                     &php2rust_doctrine_dbal::ParameterTypes::new(),
                 )
                 .await
@@ -398,4 +399,70 @@ impl SequenceGenerator {
     pub fn get_next_value(&self) -> i64 {
         self.values().0
     }
+
+    /// `serialize()` (deprecated): `serialize($this->__serialize())`.
+    pub fn serialize(&self) -> PhpString {
+        crate::deprecations::trigger(SERIALIZABLE_DEPRECATION, || {
+            serializable_message("serialize", "__serialize")
+        });
+        serialize::serialize(&Value::Array(self.magic_serialize()))
+    }
+
+    /// `__serialize()`: the allocated values are not part of it.
+    pub fn magic_serialize(&self) -> PhpArray {
+        php_array![
+            "allocationSize" => self.allocation_size,
+            "sequenceName" => self.sequence_name.as_str(),
+        ]
+    }
+
+    /// `unserialize($serialized)` (deprecated).
+    ///
+    /// # Errors
+    ///
+    /// The `TypeError` of data that is not `__serialize()`'s.
+    pub fn unserialize(&mut self, serialized: &[u8]) -> Result<(), Thrown> {
+        crate::deprecations::trigger(SERIALIZABLE_DEPRECATION, || {
+            serializable_message("unserialize", "__unserialize")
+        });
+        let data = serialize::unserialize(serialized, &Classes::new(), &Registry::empty());
+        let Some(Value::Array(data)) = data else {
+            return Err(wrong_data());
+        };
+        self.magic_unserialize(&data)
+    }
+
+    /// `__unserialize($data)`.
+    ///
+    /// # Errors
+    ///
+    /// The `TypeError` of data that is not `__serialize()`'s.
+    pub fn magic_unserialize(&mut self, data: &PhpArray) -> Result<(), Thrown> {
+        let (Some(Value::String(sequence_name)), Some(&Value::Int(allocation_size))) = (
+            data.get(&Key::from("sequenceName")),
+            data.get(&Key::from("allocationSize")),
+        ) else {
+            return Err(wrong_data());
+        };
+        self.sequence_name = sequence_name.to_string_lossy().into_owned();
+        self.allocation_size = allocation_size;
+        Ok(())
+    }
+}
+
+const SERIALIZABLE_DEPRECATION: &str = "https://github.com/doctrine/orm/pull/11468";
+
+fn serializable_message(method: &str, instead: &str) -> String {
+    const CLASS: &str = "Doctrine\\ORM\\Id\\SequenceGenerator";
+    format!(
+        "{CLASS}::{method}() is deprecated, use {instead}() instead. {CLASS} won't implement the Serializable interface anymore in ORM 4."
+    )
+}
+
+fn wrong_data() -> Thrown {
+    Thrown::new(
+        "TypeError",
+        "The data is not that of a serialized Doctrine\\ORM\\Id\\SequenceGenerator",
+        0,
+    )
 }

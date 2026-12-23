@@ -37,6 +37,9 @@ sha1 = "0.11"
 default = ["pdo_sqlite", "sqlite3"]
 pdo_sqlite = ["php2rust-doctrine-dbal/pdo_sqlite"]
 sqlite3 = ["php2rust-doctrine-dbal/sqlite3"]
+# `extension_loaded('apcu')`: ORMSetup keeps its caches in the memory of
+# the process outside dev mode.
+apcu = []
 console = ["dep:php-regex", "dep:symfony-console", "dep:tokio", "php2rust-doctrine-dbal/console"]
 # The DBAL drivers of the tests upstream runs only on MySQL or PostgreSQL
 # (DBAL_TEST_MYSQL_URL, DBAL_TEST_PGSQL_URL; tests/common/server.rs).

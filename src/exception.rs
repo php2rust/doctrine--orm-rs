@@ -77,6 +77,33 @@ pub fn lazy_ghost_unavailable() -> Thrown {
     )
 }
 
+/// `ORMInvalidArgumentException::proxyDirectoryRequired()`: thrown by the
+/// proxy factory without native lazy objects.
+pub fn proxy_directory_required() -> Thrown {
+    new(
+        ORM_INVALID_ARGUMENT_EXCEPTION,
+        "You must configure a proxy directory. See docs for details".to_owned(),
+    )
+}
+
+/// `ORMInvalidArgumentException::proxyNamespaceRequired()`: thrown by the
+/// proxy factory without native lazy objects.
+pub fn proxy_namespace_required() -> Thrown {
+    new(
+        ORM_INVALID_ARGUMENT_EXCEPTION,
+        "You must configure a proxy namespace".to_owned(),
+    )
+}
+
+/// `ORMInvalidArgumentException::proxyDirectoryNotWritable()`: thrown by
+/// the proxy factory without native lazy objects.
+pub fn proxy_directory_not_writable(proxy_directory: &str) -> Thrown {
+    new(
+        ORM_INVALID_ARGUMENT_EXCEPTION,
+        format!("Your proxy directory \"{proxy_directory}\" must be writable"),
+    )
+}
+
 pub fn invalid_auto_generate_mode(value: i64) -> Thrown {
     new(
         ORM_INVALID_ARGUMENT_EXCEPTION,

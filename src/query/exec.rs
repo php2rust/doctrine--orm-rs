@@ -90,6 +90,11 @@ impl SqlExecutor {
         self.query_cache_profile = None;
     }
 
+    /// Whether the executor has a query cache profile.
+    pub(super) fn has_query_cache_profile(&self) -> bool {
+        self.query_cache_profile.is_some()
+    }
+
     /// `getSqlStatements()`.
     pub fn get_sql_statements(&self) -> &SqlStatements {
         &self.sql_statements
@@ -567,6 +572,11 @@ pub trait SqlFinalizer: fmt::Debug + Send + Sync {
     fn as_single_select(&self) -> Option<&SingleSelectSqlFinalizer> {
         None
     }
+
+    /// The finalizer as a `PreparedExecutorFinalizer`.
+    fn as_prepared_executor(&self) -> Option<&PreparedExecutorFinalizer> {
+        None
+    }
 }
 
 /// `SingleSelectSqlFinalizer`: a SELECT statement, to which the query's
@@ -632,6 +642,10 @@ impl PreparedExecutorFinalizer {
     pub fn new(executor: SqlExecutor) -> Self {
         Self { executor }
     }
+
+    pub(super) fn executor(&self) -> &SqlExecutor {
+        &self.executor
+    }
 }
 
 impl SqlFinalizer for PreparedExecutorFinalizer {
@@ -641,5 +655,9 @@ impl SqlFinalizer for PreparedExecutorFinalizer {
 
     fn create_executor(&self, _query: &dyn DqlQuery) -> Result<SqlExecutor, Thrown> {
         Ok(self.executor.clone())
+    }
+
+    fn as_prepared_executor(&self) -> Option<&PreparedExecutorFinalizer> {
+        Some(self)
     }
 }

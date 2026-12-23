@@ -25,6 +25,8 @@ use php2rust_doctrine_orm::mapping::entity_listener_resolver::EntityListenerReso
 use php2rust_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
 use php2rust_doctrine_orm::mapping::{AnsiQuoteStrategy, UnderscoreNamingStrategy};
 
+use crate::orm;
+
 const CONFIGURATION_TEST: &str = "Doctrine\\Tests\\ORM\\ConfigurationTest";
 const CLASS_METADATA_FACTORY: &str = "Doctrine\\ORM\\Mapping\\ClassMetadataFactory";
 
@@ -370,4 +372,34 @@ fn testDisablingNativeLazyObjectsIsDeprecated() {
     let _ = configuration.enable_native_lazy_objects(false);
 
     assert!(deprecations::count("https://github.com/doctrine/orm/pull/12005") > before);
+}
+
+/// Upstream has no test of these deprecated switches.
+#[test]
+fn switches_that_cannot_be_disabled() {
+    let configuration = set_up();
+
+    configuration.set_lazy_ghost_object_enabled(true).unwrap();
+    assert!(configuration.is_lazy_ghost_object_enabled());
+    let error = configuration
+        .set_lazy_ghost_object_enabled(false)
+        .unwrap_err();
+    assert_eq!("LogicException", error.class);
+    assert_eq!(
+        "The lazy ghost object feature cannot be disabled anymore.\nPlease remove the call to setLazyGhostObjectEnabled(false).",
+        orm::message(&error)
+    );
+
+    configuration
+        .set_reject_id_collision_in_identity_map(true)
+        .unwrap();
+    assert!(configuration.is_reject_id_collision_in_identity_map_enabled());
+    let error = configuration
+        .set_reject_id_collision_in_identity_map(false)
+        .unwrap_err();
+    assert_eq!("LogicException", error.class);
+    assert_eq!(
+        "Rejecting ID collisions in the identity map cannot be disabled anymore.\nPlease remove the call to setRejectIdCollisionInIdentityMap(false).",
+        orm::message(&error)
+    );
 }
