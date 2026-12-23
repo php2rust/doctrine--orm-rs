@@ -23,7 +23,7 @@ use php_value::object::GenericObject;
 use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
 
-use crate::collection_object::ArrayCollectionObject;
+use crate::collection_object::{ArrayCollectionObject, key_argument, pairs};
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::object_id;
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
@@ -31,10 +31,14 @@ use crate::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use crate::mapping::{AssociationMapping, ClassMetadata};
 use crate::persisters::collection::CollectionPersister;
 use crate::poison::IgnorePoison;
+use crate::run_now::run_now;
 use crate::utility::to_text;
 
 /// `Doctrine\ORM\PersistentCollection`.
 pub const CLASS: &str = "Doctrine\\ORM\\PersistentCollection";
+
+/// `AbstractLazyCollection::class`.
+const ABSTRACT_LAZY_COLLECTION: &str = "Doctrine\\Common\\Collections\\AbstractLazyCollection";
 
 /// `AbstractLazyCollection`'s protected `$collection`, as serialized.
 const COLLECTION_PROPERTY: &str = "\0*\0collection";
@@ -72,6 +76,8 @@ struct State {
 
 /// `Doctrine\ORM\PersistentCollection`.
 pub struct PersistentCollection {
+    /// `$this`, for the PHP functions and operators that load it.
+    this: Weak<Self>,
     em: Mutex<Option<Weak<dyn EntityManagerInterface>>>,
     type_class: Option<Arc<ClassMetadata>>,
     state: Mutex<State>,
@@ -105,7 +111,8 @@ impl PersistentCollection {
         type_class: Option<Arc<ClassMetadata>>,
         collection: ArrayCollection,
     ) -> Arc<Self> {
-        Arc::new(Self {
+        Arc::new_cyclic(|this| Self {
+            this: Weak::clone(this),
             em: Mutex::new(em.map(Arc::downgrade)),
             type_class,
             state: Mutex::new(State {
@@ -122,6 +129,13 @@ impl PersistentCollection {
 
     fn st(&self) -> MutexGuard<'_, State> {
         self.state.lock().ignore_poison()
+    }
+
+    /// `$this`: a caller of a PHP function holds the collection.
+    fn this(&self) -> Result<Arc<Self>, Thrown> {
+        self.this
+            .upgrade()
+            .ok_or_else(|| Thrown::new("Error", "The collection is being destroyed", 0))
     }
 
     fn em(&self) -> Option<Arc<dyn EntityManagerInterface>> {
@@ -966,7 +980,7 @@ impl PhpObject for PersistentCollection {
     fn instance_of(&self, class: &str) -> bool {
         [
             CLASS,
-            "Doctrine\\Common\\Collections\\AbstractLazyCollection",
+            ABSTRACT_LAZY_COLLECTION,
             "Doctrine\\Common\\Collections\\Collection",
             "Doctrine\\Common\\Collections\\ReadableCollection",
             "Doctrine\\Common\\Collections\\Selectable",
@@ -976,5 +990,58 @@ impl PhpObject for PersistentCollection {
         ]
         .iter()
         .any(|known| known.eq_ignore_ascii_case(class))
+    }
+
+    /// `count($collection)`: `count()`, a `COUNT` query for an extra-lazy
+    /// collection that is not loaded. A synchronous caller: see
+    /// [`run_now`].
+    fn php_count(&self) -> Option<Result<i64, Thrown>> {
+        Some(self.this().and_then(|this| {
+            run_now(this.count()).map(|count| i64::try_from(count).unwrap_or(i64::MAX))
+        }))
+    }
+
+    /// `foreach ($collection as ...)`: `getIterator()` loads it.
+    fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
+        Some(
+            self.this()
+                .and_then(|this| run_now(this.to_array()))
+                .map(|elements| pairs(&elements)),
+        )
+    }
+
+    /// `$collection[$offset]`: `offsetGet()` calls `get($offset)`.
+    fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
+        Some(key_argument(CLASS, "get", offset).and_then(|key| run_now(self.this()?.get(&key))))
+    }
+
+    /// `isset($collection[$offset])`: `offsetExists()` calls
+    /// `containsKey($offset)`, whose own parameter is `mixed`: the parent's
+    /// refuses other keys.
+    fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
+        Some(
+            key_argument(ABSTRACT_LAZY_COLLECTION, "containsKey", offset)
+                .and_then(|key| run_now(self.this()?.contains_key(&key))),
+        )
+    }
+
+    /// `$collection[$offset] = $value`: `offsetSet()` calls `add($value)`
+    /// for a `null` offset, else `set($offset, $value)`.
+    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
+        Some(match offset {
+            None | Some(Value::Null) => self.add(value),
+            Some(offset) => key_argument(CLASS, "set", offset)
+                .and_then(|key| run_now(self.this()?.set(key, value))),
+        })
+    }
+
+    /// `unset($collection[$offset])`: `offsetUnset()` calls
+    /// `remove($offset)`.
+    fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
+        Some(
+            key_argument(CLASS, "remove", offset)
+                .and_then(|key| run_now(self.this()?.remove(&key)))
+                .map(drop),
+        )
     }
 }

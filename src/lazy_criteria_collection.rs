@@ -14,9 +14,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::{ArrayCollection, Criteria};
 
-use crate::collection_object::ArrayCollectionObject;
+use crate::collection_object::{ARRAY_COLLECTION, ArrayCollectionObject, key_argument, pairs};
 use crate::persisters::EntityPersister;
 use crate::poison::IgnorePoison;
+use crate::run_now::run_now;
 
 /// `Doctrine\ORM\LazyCriteriaCollection`.
 pub const CLASS: &str = "Doctrine\\ORM\\LazyCriteriaCollection";
@@ -190,23 +191,47 @@ impl PhpObject for LazyCriteriaCollection {
         .any(|known| known.eq_ignore_ascii_case(class))
     }
 
+    /// `count($collection)`: `count()`. A synchronous caller: see
+    /// [`run_now`].
     fn php_count(&self) -> Option<Result<i64, Thrown>> {
-        // `count()` may run a query; a synchronous caller sees the
-        // initialized or the cached count only.
-        let st = self.st();
-        if let Some(collection) = &st.collection {
-            return Some(Ok(i64::try_from(collection.count()).unwrap_or(i64::MAX)));
-        }
-        st.count.map(Ok)
+        Some(run_now(self.count()))
     }
 
+    /// `foreach ($collection as ...)`: `getIterator()` loads it.
     fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
-        let st = self.st();
-        st.collection.as_ref().map(|c| {
-            Ok(c.to_array()
-                .iter()
-                .map(|(k, v)| (k.to_value(), v.clone()))
-                .collect())
-        })
+        Some(run_now(self.to_array()).map(|elements| pairs(&elements)))
+    }
+
+    /// `$collection[$offset]`: the loaded collection's `offsetGet()`.
+    fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
+        Some(key_argument(ARRAY_COLLECTION, "get", offset).and_then(|key| run_now(self.get(&key))))
+    }
+
+    /// `isset($collection[$offset])`: the loaded collection's
+    /// `offsetExists()`.
+    fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
+        Some(
+            key_argument(ARRAY_COLLECTION, "containsKey", offset)
+                .and_then(|key| run_now(self.contains_key(&key))),
+        )
+    }
+
+    /// `$collection[$offset] = $value`: the loaded collection's
+    /// `offsetSet()`.
+    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
+        let key = match offset {
+            None | Some(Value::Null) => Ok(None),
+            Some(offset) => key_argument(ARRAY_COLLECTION, "set", offset).map(Some),
+        };
+        Some(key.and_then(|key| run_now(self.with_collection(|c| c.offset_set(key, value)))?))
+    }
+
+    /// `unset($collection[$offset])`: the loaded collection's
+    /// `offsetUnset()`.
+    fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
+        Some(
+            key_argument(ARRAY_COLLECTION, "remove", offset)
+                .and_then(|key| run_now(self.with_collection(|c| c.offset_unset(&key)))),
+        )
     }
 }
