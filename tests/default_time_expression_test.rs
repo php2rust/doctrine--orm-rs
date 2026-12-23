@@ -32,8 +32,8 @@ const DBAL_DEPRECATION: &str = "https://github.com/doctrine/dbal/pull/7195";
 /// `expectDeprecationWithIdentifier()` and
 /// `expectNoDeprecationWithIdentifier()`, checked at the end.
 struct Deprecations {
-    orm: u64,
-    dbal: u64,
+    orm: i64,
+    dbal: i64,
 }
 
 impl Deprecations {
