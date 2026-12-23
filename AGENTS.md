@@ -2,7 +2,7 @@
 
 This repository ports Doctrine ORM 3.7.5 to Rust, behaviour for behaviour.
 Its Doctrine dependencies are maintained in their own repositories and
-referenced as pinned Git dependencies.
+referenced as Git dependencies on their `main` branch.
 
 ## Per-file loop
 
