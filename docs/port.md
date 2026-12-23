@@ -218,9 +218,11 @@ Mapping, not reproduced and so not claimed:
   `ResolveTargetEntityListener::subscribe(&em)`, which adds both hooks to
   the entity manager's factory (`ClassMetadataFactory::add_*_hook()`).
   The interface DQL test warms the metadata cache shared by upstream tests.
-- `ORMSetup` without a cache gives an `ArrayAdapter`: the port has no
-  `APCu`, Memcached or Redis adapter, so the cache namespace seed is not
-  used (the two `APCu` tests are `n/a`). Persistence's `MappingDriver`
+- `ORMSetup` without a cache gives an `ArrayAdapter` in dev mode and
+  without the `apcu` cargo feature. With the feature it gives an
+  `ApcuAdapter`: a table of the process for each namespace, which is made
+  from the cache namespace seed. There is no Memcached or Redis adapter
+  (upstream uses them only when `APCu` is not loaded). Persistence's `MappingDriver`
   has `Any` as a supertrait, so `assertInstanceOf()` of a driver is
   `downcast_ref()`.
 - `InsertBatch::batch_by_entity_type()` takes the entity manager's
@@ -254,7 +256,10 @@ Mapping, not reproduced and so not claimed:
   system temp directory (upstream's tests share one, as they run one at
   a time).
 
-Mapping pending: `RawValuePropertyAccessorTest` (PHP 8.4 property hooks).
+PHP 8.4 property hooks are Rust functions that
+`object::register_property_hooks()` declares on the recorded class.
+`EntityObject::read()` and `assign()` run them; the raw value accessor uses
+the backing value. A virtual property has no value, and mapping it throws.
 `QuoteStrategyTest::testConfiguration` uses a separate configuration because
 the entity manager does not observe later configuration changes.
 
@@ -588,7 +593,7 @@ Persistence, not reproduced and so not claimed:
 
 Other tickets pending: DDC1209Test (an identifier that is a `DateTime` subclass with
 `__toString()`);
-DDC381Test (`serialize()` of a proxy); DDC2602Test and GH10869Test
+DDC2602Test and GH10869Test
 (their `postLoad`/`postPersist` listener runs a query or `flush()`: a
 listener's call is synchronous, the query is async); GH7869Test
 (`EntityManagerDecorator` and a mock that counts `getClassMetadata()`
@@ -686,9 +691,7 @@ filter, enum and inheritance test files (GH7767, GH7836, GH7864,
 SQLFilterTest); `Functional\QueryTest::testJoinPartialObjectHydration` and
 `PartialObjectsTest` (partial objects as lazy ghosts);
 `StandardEntityPersisterTest::testPersistLazyGhost` (`newLazyGhost()`
-with a PHP initializer); `ParserResultSerializationTest` (PHP
-`serialize()` and var-exporter); `PropertyHooksTest` and
-`RawValuePropertyAccessorTest` (property hooks);
+with a PHP initializer);
 `LifecycleCallbackTest::testCascadedEntitiesLoadedInPostLoad` (its
 `postLoad()` counts an uninitialized collection, which a synchronous
 callback body cannot load).
@@ -755,8 +758,8 @@ Console, not reproduced and so not claimed:
 - The schema tool commands build their own `SymfonyStyle`s on the output
   (`executeSchemaCommand()` is a closure); `UpdateCommand`'s `--complete`
   warning is written by another notification style than its `--force`
-  messages. `QueryCommand` has no `APCu` refusal (the port has no `APCu`
-  adapter). `GenerateProxiesCommand` always takes the native lazy objects
+  messages. `QueryCommand` has no `APCu` refusal (a cache pool does not
+  tell its class). `GenerateProxiesCommand` always takes the native lazy objects
   branch (warns and does nothing), as the port has only those.
 - ValidateSchemaCommandTest is skipped upstream on DBAL 4 (`n/a`).
 - The tests run with upstream's phpunit.xml.dist `COLUMNS=120` (the

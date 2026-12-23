@@ -7,8 +7,15 @@
 //! checks the one statement it runs with the identifier, and the failing
 //! loads are of an identifier the database does not have. `clone $proxy`
 //! initializes the proxy first, as PHP 8.4 does for a lazy object (see
-//! `ReferenceProxyTest`). `AbstractClass` is not a recorded class: its
-//! `ClassMetadata` has no reflection.
+//! `ReferenceProxyTest`).
+//!
+//! `testProxyClonesParentFields` runs upstream with ghost proxies of
+//! symfony/var-exporter only; a clone of a native lazy ghost must have the
+//! same fields, so it runs here on an employee in the database.
+//!
+//! `testProxyFactoryTriggersDeprecationWhenNativeLazyObjectsAreDisabled`
+//! runs upstream with symfony/var-exporter 6.4 or 7: the deprecation
+//! comes first, then this port's factory fails as the next test says.
 //!
 //! `testProxyFactoryThrowsIfLazyGhostsAreUnavailable`: the port has no
 //! `LazyGhost` proxies, as PHP 8.4 with symfony/var-exporter 8 (no
@@ -25,6 +32,8 @@
 
 use std::sync::Arc;
 
+use company::{COMPANY_EMPLOYEE, COMPANY_MODELS};
+use dql::ExpectDeprecation;
 use orm::{ECOMMERCE_FEATURE, ECOMMERCE_MODELS, get, new_object, set};
 use php_value::{Object, PhpArray, Value, php_array};
 use php2rust_doctrine_orm::collection_object::downcast;
@@ -33,9 +42,11 @@ use php2rust_doctrine_orm::exception::ENTITY_NOT_FOUND_EXCEPTION;
 use php2rust_doctrine_orm::mapping::ClassMetadata;
 use php2rust_doctrine_orm::object::EntityObject;
 use php2rust_doctrine_orm::proxy::ProxyFactory;
+use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rust_doctrine_persistence::php_reflection::{ClassInfo, ReflectionClass, register_class};
 use query_log::QueryLog;
 
-use crate::{orm, query_log};
+use crate::{company, dql, orm, query_log};
 
 struct Test {
     em: Arc<dyn EntityManagerInterface>,
@@ -122,6 +133,30 @@ async fn testSkipEmbeddableClassesOnGeneration() {
     );
 }
 
+/// DDC-1771
+#[tokio::test]
+async fn testSkipAbstractClassesOnGeneration() {
+    const ABSTRACT_CLASS: &str = "Doctrine\\Tests\\ORM\\Proxy\\AbstractClass";
+    register_class(ClassInfo::class(ABSTRACT_CLASS).abstract_class());
+    let t = set_up().await;
+    let cm = ClassMetadata::new(ABSTRACT_CLASS, None, None);
+    cm.write()
+        .initialize_reflection(&RuntimeReflectionService::new())
+        .unwrap();
+    assert!(
+        cm.read()
+            .refl_class
+            .as_ref()
+            .is_some_and(ReflectionClass::is_abstract)
+    );
+
+    let num = t
+        .proxy_factory
+        .generate_proxy_classes(&[Arc::new(cm)], None);
+
+    assert_eq!(0, num, "No proxies generated.");
+}
+
 /// DDC-2432
 #[tokio::test]
 async fn testFailedProxyLoadingDoesNotMarkTheProxyAsInitialized() {
@@ -154,6 +189,55 @@ async fn testFailedProxyCloningDoesNotMarkTheProxyAsInitialized() {
     assert_eq!(ENTITY_NOT_FOUND_EXCEPTION, error.class);
 
     assert_uninitialized_lazy_object(&*t.em, &proxy);
+}
+
+#[tokio::test]
+async fn testProxyClonesParentFields() {
+    let em = orm::set_up(&COMPANY_MODELS).await;
+    let company_employee = new_object(COMPANY_EMPLOYEE);
+    set(&company_employee, "salary", 1000); // A property on the CompanyEmployee
+    set(&company_employee, "name", orm::s("Bob")); // A property on the parent class, CompanyPerson
+    set(&company_employee, "department", orm::s("IT"));
+    em.persist(&company_employee).unwrap();
+    em.flush().await.unwrap();
+    em.clear().unwrap();
+    // The id of the CompanyEmployee (which is in the parent CompanyPerson)
+    let id = get(&company_employee, "id");
+
+    let proxy = ProxyFactory::new(&em)
+        .get_proxy(COMPANY_EMPLOYEE, &php_array!["id" => id.clone()])
+        .unwrap();
+    assert_uninitialized_lazy_object(&*em, &proxy);
+
+    let cloned = php2rust_doctrine_orm::object::clone_object(&proxy).unwrap();
+
+    assert_eq!(COMPANY_EMPLOYEE, cloned.class());
+    assert_eq!(id, get(&cloned, "id"), "Expected the Id to be cloned");
+    assert_eq!(
+        Value::Int(1000),
+        get(&cloned, "salary"),
+        "Expect properties on the CompanyEmployee class to be cloned"
+    );
+    assert_eq!(
+        orm::s("Bob"),
+        get(&cloned, "name"),
+        "Expect properties on the CompanyPerson class to be cloned"
+    );
+}
+
+#[test]
+fn testProxyFactoryTriggersDeprecationWhenNativeLazyObjectsAreDisabled() {
+    let em = orm::entity_manager_with(orm::connection(), |_| {});
+    let _ = em.get_configuration().enable_native_lazy_objects(false);
+
+    let _deprecation = ExpectDeprecation::new("https://github.com/doctrine/orm/pull/12005");
+
+    let _ = ProxyFactory::with_proxy_args(
+        &em,
+        Some(&std::env::temp_dir().to_string_lossy()),
+        Some("Proxies"),
+        php2rust_doctrine_orm::configuration::proxy_factory::AUTOGENERATE_ALWAYS,
+    );
 }
 
 #[tokio::test]
