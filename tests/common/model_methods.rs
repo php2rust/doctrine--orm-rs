@@ -17,7 +17,8 @@ use php_value::{Object, PhpArray, Thrown, Value};
 use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
 use php2rust_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
 use php2rust_doctrine_orm::object::{
-    Call, EntityObject, clone_object, invoke, method, register_method, void_method,
+    Call, EntityObject, PropertyHooks, clone_object, invoke, method, register_method,
+    register_property_hooks, void_method,
 };
 
 use super::company::{
@@ -115,6 +116,7 @@ pub fn register() {
         company();
         constructor_test();
         property_accessors();
+        property_hooks();
         custom_type();
         ddc1655();
         gh2947();
@@ -129,6 +131,62 @@ pub fn register() {
         ddc3597();
         ecommerce();
     });
+}
+
+/// The hooks of `Models/PropertyHooks`.
+fn property_hooks() {
+    let user = "Doctrine\\Tests\\Models\\PropertyHooks\\User";
+    for name in ["first", "last"] {
+        register_property_hooks(
+            user,
+            name,
+            PropertyHooks::new().set(move |this, value| {
+                if to_text(&value).is_empty() {
+                    return Err(Thrown::new("ValueError", "Name must be non-empty", 0));
+                }
+                this.assign_backing(name, value).map(drop)
+            }),
+        );
+    }
+    let language = PropertyHooks::new()
+        .get(|this| {
+            let language = this.read_backing("language")?.unwrap_or_default();
+            Ok(Value::string(to_text(&language).to_ascii_uppercase()))
+        })
+        .set(|this, value| {
+            let language = Value::string(to_text(&value).to_ascii_lowercase());
+            this.assign_backing("language", language).map(drop)
+        });
+    register_property_hooks(user, "language", language);
+    for class in [
+        user,
+        "Doctrine\\Tests\\Models\\PropertyHooks\\MappingVirtualProperty",
+    ] {
+        let full_name = PropertyHooks::new_virtual()
+            .get(|this| {
+                let first = this.read("first")?.unwrap_or_default();
+                let last = this.read("last")?.unwrap_or_default();
+                Ok(Value::string(format!(
+                    "{} {}",
+                    to_text(&first),
+                    to_text(&last)
+                )))
+            })
+            .set(|this, value| {
+                // [$this->first, $this->last] = explode(' ', $value, 2)
+                let value = to_text(&value);
+                let (first, last) = value.split_once(' ').unwrap_or((&value, ""));
+                this.assign("first", Value::string(first))?;
+                this.assign("last", Value::string(last)).map(drop)
+            });
+        register_property_hooks(class, "fullName", full_name);
+    }
+}
+
+fn to_text(value: &Value) -> String {
+    value
+        .to_php_string()
+        .map_or_default(|s| s.to_string_lossy().into_owned())
 }
 
 /// The `Models/CMS` classes.

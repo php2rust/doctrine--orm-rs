@@ -8,6 +8,11 @@
 //! constructor. Reflection reads and writes them through
 //! `php_reflection::ReflectionObject`.
 //!
+//! A property with PHP 8.4 hooks has their bodies in
+//! [`register_property_hooks`]: `$object->name` ([`EntityObject::read`],
+//! [`EntityObject::assign`]) runs them, and the raw value
+//! ([`EntityObject::get`], [`EntityObject::set`], reflection) does not.
+//!
 //! A class and a parent that both declare a private property of the same
 //! name share one slot here (PHP keeps both).
 //!
@@ -17,10 +22,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, Weak};
 
 use php_value::lazy_properties::LazyProperties;
-use php_value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php_value::serialize::Classes;
+use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rust_doctrine_collections::reflection::RawProperties;
 use php2rust_doctrine_persistence::php_reflection::{
-    self, ReflectionObject, ReflectionProperty, register_reflection_object,
+    self, ClassInfo, ReflectionObject, ReflectionProperty, register_reflection_object,
 };
 use php2rust_doctrine_persistence::proxy::Proxy;
 
@@ -49,6 +55,9 @@ pub struct EntityObject {
     properties: RwLock<Vec<(String, Option<Value>)>>,
     /// The `readonly` properties, with the class that declares each.
     readonly: Vec<(String, String)>,
+    /// The properties with hooks (virtual ones have no slot in
+    /// `properties`).
+    hooks: Vec<(String, PropertyHooks)>,
     proxy: Option<RwLock<ProxyState>>,
     /// PHP 8.4's lazy ghost state (`ReflectionClass::newLazyGhost()`):
     /// `true` while the object is an uninitialized lazy object.
@@ -82,12 +91,15 @@ impl EntityObject {
         let info = php_reflection::class_info(class)?;
         let mut properties: Vec<(String, Option<Value>)> = Vec::new();
         let mut readonly: Vec<(String, String)> = Vec::new();
+        let mut hooks: Vec<(String, PropertyHooks)> = Vec::new();
         let mut current = Some(info.clone());
         let mut depth = 0;
         while let Some(class_info) = current {
             for property in class_info.properties() {
                 let name = property.name();
-                if properties.iter().any(|(known, _)| known == name) {
+                if properties.iter().any(|(known, _)| known == name)
+                    || hooks.iter().any(|(known, _)| known == name)
+                {
                     continue;
                 }
                 let Ok(reflection) = ReflectionProperty::new(class_info.name(), name) else {
@@ -95,6 +107,13 @@ impl EntityObject {
                 };
                 if reflection.is_static() {
                     continue;
+                }
+                if let Some(own) = property_hooks(class_info.name(), name) {
+                    let is_virtual = own.is_virtual;
+                    hooks.push((name.to_owned(), own));
+                    if is_virtual {
+                        continue;
+                    }
                 }
                 if reflection.is_readonly() {
                     readonly.push((name.to_owned(), class_info.name().to_owned()));
@@ -118,6 +137,7 @@ impl EntityObject {
             this: this.clone(),
             properties: RwLock::new(properties),
             readonly,
+            hooks,
             proxy,
             lazy: RwLock::new(LazyProperties::default()),
             initializer: RwLock::new(None),
@@ -161,24 +181,77 @@ impl EntityObject {
     /// `$object->name`: the value of a property, after the lazy ghost's
     /// initializer ran when the property is lazy (`None` for an
     /// uninitialized or undeclared property). Fails with the initializer's
-    /// error; the object stays lazy then.
+    /// error; the object stays lazy then. A property with a `get` hook
+    /// gives what the hook returns.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer or the hook throws, or PHP's `Error` for a
+    /// virtual property without a `get` hook.
+    pub fn read(&self, name: &str) -> Result<Option<Value>, Thrown> {
+        if let Some(hooks) = self.hooks(name) {
+            if let Some(get) = &hooks.get {
+                return get(self).map(Some);
+            }
+            if hooks.is_virtual {
+                return Err(self.hook_error(name, "write-only"));
+            }
+        }
+        self.read_backing(name)
+    }
+
+    /// `$this->name` inside the property's own hook: the backing value.
     ///
     /// # Errors
     ///
     /// What the initializer throws.
-    pub fn read(&self, name: &str) -> Result<Option<Value>, Thrown> {
+    pub fn read_backing(&self, name: &str) -> Result<Option<Value>, Thrown> {
         self.initialize_for(name)?;
         Ok(self.get(name))
     }
 
     /// `$object->name = $value` on a lazy ghost: the initializer runs first
     /// when the property is lazy. `false` when the class declares no such
-    /// property.
+    /// property. A property with a `set` hook runs it.
+    ///
+    /// # Errors
+    ///
+    /// What the initializer or the hook throws, or PHP's `Error` for a
+    /// virtual property without a `set` hook.
+    pub fn assign(&self, name: &str, value: Value) -> Result<bool, Thrown> {
+        if let Some(hooks) = self.hooks(name) {
+            if let Some(set) = &hooks.set {
+                return set(self, value).map(|()| true);
+            }
+            if hooks.is_virtual {
+                return Err(self.hook_error(name, "read-only"));
+            }
+        }
+        self.assign_backing(name, value)
+    }
+
+    fn hooks(&self, name: &str) -> Option<&PropertyHooks> {
+        self.hooks
+            .iter()
+            .find(|(known, _)| known == name)
+            .map(|(_, hooks)| hooks)
+    }
+
+    fn hook_error(&self, name: &str, what: &str) -> Thrown {
+        Thrown::new(
+            "Error",
+            format!("Property {}::${name} is {what}", self.class),
+            0,
+        )
+    }
+
+    /// `$this->name = $value` inside the property's own hook: writes the
+    /// backing value.
     ///
     /// # Errors
     ///
     /// What the initializer throws.
-    pub fn assign(&self, name: &str, value: Value) -> Result<bool, Thrown> {
+    pub fn assign_backing(&self, name: &str, value: Value) -> Result<bool, Thrown> {
         self.initialize_for(name)?;
         self.check_readonly(name, "modify")?;
         Ok(self.set(name, value))
@@ -287,6 +360,42 @@ impl EntityObject {
         self.lazy.write().ignore_poison().complete_property(name);
     }
 
+    /// `(array) $this`: the initialized properties under their mangled
+    /// names (`"\0Class\0name"` for a private one, `"\0*\0name"` for a
+    /// protected one), a parent's first.
+    fn mangled_properties(&self) -> PhpArray {
+        let mut classes: Vec<Arc<ClassInfo>> = Vec::new();
+        let mut current = php_reflection::class_info(&self.class);
+        while let Some(info) = current.filter(|_| classes.len() < 64) {
+            current = info.parent().and_then(php_reflection::class_info);
+            classes.push(info);
+        }
+        let mut done: Vec<&str> = Vec::new();
+        let mut array = PhpArray::new();
+        for property in classes.iter().rev().flat_map(|info| info.properties()) {
+            let name = property.name();
+            if done.contains(&name) {
+                continue;
+            }
+            done.push(name);
+            let Some(value) = self.get(name) else {
+                continue;
+            };
+            // The slot belongs to the declaration nearest to the class.
+            let declared = classes
+                .iter()
+                .filter(|info| info.properties().iter().any(|p| p.name() == name))
+                .find_map(|info| ReflectionProperty::new(info.name(), name).ok());
+            let key = match declared {
+                Some(p) if p.is_private() => format!("\0{}\0{name}", p.class()),
+                Some(p) if p.is_protected() => format!("\0*\0{name}"),
+                _ => name.to_owned(),
+            };
+            array.insert(key, value);
+        }
+        array
+    }
+
     fn write(&self, name: &str, value: Option<Value>) -> Option<Result<(), Thrown>> {
         let mut properties = self.properties.write().ignore_poison();
         let slot = properties.iter_mut().find(|(known, _)| known == name)?;
@@ -308,6 +417,14 @@ impl PhpObject for EntityObject {
             }
         }
         array
+    }
+
+    /// `serialize($entity)` writes the mangled properties. A lazy ghost is
+    /// initialized first, as PHP does; one whose initializer fails writes
+    /// what it has.
+    fn magic_serialize(&self) -> Option<PhpArray> {
+        let _ = self.initialize();
+        Some(self.mangled_properties())
     }
 
     fn instance_of(&self, class: &str) -> bool {
@@ -357,6 +474,116 @@ impl PhpObject for EntityObject {
                 .unwrap_or_else(|| Err(undefined_method(&self.class, "jsonSerialize"))),
         )
     }
+}
+
+/// Lets `unserialize()` make objects of the registered class `class`.
+///
+/// Their properties start with their defaults and take the unserialized
+/// values, under mangled names too; a name that the class does not declare
+/// is dropped. An object that contains itself cannot be read back.
+pub fn allow_unserialize(classes: &mut Classes, class: &str) {
+    let name = class.to_owned();
+    classes.allow_with_try(
+        class,
+        Arc::new(move |properties: PhpArray| {
+            let object = EntityObject::instantiate(&name)
+                .ok_or_else(|| php_reflection::class_does_not_exist(&name))?;
+            for (key, value) in properties.iter() {
+                let key = match key {
+                    Key::Int(i) => i.to_string(),
+                    Key::Str(s) => s.to_string_lossy().into_owned(),
+                };
+                let property = key.rsplit('\0').next().unwrap_or_default();
+                object.set(property, value.clone());
+            }
+            Ok(object as Object)
+        }),
+    );
+}
+
+/// The body of a `get` hook: it gets `$this`.
+pub type GetHook = Arc<dyn Fn(&EntityObject) -> Result<Value, Thrown> + Send + Sync>;
+
+/// The body of a `set` hook: it gets `$this` and `$value`.
+pub type SetHook = Arc<dyn Fn(&EntityObject, Value) -> Result<(), Thrown> + Send + Sync>;
+
+/// The hooks of a property (PHP 8.4). Their bodies reach the backing value
+/// with [`EntityObject::read_backing`] and [`EntityObject::assign_backing`].
+#[derive(Clone, Default)]
+pub struct PropertyHooks {
+    get: Option<GetHook>,
+    set: Option<SetHook>,
+    is_virtual: bool,
+}
+
+impl std::fmt::Debug for PropertyHooks {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PropertyHooks")
+            .field("get", &self.get.is_some())
+            .field("set", &self.set.is_some())
+            .field("is_virtual", &self.is_virtual)
+            .finish()
+    }
+}
+
+impl PropertyHooks {
+    /// The hooks of a property with a backing value.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The hooks of a virtual property: no hook uses a backing value.
+    pub fn new_virtual() -> Self {
+        Self {
+            is_virtual: true,
+            ..Self::default()
+        }
+    }
+
+    /// `get { ... }`.
+    #[must_use]
+    pub fn get(
+        mut self,
+        body: impl Fn(&EntityObject) -> Result<Value, Thrown> + Send + Sync + 'static,
+    ) -> Self {
+        self.get = Some(Arc::new(body));
+        self
+    }
+
+    /// `set { ... }`.
+    #[must_use]
+    pub fn set(
+        mut self,
+        body: impl Fn(&EntityObject, Value) -> Result<(), Thrown> + Send + Sync + 'static,
+    ) -> Self {
+        self.set = Some(Arc::new(body));
+        self
+    }
+}
+
+static HOOKS: RwLock<Vec<(String, String, PropertyHooks)>> = RwLock::new(Vec::new());
+
+/// Declares the hooks of `$class::$property`, a property that the class
+/// itself declares. Objects made before keep the hooks they had.
+pub fn register_property_hooks(class: &str, property: &str, hooks: PropertyHooks) {
+    let mut all = HOOKS.write().ignore_poison();
+    all.retain(|(c, p, _)| !(c.eq_ignore_ascii_case(class) && p == property));
+    all.push((class.to_owned(), property.to_owned(), hooks));
+}
+
+/// The hooks that `$class` itself declares on `$property`.
+fn property_hooks(class: &str, property: &str) -> Option<PropertyHooks> {
+    HOOKS
+        .read()
+        .ignore_poison()
+        .iter()
+        .find(|(c, p, _)| c.eq_ignore_ascii_case(class) && p == property)
+        .map(|(_, _, hooks)| hooks.clone())
+}
+
+/// `ReflectionProperty::isVirtual()`.
+pub fn is_virtual(property: &ReflectionProperty) -> bool {
+    property_hooks(property.class(), property.get_name()).is_some_and(|hooks| hooks.is_virtual)
 }
 
 /// The arguments of a call to an entity method (D2).
@@ -606,6 +833,7 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
         this: this.clone(),
         properties: RwLock::new(properties),
         readonly: entity.readonly.clone(),
+        hooks: entity.hooks.clone(),
         proxy,
         lazy: RwLock::new(LazyProperties::default()),
         initializer: RwLock::new(None),

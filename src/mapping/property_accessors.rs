@@ -4,8 +4,8 @@
 //!
 //! `RawValuePropertyAccessor` and `ObjectCastPropertyAccessor` both read
 //! the property's raw value (PHP's `(array) $object`) and write it through
-//! reflection; property hooks do not exist in this port, so they behave
-//! alike. `PropertyAccessorFactory` picks the raw value accessor (PHP
+//! reflection, which bypasses the hooks of an entity's property
+//! ([`crate::object::register_property_hooks`]), so they behave alike. `PropertyAccessorFactory` picks the raw value accessor (PHP
 //! 8.4).
 //!
 //! Upstream: doctrine/orm src/Mapping/PropertyAccessors/PropertyAccessor.php src/Mapping/PropertyAccessors/PropertyAccessorFactory.php src/Mapping/PropertyAccessors/RawValuePropertyAccessor.php src/Mapping/PropertyAccessors/ObjectCastPropertyAccessor.php src/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessor.php src/Mapping/PropertyAccessors/ReadonlyAccessor.php src/Mapping/PropertyAccessors/EnumPropertyAccessor.php src/Mapping/PropertyAccessors/EmbeddablePropertyAccessor.php
