@@ -383,9 +383,18 @@ impl Query {
         self.dst().expire_query_cache
     }
 
+    /// Returns the corresponding AST for this DQL query.
+    ///
+    /// # Errors
+    ///
+    /// The `QueryException` of a DQL string that does not parse.
+    pub fn get_ast(&self) -> Result<crate::query::ast::Statement, Thrown> {
+        Parser::new(self)?.get_ast()
+    }
+
     /// `evictEntityCacheRegion()`.
     fn evict_entity_cache_region(&self) -> Result<(), Thrown> {
-        let ast = Parser::new(self)?.get_ast()?;
+        let ast = self.get_ast()?;
         let class_name = match ast {
             crate::query::ast::Statement::Select(_) => {
                 return Err(query_exception::new(

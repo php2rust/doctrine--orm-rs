@@ -132,8 +132,6 @@ pub fn invalid_override_type(expected_type: &str, given_type: &str) -> Thrown {
     ))
 }
 
-// `MappingException::fromLibXmlErrors()` is not ported (no XML driver).
-
 /// `InvalidCustomGenerator::onClassNotConfigured()`.
 pub fn invalid_custom_generator_on_class_not_configured() -> Thrown {
     crate::mapping::register_orm_classes();

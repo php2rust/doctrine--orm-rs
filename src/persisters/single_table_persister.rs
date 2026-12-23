@@ -3,8 +3,7 @@
 //!
 //! `BasicEntityPersister` with `PersisterKind::SingleTable` runs these
 //! overrides; `getInsertColumnList()` and `getSQLTableAlias()` are in
-//! `basic_entity_persister.rs`. Filters are not ported, so there is no
-//! `generateFilterConditionSQL()`.
+//! `basic_entity_persister.rs`.
 //!
 //! @link <https://martinfowler.com/eaaCatalog/singleTableInheritance.html>
 //!

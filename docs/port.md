@@ -77,7 +77,7 @@ assert_eq!(PhpString::from("O'Neil"), lexer.token().unwrap().value);
 | `Tools\DebugUnitOfWorkListener`: `onFlush()` (as an event listener of `onFlush` only) and `dumpIdentityMap()` to `php://output`, `php://stderr` or a new file (`fopen($file, 'xb+')`), with the port's object ids (addresses) | `Tools/DebugUnitOfWorkListener.php` | debug_unit_of_work_listener_test (2; no upstream test uses it) |
 | `orm:run-dql` (`RunDqlCommand`): the DQL argument, `--hydrate`, `--first-result`, `--max-result`, `--depth`, `--show-sql`, with upstream's messages; `Debug::dump()` (`var_dump()` of the export through `html_entity_decode()` and a `strip_tags()` of plain tags; object handles count from 1); `LoadClassMetadataEventArgs` mapped to the event module | `Tools/Console/Command/RunDqlCommand.php`, `Tools/Debug.php`, `Event/LoadClassMetadataEventArgs.php` | run_dql_command_test (3) |
 | `orm:debug:event-manager` and `orm:debug:entity-listeners` (`Debug\AbstractCommand` on a persistence `ManagerRegistry`; a manager that is not an ORM entity manager is an `AssertionError`): the listeners by event (`ksort()`), the event filter, `--em`, completion, with upstream's messages; a listener's class and `__invoke()` come from event-manager's `EventListener::class()` and `is_invokable()`. symfony-console's port has no `SymfonyStyle::choice()`, so `orm:debug:entity-listeners` without an entity takes the default answer when not interactive and fails with a `LogicException` when interactive | `Tools/Console/Command/Debug/AbstractCommand.php`, `Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php`, `Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php` | debug_event_manager_doctrine_command_test (4), debug_entity_listeners_doctrine_command_test (4) |
-| `ConsoleRunner::createApplication()` and `addCommands()` (the ORM commands and DBAL's `dbal:run-sql`, version 3.7.5.0); `run()` is not ported (symfony-console's `Application` has no `run()` or `setCatchExceptions()`). `ConnectionFromManagerProvider` | `Tools/Console/ConsoleRunner.php`, `Tools/Console/EntityManagerProvider/ConnectionFromManagerProvider.php` | console_runner_test (2) |
+| `ConsoleRunner::createApplication()` and `addCommands()` (the ORM commands and DBAL's `dbal:run-sql`, version 3.7.5.0); `run()` gives the exit code. `ConnectionFromManagerProvider` | `Tools/Console/ConsoleRunner.php`, `Tools/Console/EntityManagerProvider/ConnectionFromManagerProvider.php` | console_runner_test (2) |
 
 `Lexer::new()` returns doctrine/lexer's `PcreError`, which the DQL
 patterns never cause.
@@ -196,8 +196,8 @@ Mapping, not reproduced and so not claimed:
   (`AbstractMySQLPlatform` above `MySQLPlatform`, ...), which PHP
   reflection here does not know; a platform DBAL's port lacks (DB2, SQL
   Server, MariaDB) is known by class name.
-- No dynamic properties; `LegacyReflectionFields` and
-  `getMetadataValue()` are not ported. Test objects are `EntityObject`s,
+- No dynamic properties: `getMetadataValue()` is
+  `ClassMetadataInfo::property_value()`. Test objects are `EntityObject`s,
   whose private properties of a parent share the child's slots.
 - `IdGenerator` names the generator class and its settings; generating
   values needs the entity manager.
@@ -424,8 +424,7 @@ Persistence, not reproduced and so not claimed:
   retain the original error in their previous-exception chain.
 - `Tools\Debug::export()` (`tools::debug::export()`) reads `(array)
   $var` as the object's `properties()`: entity objects give their
-  initialized properties under plain names. `dump()` is not ported (its
-  one caller is the `orm:run-dql` command). `Proxy\Autoloader::resolveFile()`
+  initialized properties under plain names. `dump()` prints that export. `Proxy\Autoloader::resolveFile()`
   is ported, not `register()` (no PHP class is loaded).
 - `SchemaTool` turns a time-related `default` given as the platform's
   SQL (`CURRENT_TIMESTAMP`, `CURRENT_TIME`, `CURRENT_DATE`) into DBAL's
@@ -513,7 +512,7 @@ Persistence, not reproduced and so not claimed:
   the entity manager), for BasicEntityPersisterTypeValueSqlTest, which
   calls them by reflection. That test runs on a logged SQLite entity
   manager in place of `EntityManagerMock` and the mocked connections:
-  `propertyChanged()` (not ported) is `computeChangeSet()` over the
+  `propertyChanged()` is `computeChangeSet()` over the
   registered original data, and the mocked `executeStatement()` and
   `delete()` calls are the logged statements with their bound values
   and types.
@@ -653,9 +652,9 @@ Queries and hydration, not reproduced and so not claimed:
   built (the gathering is split around the async `getEntity()`).
   NewOperatorTest's DTOs are generic objects whose registered
   constructors bind positional, named and variadic arguments and coerce
-  scalars as PHP does for a caller without `strict_types`. Custom hydration
-  modes are not ported (`invalid_hydration_mode`), nor are `ClassMetadata`
-  objects as parameter values.
+  scalars as PHP does for a caller without `strict_types`. A custom hydration
+  mode is a hydrator registered for its class name; a `ClassMetadata`
+  object as a parameter value is not supported.
 - The query setters take `&self` and return `&Self` (PHP's fluent
   `static`); results are `Value`s.
 - Reading a property of a lazy object does not load it: the tests call

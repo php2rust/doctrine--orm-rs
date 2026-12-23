@@ -7,8 +7,6 @@
 //! behind its lock, has the public properties and the methods. Mapping
 //! arrays stay `PhpArray`s, as the drivers build them.
 //!
-//! Not ported: `getMetadataValue()` (a dynamic property read).
-//!
 //! The deprecated `$reflFields` is a [`LegacyReflectionFields`] view of the
 //! shared metadata; its getters take the reflection service that
 //! `wakeupReflection()` gave PHP's object.

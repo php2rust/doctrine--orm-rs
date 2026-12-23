@@ -1,6 +1,6 @@
-# Doctrine ORM remaining port plan
+# Doctrine ORM port plan
 
-Ledger on 2026-12-02 (Doctrine ORM 3.7.5): 3,208 upstream tests, of which 2,727 are `ported`, 372 `partial`, 70 `n/a` and 39 `pending`. A `partial` test has a Rust test but an open finding in `parity/findings.tsv` (161 open findings). These counts measure test mappings, not complete behavioral parity. The audit behind them is `AUDIT.md`; the plan it replaces is in this file's Git history.
+Ledger on 2026-12-23 (Doctrine ORM 3.7.5): 3,208 upstream tests, of which 3,148 are `ported` and 60 are `n/a` with a reason; none is `partial` or `pending`, and no row of `parity/findings.tsv` is open. Of the 471 class files, 470 are ported and one is `n/a`. These counts measure test mappings, not complete behavioral parity. The phases below are done; they stay as the record of the decisions. The audit behind them is `AUDIT.md`; the plan it replaces is in this file's Git history.
 
 ## Goal
 

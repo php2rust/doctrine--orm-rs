@@ -12,8 +12,9 @@
 //! hydration cache keeps the hydrated result in the profile's pool under
 //! the real key of its profile; a hit gives the same values (entities
 //! included) that were saved, where PHP's serializing `ArrayAdapter`
-//! gives copies. Custom hydration modes are not ported; `toIterable()`
-//! hydrates row by row but reads the rows whole.
+//! gives copies. A custom hydration mode is a hydrator registered for its
+//! class name (`custom_hydrator.rs`); `toIterable()` hydrates row by row
+//! but reads the rows whole.
 //!
 //! Upstream: doctrine/orm src/AbstractQuery.php src/NoResultException.php src/NonUniqueResultException.php src/UnexpectedResultException.php
 
