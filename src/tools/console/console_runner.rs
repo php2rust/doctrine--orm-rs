@@ -6,9 +6,6 @@
 //! the application keeps its default. DBAL 4 has no `ReservedWordsCommand`
 //! (`class_exists()` is false). The version is
 //! `InstalledVersions::getVersion('doctrine/orm')` of the ported release.
-//! The DBAL connection provider is made here, so a provider whose
-//! `getDefaultManager()` throws throws from [`add_commands`] (see
-//! [`ConnectionFromManagerProvider`]).
 //!
 //! Upstream: doctrine/orm src/Tools/Console/ConsoleRunner.php
 
@@ -19,7 +16,6 @@ use symfony_console::application::Application;
 use symfony_console::command::command::Command;
 use symfony_console::exception::Result;
 
-use super::command::abstract_entity_manager_command::thrown;
 use super::command::clear_cache::{
     CollectionRegionCommand, EntityRegionCommand, MetadataCommand, QueryCommand,
     QueryRegionCommand, ResultCommand,
@@ -56,9 +52,9 @@ pub fn add_commands(
     cli: &mut Application,
     entity_manager_provider: &Arc<dyn EntityManagerProvider>,
 ) -> Result<()> {
-    let connection_provider = Arc::new(
-        ConnectionFromManagerProvider::new(Arc::clone(entity_manager_provider)).map_err(thrown)?,
-    );
+    let connection_provider = Arc::new(ConnectionFromManagerProvider::new(Arc::clone(
+        entity_manager_provider,
+    )));
 
     let p = || Arc::clone(entity_manager_provider);
     cli.add_commands(
