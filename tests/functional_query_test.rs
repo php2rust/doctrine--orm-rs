@@ -18,7 +18,9 @@ use php2rs_doctrine_orm::abstract_query::{
     NO_RESULT_EXCEPTION, NON_UNIQUE_RESULT_EXCEPTION, UNEXPECTED_RESULT_EXCEPTION,
 };
 use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rs_doctrine_orm::query::Parameter;
 use php2rs_doctrine_orm::query::context::{
     HYDRATE_ARRAY, HYDRATE_OBJECT, HYDRATE_SCALAR, HYDRATE_SINGLE_SCALAR,
@@ -1148,4 +1150,65 @@ async fn testMultipleJoinComponentsUsingLeftJoin() {
     assert_instance_of(CMS_PHONENUMBER, &at(&users, 1));
     assert_instance_of(CMS_USER, &at(&users, 2));
     assert!(at(&users, 3).is_null());
+}
+
+/// Three groups with one user each; `$u1` is in the first two. Gives the
+/// loaded user, whose `$groups` is not loaded.
+async fn user_with_two_of_three_groups(em: &dyn EntityManagerInterface) -> Object {
+    let user = cms_user_with("Name1", "username1", "developer");
+    add_group(&user, &cms_group("one"));
+    add_group(&user, &cms_group("two"));
+    em.persist(&user).unwrap();
+    em.persist(&cms_group("three")).unwrap();
+    em.flush().await.unwrap();
+    em.clear().unwrap();
+    em.find(CMS_USER, get(&user, "id")).await.unwrap().unwrap()
+}
+
+const GROUPS_IN: &str = "SELECT g.name FROM Doctrine\\Tests\\Models\\CMS\\CmsGroup g WHERE g IN (:groups) ORDER BY g.id";
+
+/// `$query->setParameter('groups', $user->getGroups())`: the query loads
+/// the collection. Upstream: none (`processParameterValue()` calls
+/// `iterator_to_array($value)`).
+#[tokio::test]
+async fn a_lazy_collection_parameter_is_loaded() {
+    let em = set_up(&CMS_MODELS).await;
+    let names =
+        |result: &Value| -> Vec<Value> { list(result).iter().map(|row| at(row, "name")).collect() };
+    let user = user_with_two_of_three_groups(&*em).await;
+    let groups = PersistentCollection::from_value(&get(&user, "groups")).unwrap();
+    assert!(!groups.is_initialized());
+
+    let query = em.create_query(GROUPS_IN);
+    query.set_parameter("groups", get(&user, "groups"), None);
+    let result = query.execute(None, None).await.unwrap();
+    assert!(groups.is_initialized());
+    assert_eq!(names(&result), [s("one"), s("two")]);
+
+    // The parameters of `execute()` itself.
+    em.clear().unwrap();
+    let user = em.find(CMS_USER, get(&user, "id")).await.unwrap().unwrap();
+    let query = em.create_query(GROUPS_IN);
+    let mut parameters = PhpArray::new();
+    parameters.insert("groups", get(&user, "groups"));
+    let result = query.execute(Some(&parameters), None).await.unwrap();
+    assert_eq!(names(&result), [s("one"), s("two")]);
+}
+
+/// The same for `toIterable()`, and for a direct call of
+/// `processParameterValue()`.
+#[tokio::test]
+async fn a_lazy_collection_parameter_is_loaded_by_to_iterable() {
+    let em = set_up(&CMS_MODELS).await;
+    let user = user_with_two_of_three_groups(&*em).await;
+    let query = em.create_query(GROUPS_IN);
+    let groups = get(&user, "groups");
+    let processed = query.process_parameter_value(&groups).unwrap();
+    assert_eq!(processed.as_array().unwrap().len(), 2);
+
+    em.clear().unwrap();
+    let user = em.find(CMS_USER, get(&user, "id")).await.unwrap().unwrap();
+    query.set_parameter("groups", get(&user, "groups"), None);
+    let rows = query.to_iterable_array(None, HYDRATE_ARRAY).await.unwrap();
+    assert_eq!(rows.len(), 2);
 }

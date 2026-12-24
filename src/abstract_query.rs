@@ -28,6 +28,7 @@ use php2rs_doctrine_dbal::cache::{CacheItemPool, PoolValue, QueryCacheProfile};
 use crate::collection_object::ArrayCollectionObject;
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::hydration::{self, HydrationHints};
+use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::persistent_collection::PersistentCollection;
 use crate::poison::IgnorePoison;
 use crate::query::context::{
@@ -39,6 +40,7 @@ pub use crate::query::context::{
     HYDRATE_SINGLE_SCALAR,
 };
 use crate::query::{Parameter, ParameterName, ResultSetMapping};
+use crate::run_now::run_now;
 use crate::unit_of_work::{HINT_DEFEREAGERLOAD, Hints};
 use crate::utility::{key_text, to_text};
 
@@ -285,7 +287,30 @@ impl QueryState {
         st.parameters.push(Parameter::new(key, value, type_));
     }
 
-    /// Processes an individual parameter value.
+    /// Loads the lazy collections that are parameters of the query, so that
+    /// [`Self::process_parameter_value`] finds them loaded with every
+    /// driver. The value of a parameter with a type is not processed, so
+    /// its collection is not loaded.
+    pub async fn load_collection_parameters(&self) -> Result<(), Thrown> {
+        for parameter in self.get_parameters() {
+            if parameter.type_was_specified() {
+                continue;
+            }
+            let value = parameter.get_value();
+            if let Some(collection) = PersistentCollection::from_value(value) {
+                collection.initialize().await?;
+            } else if let Value::Object(object) = value
+                && let Some(collection) = object.downcast_ref::<LazyCriteriaCollection>()
+            {
+                collection.initialize().await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Processes an individual parameter value. A lazy collection that is
+    /// not loaded yet is loaded here on a synchronous driver (see
+    /// [`run_now`]).
     pub fn process_parameter_value(&self, value: &Value) -> Result<Value, Thrown> {
         match value {
             Value::Null
@@ -301,7 +326,8 @@ impl QueryState {
                     return Ok(Value::Array(self.process_array_parameter_value(&elements)?));
                 }
                 if let Some(collection) = PersistentCollection::from_value(value) {
-                    let elements = collection.unwrap();
+                    // `iterator_to_array($value)` loads the collection.
+                    let elements = run_now(collection.to_array())?;
                     return Ok(Value::Array(self.process_array_parameter_value(&elements)?));
                 }
                 if let Some(backing) = object
@@ -1125,6 +1151,7 @@ macro_rules! abstract_query_methods {
             php2rs_compatibility_tools::value::Thrown,
         > {
             if self.state().is_cacheable() && self.state().has_cache() {
+                self.state().load_collection_parameters().await?;
                 let rsm = self.get_result_set_mapping()?;
                 let hash = self.get_hash()?;
                 return self
@@ -1155,6 +1182,7 @@ macro_rules! abstract_query_methods {
             if let Some(parameters) = parameters.filter(|p| !p.is_empty()) {
                 self.state().set_parameters_array(parameters);
             }
+            self.state().load_collection_parameters().await?;
 
             let set_cache_entry = if self.state().get_hydration_cache_profile().is_some() {
                 let sql = self.hydration_cache_sql()?;

@@ -518,6 +518,7 @@ impl Query {
         if let Some(parameters) = parameters.filter(|p| !p.is_empty()) {
             self.state.set_parameters_array(parameters);
         }
+        self.state.load_collection_parameters().await?;
         // The result set mapping: the parse sets it.
         let executed = self.do_execute().await?;
         match executed {
