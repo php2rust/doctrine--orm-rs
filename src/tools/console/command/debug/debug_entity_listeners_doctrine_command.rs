@@ -1,10 +1,9 @@
 //! Port of `Doctrine\ORM\Tools\Console\Command\Debug\DebugEntityListenersDoctrineCommand`:
 //! lists the entity listeners of an entity.
 //!
-//! symfony-console's port has no `SymfonyStyle::choice()`: without the
-//! `entity` argument, a non-interactive run takes the question's default
-//! answer (`null`, so the entity name `''`), as PHP does, and an
-//! interactive run fails with a `LogicException`.
+//! Without the `entity` argument the command asks for the entity. A
+//! non-interactive run takes the question's default answer (`null`, so
+//! the entity name `''`), as PHP does.
 //!
 //! Upstream: doctrine/orm src/Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php
 
@@ -141,7 +140,6 @@ impl CommandHandler for DebugEntityListenersDoctrineCommand {
     ) -> Result<i64> {
         let entity = input.get_argument("entity")?;
         let event_name = input.get_argument("event")?;
-        let interactive = input.is_interactive();
         let mut ui = SymfonyStyle::new(input, output)?;
 
         let entity_name = if entity.is_null() {
@@ -153,14 +151,15 @@ impl CommandHandler for DebugEntityListenersDoctrineCommand {
                 return Ok(1);
             }
 
-            // $io->choice('Which entity do you want to list listeners for?', $choices)
-            if interactive {
-                return Err(exception(
-                    "LogicException",
-                    "Which entity do you want to list listeners for? (the port cannot ask: pass the entity argument)",
-                ));
-            }
-            String::new()
+            let choices = (0_i64..)
+                .zip(choices.into_iter().map(Value::from))
+                .collect();
+            to_string(&ui.choice(
+                "Which entity do you want to list listeners for?",
+                choices,
+                Value::Null,
+                false,
+            )?)
         } else {
             to_string(&entity)
         };

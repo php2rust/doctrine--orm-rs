@@ -680,6 +680,16 @@ async fn testNonExistentExecutor() {
         ),
         "{e:?}"
     );
+    // More than upstream checks: getPrevious() holds the DQL. "0" is
+    // empty(), so the query has none.
+    let previous = e.previous.unwrap();
+    assert_query_exception(&previous);
+    assert_eq!("", orm::message(&previous));
+
+    let dql = "SELECT u FROM Missing u";
+    let e = em.create_query(dql).execute(None, None).await.unwrap_err();
+    assert_query_exception(&e);
+    assert_eq!(dql, orm::message(&e.previous.unwrap()));
 }
 
 #[tokio::test]

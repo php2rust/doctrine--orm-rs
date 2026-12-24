@@ -407,4 +407,6 @@ async fn testNotListedValueInEnumArray() {
         ),
         "{e:?}"
     );
+    // More than upstream checks: getPrevious().
+    assert_eq!("ValueError", e.previous.unwrap().class);
 }

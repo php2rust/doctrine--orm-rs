@@ -2,9 +2,6 @@
 //! position, an item with its cursor, and the error of a cursor that does
 //! not decode.
 //!
-//! `InvalidCursor` keeps the `JsonException` it chains (`getPrevious()`)
-//! next to the `Thrown` it converts to, which has no previous exception.
-//!
 //! Upstream: doctrine/orm src/Tools/Pagination/Cursor.php src/Tools/Pagination/CursorItem.php src/Tools/Pagination/Exception/InvalidCursor.php
 
 use std::sync::Arc;
@@ -16,7 +13,6 @@ use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InvalidCursor {
     thrown: Thrown,
-    previous: Option<Box<Thrown>>,
 }
 
 impl InvalidCursor {
@@ -27,10 +23,9 @@ impl InvalidCursor {
         let mut message = b"The cursor \"".to_vec();
         message.extend_from_slice(cursor);
         message.extend_from_slice(b"\" could not be decoded.");
-        Self {
-            thrown: Thrown::new(Self::CLASS, PhpString::from(message), 0),
-            previous: previous.map(Box::new),
-        }
+        let mut thrown = Thrown::new(Self::CLASS, PhpString::from(message), 0);
+        thrown.previous = previous.map(Box::new);
+        Self { thrown }
     }
 
     pub fn get_message(&self) -> &PhpString {
@@ -39,7 +34,7 @@ impl InvalidCursor {
 
     /// `getPrevious()`.
     pub fn get_previous(&self) -> Option<&Thrown> {
-        self.previous.as_deref()
+        self.thrown.previous.as_deref()
     }
 }
 

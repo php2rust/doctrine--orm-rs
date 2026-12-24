@@ -413,7 +413,10 @@ impl<'a> Parser<'a> {
             (None, _) => message.push_str("end of string."),
         }
 
-        query_exception::syntax_error(&message)
+        query_exception::syntax_error(
+            &message,
+            Some(query_exception::dql_error(&self.query.get_dql())),
+        )
     }
 
     /// Generates a new semantical error.
@@ -447,7 +450,7 @@ impl<'a> Parser<'a> {
         let token_str = substr(&dql, token.position, length);
         let message = format!("line 0, col {token_pos} near '{token_str}': Error: {message}");
 
-        query_exception::semantical_error(&message)
+        query_exception::semantical_error(&message, Some(query_exception::dql_error(&dql)))
     }
 
     /// Peeks beyond the matched closing parenthesis and returns the first

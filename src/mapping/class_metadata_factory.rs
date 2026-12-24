@@ -595,9 +595,7 @@ impl ClassMetadataFactory {
             driver.load_metadata_for_class(&name, &**class as &dyn PersistenceClassMetadata)
         {
             if php_reflection::thrown_is_a(&error, "ReflectionException") {
-                // PHP chains the ReflectionException as the previous
-                // exception; Thrown carries no previous one.
-                return Err(mapping_exception::reflection_failure(&name));
+                return Err(mapping_exception::reflection_failure(&name, error));
             }
             return Err(error);
         }

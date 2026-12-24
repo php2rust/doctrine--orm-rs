@@ -98,14 +98,16 @@ impl SchemaTool {
                 .execute_statement(&sql, &PhpArray::new(), &ParameterTypes::new())
                 .await
             {
-                return Err(Thrown::new(
+                let mut thrown = Thrown::new(
                     "Doctrine\\ORM\\Tools\\ToolsException",
                     format!(
                         "Schema-Tool failed with Error '{}' while executing DDL: {sql}",
                         e.message().to_string_lossy()
                     ),
                     0,
-                ));
+                );
+                thrown.previous = Some(Box::new(crate::exception::from_dbal(&e)));
+                return Err(thrown);
             }
         }
         Ok(())
@@ -213,8 +215,8 @@ impl SchemaTool {
     /// Creates the schema from the database, ensuring tables from the
     /// target schema are whitelisted for comparison.
     ///
-    /// The connection's configuration cannot be changed here, so instead
-    /// of swapping the schema assets filter, the tables of the target
+    /// Instead of swapping the schema assets filter of the connection's
+    /// shared configuration, the tables of the target
     /// schema that the filter left out are introspected one by one (a
     /// missing one is skipped), as upstream's whitelisting filter keeps
     /// them.

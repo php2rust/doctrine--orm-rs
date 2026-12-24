@@ -307,8 +307,10 @@ pub fn invalid_mapping(field_name: &str) -> Thrown {
 }
 
 /// `MappingException::reflectionFailure()`.
-pub fn reflection_failure(entity: &str) -> Thrown {
-    new(format!("An error occurred in {entity}"))
+pub fn reflection_failure(entity: &str, previous_exception: Thrown) -> Thrown {
+    let mut thrown = new(format!("An error occurred in {entity}"));
+    thrown.previous = Some(Box::new(previous_exception));
+    thrown
 }
 
 /// `MappingException::joinColumnMustPointToMappedField()`.
@@ -647,10 +649,13 @@ pub fn invalid_enum_value(
     field_name: &str,
     value: &str,
     enum_type: &str,
+    previous: Thrown,
 ) -> Thrown {
-    new(format!(
+    let mut thrown = new(format!(
         "Context: Trying to hydrate enum property \"{class_name}::${field_name}\"\nProblem: Case \"{value}\" is not listed in enum \"{enum_type}\"\nSolution: Either add the case to the enum type or migrate the database column to use another case of the enum"
-    ))
+    ));
+    thrown.previous = Some(Box::new(previous));
+    thrown
 }
 
 /// `MappingException::fromLibXmlErrors()`: one line per error (`PHP_EOL`

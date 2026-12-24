@@ -214,6 +214,7 @@ async fn do_hydrate_all(
                         &field_name,
                         &to_text(&current_value),
                         enum_type,
+                        error,
                     ));
                 }
             }

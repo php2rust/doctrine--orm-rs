@@ -533,11 +533,14 @@ impl FunctionNode for DateAddFunction {
             unit.as_str(),
             "second" | "minute" | "hour" | "day" | "week" | "month" | "year"
         ) {
-            return Err(query_exception::semantical_error(if self.sub {
-                "DATE_SUB() only supports units of type second, minute, hour, day, week, month and year."
-            } else {
-                "DATE_ADD() only supports units of type second, minute, hour, day, week, month and year."
-            }));
+            return Err(query_exception::semantical_error(
+                if self.sub {
+                    "DATE_SUB() only supports units of type second, minute, hour, day, week, month and year."
+                } else {
+                    "DATE_ADD() only supports units of type second, minute, hour, day, week, month and year."
+                },
+                None,
+            ));
         }
         let date = dispatch(sql_walker, first)?;
         let interval = dispatch(sql_walker, interval)?;
