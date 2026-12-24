@@ -24,7 +24,7 @@ use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_collections::Criteria;
 use php2rs_doctrine_collections::expr::{Comparison, ExpressionVisitor};
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
-use php2rs_doctrine_dbal::{LockMode, ParameterTypes, types};
+use php2rs_doctrine_dbal::{LockMode, ParameterTypes, Statement, types};
 
 use super::sql_expression_visitor::SqlExpressionVisitor;
 use super::sql_value_visitor::SqlValueVisitor;
@@ -170,6 +170,20 @@ pub(super) fn types_of(types: Vec<ParamType>) -> ParameterTypes {
         .enumerate()
         .map(|(i, t)| (Key::Int(i64::try_from(i).unwrap_or(i64::MAX)), t))
         .collect()
+}
+
+/// Binds the values to a prepared `INSERT` by position, and executes it.
+pub(super) async fn execute_insert(
+    statement: &mut Statement<'_>,
+    params: Vec<(Value, ParamType)>,
+) -> Result<(), Thrown> {
+    for (position, (value, r#type)) in (1_i64..).zip(params) {
+        statement
+            .bind_value(position, value, r#type)
+            .map_err(|e| dbal(&e))?;
+    }
+    statement.execute_statement().await.map_err(|e| dbal(&e))?;
+    Ok(())
 }
 
 pub(super) fn dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
@@ -337,26 +351,24 @@ impl BasicEntityPersister {
         };
         let sql = self.get_insert_sql(&em)?;
         let conn = em.get_connection();
+        let mut statement = conn.prepare(&sql).await.map_err(|e| dbal(&e))?;
 
         let queued: Vec<(usize, Object)> = self.st().queued_inserts.clone();
         for (key, entity) in queued {
             let insert_data = self.prepare_insert_data(&em, &entity)?;
             let mut params = Vec::new();
-            let mut types: Vec<ParamType> = Vec::new();
             if let Some(Value::Array(data)) = insert_data.get(&table_name.as_str().into()) {
                 let column_types = self.st().column_types.clone();
                 for (column, value) in data.iter() {
                     let column = key_text(column);
-                    params.push(value.clone());
-                    types.push(column_types.get(&column).map_or_else(
+                    let r#type = column_types.get(&column).map_or_else(
                         || php2rs_doctrine_dbal::ParameterType::String.into(),
                         |t| t.as_str().into(),
-                    ));
+                    );
+                    params.push((value.clone(), r#type));
                 }
             }
-            conn.execute_statement(&sql, &PhpArray::list(params), &types_of(types))
-                .await
-                .map_err(|e| dbal(&e))?;
+            execute_insert(&mut statement, params).await?;
 
             let id = if is_post_insert_id {
                 // $idGenerator->generateId(): IdentityGenerator's (int) or

@@ -24,107 +24,85 @@ use php2rs_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionPr
 
 use crate::poison::IgnorePoison;
 
+/// An executed statement: its SQL, and the values and the types that were
+/// bound to it, in binding order.
+#[derive(Debug, Clone)]
+struct Entry {
+    sql: String,
+    params: PhpArray,
+    types: Vec<(Key, ParameterType)>,
+}
+
 /// The recorded statements, and whether recording is on.
 #[derive(Debug, Default)]
 pub struct QueryLog {
-    queries: Mutex<(bool, Vec<(String, PhpArray)>)>,
-    /// The parameter types bound to each statement, by its position.
-    types: Mutex<Vec<(usize, Key, ParameterType)>>,
+    queries: Mutex<(bool, Vec<Entry>)>,
+    /// The statements that were prepared, not executed directly.
+    prepared: Mutex<Vec<String>>,
 }
 
 impl QueryLog {
     /// `reset()->enable()`.
     pub fn reset_and_enable(&self) {
         *self.queries.lock().ignore_poison() = (true, Vec::new());
-        self.types.lock().ignore_poison().clear();
+        self.prepared.lock().ignore_poison().clear();
     }
 
-    /// Records a statement: its position in the log.
-    fn log(&self, sql: &str) -> Option<usize> {
+    /// The statements that were prepared since `reset_and_enable()`.
+    pub fn prepared(&self) -> Vec<String> {
+        self.prepared.lock().ignore_poison().clone()
+    }
+
+    /// Records an executed statement.
+    fn log(&self, sql: &str, params: PhpArray, types: Vec<(Key, ParameterType)>) {
         let mut queries = self.queries.lock().ignore_poison();
         if queries.0 {
-            queries.1.push((sql.to_owned(), PhpArray::new()));
-            return Some(queries.1.len() - 1);
+            let sql = sql.to_owned();
+            queries.1.push(Entry { sql, params, types });
         }
-        None
     }
 
-    fn bind_type(&self, position: usize, param: &Key, r#type: ParameterType) {
-        self.types
-            .lock()
-            .ignore_poison()
-            .push((position, param.clone(), r#type));
+    fn last(&self) -> Option<Entry> {
+        self.queries.lock().ignore_poison().1.last().cloned()
     }
 
     /// `getLastLoggedQuery()['types']`: the types bound to the last
     /// statement, in binding order.
     pub fn last_types(&self) -> Vec<(Key, ParameterType)> {
-        let last = self.queries.lock().ignore_poison().1.len().checked_sub(1);
-        self.types
-            .lock()
-            .ignore_poison()
-            .iter()
-            .filter(|(position, _, _)| Some(*position) == last)
-            .map(|(_, key, r#type)| (key.clone(), *r#type))
-            .collect()
-    }
-
-    fn bind(&self, position: usize, param: &Key, value: &Value) {
-        let mut queries = self.queries.lock().ignore_poison();
-        if let Some((_, params)) = queries.1.get_mut(position) {
-            params.insert(param.clone(), value.clone());
-        }
+        self.last().map_or_default(|entry| entry.types)
     }
 
     /// `getLastLoggedQuery()['params']`: the values bound to the last
     /// statement.
     pub fn last_params(&self) -> PhpArray {
-        self.queries
-            .lock()
-            .ignore_poison()
-            .1
-            .last()
-            .map_or_default(|(_, params)| params.clone())
+        self.last().map_or_default(|entry| entry.params)
     }
 
     /// The statements recorded since `reset_and_enable()`, with their
     /// bound values and types, in binding order.
     pub fn entries(&self) -> Vec<(String, PhpArray, Vec<ParameterType>)> {
-        let types = self.types.lock().ignore_poison();
-        self.queries
-            .lock()
-            .ignore_poison()
-            .1
-            .iter()
-            .enumerate()
-            .map(|(position, (sql, params))| {
-                let bound = types
-                    .iter()
-                    .filter(|(at, _, _)| *at == position)
-                    .map(|(_, _, r#type)| *r#type)
-                    .collect();
-                (sql.clone(), params.clone(), bound)
-            })
-            .collect()
+        let queries = self.queries.lock().ignore_poison();
+        let entries = queries.1.iter().map(|entry| {
+            let types = entry.types.iter().map(|(_, r#type)| *r#type).collect();
+            (entry.sql.clone(), entry.params.clone(), types)
+        });
+        entries.collect()
     }
 
     /// The statements recorded since `reset_and_enable()`.
     pub fn queries(&self) -> Vec<String> {
-        self.queries
-            .lock()
-            .ignore_poison()
-            .1
-            .iter()
-            .map(|(sql, _)| sql.clone())
-            .collect()
+        let queries = self.queries.lock().ignore_poison();
+        queries.1.iter().map(|entry| entry.sql.clone()).collect()
     }
 }
 
-/// A statement whose bound values go to the log.
+/// A statement that goes to the log each time that it is executed.
 struct LoggingStatement {
     inner: Box<dyn Statement>,
     log: Arc<QueryLog>,
-    position: Option<usize>,
+    sql: String,
+    params: PhpArray,
+    types: Vec<(Key, ParameterType)>,
 }
 
 impl Statement for LoggingStatement {
@@ -134,14 +112,17 @@ impl Statement for LoggingStatement {
         value: Value,
         r#type: ParameterType,
     ) -> Result<(), Exception> {
-        if let Some(position) = self.position {
-            self.log.bind(position, param, &value);
-            self.log.bind_type(position, param, r#type);
+        self.params.insert(param.clone(), value.clone());
+        match self.types.iter_mut().find(|(known, _)| known == param) {
+            Some(known) => known.1 = r#type,
+            None => self.types.push((param.clone(), r#type)),
         }
         self.inner.bind_value(param, value, r#type)
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
+        self.log
+            .log(&self.sql, self.params.clone(), self.types.clone());
         self.inner.execute()
     }
 }
@@ -202,12 +183,18 @@ impl Driver for LoggingDriver {
 impl DriverConnection for LoggingConnection {
     fn prepare<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<Box<dyn Statement>, Exception>> {
         Box::pin(async move {
-            let position = self.log.log(sql);
+            self.log
+                .prepared
+                .lock()
+                .ignore_poison()
+                .push(sql.to_owned());
             let inner = self.inner.prepare(sql).await?;
             Ok(Box::new(LoggingStatement {
                 inner,
                 log: self.log.clone(),
-                position,
+                sql: sql.to_owned(),
+                params: PhpArray::new(),
+                types: Vec::new(),
             }) as Box<dyn Statement>)
         })
     }
@@ -216,7 +203,7 @@ impl DriverConnection for LoggingConnection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        let _ = self.log.log(sql);
+        self.log.log(sql, PhpArray::new(), Vec::new());
         self.inner.query(sql)
     }
 
@@ -225,7 +212,7 @@ impl DriverConnection for LoggingConnection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        let _ = self.log.log(sql);
+        self.log.log(sql, PhpArray::new(), Vec::new());
         self.inner.exec(sql)
     }
 

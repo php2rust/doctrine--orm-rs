@@ -361,6 +361,7 @@ mod field_mapping_test;
 mod file_lock_region_test;
 mod filter_collection_test;
 mod flush_event_test;
+mod flush_statements_test;
 mod functional_query_test;
 mod functional_schema_validator_test;
 mod gh10049_test;
