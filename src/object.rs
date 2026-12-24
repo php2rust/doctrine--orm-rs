@@ -283,7 +283,7 @@ impl EntityObject {
 
     /// Runs the initializer when `name` is a lazy property and it is not
     /// already running.
-    fn initialize_for(&self, name: &str) -> Result<(), Thrown> {
+    pub(crate) fn initialize_for(&self, name: &str) -> Result<(), Thrown> {
         let lazy = self.lazy.read().ignore_poison().is_lazy(name);
         if lazy {
             self.initialize()?;
