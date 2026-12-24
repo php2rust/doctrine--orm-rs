@@ -712,7 +712,7 @@ Console, not reproduced and so not claimed:
 - The commands are behind the optional `console` feature (off by
   default; `features = ["console"]`), because upstream's hard
   `symfony/console` requirement is only used by them. They run on
-  `php2rust-symfony-console` from php2rust/symfony--symfony-rs (an optional
+  `php2rs-rustfony-console` from php2rust/symfony--symfony-rs (an optional
   dependency). A command class is a `CommandHandler`; `new XCommand($provider)`
   is `XCommand::command(provider)`, which returns the `Command`. An ORM
   exception leaves a command as a `ConsoleError::Other` of its class and
