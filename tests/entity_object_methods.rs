@@ -10,7 +10,7 @@ use php2rs_compatibility_tools::value::json::encode;
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_orm::object::{EntityObject, method, register_method};
 use php2rs_doctrine_persistence::php_reflection::{
-    ClassInfo, MethodInfo, Visibility, register_class,
+    ClassInfo, MethodInfo, PropertyInfo, Visibility, register_class,
 };
 
 fn returns(value: &'static str) -> php2rs_doctrine_orm::object::MethodBody {
@@ -87,4 +87,25 @@ fn a_class_that_is_not_json_serializable_has_no_json_value() {
     register_method("EntityJsonPlain", "jsonSerialize", returns("unused"));
 
     assert!(new_entity("EntityJsonPlain").json_serialize().is_none());
+}
+
+#[test]
+fn only_public_properties_are_read_from_outside() {
+    register_class(
+        ClassInfo::class("EntityProperties")
+            .property(PropertyInfo::new("name").default_value(Value::from("public")))
+            .property(
+                PropertyInfo::new("secret")
+                    .private()
+                    .default_value(Value::from("private")),
+            ),
+    );
+
+    let entity = new_entity("EntityProperties");
+
+    assert_eq!(
+        entity.try_property(b"name").unwrap(),
+        Some(Value::from("public"))
+    );
+    assert_eq!(entity.try_property(b"secret").unwrap(), None);
 }

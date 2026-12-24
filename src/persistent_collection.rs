@@ -24,7 +24,9 @@ use php2rs_compatibility_tools::value::object::GenericObject;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
 
-use crate::collection_object::{ArrayCollectionObject, key_argument, pairs};
+use crate::collection_object::{
+    ArrayCollectionObject, CollectionRef, METHODS, MethodCall, key_argument, pairs,
+};
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::object_id;
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
@@ -991,6 +993,19 @@ impl PhpObject for PersistentCollection {
         ]
         .iter()
         .any(|known| known.eq_ignore_ascii_case(class))
+    }
+
+    fn methods(&self) -> Vec<String> {
+        METHODS.map(str::to_owned).into()
+    }
+
+    /// `$collection->$name(...$arguments)`, which loads it when it must.
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let call = MethodCall::new(CLASS, name, arguments)?;
+        Some(call.and_then(|call| {
+            let mut collection = CollectionRef::Persistent(self.this()?);
+            call.apply(&mut collection)
+        }))
     }
 
     /// `count($collection)`: `count()`, a `COUNT` query for an extra-lazy

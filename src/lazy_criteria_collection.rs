@@ -14,7 +14,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_collections::{ArrayCollection, Criteria};
 
-use crate::collection_object::{ARRAY_COLLECTION, ArrayCollectionObject, key_argument, pairs};
+use crate::collection_object::{
+    ARRAY_COLLECTION, ArrayCollectionObject, METHODS, MethodCall, key_argument, pairs,
+};
 use crate::persisters::EntityPersister;
 use crate::poison::IgnorePoison;
 use crate::run_now::run_now;
@@ -189,6 +191,21 @@ impl PhpObject for LazyCriteriaCollection {
         ]
         .iter()
         .any(|known| known.eq_ignore_ascii_case(class))
+    }
+
+    fn methods(&self) -> Vec<String> {
+        METHODS.map(str::to_owned).into()
+    }
+
+    /// `$collection->$name(...$arguments)`. `count()` and `contains()`
+    /// do not load it.
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let call = MethodCall::new(CLASS, name, arguments)?;
+        Some(call.and_then(|call| match call {
+            MethodCall::Count => run_now(self.count()).map(Value::Int),
+            MethodCall::Contains(element) => run_now(self.contains(&element)).map(Value::Bool),
+            call => run_now(self.with_collection(|collection| call.apply(collection)))?,
+        }))
     }
 
     /// `count($collection)`: `count()`. A synchronous caller: see

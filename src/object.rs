@@ -410,6 +410,8 @@ impl PhpObject for EntityObject {
         &self.class
     }
 
+    /// All initialized properties, also the private ones, which PHP's
+    /// Reflection reads.
     fn properties(&self) -> PhpArray {
         let mut array = PhpArray::new();
         for (name, value) in self.properties.read().ignore_poison().iter() {
@@ -418,6 +420,16 @@ impl PhpObject for EntityObject {
             }
         }
         array
+    }
+
+    /// `$entity->$name` from outside the class: only a public property, and
+    /// a lazy ghost is initialized first.
+    fn try_property(&self, name: &[u8]) -> Result<Option<Value>, Thrown> {
+        let name = String::from_utf8_lossy(name);
+        match ReflectionProperty::new(&self.class, &name) {
+            Ok(property) if property.is_public() => self.read(&name),
+            _ => Ok(None),
+        }
     }
 
     /// `serialize($entity)` writes the mangled properties. A lazy ghost is
