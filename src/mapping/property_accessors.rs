@@ -165,11 +165,21 @@ impl TypedNoDefaultPropertyAccessor {
             reflection_property,
         })
     }
+
+    /// `ReflectionProperty::isInitialized()` and `unset()` initialize a
+    /// lazy ghost first, while the property is lazy.
+    fn initialize(&self, object: &Object) -> Result<(), Thrown> {
+        match object.downcast_ref::<EntityObject>() {
+            Some(entity) => entity.initialize_for(self.reflection_property.get_name()),
+            None => Ok(()),
+        }
+    }
 }
 
 impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
     fn set_value(&self, object: &Object, value: Value) -> Result<(), Thrown> {
         if matches!(value, Value::Null) {
+            self.initialize(object)?;
             return php_reflection::write_property(
                 object.as_ref(),
                 self.reflection_property.get_name(),
@@ -180,6 +190,9 @@ impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
     }
 
     fn get_value(&self, object: &Object) -> Result<Value, Thrown> {
+        if !self.reflection_property.is_initialized(object.as_ref()) {
+            self.initialize(object)?;
+        }
         if self.reflection_property.is_initialized(object.as_ref()) {
             self.parent.get_value(object)
         } else {
