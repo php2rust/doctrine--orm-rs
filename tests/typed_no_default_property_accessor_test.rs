@@ -74,8 +74,9 @@ fn lazy_ghost_is_initialized() {
 
     let object = ghost();
     accessor.set_value(&object, Value::Int(5)).unwrap();
+    // The class has no other lazy property, so the object is complete.
+    assert!(!is_lazy(&object));
     assert_eq!(Value::Int(5), accessor.get_value(&object).unwrap());
-    assert!(is_lazy(&object));
 
     let failing: Object = EntityObject::new_lazy_ghost(TYPED_CLASS, |_| {
         Err(Thrown::new("RuntimeException", "x", 0))
