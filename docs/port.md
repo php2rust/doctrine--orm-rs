@@ -20,6 +20,8 @@ assert_eq!(TokenType::T_STRING, types[10]);
 assert_eq!(PhpString::from("O'Neil"), lexer.token().unwrap().value);
 ```
 
+Every known difference from PHP is in [differences.md](differences.md).
+
 | Contract | Source | Evidence |
 |---|---|---|
 | `Query\TokenType`: every case with its value and name, `cases()`, `tryFrom()`, the case of a name | `Query/TokenType.php` | Query LexerTest; recorded tokens |
@@ -76,7 +78,7 @@ assert_eq!(PhpString::from("O'Neil"), lexer.token().unwrap().value);
 | The deprecated reflection facades: `ClassMetadata::$reflFields` (`LegacyReflectionFields`: `offsetExists()`, `offsetGet()` with its readonly, enum and embedded properties, `offsetSet()`, `offsetUnset()`, `getIterator()`, the `pull/11659` deprecation) and its getters `getReflectionProperties()`, `getReflectionProperty()`, `getSingleIdReflectionProperty()` (they take the reflection service); `ReflectionEnumProperty` (backing values in and out, `MappingException::invalidEnumValue()` for an unknown case); `SqlValueVisitorImplementation`, whose `walkValue()` gives `null` | `Mapping/LegacyReflectionFields.php`, `Mapping/ReflectionEnumProperty.php`, `Persisters/SqlValueVisitorImplementation.php` | legacy_reflection_fields_test (4), reflection_enum_property_test (4) (no upstream test calls these) |
 | `Tools\DebugUnitOfWorkListener`: `onFlush()` (as an event listener of `onFlush` only) and `dumpIdentityMap()` to `php://output`, `php://stderr` or a new file (`fopen($file, 'xb+')`), with the port's object ids (addresses) | `Tools/DebugUnitOfWorkListener.php` | debug_unit_of_work_listener_test (2; no upstream test uses it) |
 | `orm:run-dql` (`RunDqlCommand`): the DQL argument, `--hydrate`, `--first-result`, `--max-result`, `--depth`, `--show-sql`, with upstream's messages; `Debug::dump()` (`var_dump()` of the export through `html_entity_decode()` and a `strip_tags()` of plain tags; object handles count from 1); `LoadClassMetadataEventArgs` mapped to the event module | `Tools/Console/Command/RunDqlCommand.php`, `Tools/Debug.php`, `Event/LoadClassMetadataEventArgs.php` | run_dql_command_test (3) |
-| `orm:debug:event-manager` and `orm:debug:entity-listeners` (`Debug\AbstractCommand` on a persistence `ManagerRegistry`; a manager that is not an ORM entity manager is an `AssertionError`): the listeners by event (`ksort()`), the event filter, `--em`, completion, with upstream's messages; a listener's class and `__invoke()` come from event-manager's `EventListener::class()` and `is_invokable()`. symfony-console's port has no `SymfonyStyle::choice()`, so `orm:debug:entity-listeners` without an entity takes the default answer when not interactive and fails with a `LogicException` when interactive | `Tools/Console/Command/Debug/AbstractCommand.php`, `Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php`, `Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php` | debug_event_manager_doctrine_command_test (4), debug_entity_listeners_doctrine_command_test (4) |
+| `orm:debug:event-manager` and `orm:debug:entity-listeners` (`Debug\AbstractCommand` on a persistence `ManagerRegistry`; a manager that is not an ORM entity manager is an `AssertionError`): the listeners by event (`ksort()`), the event filter, `--em`, completion, with upstream's messages; a listener's class and `__invoke()` come from event-manager's `EventListener::class()` and `is_invokable()`. `orm:debug:entity-listeners` asks for the entity when none is given | `Tools/Console/Command/Debug/AbstractCommand.php`, `Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php`, `Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php` | debug_event_manager_doctrine_command_test (4), debug_entity_listeners_doctrine_command_test (4) |
 | `ConsoleRunner::createApplication()` and `addCommands()` (the ORM commands and DBAL's `dbal:run-sql`, version 3.7.5.0); `run()` gives the exit code. `ConnectionFromManagerProvider` | `Tools/Console/ConsoleRunner.php`, `Tools/Console/EntityManagerProvider/ConnectionFromManagerProvider.php` | console_runner_test (2) |
 
 `Lexer::new()` returns doctrine/lexer's `PcreError`, which the DQL
@@ -152,8 +154,7 @@ Pagination, not reproduced and so not claimed:
   and `getItemsWithCursors()` need the database and are `async`; its
   closures hold a clone of the paginated query. `fromEncodedString()`
   takes the `mixed` value as a `&Value` and returns `InvalidCursor`,
-  which keeps the `JsonException` it chains (a `Thrown` has no previous
-  exception, so converting it to one drops it). The ORDER BY items reach
+  with the `JsonException` as its previous exception. The ORDER BY items reach
   the paginator as `CursorOrderByItem` objects that keep a path
   expression's alias and field (the AST node is not `Send`). The walker
   binds the cursor parameters through the walked `Query` (another
@@ -205,8 +206,8 @@ Mapping, not reproduced and so not claimed:
   mapper (PHP leaves them uninitialized).
 - `getSequenceName()`/`getSequencePrefix()` take no platform (upstream
   ignores it). A `ReflectionException` from the driver becomes
-  `MappingException::reflectionFailure()` without the previous
-  exception (`Thrown` has none).
+  `MappingException::reflectionFailure()` with it as the previous
+  exception.
 - The attribute constructors' type checks (such as an invalid override
   type) cannot fail: the Rust types rule those values out.
 - PHPUnit's `#[Depends]` chains rebuild the metadata in each test.
@@ -260,8 +261,6 @@ PHP 8.4 property hooks are Rust functions that
 `object::register_property_hooks()` declares on the recorded class.
 `EntityObject::read()` and `assign()` run them; the raw value accessor uses
 the backing value. A virtual property has no value, and mapping it throws.
-`QuoteStrategyTest::testConfiguration` uses a separate configuration because
-the entity manager does not observe later configuration changes.
 
 DQL, not reproduced and so not claimed:
 
@@ -327,10 +326,6 @@ Filters, not reproduced and so not claimed:
   are checked through `isClean()`. The assertion messages with the last
   logged query (`generateMessage()`) are plain: there is no SQL logger.
 
-Filters and DQL pending: `QueryDqlFunctionTest::testFunctionSqrt` (the SQLite
-library of the DBAL port has no math functions: `no such function:
-SQRT`).
-
 Custom ID generators are objects, as in PHP: `id::AbstractIdGenerator`
 (`generateId()`, `isPostInsertGenerator()`), held by `IdGenerator::Custom`.
 `ClassMetadataFactory` builds one with `new $definition['class']()`: the
@@ -356,12 +351,10 @@ Persistence, not reproduced and so not claimed:
   explicit `initialize_object()`. A lazy proxy is an `EntityObject` ghost
   with its identifier set; `EntityManager::find()` returns a proxy it
   finds in the identity map as it is, uninitialized, as PHP does.
-- The entity manager takes the `Configuration` by value: changes after
-  `create()` are not seen, except the filters (`addFilter()` takes
-  `&self`; the clones share them, as PHP shares the object). The platform is `SQLitePlatform`. A pessimistic
-  lock runs no `SELECT 1 ... FOR UPDATE` query (SQLite has no lock
-  clause), and `find()` with a pessimistic lock loads as `NONE` does.
-- Partial objects are not lazy ghosts of their selected fields.
+- The entity manager shares its `Configuration`, as PHP shares the
+  object: a change after `create()` applies to what runs later. On SQLite
+  a pessimistic lock runs no `SELECT 1 ... FOR UPDATE` query (it has no
+  lock clause).
 - `PersistentCollection::key()`, `current()` and `next()` are async and
   initialize the collection, as `AbstractLazyCollection`'s do.
   `unserialize(serialize($collection))` is `serialized_copy()`: the
@@ -424,8 +417,8 @@ Persistence, not reproduced and so not claimed:
   upstream's factory does). `enableNativeLazyObjects(false)` triggers
   its deprecation; the proxy factory (and so `EntityManager::create()`)
   then throws `lazyGhostUnavailable()`: the port only has native lazy
-  objects, as with symfony/var-exporter 8 on PHP 8.4. EntityManagerTest's
-  pending test makes a lazy ghost of the entity manager. Rollback failures
+  objects, as with symfony/var-exporter 8 on PHP 8.4. `EntityManager::new_lazy_ghost()`
+  makes a lazy ghost of the entity manager. Rollback failures
   retain the original error in their previous-exception chain.
 - `Tools\Debug::export()` (`tools::debug::export()`) reads `(array)
   $var` as the object's `properties()`: entity objects give their
@@ -445,15 +438,11 @@ Persistence, not reproduced and so not claimed:
   identifier set on it, as PHP's lazy ghost initializer captures it.
   ProxyFactoryTest runs on a SQLite entity manager: the mocked persister's
   `loadById()` is the real one, and the failing loads are of an identifier
-  the database does not have. Its two tests that disable native lazy
-  objects are pending. ConfigurationTest's cache tests
+  the database does not have. ConfigurationTest's cache tests
   check the pools' setters and getters.
 - The company models' entity listener records each call as the entity
   and the class of the event arguments (EntityListenersTest checks that
-  class). PostLoadEventTest's
-  `testEventRaisedCorrectTimesWhenOtherEntityLoadedInEventHandler` is
-  pending: its listener loads a lazy proxy inside `postLoad()`, and a
-  listener's call is synchronous while the load is async.
+  class).
 - SchemaToolTest's schemas are read through DBAL's editor API where
   upstream reads it when it exists. A `postGenerateSchemaTable` listener
   reaches the schema and the table through closures (`with_schema()`,
@@ -465,9 +454,8 @@ Persistence, not reproduced and so not claimed:
 - SchemaValidatorTest's model directories are class locators of the
   recorded classes of their namespace. `schemaInSyncWithMetadata()` and
   `getUpdateSchemaList()` are async (they introspect the database).
-- `SchemaTool::getUpdateSchemaSql()` cannot swap the connection's schema
-  assets filter (the DBAL port's configuration is fixed once the
-  connection exists): it introspects the target schema's tables that the
+- `SchemaTool::getUpdateSchemaSql()` does not swap the connection's
+  schema assets filter: it introspects the target schema's tables that the
   filter leaves out one by one, which keeps them as upstream's
   whitelisting filter does. GH7875Test builds its connection with the
   filter, which `createSchemaForModels()` does not read. DDC214Test,
@@ -485,8 +473,6 @@ Persistence, not reproduced and so not claimed:
   column (DDC117Link's `target_id`) keys the collection by the associated
   entity's referenced identifier, the value of the column
   `addIndexBy()` finds among the meta mappings.
-- ValueObjectsTest's `testPartialDqlOnEmbeddedObjectsField` is pending:
-  partial objects are not lazy ghosts.
 - Entity methods (decision D2) are bodies registered by class and
   method name (`object::register_method()`, `register_listener_method()`),
   what the converter emits next to each class. A body gets `$this` and an
@@ -547,7 +533,7 @@ Persistence, not reproduced and so not claimed:
   `tearDown()` that deletes the rows, have nothing to do: every test has
   a fresh database.
 - Upstream's `TestUtil` adds DBAL's `EnableForeignKeys` middleware on
-  SQLite; the DBAL port has no middlewares, so the tickets whose
+  SQLite; here the tickets whose
   flush order the foreign keys check (GH10752, GH5742, GH6499 and its
   two relationship tests) run `PRAGMA foreign_keys = ON`
   (`ticket::set_up_with_foreign_keys()`).
@@ -591,20 +577,13 @@ Persistence, not reproduced and so not claimed:
 - The listener-driven GH11524Test's `getTranslation()` on a proxy is
   `initialize_object()` and the model method written out in the test.
 
-Other tickets pending: DDC1209Test (an identifier that is a `DateTime` subclass with
-`__toString()`);
-DDC2602Test and GH10869Test
-(their `postLoad`/`postPersist` listener runs a query or `flush()`: a
-listener's call is synchronous, the query is async); GH7869Test
-(`EntityManagerDecorator` and a mock that counts `getClassMetadata()`
-calls);
-GH7941Test (the DBAL port does not register SQLite's user-defined `SQRT()`). GH10462Test and GH6823Test (MySQL only) and GH10927Test (PostgreSQL
+GH10462Test and GH6823Test (MySQL only) and GH10927Test (PostgreSQL
 only) run on servers (see "Server tests"). Upstream skips
 `GH11982Test::testSchemaLegacyDbal` (doctrine/dbal before 4.3): `n/a`.
 
 DDC3634Test's DBAL middleware (`LastInsertIdMockMiddleware`) is a Rust
-driver that wraps the SQLite driver and its connections (the DBAL port
-has no middlewares). DDC2415Test verifies an inherited custom generator with the static PHP driver.
+driver that wraps the SQLite driver and its connections.
+DDC2415Test verifies an inherited custom generator with the static PHP driver.
 DDC2182Test (MySQL only), DDC2825Test (SQLite does not support
 schemas) and DDC933Test run on servers (see "Server tests"). Upstream
 skips DDC3103Test (doctrine/persistence 4 has no
@@ -662,8 +641,9 @@ Queries and hydration, not reproduced and so not claimed:
   object as a parameter value is not supported.
 - The query setters take `&self` and return `&Self` (PHP's fluent
   `static`); results are `Value`s.
-- Reading a property of a lazy object does not load it: the tests call
-  `initialize_object()` where PHP's property read would.
+- Reading a property of a lazy object with `EntityObject::read()` loads
+  it through `run_now()`. Some tests call `initialize_object()` where
+  PHP's property read would.
 - Criteria: `EntityRepository::matching()` clones the `Criteria` (PHP
   keeps the object). `PersistentCollection::matching()` and
   `EntityRepository::matching()` give a `Value`: an
@@ -684,17 +664,8 @@ Queries and hydration, not reproduced and so not claimed:
   `NativeQuery`'s `NEW` objects register their constructor with
   `register_new_object_class()`, as the DQL ones do.
 
-Persistence and query pending: Functional `PersistentCollectionTest` is
-`n/a` (upstream skips it: its models extend persistence 2's
-`PersistentObject`); the criteria and extra-lazy tests of the Ticket,
-filter, enum and inheritance test files (GH7767, GH7836, GH7864,
-SQLFilterTest); `Functional\QueryTest::testJoinPartialObjectHydration` and
-`PartialObjectsTest` (partial objects as lazy ghosts);
-`StandardEntityPersisterTest::testPersistLazyGhost` (`newLazyGhost()`
-with a PHP initializer);
-`LifecycleCallbackTest::testCascadedEntitiesLoadedInPostLoad` (its
-`postLoad()` counts an uninitialized collection, which a synchronous
-callback body cannot load).
+Functional `PersistentCollectionTest` is `n/a` (upstream skips it: its
+models extend persistence 2's `PersistentObject`).
 
 Differences in the small functional and unit tests:
 
@@ -703,9 +674,7 @@ Differences in the small functional and unit tests:
   with (an entity manager's own cannot change), and compares the
   repository's class (`get_repository_class()`) in place of calling the
   DDC753 repositories' `isDefaultRepository()`/`isCustomRepository()`.
-  `QuoteStrategyTest::testConfiguration` does the same with a new
-  `Configuration`, and tells the strategies apart by their `Debug` names.
-- `EntityRepository::expr()` is public (protected upstream, for
+  - `EntityRepository::expr()` is public (protected upstream, for
   subclasses); `Expr` has no state, so `ORM\EntityRepositoryTest::testExpr`
   compares the two builders' values, not their identity.
 - `OnClassMetadataNotFoundEventArgs` is ported as a type; the factory's

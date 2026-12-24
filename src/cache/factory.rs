@@ -80,6 +80,13 @@ pub trait CacheFactory: Debug + Send + Sync {
 
     /// Build `\Doctrine\ORM\Cache`.
     fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown>;
+
+    /// The factory as a [`DefaultCacheFactory`], for a caller that only
+    /// has the interface and needs what the class adds (`setRegion()`).
+    /// `None` for a class that does not extend it.
+    fn as_default_cache_factory(&self) -> Option<&DefaultCacheFactory> {
+        None
+    }
 }
 
 /// `DefaultCacheFactory::buildCachedEntityPersister()` over a factory's
@@ -360,6 +367,10 @@ impl<T: DefaultCacheFactoryClass + ?Sized> CacheFactory for Inherited<'_, T> {
     fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
         self.0.create_cache(em)
     }
+
+    fn as_default_cache_factory(&self) -> Option<&DefaultCacheFactory> {
+        Some(self.0.parent())
+    }
 }
 
 impl<T: DefaultCacheFactoryClass> CacheFactory for T {
@@ -415,6 +426,10 @@ impl<T: DefaultCacheFactoryClass> CacheFactory for T {
 
     fn create_cache(&self, em: &Arc<dyn EntityManagerInterface>) -> Result<Arc<dyn Cache>, Thrown> {
         DefaultCacheFactoryClass::create_cache(self, em)
+    }
+
+    fn as_default_cache_factory(&self) -> Option<&DefaultCacheFactory> {
+        Some(self.parent())
     }
 }
 

@@ -398,3 +398,22 @@ fn testBuildsDefaultCacheRegionFromGenericCacheRegion() {
             .is_some()
     );
 }
+
+/// `setRegion()` through the interface: the region is used for its name.
+#[test]
+fn a_region_is_set_through_the_interface() {
+    let pool = Arc::new(ArrayAdapter::new());
+    let factory: Arc<dyn CacheFactory> = Arc::new(DefaultCacheFactory::new(
+        Arc::new(RegionsConfiguration::default()),
+        pool.clone(),
+    ));
+    let region: Arc<dyn Region> = Arc::new(DefaultRegion::new("foo", pool, 1));
+    factory
+        .as_default_cache_factory()
+        .unwrap()
+        .set_region(Arc::clone(&region));
+
+    let mut cache = PhpArray::new();
+    cache.insert("region", Value::string("foo"));
+    assert!(same(&region, &factory.get_region(&cache).unwrap()));
+}

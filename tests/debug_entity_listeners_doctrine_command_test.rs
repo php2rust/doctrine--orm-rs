@@ -142,6 +142,27 @@ fn testExecuteWithMissingEvent() {
     );
 }
 
+/// Without an entity the command asks for it, and asks again after an
+/// invalid answer. The display was recorded with PHP 8.4.27 for a class
+/// named `EntA`.
+#[test]
+fn asks_for_the_entity() {
+    let test = set_up();
+    let mut tester = CommandTester::new(test.command.clone());
+    tester.set_inputs(["nope", "0"]);
+    let input = console::command_input(&test.command, &[]);
+    let display = console::execute(&mut tester, input, ExecuteOptions::default()).1;
+
+    let question =
+        format!("\n Which entity do you want to list listeners for?:\n  [0] {SELF_CLASS}\n > \n");
+    let error = format!("\n {:<119}\n", "[ERROR] Value \"nope\" is invalid");
+    let title = format!("Entity listeners for {SELF_CLASS}\n");
+    assert!(
+        display.starts_with(&format!("{question}{error}{question}{title}")),
+        "{display}"
+    );
+}
+
 #[test]
 fn testComplete() {
     let cases: [(&[&str], usize, &[&str]); 3] = [

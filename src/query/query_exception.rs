@@ -1,6 +1,6 @@
 //! `Doctrine\ORM\Query\QueryException` and `Query\AST\ASTException`: the
 //! exceptions of DQL parsing and SQL generation, as [`Thrown`] values of
-//! their class (PHP's previous exception is not kept: `Thrown` has none).
+//! their class.
 //!
 //! Upstream: doctrine/orm src/Query/QueryException.php src/Query/AST/ASTException.php src/Exception/NoMatchingPropertyException.php src/Exception/DuplicateFieldException.php
 
@@ -26,12 +26,16 @@ pub fn dql_error(dql: &str) -> Thrown {
     new(dql)
 }
 
-pub fn syntax_error(message: &str) -> Thrown {
-    new(format!("[Syntax Error] {message}"))
+pub fn syntax_error(message: &str, previous: Option<Thrown>) -> Thrown {
+    let mut thrown = new(format!("[Syntax Error] {message}"));
+    thrown.previous = previous.map(Box::new);
+    thrown
 }
 
-pub fn semantical_error(message: &str) -> Thrown {
-    new(format!("[Semantical Error] {message}"))
+pub fn semantical_error(message: &str, previous: Option<Thrown>) -> Thrown {
+    let mut thrown = new(format!("[Semantical Error] {message}"));
+    thrown.previous = previous.map(Box::new);
+    thrown
 }
 
 pub fn invalid_lock_mode() -> Thrown {

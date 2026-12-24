@@ -11,10 +11,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use std::any::Any;
 use std::sync::{Arc, Mutex};
 
 use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::cache::logging::{CacheLogger, CacheLoggerChain};
+use php2rust_doctrine_orm::cache::logging::{CacheLogger, CacheLoggerChain, StatisticsCacheLogger};
 use php2rust_doctrine_orm::cache::{CacheKey, CollectionCacheKey, EntityCacheKey, QueryCacheKey};
 
 const STATE: &str = "Doctrine\\Tests\\Models\\Cache\\State";
@@ -148,4 +149,20 @@ fn testQueryCacheChain() {
     mock.assert_once("queryCacheHit", name, &CacheKey::Query(key.clone()));
     mock.assert_once("queryCachePut", name, &CacheKey::Query(key.clone()));
     mock.assert_once("queryCacheMiss", name, &CacheKey::Query(key));
+}
+
+/// `$chain->getLogger('statistics')` is `StatisticsCacheLogger`'s own
+/// object: a caller that has the interface gets the counts from it.
+#[test]
+fn a_logger_gives_its_class() {
+    let chain: Arc<dyn CacheLogger> = Arc::new(CacheLoggerChain::new());
+    let chain: Arc<dyn Any + Send + Sync> = chain;
+    let chain = chain.downcast::<CacheLoggerChain>().unwrap();
+    chain.set_logger("statistics", Arc::new(StatisticsCacheLogger::new()));
+
+    let logger = chain.get_logger("statistics").unwrap();
+    logger.query_cache_hit("region", &QueryCacheKey::new("hash"));
+    let logger: &dyn Any = &*logger;
+    let statistics = logger.downcast_ref::<StatisticsCacheLogger>().unwrap();
+    assert_eq!(1, statistics.get_region_hit_count("region"));
 }

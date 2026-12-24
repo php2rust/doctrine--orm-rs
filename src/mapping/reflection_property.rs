@@ -334,14 +334,13 @@ impl ReflectionEnumProperty {
             if e.class != "ValueError" {
                 return e;
             }
-            let mut thrown = mapping_exception::invalid_enum_value(
+            mapping_exception::invalid_enum_value(
                 object.class(),
                 self.original_reflection_property.get_name(),
                 &crate::utility::to_text(&value),
                 &self.enum_type,
-            );
-            thrown.previous = Some(Box::new(e));
-            thrown
+                e,
+            )
         })
     }
 }

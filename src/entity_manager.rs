@@ -343,8 +343,8 @@ impl EntityManager {
 
     /// Finds an Entity by its identifier (`LockMode::NONE`).
     ///
-    /// An uninitialized proxy of the identity map is initialized before it
-    /// is returned (PHP initializes it on its first property access).
+    /// An uninitialized proxy of the identity map is returned as it is; it
+    /// loads when a property is read.
     pub async fn find(&self, class_name: &str, id: Value) -> Result<Option<Object>, Thrown> {
         self.find_with_lock(class_name, id, LockMode::None, None)
             .await

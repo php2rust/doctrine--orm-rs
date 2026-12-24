@@ -6,6 +6,7 @@
 //! Upstream: doctrine/orm src/Cache/Logging/CacheLoggerChain.php
 //! Upstream: doctrine/orm src/Cache/Logging/StatisticsCacheLogger.php
 
+use std::any::Any;
 use std::fmt::Debug;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -13,7 +14,7 @@ use super::{CollectionCacheKey, EntityCacheKey, QueryCacheKey};
 use crate::poison::IgnorePoison;
 
 /// `Doctrine\ORM\Cache\Logging\CacheLogger`.
-pub trait CacheLogger: Debug + Send + Sync {
+pub trait CacheLogger: Any + Debug + Send + Sync {
     /// Log an entity put into second level cache.
     fn entity_cache_put(&self, region_name: &str, key: &EntityCacheKey);
     /// Log an entity get from second level cache resulted in a hit.

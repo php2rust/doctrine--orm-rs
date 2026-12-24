@@ -87,7 +87,10 @@ fn testFromEncodedStringThrowsForInvalidJson() {
 fn testFromEncodedStringChainsPreviousExceptionForInvalidJson() {
     match Cursor::from_encoded_string(&url_safe("not-json")) {
         Ok(_) => panic!("Expected InvalidCursor to be thrown."),
-        Err(e) => assert_eq!("JsonException", e.get_previous().unwrap().class),
+        Err(e) => {
+            assert_eq!("JsonException", e.get_previous().unwrap().class);
+            assert!(php_value::Thrown::from(e).previous.is_some());
+        }
     }
 }
 
