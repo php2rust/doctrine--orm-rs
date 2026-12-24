@@ -26,12 +26,13 @@ from real PHP 8.4.27 pin what the tests leave open. Not affiliated with or
 endorsed by the Doctrine Project.
 
 Part of the php2rust project. Doctrine's supporting libraries are maintained
-in their own source-aligned repositories and used as pinned Git dependencies.
+in their own source-aligned repositories and used as Git dependencies.
 DBAL comes from
 [php2rust/doctrine--dbal-rs](https://github.com/php2rust/doctrine--dbal-rs)
 and PHP's own behaviour (values, arrays, dates) from
 [php2rust/compatibility-tools](https://github.com/php2rust/compatibility-tools),
-both as git dependencies pinned to a commit.
+both as git dependencies on their `main` branch; `Cargo.lock` records the
+commits.
 
 **Status.** Work in progress. The ORM crate's README has its contract table,
 and `parity/doctrine/orm.tsv` lists every upstream test as `ported`, `n/a`
