@@ -329,6 +329,7 @@ async fn testIteratorReturnsItems() {
 
 #[tokio::test]
 async fn testGetItemsReturnsRawEntities() {
+    models::register_query_models();
     let t = hydrator_mock::set_up_with_create_query();
     let items = [std_object(1), std_object(2)];
     t.hydrator.will_return(list(items.iter().cloned()));

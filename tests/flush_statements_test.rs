@@ -39,7 +39,8 @@ async fn one_statement_inserts_all_entities() {
     log.reset_and_enable();
     em.flush().await.unwrap();
 
-    assert_eq!(log.queries().len(), 1, "{:?}", log.queries());
+    assert_eq!(log.prepared().len(), 1, "{:?}", log.prepared());
+    assert_eq!(log.queries().len(), 2);
     let countries = em.get_repository(COUNTRY).unwrap();
     assert_eq!(countries.find_all().await.unwrap().len(), 2);
 }
