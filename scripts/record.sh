@@ -33,7 +33,9 @@ case "${1:-}" in
     orm-query-lexer) record orm_query_lexer.php tests/data/query_lexer.json ;;
     orm-query-expr) record orm_query_expr.php tests/data/query_expr.json ;;
     orm-models) record orm_models.php tests/data/models.json ;;
+    orm-parser-result)
+        record orm_parser_result.php tests/data/parser_result.json ;;
     orm-query-models)
         record orm_query_models.php tests/data/query_models.json ;;
-    *) echo "usage: scripts/record.sh orm-query-lexer|orm-query-expr|orm-models|orm-query-models" >&2; exit 2 ;;
+    *) echo "usage: scripts/record.sh orm-query-lexer|orm-query-expr|orm-models|orm-parser-result|orm-query-models" >&2; exit 2 ;;
 esac

@@ -297,6 +297,7 @@ namespace {
         'ORM/Hydration/SingleScalarHydratorTest.php',
         'ORM/Query/QueryTest.php',
         'ORM/Functional/QueryTest.php',
+        'ORM/Functional/PropertyHooksTest.php',
         'ORM/Functional/BasicFunctionalTest.php',
         'ORM/Functional/EntityRepositoryTest.php',
         'ORM/Functional/PaginationTest.php',

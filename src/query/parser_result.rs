@@ -6,11 +6,12 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value};
+use php_value::{Key, PhpArray, PhpString, Thrown, Value};
 
 use crate::deprecations;
 use crate::query::context::DqlQuery;
 use crate::query::exec::{SqlExecutor, SqlFinalizer};
+use crate::query::serialization::{self, PARSER_RESULT};
 use crate::query::{ResultSetMapping, query_exception};
 
 const SQL_EXECUTOR_DEPRECATION: &str = "https://github.com/doctrine/orm/pull/11188";
@@ -65,6 +66,98 @@ impl ParserResult {
             result_set_mapping: ResultSetMapping::new(),
             parameter_mappings: PhpArray::new(),
         }
+    }
+
+    /// `serialize($parserResult)`: PHP's bytes, for a query cache that
+    /// outlives the process.
+    ///
+    /// # Errors
+    ///
+    /// An `Exception` for a part without a serialized form: a finalizer of
+    /// an application's own class, or an executor with a query cache
+    /// profile.
+    pub fn serialize(&self) -> Result<PhpString, Thrown> {
+        let mut properties = PhpArray::new();
+        let mut own = |name: &str, value: Value| {
+            properties.insert(serialization::private(PARSER_RESULT, name), value);
+        };
+        own(
+            "sqlExecutor",
+            match &self.sql_executor {
+                Some(executor) => executor.to_value()?,
+                None => Value::Null,
+            },
+        );
+        own(
+            "sqlFinalizer",
+            match &self.sql_finalizer {
+                Some(finalizer) => serialization::finalizer_to_value(finalizer.as_ref())?,
+                None => Value::Null,
+            },
+        );
+        own("resultSetMapping", self.result_set_mapping.to_value());
+        own(
+            "parameterMappings",
+            Value::Array(self.parameter_mappings.clone()),
+        );
+        Ok(serialization::serialize(&serialization::object(
+            PARSER_RESULT,
+            properties,
+        )))
+    }
+
+    /// `unserialize($data)`: `None` where PHP returns `false`, or for a
+    /// value that is no `ParserResult`. A property that the data does not
+    /// have (an older ORM wrote it) keeps its default.
+    ///
+    /// # Errors
+    ///
+    /// A `TypeError` for a property with a value of another type.
+    pub fn unserialize(data: &[u8]) -> Result<Option<Self>, Thrown> {
+        let Some(Value::Object(object)) = serialization::unserialize(data)? else {
+            return Ok(None);
+        };
+        if object.class() != PARSER_RESULT {
+            return Ok(None);
+        }
+        let properties = object.properties();
+        let own = |name: &str| {
+            properties
+                .get(&Key::from(serialization::private(PARSER_RESULT, name)))
+                .cloned()
+                .unwrap_or_default()
+        };
+        let error = |name: &str| serialization::type_error(PARSER_RESULT, name);
+        let sql_executor = match own("sqlExecutor") {
+            Value::Null => None,
+            Value::Object(executor) => {
+                Some(SqlExecutor::from_object(&executor)?.ok_or_else(|| error("sqlExecutor"))?)
+            }
+            _ => return Err(error("sqlExecutor")),
+        };
+        let sql_finalizer = match own("sqlFinalizer") {
+            Value::Null => None,
+            Value::Object(finalizer) => Some(
+                serialization::finalizer_from_object(&finalizer)?
+                    .ok_or_else(|| error("sqlFinalizer"))?,
+            ),
+            _ => return Err(error("sqlFinalizer")),
+        };
+        let result_set_mapping = match own("resultSetMapping") {
+            Value::Object(rsm) => ResultSetMapping::from_object(&rsm)?,
+            _ => return Err(error("resultSetMapping")),
+        };
+        let parameter_mappings = match own("parameterMappings") {
+            Value::Null => PhpArray::new(),
+            Value::Array(mappings) => mappings,
+            _ => return Err(error("parameterMappings")),
+        };
+        Ok(Some(Self {
+            sql_executor,
+            sql_finalizer: sql_finalizer.map(Arc::from),
+            result_set_mapping,
+            parameter_mappings,
+        }))
     }
 
     /// Gets the `ResultSetMapping` for the parsed query.

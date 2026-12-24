@@ -1,9 +1,9 @@
 //! Convenience functions to work with the ORM's configuration.
 //!
-//! `createCacheInstance()` without a cache gives an `ArrayAdapter`: the
-//! port has no `APCu`, Memcached or Redis adapter, which upstream tries
-//! first outside dev mode (an `ArrayAdapter` is its last choice too), so
-//! the cache namespace seed is not used.
+//! `createCacheInstance()` without a cache gives an `ApcuAdapter` outside
+//! dev mode when the `apcu` cargo feature is on (upstream: when the
+//! extension is loaded), and an `ArrayAdapter` otherwise. The port has no
+//! Memcached or Redis adapter, which upstream tries between the two.
 //!
 //! Upstream: doctrine/orm src/ORMSetup.php
 
@@ -12,6 +12,7 @@ use std::sync::Arc;
 use php_value::Thrown;
 use php2rust_doctrine_persistence::mapping::driver::FileDriverLocator;
 
+use crate::cache::apcu_adapter::ApcuAdapter;
 use crate::cache::pool::{ArrayAdapter, CacheItemPool};
 use crate::configuration::Configuration;
 use crate::mapping::driver::attribute_driver::Paths;
@@ -167,15 +168,29 @@ impl ORMSetup {
     }
 
     fn create_cache_instance(
-        _is_dev_mode: bool,
-        _cache_namespace_seed: Option<&str>,
+        is_dev_mode: bool,
+        cache_namespace_seed: Option<&str>,
         cache: Option<Arc<dyn CacheItemPool>>,
     ) -> Arc<dyn CacheItemPool> {
         if let Some(cache) = cache {
             return cache;
         }
 
-        // In dev mode, and without `APCu`, Memcached or Redis: an ArrayAdapter.
+        if is_dev_mode {
+            return Arc::new(ArrayAdapter::new());
+        }
+
+        let namespace = format!(
+            "dc2_{}",
+            crate::query::dql_query::md5_hex(cache_namespace_seed.unwrap_or("default").as_bytes())
+        );
+
+        if cfg!(feature = "apcu")
+            && let Ok(adapter) = ApcuAdapter::new(&namespace)
+        {
+            return Arc::new(adapter);
+        }
+
         Arc::new(ArrayAdapter::new())
     }
 }

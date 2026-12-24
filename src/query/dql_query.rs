@@ -36,7 +36,7 @@ use crate::query::{
 };
 
 /// `md5($data)`.
-fn md5_hex(data: &[u8]) -> String {
+pub(crate) fn md5_hex(data: &[u8]) -> String {
     use std::fmt::Write as _;
 
     use md5::Digest as _;

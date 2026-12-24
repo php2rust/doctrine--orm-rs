@@ -108,7 +108,6 @@ struct Settings {
     default_query_hints: PhpArray,
     schema_ignore_classes: Vec<String>,
     native_lazy_objects: bool,
-    reject_id_collision: bool,
     eager_fetch_batch_size: Option<i64>,
     default_string_type_schema_length: Option<i64>,
     /// `addFilter()`: name → class name.
@@ -194,7 +193,6 @@ impl Configuration {
             schema_ignore_classes: Vec::new(),
             // PHP 8.4: ORMSetup enables native lazy objects.
             native_lazy_objects: true,
-            reject_id_collision: true,
             eager_fetch_batch_size: None,
             default_string_type_schema_length: None,
             filters: Vec::new(),
@@ -702,12 +700,63 @@ impl Configuration {
         Ok(())
     }
 
-    pub fn set_reject_id_collision_in_identity_map(&self, reject: bool) {
-        self.write().reject_id_collision = reject;
+    /// `isLazyGhostObjectEnabled()`: always `true` (deprecated).
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn is_lazy_ghost_object_enabled(&self) -> bool {
+        true
     }
 
+    /// `setLazyGhostObjectEnabled()` (deprecated).
+    ///
+    /// # Errors
+    ///
+    /// `LogicException` for `false`: lazy ghost objects cannot be disabled.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn set_lazy_ghost_object_enabled(&self, flag: bool) -> Result<(), Thrown> {
+        if flag {
+            return Ok(());
+        }
+        Err(Thrown::new(
+            "LogicException",
+            "The lazy ghost object feature cannot be disabled anymore.\nPlease remove the call to setLazyGhostObjectEnabled(false).",
+            0,
+        ))
+    }
+
+    /// `setRejectIdCollisionInIdentityMap()` (deprecated).
+    ///
+    /// # Errors
+    ///
+    /// `LogicException` for `false`: the rejection cannot be disabled.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn set_reject_id_collision_in_identity_map(&self, flag: bool) -> Result<(), Thrown> {
+        if flag {
+            return Ok(());
+        }
+        Err(Thrown::new(
+            "LogicException",
+            "Rejecting ID collisions in the identity map cannot be disabled anymore.\nPlease remove the call to setRejectIdCollisionInIdentityMap(false).",
+            0,
+        ))
+    }
+
+    /// `isRejectIdCollisionInIdentityMapEnabled()`: always `true`
+    /// (deprecated).
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn is_reject_id_collision_in_identity_map_enabled(&self) -> bool {
-        self.read().reject_id_collision
+        true
     }
 
     pub fn set_eager_fetch_batch_size(&self, batch_size: i64) {

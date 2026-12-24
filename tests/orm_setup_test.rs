@@ -3,8 +3,9 @@
 //! pool that keeps nothing (its misses come from an empty
 //! `ArrayAdapter`). `assertSame()` of two caches compares the references.
 //!
-//! `testCacheNamespaceShouldBeGeneratedForApcu*` are `n/a`: they require
-//! the `apcu` extension, and the port has no `APCu` adapter.
+//! `testCacheNamespaceShouldBeGeneratedForApcu*` need the `apcu` cargo
+//! feature, as upstream's need the extension. `CacheItemPool` has no
+//! `instanceof`: the `Debug` form names the adapter and its namespace.
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/ORMSetupTest.php
 
@@ -18,7 +19,8 @@
 use std::sync::Arc;
 
 use php_value::Thrown;
-use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
+use php2rust_doctrine_orm::cache::apcu_adapter::ApcuAdapter;
+use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool, PoolValue};
 use php2rust_doctrine_orm::configuration::Configuration;
 use php2rust_doctrine_orm::deprecations;
 use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
@@ -85,6 +87,48 @@ fn is_attribute_driver(config: &Configuration) -> bool {
         .unwrap()
         .downcast_ref::<AttributeDriver>()
         .is_some()
+}
+
+/// `assertInstanceOf(ApcuAdapter::class, $cache)` and its namespace.
+#[cfg(feature = "apcu")]
+fn assert_apcu_namespace(config: &Configuration) {
+    let cache = format!("{:?}", config.get_metadata_cache().unwrap());
+    assert!(
+        cache.starts_with("ApcuAdapter { namespace: \"dc2_1effb2475fcfba4f9e8b8a1dbc8f3caf:\""),
+        "{cache}"
+    );
+}
+
+#[cfg(feature = "apcu")]
+#[test]
+fn testCacheNamespaceShouldBeGeneratedForApcuWhenUsingLegacyConstructor() {
+    let config = expect_deprecation(CONFIGURATION_DEPRECATION, || {
+        ORMSetup::create_configuration(false, Some("/foo"), None)
+    });
+
+    assert_apcu_namespace(&config);
+}
+
+#[cfg(feature = "apcu")]
+#[test]
+fn testCacheNamespaceShouldBeGeneratedForApcu() {
+    let config = ORMSetup::create_config(false, Some("/foo"), None);
+
+    assert_apcu_namespace(&config);
+}
+
+/// The adapters of one namespace share their items, as `APCu` does between
+/// requests.
+#[test]
+fn apcu_adapters_share_a_namespace() {
+    let pool = |namespace: &str| ApcuAdapter::new(namespace).unwrap();
+    let item = pool("orm_setup_a").get_item("key").unwrap();
+    assert!(!item.is_hit());
+    pool("orm_setup_a").save(item.set(PoolValue::Value(1.into())));
+
+    assert!(pool("orm_setup_a").has_item("key").unwrap());
+    assert!(!pool("orm_setup_b").has_item("key").unwrap());
+    assert!(ApcuAdapter::new("a:b").is_err());
 }
 
 fn same(cache: &Arc<dyn CacheItemPool>, other: Option<Arc<dyn CacheItemPool>>) -> bool {

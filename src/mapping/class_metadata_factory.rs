@@ -1200,8 +1200,20 @@ impl AbstractClassMetadataFactory for ClassMetadataFactory {
         class: &Arc<ClassMetadata>,
         refl_service: &dyn ReflectionService,
     ) -> Result<(), Thrown> {
-        // No property of this port is virtual (PHP 8.4 property hooks).
-        class.write().wakeup_reflection(refl_service)
+        class.write().wakeup_reflection(refl_service)?;
+
+        let class = class.read();
+        for property_accessor in class.property_accessors.values() {
+            let property = property_accessor.get_underlying_reflector();
+
+            if crate::object::is_virtual(property) {
+                return Err(mapping_exception::mapping_virtual_property_not_allowed(
+                    &class.name,
+                    property.get_name(),
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn initialize_reflection(
