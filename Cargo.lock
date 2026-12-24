@@ -1125,7 +1125,7 @@ dependencies = [
 [[package]]
 name = "mysql"
 version = "28.0.4"
-source = "git+https://github.com/php2rust/doctrine--dbal-rs?branch=main#f5bf7a76d1aeba2f418dbb9076670e2a1ae4ce54"
+source = "git+https://github.com/php2rust/doctrine--dbal-rs?branch=main#8e4b6f84a337429b851cba38ece9bb615c4df351"
 dependencies = [
  "arc-swap",
  "bufstream",
@@ -1318,7 +1318,7 @@ dependencies = [
 [[package]]
 name = "php2rust-doctrine-dbal"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/doctrine--dbal-rs?branch=main#f5bf7a76d1aeba2f418dbb9076670e2a1ae4ce54"
+source = "git+https://github.com/php2rust/doctrine--dbal-rs?branch=main#8e4b6f84a337429b851cba38ece9bb615c4df351"
 dependencies = [
  "bytes",
  "fallible-iterator 0.2.0",
