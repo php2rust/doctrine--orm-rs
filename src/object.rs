@@ -422,6 +422,11 @@ impl PhpObject for EntityObject {
         array
     }
 
+    /// Loads a lazy ghost, as PHP does before a property is read or written.
+    fn initialize_lazy(&self) -> Result<(), Thrown> {
+        self.initialize()
+    }
+
     /// `$entity->$name` from outside the class: only a public property, and
     /// a lazy ghost is initialized first.
     fn try_property(&self, name: &[u8]) -> Result<Option<Value>, Thrown> {
