@@ -30,6 +30,8 @@ pub struct QueryLog {
     queries: Mutex<(bool, Vec<(String, PhpArray)>)>,
     /// The parameter types bound to each statement, by its position.
     types: Mutex<Vec<(usize, Key, ParameterType)>>,
+    /// The statements that were prepared, not executed directly.
+    prepared: Mutex<Vec<String>>,
 }
 
 impl QueryLog {
@@ -37,6 +39,12 @@ impl QueryLog {
     pub fn reset_and_enable(&self) {
         *self.queries.lock().ignore_poison() = (true, Vec::new());
         self.types.lock().ignore_poison().clear();
+        self.prepared.lock().ignore_poison().clear();
+    }
+
+    /// The statements that were prepared since `reset_and_enable()`.
+    pub fn prepared(&self) -> Vec<String> {
+        self.prepared.lock().ignore_poison().clone()
     }
 
     /// Records a statement: its position in the log.
@@ -203,6 +211,11 @@ impl DriverConnection for LoggingConnection {
     fn prepare<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<Box<dyn Statement>, Exception>> {
         Box::pin(async move {
             let position = self.log.log(sql);
+            self.log
+                .prepared
+                .lock()
+                .ignore_poison()
+                .push(sql.to_owned());
             let inner = self.inner.prepare(sql).await?;
             Ok(Box::new(LoggingStatement {
                 inner,

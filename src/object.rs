@@ -466,11 +466,19 @@ impl PhpObject for EntityObject {
     }
 
     /// `$entity->$name(...$arguments)`: the registered body of the method
-    /// (decision D2), `None` when the class has none.
+    /// (decision D2), or of `__call()` when the class has no such method.
+    /// `None` when it has neither.
     fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
-        let body = find_method(&self.class, name)?;
         let this: Object = self.this.upgrade()?;
-        Some(body(&this, Call::with(arguments)))
+        if let Some(body) = find_method(&self.class, name) {
+            return Some(body(&this, Call::with(arguments)));
+        }
+        let magic = find_method(&self.class, "__call")?;
+        let arguments = PhpArray::list(arguments.iter().cloned());
+        Some(magic(
+            &this,
+            Call::with(&[Value::from(name), Value::Array(arguments)]),
+        ))
     }
 
     /// `get_class_methods($entity)` from outside the class: the public
@@ -740,8 +748,10 @@ fn undefined_method(class: &str, method: &str) -> Thrown {
 }
 
 /// `$object->$method(...$arguments)` for an entity, or for any other
-/// object through `PhpObject::call_method()`: PHP's `Error` for an
-/// undefined method.
+/// object through `PhpObject::call_method()`.
+///
+/// An undefined method gives PHP's `Error`. But an entity with a
+/// `__call()` body gets the calls to the methods that it does not have.
 ///
 /// # Errors
 ///

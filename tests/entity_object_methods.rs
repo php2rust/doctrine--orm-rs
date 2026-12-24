@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::json::encode;
-use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
-use php2rs_doctrine_orm::object::{EntityObject, method, register_method};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_orm::object::{Call, EntityObject, invoke, method, register_method};
 use php2rs_doctrine_persistence::php_reflection::{
     ClassInfo, MethodInfo, PropertyInfo, Visibility, register_class,
 };
@@ -125,4 +125,36 @@ fn a_lazy_ghost_loads_as_a_php_object() {
     let entity = entity.downcast_ref::<EntityObject>().unwrap();
     assert!(!entity.is_uninitialized_lazy_object());
     assert_eq!(entity.get("name"), Some(Value::from("loaded")));
+}
+
+#[test]
+fn call_gets_the_methods_that_the_class_does_not_have() {
+    register_class(ClassInfo::class("EntityMagicParent"));
+    register_class(ClassInfo::class("EntityMagicChild").extends("EntityMagicParent"));
+    register_method(
+        "EntityMagicParent",
+        "__call",
+        method(|_, call| Ok(Value::Array(PhpArray::list(call.arguments.iter().cloned())))),
+    );
+    register_method("EntityMagicChild", "getName", returns("name"));
+
+    let entity: Object = new_entity("EntityMagicChild");
+    let title = || Call::with(&[Value::Int(1)]);
+
+    let magic = PhpArray::list([
+        Value::from("getTitle"),
+        Value::Array(PhpArray::list([Value::Int(1)])),
+    ]);
+    assert_eq!(
+        invoke(&entity, "getTitle", title()).unwrap(),
+        Value::Array(magic.clone())
+    );
+    assert_eq!(
+        entity.call_method("getTitle", title().arguments),
+        Some(Ok(Value::Array(magic)))
+    );
+    assert_eq!(
+        invoke(&entity, "getName", Call::default()).unwrap(),
+        Value::from("name")
+    );
 }

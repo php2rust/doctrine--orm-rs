@@ -14,10 +14,10 @@ use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
-use php2rs_doctrine_dbal::{LockMode, types};
+use php2rs_doctrine_dbal::{LockMode, Statement, types};
 
 use super::basic_entity_persister::{
-    BasicEntityPersister, PersisterCriteria, append_filter_sql, dbal, types_of,
+    BasicEntityPersister, PersisterCriteria, append_filter_sql, dbal, execute_insert, types_of,
 };
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
@@ -112,26 +112,27 @@ impl BasicEntityPersister {
         // Prepare statement for the root table
         let root_persister = uow.get_entity_persister(&root_class.read().name.clone())?;
         let root_table_name = root_class.read().get_table_name()?;
-        let root_table_stmt = root_persister.get_insert_sql(&em)?;
+        let conn = em.get_connection();
+        let prepare = async |sql: String| conn.prepare(&sql).await.map_err(|e| dbal(&e));
+        let mut root_table_stmt = prepare(root_persister.get_insert_sql(&em)?).await?;
 
         // Prepare statements for sub tables.
-        let mut sub_table_stmts: Vec<(String, String)> = Vec::new();
+        let mut sub_table_stmts: Vec<(String, Statement<'_>)> = Vec::new();
         if class_name != root_name {
-            sub_table_stmts.push((
-                self.class.read().get_table_name()?,
-                self.get_insert_sql(&em)?,
-            ));
+            let table_name = self.class.read().get_table_name()?;
+            let statement = prepare(self.get_insert_sql(&em)?).await?;
+            sub_table_stmts.push((table_name, statement));
         }
         for parent_class_name in &parent_classes {
             let parent_class = em.get_class_metadata(parent_class_name)?;
             let parent_table_name = parent_class.read().get_table_name()?;
             if *parent_class_name != root_name {
                 let parent_persister = uow.get_entity_persister(parent_class_name)?;
-                sub_table_stmts.push((parent_table_name, parent_persister.get_insert_sql(&em)?));
+                let statement = prepare(parent_persister.get_insert_sql(&em)?).await?;
+                sub_table_stmts.push((parent_table_name, statement));
             }
         }
 
-        let conn = em.get_connection();
         let string_type: ParamType = php2rs_doctrine_dbal::ParameterType::String.into();
 
         // Execute all inserts. For each entity:
@@ -153,18 +154,10 @@ impl BasicEntityPersister {
                     .map_or_else(|| string_type.clone(), |t| t.as_str().into())
             };
             let mut params = Vec::new();
-            let mut param_types = Vec::new();
             for (column_name, value) in table_data(&root_table_name).iter() {
-                params.push(value.clone());
-                param_types.push(type_of(&key_text(column_name)));
+                params.push((value.clone(), type_of(&key_text(column_name))));
             }
-            conn.execute_statement(
-                &root_table_stmt,
-                &PhpArray::list(params),
-                &types_of(param_types),
-            )
-            .await
-            .map_err(|e| dbal(&e))?;
+            execute_insert(&mut root_table_stmt, params).await?;
 
             let id = if is_post_insert_id {
                 // $idGenerator->generateId(): IdentityGenerator's (int) or
@@ -200,27 +193,21 @@ impl BasicEntityPersister {
             // Execute inserts on subtables.
             // The order doesn't matter because all child tables link to the
             // root table via FK.
-            for (table_name, stmt) in &sub_table_stmts {
+            for (table_name, stmt) in &mut sub_table_stmts {
                 let data = table_data(table_name);
                 let mut params = Vec::new();
-                let mut param_types = Vec::new();
                 for (id_name, id_val) in id.iter() {
-                    params.push(id_val.clone());
-                    param_types.push(
-                        column_types
-                            .get(&key_text(id_name))
-                            .map_or_else(|| ParamType::from("string"), |t| t.as_str().into()),
-                    );
+                    let r#type = column_types
+                        .get(&key_text(id_name))
+                        .map_or_else(|| ParamType::from("string"), |t| t.as_str().into());
+                    params.push((id_val.clone(), r#type));
                 }
                 for (column_name, value) in data.iter() {
                     if id.get(column_name).is_none() {
-                        params.push(value.clone());
-                        param_types.push(type_of(&key_text(column_name)));
+                        params.push((value.clone(), type_of(&key_text(column_name))));
                     }
                 }
-                conn.execute_statement(stmt, &PhpArray::list(params), &types_of(param_types))
-                    .await
-                    .map_err(|e| dbal(&e))?;
+                execute_insert(stmt, params).await?;
             }
 
             if requires_fetch {

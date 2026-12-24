@@ -232,8 +232,9 @@ struct State {
     /// without a complete snapshot (a partial object or a proxy), by
     /// object id.
     partial_object_loaded_fields: HashMap<usize, Vec<String>>,
-    /// Map of entity changes.
-    entity_change_sets: HashMap<usize, PhpArray>,
+    /// Map of entity changes. The arguments of `preUpdate` hold the change
+    /// set of their entity by reference.
+    entity_change_sets: HashMap<usize, Handle<PhpArray>>,
     /// The (cached) states of any known entities.
     entity_states: HashMap<usize, i32>,
     /// Map of entities that are scheduled for dirty checking at
@@ -278,6 +279,21 @@ struct State {
     /// The `HydrationCompleteHandler` and its deferred postLoad
     /// invocations.
     hydration_complete_handler: HydrationCompleteHandler<Arc<ClassMetadata>>,
+}
+
+impl State {
+    /// `$this->entityChangeSets[$oid] = $changeSet`: event arguments that
+    /// hold the change set see the new one.
+    fn set_change_set(&mut self, oid: usize, change_set: PhpArray) {
+        match self.entity_change_sets.get(&oid) {
+            Some(known) => {
+                known.replace(change_set);
+            }
+            None => {
+                self.entity_change_sets.insert(oid, Handle::new(change_set));
+            }
+        }
+    }
 }
 
 /// The unit of work's `ListenersInvoker` with the entity manager's
@@ -717,7 +733,7 @@ impl UnitOfWork {
             .map(|(k, v)| (*k, v.clone()))
             .collect();
         for (oid, (entity, changeset)) in extra {
-            self.st().entity_change_sets.insert(oid, changeset);
+            self.st().set_change_set(oid, changeset);
             self.get_commit_persister(entity.class())?
                 .update(&entity)
                 .await?;
@@ -731,8 +747,7 @@ impl UnitOfWork {
         self.st()
             .entity_change_sets
             .get(&object_id(entity))
-            .cloned()
-            .unwrap_or_default()
+            .map_or_default(Handle::get)
     }
 
     /// Computes the changes that happened to a single entity.
@@ -918,7 +933,7 @@ impl UnitOfWork {
                 }
                 let mut st = self.st();
                 st.original_entity_data.insert(oid, actual_data.clone());
-                st.entity_change_sets.insert(oid, change_set);
+                st.set_change_set(oid, change_set);
             }
             Some(mut original_data) => {
                 // Entity is "fully" MANAGED: it was already fully
@@ -1040,7 +1055,7 @@ impl UnitOfWork {
 
                 if !change_set.is_empty() {
                     let mut st = self.st();
-                    st.entity_change_sets.insert(oid, change_set);
+                    st.set_change_set(oid, change_set);
                     st.original_entity_data.insert(oid, actual_data.clone());
                     st.entity_updates.insert(oid, entity.clone());
                 }
@@ -1067,7 +1082,7 @@ impl UnitOfWork {
                     && assoc.is_many_to_many_owning_side()
                     && pc.is_dirty()
                 {
-                    st.entity_change_sets.insert(oid, PhpArray::new());
+                    st.set_change_set(oid, PhpArray::new());
                     st.original_entity_data.insert(oid, actual_data.clone());
                     st.entity_updates.insert(oid, entity.clone());
                 }
@@ -1479,12 +1494,14 @@ impl UnitOfWork {
 
         if !change_set.is_empty() {
             let mut st = self.st();
-            if let Some(existing) = st.entity_change_sets.get_mut(&oid) {
-                for (k, v) in change_set.iter() {
-                    existing.insert(k.clone(), v.clone());
-                }
+            if let Some(existing) = st.entity_change_sets.get(&oid) {
+                existing.with_mut(|existing| {
+                    for (k, v) in change_set.iter() {
+                        existing.insert(k.clone(), v.clone());
+                    }
+                });
             } else if !st.entity_insertions.contains(&oid) {
-                st.entity_change_sets.insert(oid, change_set);
+                st.set_change_set(oid, change_set);
                 st.entity_updates.insert(oid, entity.clone());
             }
             st.original_entity_data.insert(oid, actual_data);
@@ -1600,8 +1617,14 @@ impl UnitOfWork {
             let post_update_invoke = self.subscribed(&*em, &class, events::POST_UPDATE);
 
             if pre_update_invoke != ListenersInvoker::INVOKE_NONE {
-                let change_set = Handle::new(self.get_entity_change_set(&entity));
-                let args = PreUpdateEventArgs::new(entity.clone(), em.clone(), change_set.clone());
+                // The same change set: a listener can change it through the
+                // arguments and through the unit of work.
+                let change_set = self.st().entity_change_sets.get(&oid).cloned();
+                let args = PreUpdateEventArgs::new(
+                    entity.clone(),
+                    em.clone(),
+                    change_set.unwrap_or_else(|| Handle::new(PhpArray::new())),
+                );
                 {
                     let info = class.read();
                     self.listeners_invoker.invoke(
@@ -1613,12 +1636,6 @@ impl UnitOfWork {
                         pre_update_invoke,
                     )?;
                 }
-                {
-                    let mut st = self.st();
-                    if st.entity_change_sets.contains_key(&oid) {
-                        st.entity_change_sets.insert(oid, change_set.get());
-                    }
-                }
                 self.recompute_single_entity_change_set(&class, &entity)?;
             }
 
@@ -1626,7 +1643,7 @@ impl UnitOfWork {
                 .st()
                 .entity_change_sets
                 .get(&oid)
-                .is_some_and(|set| !set.is_empty());
+                .is_some_and(|set| set.with(|set| !set.is_empty()));
             if has_changes {
                 persister.update(&entity).await?;
             }
@@ -3512,10 +3529,11 @@ impl UnitOfWork {
         // Update changeset and mark entity for synchronization
         let scheduled = {
             let mut st = self.st();
-            st.entity_change_sets.entry(oid).or_default().insert(
-                property_name,
-                Value::Array(PhpArray::list([old_value, new_value])),
-            );
+            let change = Value::Array(PhpArray::list([old_value, new_value]));
+            st.entity_change_sets
+                .entry(oid)
+                .or_insert_with(|| Handle::new(PhpArray::new()))
+                .with_mut(|set| set.insert(property_name, change));
             st.scheduled_for_synchronization
                 .get(&root)
                 .is_some_and(|entities| entities.contains(&oid))
