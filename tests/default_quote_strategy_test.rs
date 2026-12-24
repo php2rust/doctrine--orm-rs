@@ -12,14 +12,14 @@
 
 use std::sync::Arc;
 
-use php_value::php_array;
-use php2rust_doctrine_dbal::platforms::SQLitePlatform;
-use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::{
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_doctrine_dbal::platforms::SQLitePlatform;
+use php2rs_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::{
     ClassMetadataFactory, DefaultQuoteStrategy, FactoryConfiguration, QuoteStrategy,
 };
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use platform::TestPlatform;
 
 use crate::{models, platform};

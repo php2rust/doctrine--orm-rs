@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_REMOVED};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_REMOVED};
 use ticket::*;
 
 use crate::{orm, ticket};

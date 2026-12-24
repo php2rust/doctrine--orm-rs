@@ -19,10 +19,11 @@ use std::hash::Hash;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use php_value::{Handle, Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::ArrayCollection;
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_event_manager::EventManagerInterface;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Handle, Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::ArrayCollection;
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_event_manager::EventManagerInterface;
 
 use crate::cache::{CachedCollectionPersister, CachedEntityPersister};
 use crate::collection_object::{ArrayCollectionObject, downcast};
@@ -1291,7 +1292,7 @@ impl UnitOfWork {
                     ..
                 } => {
                     let generator = id_gen.custom_instance().ok_or_else(|| {
-                        php2rust_doctrine_persistence::php_reflection::class_does_not_exist(
+                        php2rs_doctrine_persistence::php_reflection::class_does_not_exist(
                             generator_class,
                         )
                     })?;
@@ -4014,7 +4015,7 @@ impl UnitOfWork {
         let Some(ty) = ty else {
             return Ok(identifier_value.clone());
         };
-        let ty = php2rust_doctrine_dbal::types::get_type(&ty)
+        let ty = php2rs_doctrine_dbal::types::get_type(&ty)
             .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
         ty.convert_to_php_value(identifier_value, em.get_platform())
             .map_err(|e| crate::exception::from_conversion(&e))

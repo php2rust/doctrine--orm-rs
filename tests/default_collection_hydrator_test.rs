@@ -12,14 +12,14 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_collections::ArrayCollection;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_collections::ArrayCollection;
+use php2rs_doctrine_orm::cache::{
     CollectionCacheEntry, CollectionCacheKey, CollectionHydrator, DefaultCollectionHydrator,
     EntityCacheEntry, EntityCacheKey,
 };
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW};
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW};
 
 use crate::{orm, slc};
 

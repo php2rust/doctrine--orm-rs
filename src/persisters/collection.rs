@@ -13,11 +13,11 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::expr::{Comparison, ExpressionVisitor};
-use php2rust_doctrine_collections::{Criteria, SortDirection};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::schema::TypeObject;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::expr::{Comparison, ExpressionVisitor};
+use php2rs_doctrine_collections::{Criteria, SortDirection};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::schema::TypeObject;
 
 use super::SqlValueVisitor;
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -199,7 +199,7 @@ async fn delete_joined_entity_collection(
     let mut column_definitions = Vec::new();
     for id_column_name in &id_column_names {
         let type_name = get_type_of_column(id_column_name, &root_class.read(), em.as_ref())?;
-        let type_ = php2rust_doctrine_dbal::types::get_type(&type_name)
+        let type_ = php2rs_doctrine_dbal::types::get_type(&type_name)
             .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
         let mut column = PhpArray::new();
         column.insert("name", Value::from(id_column_name.as_str()));
@@ -548,7 +548,7 @@ fn bad_method_call(message: &str) -> Thrown {
 const NOT_INDEXED: &str =
     "Selecting a collection by index is only supported on indexed collections.";
 
-fn dbal(e: &php2rust_doctrine_dbal::Exception) -> Thrown {
+fn dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
     exception::from_dbal(e)
 }
 

@@ -20,16 +20,14 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
-use php2rust_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
-use php2rust_doctrine_orm::abstract_query::{Executed, QueryState};
-use php2rust_doctrine_orm::abstract_query_methods;
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::decorator::entity_manager_decorator::{
-    Decorated, EntityManagerDecorator,
-};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
+use php2rs_doctrine_orm::abstract_query::{Executed, QueryState};
+use php2rs_doctrine_orm::abstract_query_methods;
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::decorator::entity_manager_decorator::{Decorated, EntityManagerDecorator};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 use crate::orm;
 

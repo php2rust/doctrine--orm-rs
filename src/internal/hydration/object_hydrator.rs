@@ -7,8 +7,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::ArrayCollection;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::ArrayCollection;
 
 use super::abstract_hydrator::{
     Columns, RowData, empty_discriminator_value, invalid_discriminator_value,

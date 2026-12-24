@@ -14,12 +14,12 @@
 use std::sync::Arc;
 
 use dql::{ExpectDeprecation, TestEntityManager};
-use php_value::Thrown;
-use php2rust_doctrine_dbal::types::{Type, get_type};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::query::ast::Node;
-use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
-use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_dbal::types::{Type, get_type};
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::query::ast::Node;
+use php2rs_doctrine_orm::query::ast::functions::FunctionNode;
+use php2rs_doctrine_orm::query::{Parser, SqlWalker, TokenType};
 
 use crate::dql;
 

@@ -8,7 +8,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::Object;
+use php2rs_compatibility_tools::value::Object;
 use slc_functional::{
     ATTRACTION, BAR, BEACH, CITY, Fixture, RESTAURANT, assert_instance_of, count, entities, get_at,
     id, name, set_up,

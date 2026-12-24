@@ -13,12 +13,12 @@
 
 use std::sync::{Arc, Once};
 
-use php_value::Object;
-use php2rust_doctrine_orm::id::IdGenerator;
-use php2rust_doctrine_orm::internal::unit_of_work::InsertBatch;
-use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+use php2rs_compatibility_tools::value::Object;
+use php2rs_doctrine_orm::id::IdGenerator;
+use php2rs_doctrine_orm::internal::unit_of_work::InsertBatch;
+use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
 const ENTITY_A: &str = "Doctrine\\Tests\\ORM\\Internal\\UnitOfWork\\EntityA";
 const ENTITY_B: &str = "Doctrine\\Tests\\ORM\\Internal\\UnitOfWork\\EntityB";

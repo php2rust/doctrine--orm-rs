@@ -21,12 +21,12 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::mapping::class_metadata::{self as cm, sort_direction};
-use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
-use php2rust_doctrine_orm::query::SortDirection;
-use php2rust_doctrine_persistence::php_reflection::LoadMetadataFn;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::mapping::class_metadata::{self as cm, sort_direction};
+use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_orm::query::SortDirection;
+use php2rs_doctrine_persistence::php_reflection::LoadMetadataFn;
 
 const NS: &str = "Doctrine\\Tests\\ORM\\Mapping\\";
 const MODELS: &str = "Doctrine\\Tests\\Models\\";

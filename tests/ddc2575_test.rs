@@ -11,8 +11,8 @@
 )]
 
 use orm::*;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use ticket::*;
 
 use crate::{orm, ticket};

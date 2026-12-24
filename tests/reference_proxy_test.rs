@@ -22,9 +22,10 @@ use std::sync::Arc;
 
 use company::*;
 use orm::*;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::object::clone_object;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::object::clone_object;
 
 use crate::{company, orm};
 

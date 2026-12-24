@@ -13,7 +13,7 @@
 )]
 
 use orm::{get, obj, s, set, set_obj};
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use ticket::{class, new};
 
 use crate::{orm, slc_functional, ticket};

@@ -22,19 +22,19 @@
 use std::sync::Arc;
 
 use dql::{ExpectDeprecation, thrown};
-use php_value::compare::loose_equals;
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::{Criteria, SortDirection as CriteriaSortDirection};
-use php2rust_doctrine_dbal::{DriverManager, WrapperParameterType};
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_orm::query::context::{Hint, QueryContext};
-use php2rust_doctrine_orm::query::expr::{self, Andx, Join, ORDER_DEPRECATION, Order};
-use php2rust_doctrine_orm::query::{Parameter, ParameterTypeInferer, Query, SortDirection};
-use php2rust_doctrine_orm::{QueryBuilder, QueryType};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::{Criteria, SortDirection as CriteriaSortDirection};
+use php2rs_doctrine_dbal::{DriverManager, WrapperParameterType};
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::entity_manager::EntityManager;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_orm::query::context::{Hint, QueryContext};
+use php2rs_doctrine_orm::query::expr::{self, Andx, Join, ORDER_DEPRECATION, Order};
+use php2rs_doctrine_orm::query::{Parameter, ParameterTypeInferer, Query, SortDirection};
+use php2rs_doctrine_orm::{QueryBuilder, QueryType};
 
 use crate::{dql, models};
 
@@ -1283,7 +1283,7 @@ fn testWhereInWithObjectLiterals() -> TestResult {
 #[test]
 fn testNegation() -> TestResult {
     let t = set_up();
-    let expr = php2rust_doctrine_orm::query::Expr::new();
+    let expr = php2rs_doctrine_orm::query::Expr::new();
     let or_expr = expr.or_x(vec![])?;
     or_expr.add(expr.eq("u.id", ":uid3"))?;
     or_expr.add(expr.not(expr.r#in("u.id", Value::Array(PhpArray::list(args![1])))?))?;
@@ -1304,7 +1304,7 @@ fn testNegation() -> TestResult {
 fn testSomeAllAny() -> TestResult {
     let t = set_up();
     let mut qb = t.create_query_builder();
-    let expr = php2rust_doctrine_orm::query::Expr::new();
+    let expr = php2rs_doctrine_orm::query::Expr::new();
 
     qb.select(args!["u"])?
         .from(CMS_USER, "u", None)?
@@ -1324,7 +1324,7 @@ fn testSomeAllAny() -> TestResult {
 fn testMultipleIsolatedQueryConstruction() -> TestResult {
     let t = set_up();
     let mut qb = t.create_query_builder();
-    let expr = php2rust_doctrine_orm::query::Expr::new();
+    let expr = php2rs_doctrine_orm::query::Expr::new();
 
     qb.select(args!["u"])?.from(CMS_USER, "u", None)?;
     qb.r#where(args![expr.eq("u.name", ":name")])?;
@@ -1612,7 +1612,7 @@ fn testBCAddJoinWithoutRootAlias() -> TestResult {
 #[test]
 fn testEmptyStringLiteral() -> TestResult {
     let t = set_up();
-    let expr = php2rust_doctrine_orm::query::Expr::new();
+    let expr = php2rs_doctrine_orm::query::Expr::new();
     let mut qb = t.create_query_builder();
     qb.select(args!["u"])?
         .from(CMS_USER, "u", None)?
@@ -1628,7 +1628,7 @@ fn testEmptyStringLiteral() -> TestResult {
 #[test]
 fn testEmptyNumericLiteral() -> TestResult {
     let t = set_up();
-    let expr = php2rust_doctrine_orm::query::Expr::new();
+    let expr = php2rs_doctrine_orm::query::Expr::new();
     let mut qb = t.create_query_builder();
     qb.select(args!["u"])?
         .from(CMS_USER, "u", None)?

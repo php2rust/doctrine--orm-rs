@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::exception::Result;
 use symfony_console::input::SuggestedValues;

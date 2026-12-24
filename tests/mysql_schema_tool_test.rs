@@ -16,10 +16,10 @@
 use std::sync::Arc;
 
 use orm::{CMS_ADDRESS, CMS_EMAIL, CMS_GROUP, CMS_PHONENUMBER, CMS_TAG, CMS_USER};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager as _, Index, IndexType, Table};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager as _, Index, IndexType, Table};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::tools::schema_tool::SchemaTool;
 use server::assert_one_of;
 
 use crate::{orm, server};

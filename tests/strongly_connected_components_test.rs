@@ -11,9 +11,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use php_value::object::GenericObject;
-use php_value::{Object, php_array};
-use php2rust_doctrine_orm::internal::{StronglyConnectedComponents, object_id};
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Object, php_array};
+use php2rs_doctrine_orm::internal::{StronglyConnectedComponents, object_id};
 
 #[derive(Default)]
 struct Test {

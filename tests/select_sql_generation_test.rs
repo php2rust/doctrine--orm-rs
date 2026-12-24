@@ -17,19 +17,19 @@
 use std::sync::Arc;
 
 use dql::{TestEntityManager, thrown};
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_dbal::platforms::{
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_dbal::platforms::{
     AbstractPlatform, MySQLPlatform, OraclePlatform, PostgreSQLPlatform,
 };
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_orm::query::ast::Node;
-use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
-use php2rust_doctrine_orm::query::context::{
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_orm::query::ast::Node;
+use php2rs_doctrine_orm::query::ast::functions::FunctionNode;
+use php2rs_doctrine_orm::query::context::{
     FunctionFactory, HINT_FORCE_PARTIAL_LOAD, HINT_LOCK_MODE, HYDRATE_OBJECT, Hint, QueryContext,
 };
-use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_orm::query::{Parser, SqlWalker, TokenType};
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::dql;
 
@@ -40,7 +40,7 @@ const COMPANY_PERSON: &str = r"Doctrine\Tests\Models\Company\CompanyPerson";
 /// `new $class()` with the given public properties set.
 fn entity(class: &str, properties: &[(&str, Value)]) -> Value {
     let object = EntityObject::object(class).unwrap_or_else(|| panic!("no class {class}"));
-    let entity = php2rust_doctrine_orm::collection_object::downcast::<EntityObject>(&object)
+    let entity = php2rs_doctrine_orm::collection_object::downcast::<EntityObject>(&object)
         .expect("an entity object");
     for (name, value) in properties {
         assert!(entity.set(name, value.clone()), "no property {name}");

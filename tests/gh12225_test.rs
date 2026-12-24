@@ -16,10 +16,11 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
-use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::mapping::ClassMetadataInfo;
+use php2rs_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 
 use crate::orm;
 

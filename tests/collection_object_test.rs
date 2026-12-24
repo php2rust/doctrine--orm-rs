@@ -8,9 +8,9 @@
 
 use std::sync::Arc;
 
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
 
 /// `new ArrayCollection(['a' => 1, 5 => 2])`.
 fn collection() -> Arc<ArrayCollectionObject> {

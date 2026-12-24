@@ -19,9 +19,9 @@
 use std::sync::Arc;
 
 use orm::{get, new_object};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::xml_driver::{DEFAULT_FILE_EXTENSION, XmlDriver};
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::xml_driver::{DEFAULT_FILE_EXTENSION, XmlDriver};
 
 use crate::{models, orm};
 
@@ -39,10 +39,10 @@ struct Deprecations {
 impl Deprecations {
     fn start() -> Self {
         deprecations::enable_tracking_deprecations();
-        php2rust_doctrine_dbal::deprecations::enable_tracking_deprecations();
+        php2rs_doctrine_dbal::deprecations::enable_tracking_deprecations();
         Self {
             orm: deprecations::count(ORM_DEPRECATION),
-            dbal: php2rust_doctrine_dbal::deprecations::count(DBAL_DEPRECATION),
+            dbal: php2rs_doctrine_dbal::deprecations::count(DBAL_DEPRECATION),
         }
     }
 
@@ -51,7 +51,7 @@ impl Deprecations {
     }
 
     fn dbal_triggered(&self) -> bool {
-        php2rust_doctrine_dbal::deprecations::count(DBAL_DEPRECATION) > self.dbal
+        php2rs_doctrine_dbal::deprecations::count(DBAL_DEPRECATION) > self.dbal
     }
 }
 

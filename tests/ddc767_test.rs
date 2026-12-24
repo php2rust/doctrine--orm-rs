@@ -11,8 +11,9 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 

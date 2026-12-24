@@ -20,9 +20,10 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::WrapperParameterType;
-use php2rust_doctrine_dbal::cache::{CacheItemPool, PoolValue, QueryCacheProfile};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::WrapperParameterType;
+use php2rs_doctrine_dbal::cache::{CacheItemPool, PoolValue, QueryCacheProfile};
 
 use crate::collection_object::ArrayCollectionObject;
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -72,7 +73,7 @@ pub fn non_unique_result(message: Option<&str>) -> Thrown {
 /// Declares the query result exception classes in persistence's class
 /// registry.
 pub(crate) fn register_classes() {
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     register_class(
         ClassInfo::class(UNEXPECTED_RESULT_EXCEPTION)
@@ -94,7 +95,7 @@ pub enum HydrationCacheLookup {
     /// `$setCacheEntry`: saves `$result + [$realCacheKey => $data]`.
     Miss {
         cache: Arc<dyn CacheItemPool>,
-        item: php2rust_doctrine_dbal::cache::CacheItem,
+        item: php2rs_doctrine_dbal::cache::CacheItem,
         result: PhpArray,
         real_cache_key: Key,
     },
@@ -667,7 +668,7 @@ impl QueryState {
         sql: &str,
     ) -> Result<Option<(String, php_value::PhpString)>, Thrown> {
         let mut parameters = PhpArray::new();
-        let mut types = php2rust_doctrine_dbal::ParameterTypes::new();
+        let mut types = php2rs_doctrine_dbal::ParameterTypes::new();
 
         for parameter in self.get_parameters() {
             let name = Key::from_bytes(parameter.get_name().as_bytes());
@@ -736,10 +737,10 @@ impl QueryState {
             let value = match hint {
                 Hint::Value(value) => value.clone(),
                 Hint::LockMode(mode) => Value::Int(match mode {
-                    php2rust_doctrine_dbal::LockMode::None => 0,
-                    php2rust_doctrine_dbal::LockMode::Optimistic => 1,
-                    php2rust_doctrine_dbal::LockMode::PessimisticRead => 2,
-                    php2rust_doctrine_dbal::LockMode::PessimisticWrite => 4,
+                    php2rs_doctrine_dbal::LockMode::None => 0,
+                    php2rs_doctrine_dbal::LockMode::Optimistic => 1,
+                    php2rs_doctrine_dbal::LockMode::PessimisticRead => 2,
+                    php2rs_doctrine_dbal::LockMode::PessimisticWrite => 4,
                 }),
                 Hint::TreeWalkers(walkers) => Value::Array(PhpArray::list(
                     walkers.iter().map(|w| Value::string(w.name)),
@@ -1001,7 +1002,10 @@ macro_rules! abstract_query_methods {
         }
 
         /// Sets the query parameters of an array.
-        pub fn set_parameters_array(&self, parameters: &php_value::PhpArray) -> &Self {
+        pub fn set_parameters_array(
+            &self,
+            parameters: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> &Self {
             self.state().set_parameters_array(parameters);
             self
         }
@@ -1010,8 +1014,8 @@ macro_rules! abstract_query_methods {
         pub fn set_parameter(
             &self,
             key: impl Into<$crate::query::ParameterName>,
-            value: impl Into<php_value::Value>,
-            type_: Option<php2rust_doctrine_dbal::WrapperParameterType>,
+            value: impl Into<php2rs_compatibility_tools::value::Value>,
+            type_: Option<php2rs_doctrine_dbal::WrapperParameterType>,
         ) -> &Self {
             self.state().set_parameter(key, value, type_);
             self
@@ -1020,8 +1024,11 @@ macro_rules! abstract_query_methods {
         /// Processes an individual parameter value.
         pub fn process_parameter_value(
             &self,
-            value: &php_value::Value,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+            value: &php2rs_compatibility_tools::value::Value,
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             self.state().process_parameter_value(value)
         }
 
@@ -1029,7 +1036,7 @@ macro_rules! abstract_query_methods {
         pub fn set_result_set_mapping(
             &self,
             rsm: $crate::query::ResultSetMapping,
-        ) -> Result<&Self, php_value::Thrown> {
+        ) -> Result<&Self, php2rs_compatibility_tools::value::Thrown> {
             self.state().set_result_set_mapping(rsm)?;
             Ok(self)
         }
@@ -1111,9 +1118,12 @@ macro_rules! abstract_query_methods {
         /// Executes the query.
         pub async fn execute(
             &self,
-            parameters: Option<&php_value::PhpArray>,
+            parameters: Option<&php2rs_compatibility_tools::value::PhpArray>,
             hydration_mode: Option<i64>,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             if self.state().is_cacheable() && self.state().has_cache() {
                 let rsm = self.get_result_set_mapping()?;
                 let hash = self.get_hash()?;
@@ -1133,9 +1143,12 @@ macro_rules! abstract_query_methods {
         /// Execute query ignoring second level cache.
         async fn execute_ignore_query_cache(
             &self,
-            parameters: Option<&php_value::PhpArray>,
+            parameters: Option<&php2rs_compatibility_tools::value::PhpArray>,
             hydration_mode: Option<i64>,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             if let Some(mode) = hydration_mode {
                 self.set_hydration_mode(mode);
             }
@@ -1154,7 +1167,9 @@ macro_rules! abstract_query_methods {
             };
 
             let data = match self.do_execute().await? {
-                $crate::abstract_query::Executed::Count(count) => php_value::Value::Int(count),
+                $crate::abstract_query::Executed::Count(count) => {
+                    php2rs_compatibility_tools::value::Value::Int(count)
+                }
                 $crate::abstract_query::Executed::Rows(rows) => self.state().hydrate(rows).await?,
             };
 
@@ -1167,7 +1182,7 @@ macro_rules! abstract_query_methods {
         /// hydration cache when the profile has no pool).
         pub fn set_hydration_cache_profile(
             &self,
-            profile: Option<php2rust_doctrine_dbal::cache::QueryCacheProfile>,
+            profile: Option<php2rs_doctrine_dbal::cache::QueryCacheProfile>,
         ) -> &Self {
             self.state().set_hydration_cache_profile(profile);
             self
@@ -1175,7 +1190,7 @@ macro_rules! abstract_query_methods {
 
         pub fn get_hydration_cache_profile(
             &self,
-        ) -> Option<php2rust_doctrine_dbal::cache::QueryCacheProfile> {
+        ) -> Option<php2rs_doctrine_dbal::cache::QueryCacheProfile> {
             self.state().get_hydration_cache_profile()
         }
 
@@ -1183,7 +1198,7 @@ macro_rules! abstract_query_methods {
         /// result cache when the profile has no pool).
         pub fn set_result_cache_profile(
             &self,
-            profile: Option<php2rust_doctrine_dbal::cache::QueryCacheProfile>,
+            profile: Option<php2rs_doctrine_dbal::cache::QueryCacheProfile>,
         ) -> &Self {
             self.state().set_result_cache_profile(profile);
             self
@@ -1193,8 +1208,8 @@ macro_rules! abstract_query_methods {
         /// implicitly enables caching.
         pub fn set_result_cache(
             &self,
-            result_cache: Option<std::sync::Arc<dyn php2rust_doctrine_dbal::cache::CacheItemPool>>,
-        ) -> Result<&Self, php_value::Thrown> {
+            result_cache: Option<std::sync::Arc<dyn php2rs_doctrine_dbal::cache::CacheItemPool>>,
+        ) -> Result<&Self, php2rs_compatibility_tools::value::Thrown> {
             self.state().set_result_cache(result_cache)?;
             Ok(self)
         }
@@ -1234,7 +1249,7 @@ macro_rules! abstract_query_methods {
 
         pub fn get_query_cache_profile(
             &self,
-        ) -> Option<php2rust_doctrine_dbal::cache::QueryCacheProfile> {
+        ) -> Option<php2rs_doctrine_dbal::cache::QueryCacheProfile> {
             self.state().get_query_cache_profile()
         }
 
@@ -1249,18 +1264,31 @@ macro_rules! abstract_query_methods {
         pub async fn get_result(
             &self,
             hydration_mode: i64,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             self.execute(None, Some(hydration_mode)).await
         }
 
         /// `getResult()`: the result in `HYDRATE_OBJECT` mode.
-        pub async fn get_object_result(&self) -> Result<php_value::Value, php_value::Thrown> {
+        pub async fn get_object_result(
+            &self,
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             self.execute(None, Some($crate::query::context::HYDRATE_OBJECT))
                 .await
         }
 
         /// Gets the array of results for the query.
-        pub async fn get_array_result(&self) -> Result<php_value::Value, php_value::Thrown> {
+        pub async fn get_array_result(
+            &self,
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             self.execute(None, Some($crate::query::context::HYDRATE_ARRAY))
                 .await
         }
@@ -1268,13 +1296,21 @@ macro_rules! abstract_query_methods {
         /// Gets one-dimensional array of results for the query.
         pub async fn get_single_column_result(
             &self,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             self.execute(None, Some($crate::query::context::HYDRATE_SCALAR_COLUMN))
                 .await
         }
 
         /// Gets the scalar results for the query.
-        pub async fn get_scalar_result(&self) -> Result<php_value::Value, php_value::Thrown> {
+        pub async fn get_scalar_result(
+            &self,
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             self.execute(None, Some($crate::query::context::HYDRATE_SCALAR))
                 .await
         }
@@ -1283,7 +1319,10 @@ macro_rules! abstract_query_methods {
         pub async fn get_one_or_null_result(
             &self,
             hydration_mode: Option<i64>,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             let result = self.execute(None, hydration_mode).await;
             self.state().one_or_null_result(result)
         }
@@ -1292,7 +1331,10 @@ macro_rules! abstract_query_methods {
         pub async fn get_single_result(
             &self,
             hydration_mode: Option<i64>,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             let result = self.execute(None, hydration_mode).await?;
             self.state().single_result(result)
         }
@@ -1300,7 +1342,10 @@ macro_rules! abstract_query_methods {
         /// Gets the single scalar result of the query.
         pub async fn get_single_scalar_result(
             &self,
-        ) -> Result<php_value::Value, php_value::Thrown> {
+        ) -> Result<
+            php2rs_compatibility_tools::value::Value,
+            php2rs_compatibility_tools::value::Thrown,
+        > {
             self.get_single_result(Some($crate::query::context::HYDRATE_SINGLE_SCALAR))
                 .await
         }

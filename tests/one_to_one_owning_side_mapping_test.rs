@@ -6,9 +6,10 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::mapping::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::mapping::{
     AssociationClass, AssociationKind, AssociationMapping, DefaultNamingStrategy,
     JoinColumnMapping, serialize_object,
 };

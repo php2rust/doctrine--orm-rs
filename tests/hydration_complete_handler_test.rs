@@ -14,12 +14,13 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{Object, Thrown};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::event::{LifecycleEventArgs, ListenersInvoker};
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::internal::{HydrationCompleteHandler, PostLoadListenersInvoker};
-use php2rust_doctrine_orm::mapping::ClassMetadata;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, Thrown};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::event::{LifecycleEventArgs, ListenersInvoker};
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::internal::{HydrationCompleteHandler, PostLoadListenersInvoker};
+use php2rs_doctrine_orm::mapping::ClassMetadata;
 
 use crate::orm;
 

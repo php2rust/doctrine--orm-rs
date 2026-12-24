@@ -7,7 +7,7 @@
 //!
 //! Upstream: doctrine/orm src/Mapping/AssociationMapping.php src/Mapping/OwningSideMapping.php src/Mapping/InverseSideMapping.php src/Mapping/ToOneAssociationMapping.php src/Mapping/ToManyAssociationMapping.php src/Mapping/ToManyAssociationMappingImplementation.php src/Mapping/ToOneOwningSideMapping.php src/Mapping/ToOneInverseSideMapping.php src/Mapping/ToManyOwningSideMapping.php src/Mapping/ToManyInverseSideMapping.php src/Mapping/OneToOneAssociationMapping.php src/Mapping/OneToOneOwningSideMapping.php src/Mapping/OneToOneInverseSideMapping.php src/Mapping/ManyToOneAssociationMapping.php src/Mapping/OneToManyAssociationMapping.php src/Mapping/ManyToManyAssociationMapping.php src/Mapping/ManyToManyOwningSideMapping.php src/Mapping/ManyToManyInverseSideMapping.php
 
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use crate::deprecations;
 use crate::mapping::join_column_mapping::{JoinColumnMapping, JoinTableMapping};

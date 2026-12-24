@@ -14,7 +14,7 @@
 )]
 
 use orm::*;
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -38,7 +38,7 @@ async fn testIssueGetId() {
         .unwrap();
 
     let profile_status =
-        php2rust_doctrine_orm::object::clone_object(&obj(&get(&participant, "profileStatus")))
+        php2rs_doctrine_orm::object::clone_object(&obj(&get(&participant, "profileStatus")))
             .unwrap();
 
     assert!(

@@ -4,7 +4,7 @@
 
 use std::sync::Mutex;
 
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
 use super::php::expression_object;
 use crate::deprecations;

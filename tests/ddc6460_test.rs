@@ -13,8 +13,8 @@
 use std::sync::Arc;
 
 use orm::{assert_loose_eq, get, get_object, s, set};
-use php_value::Value;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};

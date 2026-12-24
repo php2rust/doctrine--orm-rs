@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use super::pool::{ArrayAdapter, CacheItem, CacheItemPool, validate_key};
 use crate::poison::IgnorePoison;

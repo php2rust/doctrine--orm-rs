@@ -14,8 +14,8 @@ use orm::{
     CMS_MODELS, CMS_USER, cms_address, cms_email, cms_user, get, list, s, set, set_address,
     set_email,
 };
-use php_value::Value;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 
 use crate::orm;
 

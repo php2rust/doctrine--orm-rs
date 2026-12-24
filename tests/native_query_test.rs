@@ -20,13 +20,14 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_dbal::ArrayParameterType;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::query::{ResultSetMapping, ResultSetMappingBuilder};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_dbal::ArrayParameterType;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ordered_map::OrderedMap;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::query::{ResultSetMapping, ResultSetMappingBuilder};
 
 use crate::dtos::{self, CMS_USER_DTO};
 use crate::{custom_types, orm};
@@ -721,8 +722,8 @@ async fn testGenerateSelectClauseWithCustomTypeUsingAddFieldResult() {
 async fn testFluentInterface() {
     let em = set_up().await;
     let parameters = vec![
-        php2rust_doctrine_orm::query::Parameter::new(1, s("foo"), None),
-        php2rust_doctrine_orm::query::Parameter::new(2, s("bar"), None),
+        php2rs_doctrine_orm::query::Parameter::new(1, s("foo"), None),
+        php2rs_doctrine_orm::query::Parameter::new(2, s("bar"), None),
     ];
 
     let rsm = ResultSetMapping::new();
@@ -740,7 +741,7 @@ async fn testFluentInterface() {
         .expire_result_cache(true)
         .set_hint(
             "foo",
-            php2rust_doctrine_orm::query::context::Hint::Value(s("bar")),
+            php2rs_doctrine_orm::query::context::Hint::Value(s("bar")),
         )
         .set_parameter(1, s("foo"), None)
         .set_parameters(parameters)

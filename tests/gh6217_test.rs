@@ -14,7 +14,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use orm::{get, obj, s, set, set_obj};
-use php_value::{Object, PhpArray};
+use php2rs_compatibility_tools::value::{Object, PhpArray};
 use ticket::{class, new};
 
 use crate::{orm, slc_functional, ticket};

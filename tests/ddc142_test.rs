@@ -11,7 +11,7 @@
 )]
 
 use orm::*;
-use php_value::{Object, Value};
+use php2rs_compatibility_tools::value::{Object, Value};
 use quote::*;
 
 use crate::{orm, quote};

@@ -15,12 +15,12 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::cache::{
     Cache, CollectionCacheEntry, CollectionCacheKey, DefaultCache, EntityCacheEntry,
     EntityCacheKey, QueryCache, Region,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, slc};
 

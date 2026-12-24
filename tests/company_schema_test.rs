@@ -12,7 +12,7 @@
 )]
 
 use company::COMPANY_MODELS;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Schema};
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Schema};
 
 use crate::{company, orm};
 

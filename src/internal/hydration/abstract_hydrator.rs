@@ -17,8 +17,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock, RwLock};
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::types::{self, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::types::{self, Type};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;
@@ -107,7 +108,7 @@ pub fn multiple_selectors_found(selectors: &[String]) -> Thrown {
 /// Declares the hydration exception classes in persistence's class
 /// registry.
 pub(crate) fn register_classes() {
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     register_class(
         ClassInfo::class(HYDRATION_EXCEPTION)
@@ -184,8 +185,8 @@ fn new_instance_args(class_name: &str, args: &PhpArray) -> Result<Value, Thrown>
 /// `buildEnum($value, $enumType)`: the case (or the cases of an array)
 /// of a backed enum, `(int)` cast for an int-backed one.
 pub fn build_enum(value: &Value, enum_type: &str) -> Result<Value, Thrown> {
-    let class = php2rust_doctrine_persistence::php_reflection::class_info(enum_type)
-        .filter(|c| c.kind() == php2rust_doctrine_persistence::php_reflection::ClassKind::Enum)
+    let class = php2rs_doctrine_persistence::php_reflection::class_info(enum_type)
+        .filter(|c| c.kind() == php2rs_doctrine_persistence::php_reflection::ClassKind::Enum)
         .ok_or_else(|| {
             Thrown::new(
                 "ReflectionException",

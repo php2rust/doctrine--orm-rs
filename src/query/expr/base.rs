@@ -5,7 +5,8 @@
 
 use std::sync::Mutex;
 
-use php_value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 
 use super::php;
 use crate::poison::IgnorePoison;
@@ -244,20 +245,20 @@ macro_rules! base_class {
             pub const CLASS: &'static str = $kind.class;
 
             /// `new Class($args)`.
-            pub fn new(args: impl Into<php_value::Value>) -> Result<Self, php_value::Thrown> {
+            pub fn new(args: impl Into<php2rs_compatibility_tools::value::Value>) -> Result<Self, php2rs_compatibility_tools::value::Thrown> {
                 Ok(Self {
                     base: $crate::query::expr::base::Base::new($kind, args.into())?,
                 })
             }
 
             /// `addMultiple($args)`.
-            pub fn add_multiple(&self, args: impl Into<php_value::Value>) -> Result<&Self, php_value::Thrown> {
+            pub fn add_multiple(&self, args: impl Into<php2rs_compatibility_tools::value::Value>) -> Result<&Self, php2rs_compatibility_tools::value::Thrown> {
                 self.base.add_multiple(&args.into())?;
                 Ok(self)
             }
 
             /// `add($arg)`.
-            pub fn add(&self, arg: impl Into<php_value::Value>) -> Result<&Self, php_value::Thrown> {
+            pub fn add(&self, arg: impl Into<php2rs_compatibility_tools::value::Value>) -> Result<&Self, php2rs_compatibility_tools::value::Thrown> {
                 self.base.add(arg.into())?;
                 Ok(self)
             }
@@ -270,31 +271,31 @@ macro_rules! base_class {
             base_class!(@get_parts $get_parts);
 
             /// `__toString()`.
-            pub fn try_to_string(&self) -> Result<php_value::PhpString, php_value::Thrown> {
+            pub fn try_to_string(&self) -> Result<php2rs_compatibility_tools::value::PhpString, php2rs_compatibility_tools::value::Thrown> {
                 self.base.try_to_string()
             }
         }
 
         impl $crate::query::expr::DqlExpression for $name {
-            fn try_to_string(&self) -> Result<php_value::PhpString, php_value::Thrown> {
+            fn try_to_string(&self) -> Result<php2rs_compatibility_tools::value::PhpString, php2rs_compatibility_tools::value::Thrown> {
                 self.base.try_to_string()
             }
 
-            fn array_cast(&self) -> php_value::PhpArray {
+            fn array_cast(&self) -> php2rs_compatibility_tools::value::PhpArray {
                 self.base.array_cast()
             }
         }
 
-        impl php_value::PhpObject for $name {
+        impl php2rs_compatibility_tools::value::PhpObject for $name {
             fn class(&self) -> &str {
                 Self::CLASS
             }
 
-            fn properties(&self) -> php_value::PhpArray {
-                php_value::PhpArray::new()
+            fn properties(&self) -> php2rs_compatibility_tools::value::PhpArray {
+                php2rs_compatibility_tools::value::PhpArray::new()
             }
 
-            fn to_php_string(&self) -> Option<php_value::PhpString> {
+            fn to_php_string(&self) -> Option<php2rs_compatibility_tools::value::PhpString> {
                 self.base.try_to_string().ok()
             }
 
@@ -309,15 +310,15 @@ macro_rules! base_class {
             }
         }
 
-        impl ::core::convert::From<$name> for php_value::Value {
+        impl ::core::convert::From<$name> for php2rs_compatibility_tools::value::Value {
             fn from(expression: $name) -> Self {
-                php_value::Value::Object(std::sync::Arc::new(expression))
+                php2rs_compatibility_tools::value::Value::Object(std::sync::Arc::new(expression))
             }
         }
     };
     (@get_parts true) => {
         /// `getParts()`.
-        pub fn get_parts(&self) -> Vec<php_value::Value> {
+        pub fn get_parts(&self) -> Vec<php2rs_compatibility_tools::value::Value> {
             self.base.parts()
         }
     };

@@ -11,8 +11,9 @@
 )]
 
 use orm::*;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 
 use crate::orm;
 
@@ -20,7 +21,7 @@ const ISSUE9300_CHILD: &str = "Doctrine\\Tests\\Models\\Issue9300\\Issue9300Chil
 const ISSUE9300_PARENT: &str = "Doctrine\\Tests\\Models\\Issue9300\\Issue9300Parent";
 
 async fn set_up()
--> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
+-> std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     orm::set_up(&[ISSUE9300_CHILD, ISSUE9300_PARENT]).await
 }
 

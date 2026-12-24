@@ -11,11 +11,11 @@
 )]
 
 use orm::*;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::query::context::{HINT_REFRESH, Hint};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::query::context::{HINT_REFRESH, Hint};
 use ticket::*;
 
 use crate::{orm, ticket};

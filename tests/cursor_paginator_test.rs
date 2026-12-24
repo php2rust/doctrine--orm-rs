@@ -22,13 +22,13 @@
 use std::sync::Arc;
 
 use hydrator_mock::list;
-use php_value::object::StdClass;
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::QueryBuilder;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::Hint;
-use php2rust_doctrine_orm::query::{Query, SortDirection};
-use php2rust_doctrine_orm::tools::pagination::{
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::QueryBuilder;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::Hint;
+use php2rs_doctrine_orm::query::{Query, SortDirection};
+use php2rs_doctrine_orm::tools::pagination::{
     Cursor, CursorPage, CursorPaginator, InvalidCursor, PaginatorInterface,
 };
 use recording_connection::{SharedRecorder, recording_connection, row};

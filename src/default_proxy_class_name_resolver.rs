@@ -8,9 +8,9 @@
 //!
 //! Upstream: doctrine/orm src/Proxy/DefaultProxyClassNameResolver.php
 
-use php_value::Object;
-use php2rust_doctrine_persistence::mapping::ProxyClassNameResolver;
-use php2rust_doctrine_persistence::proxy::{MARKER, MARKER_LENGTH};
+use php2rs_compatibility_tools::value::Object;
+use php2rs_doctrine_persistence::mapping::ProxyClassNameResolver;
+use php2rs_doctrine_persistence::proxy::{MARKER, MARKER_LENGTH};
 
 use crate::deprecations;
 

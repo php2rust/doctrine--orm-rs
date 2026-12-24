@@ -3,8 +3,8 @@
 #![allow(non_snake_case)]
 
 use naming::{CustomPascalNamingStrategy, JoinColumnClassNamingStrategy};
-use php2rust_doctrine_orm::mapping::naming_strategy::{CASE_LOWER, CASE_UPPER};
-use php2rust_doctrine_orm::mapping::{
+use php2rs_doctrine_orm::mapping::naming_strategy::{CASE_LOWER, CASE_UPPER};
+use php2rs_doctrine_orm::mapping::{
     DefaultNamingStrategy, NamingStrategy, UnderscoreNamingStrategy,
 };
 

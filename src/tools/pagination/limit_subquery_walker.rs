@@ -6,8 +6,8 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use php_value::{PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_dbal::types::{self, Type};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_dbal::types::{self, Type};
 
 use super::{HINT_ENABLE_DISTINCT, root_alias, runtime_exception};
 use crate::mapping::AssociationMapping;

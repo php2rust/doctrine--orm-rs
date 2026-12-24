@@ -15,11 +15,11 @@ use std::sync::Arc;
 
 use custom_types::{CUSTOM_TYPE_CHILD, CUSTOM_TYPE_PARENT, add_my_friend, custom_type_parent};
 use orm::{fetch_one, get, new_object, obj, s, set};
-use php_value::Value;
-use php_value::compare::loose_equals;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use crate::{custom_types, orm};
 

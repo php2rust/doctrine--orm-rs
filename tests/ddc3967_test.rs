@@ -9,8 +9,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::Value;
-use php2rust_doctrine_orm::utility::to_text;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::utility::to_text;
 use slc_functional::{COUNTRY, Fixture, assert_instance_of, id};
 
 use crate::slc_functional;

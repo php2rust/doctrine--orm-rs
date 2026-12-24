@@ -9,11 +9,11 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_event_manager::{EventListener, EventManager};
-use php2rust_doctrine_orm::event::{self, ManagerEventArgs};
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::internal::object_id;
-use php2rust_doctrine_orm::tools::debug_unit_of_work_listener::DebugUnitOfWorkListener;
+use php2rs_doctrine_event_manager::{EventListener, EventManager};
+use php2rs_doctrine_orm::event::{self, ManagerEventArgs};
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::internal::object_id;
+use php2rs_doctrine_orm::tools::debug_unit_of_work_listener::DebugUnitOfWorkListener;
 
 use crate::orm;
 
@@ -59,7 +59,7 @@ async fn dumps_the_identity_map() {
     let id = get(&user, "id");
     let expected_head = format!(
         "Flush Operation [ctx] - Dumping identity map:\nClass: {CMS_USER}\n Entity: id={} [MANAGED] {}\n  Associations:\n",
-        php2rust_doctrine_orm::utility::to_text(&id),
+        php2rs_doctrine_orm::utility::to_text(&id),
         object_id(&user)
     );
     assert!(text.starts_with(&expected_head), "{text}");

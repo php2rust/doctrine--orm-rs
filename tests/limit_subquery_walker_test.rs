@@ -12,9 +12,9 @@
 #![allow(non_snake_case)]
 
 use dql::{TestEntityManager, TestQuery};
-use php_value::Value;
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
-use php2rust_doctrine_orm::tools::pagination::{HINT_ENABLE_DISTINCT, LimitSubqueryWalker};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
+use php2rs_doctrine_orm::tools::pagination::{HINT_ENABLE_DISTINCT, LimitSubqueryWalker};
 
 use crate::dql;
 

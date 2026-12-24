@@ -22,9 +22,9 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, RwLock};
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::Result as DbalResult;
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::Result as DbalResult;
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 
 use super::abstract_hydrator::hydration_exception;
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -164,23 +164,23 @@ struct FetchedRows {
     column_count: usize,
 }
 
-impl php2rust_doctrine_dbal::driver::Result for FetchedRows {
-    fn fetch_numeric(&mut self) -> Result<Option<PhpArray>, php2rust_doctrine_dbal::Exception> {
+impl php2rs_doctrine_dbal::driver::Result for FetchedRows {
+    fn fetch_numeric(&mut self) -> Result<Option<PhpArray>, php2rs_doctrine_dbal::Exception> {
         Ok(self
             .rows
             .pop_front()
             .map(|row| PhpArray::list(row.values().cloned())))
     }
 
-    fn fetch_associative(&mut self) -> Result<Option<PhpArray>, php2rust_doctrine_dbal::Exception> {
+    fn fetch_associative(&mut self) -> Result<Option<PhpArray>, php2rs_doctrine_dbal::Exception> {
         Ok(self.rows.pop_front())
     }
 
-    fn row_count(&self) -> Result<i64, php2rust_doctrine_dbal::Exception> {
+    fn row_count(&self) -> Result<i64, php2rs_doctrine_dbal::Exception> {
         Ok(i64::try_from(self.rows.len()).unwrap_or(i64::MAX))
     }
 
-    fn column_count(&self) -> Result<usize, php2rust_doctrine_dbal::Exception> {
+    fn column_count(&self) -> Result<usize, php2rs_doctrine_dbal::Exception> {
         Ok(self.column_count)
     }
 

@@ -16,16 +16,16 @@
 
 use std::sync::{Arc, Weak};
 
-use php_value::object::GenericObject;
-use php_value::{Object, PhpArray, Thrown};
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::mapping::class_metadata_factory::{
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown};
+use php2rs_doctrine_orm::entity_manager::EntityManager;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::mapping::class_metadata_factory::{
     ClassMetadataFactory, ClassMetadataFactorySubclass,
 };
-use php2rust_doctrine_orm::mapping::entity_listener_resolver::DefaultEntityListenerResolver;
-use php2rust_doctrine_orm::unit_of_work::{UnitOfWork, UnitOfWorkOverrides};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory as _;
+use php2rs_doctrine_orm::mapping::entity_listener_resolver::DefaultEntityListenerResolver;
+use php2rs_doctrine_orm::unit_of_work::{UnitOfWork, UnitOfWorkOverrides};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory as _;
 
 /// `$factory = $this->createMock(ClassMetadataFactory::class)`.
 struct FactoryMock(Vec<Arc<ClassMetadata>>);

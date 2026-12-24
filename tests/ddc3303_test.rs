@@ -11,7 +11,7 @@
 )]
 
 use orm::{assert_loose_eq, s, set};
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use ticket::*;
 
 use crate::{orm, ticket};

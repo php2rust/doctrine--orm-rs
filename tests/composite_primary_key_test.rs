@@ -15,10 +15,10 @@
 use std::sync::Arc;
 
 use orm::{get, new_object, s, set};
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::{MISSING_IDENTIFIER_FIELD, UNRECOGNIZED_IDENTIFIER_FIELDS};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::{MISSING_IDENTIFIER_FIELD, UNRECOGNIZED_IDENTIFIER_FIELDS};
 
 use crate::orm;
 

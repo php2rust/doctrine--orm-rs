@@ -16,13 +16,13 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
     Statement, pdo_sqlite,
 };
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionProvider};
+use php2rs_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionProvider};
 
 /// What the stub records and gives.
 #[derive(Default)]
@@ -141,7 +141,7 @@ impl DriverConnection for RecordingConnection {
     }
 
     /// A stub's native connection: an object of no class.
-    fn get_native_connection(&self) -> php2rust_doctrine_dbal::driver::NativeConnection {
+    fn get_native_connection(&self) -> php2rs_doctrine_dbal::driver::NativeConnection {
         std::sync::Arc::new(())
     }
 }

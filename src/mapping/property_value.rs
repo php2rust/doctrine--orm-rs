@@ -9,9 +9,10 @@
 
 use std::sync::Arc;
 
-use php_value::object::GenericObject;
-use php_value::serialize::{Classes, serialize, unserialize};
-use php_value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::serialize::{Classes, serialize, unserialize};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 
 /// The name PHP gives a value in a `TypeError` (`zend_zval_value_name()`).
 pub(crate) fn value_name(value: &Value) -> String {

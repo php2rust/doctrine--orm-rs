@@ -5,7 +5,8 @@
 //!
 //! Upstream: none
 
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use super::{
     Andx, Comparison, Composite, From, Func, GroupBy, Join, Literal, Math, OrderBy, Orx, Select,
@@ -154,11 +155,16 @@ pub(crate) fn invalid_argument(message: String) -> Thrown {
 macro_rules! expression_object {
     ($name:ident) => {
         impl $crate::query::expr::DqlExpression for $name {
-            fn try_to_string(&self) -> Result<php_value::PhpString, php_value::Thrown> {
+            fn try_to_string(
+                &self,
+            ) -> Result<
+                php2rs_compatibility_tools::value::PhpString,
+                php2rs_compatibility_tools::value::Thrown,
+            > {
                 $name::try_to_string(self)
             }
 
-            fn array_cast(&self) -> php_value::PhpArray {
+            fn array_cast(&self) -> php2rs_compatibility_tools::value::PhpArray {
                 self.properties_in_order()
                     .into_iter()
                     .map(|(name, value)| ($crate::query::expr::php::protected(name), value))
@@ -166,16 +172,16 @@ macro_rules! expression_object {
             }
         }
 
-        impl php_value::PhpObject for $name {
+        impl php2rs_compatibility_tools::value::PhpObject for $name {
             fn class(&self) -> &str {
                 Self::CLASS
             }
 
-            fn properties(&self) -> php_value::PhpArray {
-                php_value::PhpArray::new()
+            fn properties(&self) -> php2rs_compatibility_tools::value::PhpArray {
+                php2rs_compatibility_tools::value::PhpArray::new()
             }
 
-            fn to_php_string(&self) -> Option<php_value::PhpString> {
+            fn to_php_string(&self) -> Option<php2rs_compatibility_tools::value::PhpString> {
                 self.try_to_string().ok()
             }
 
@@ -188,9 +194,9 @@ macro_rules! expression_object {
             }
         }
 
-        impl ::core::convert::From<$name> for php_value::Value {
+        impl ::core::convert::From<$name> for php2rs_compatibility_tools::value::Value {
             fn from(expression: $name) -> Self {
-                php_value::Value::Object(std::sync::Arc::new(expression))
+                php2rs_compatibility_tools::value::Value::Object(std::sync::Arc::new(expression))
             }
         }
     };

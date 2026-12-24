@@ -12,9 +12,9 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::{LockMode, types};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::{LockMode, types};
 
 use super::basic_entity_persister::{
     BasicEntityPersister, PersisterCriteria, append_filter_sql, dbal, types_of,
@@ -132,7 +132,7 @@ impl BasicEntityPersister {
         }
 
         let conn = em.get_connection();
-        let string_type: ParamType = php2rust_doctrine_dbal::ParameterType::String.into();
+        let string_type: ParamType = php2rs_doctrine_dbal::ParameterType::String.into();
 
         // Execute all inserts. For each entity:
         // 1) Insert on root table

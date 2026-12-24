@@ -14,13 +14,13 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::date_create::date_create;
-use php_value::dateparse::strtotime;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
-use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::date_create::date_create;
+use php2rs_compatibility_tools::value::dateparse::strtotime;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_dbal::{LockMode, ParameterTypes};
+use php2rs_doctrine_orm::collection_object::downcast;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};

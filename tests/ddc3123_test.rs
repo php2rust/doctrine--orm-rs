@@ -18,12 +18,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use orm::*;
-use php_value::{Thrown, php_array};
-use php2rust_doctrine_event_manager::{
+use php2rs_compatibility_tools::value::{Thrown, php_array};
+use php2rs_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError,
 };
-use php2rust_doctrine_orm::event::ManagerEventArgs;
-use php2rust_doctrine_orm::events;
+use php2rs_doctrine_orm::event::ManagerEventArgs;
+use php2rs_doctrine_orm::events;
 
 use crate::orm;
 

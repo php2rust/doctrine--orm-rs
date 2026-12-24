@@ -6,9 +6,9 @@
 
 use std::fmt;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::mapping::association_mapping::AssociationMapping;
 use crate::mapping::class_metadata::ClassMetadataInfo;

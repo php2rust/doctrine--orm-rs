@@ -15,10 +15,10 @@
 
 use std::sync::{Arc, Once};
 
-use php_value::object::GenericObject;
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::internal::hydration::register_new_object_class_with_arguments;
-use php2rust_doctrine_persistence::php_reflection::{
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::internal::hydration::register_new_object_class_with_arguments;
+use php2rs_doctrine_persistence::php_reflection::{
     ClassInfo, MethodInfo, Visibility, register_class,
 };
 

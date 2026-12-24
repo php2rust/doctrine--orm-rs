@@ -1,13 +1,13 @@
 # Doctrine ORM
 
-Private workspace crate: a port of `doctrine/orm` 3.7.5 (`00c2fd70`), in
+A port of `doctrine/orm` 3.7.5 (`00c2fd70`), in
 progress. MIT; Doctrine source and tests copyright the Doctrine Project.
 Unofficial, not affiliated with or endorsed by Doctrine.
 
 ```rust
-use php2rust_doctrine_lexer::AbstractLexer;
-use php2rust_doctrine_orm::query::{Lexer, TokenType};
-use php_value::PhpString;
+use php2rs_doctrine_lexer::AbstractLexer;
+use php2rs_doctrine_orm::query::{Lexer, TokenType};
+use php2rs_compatibility_tools::value::PhpString;
 
 let mut lexer = Lexer::new("SELECT u FROM App\\User u WHERE u.name = 'O''Neil'").unwrap();
 let mut types = Vec::new();
@@ -235,7 +235,7 @@ Mapping, not reproduced and so not claimed:
   `setTables()` replaces them. `getAllClassNames()` and
   `loadMetadataForClass()` see the database as it was when the driver
   was made.
-- `XmlDriver` reads the mapping files with php2rust-dom, as SimpleXML
+- `XmlDriver` reads the mapping files with `php2rs_compatibility_tools::dom`, as SimpleXML
   reads them (child elements and attributes without a namespace prefix;
   an element's own text). XSD validation checks mappings against
   `doctrine-mapping.xsd` when enabled, including the four invalid-mapping
@@ -712,8 +712,8 @@ Console, not reproduced and so not claimed:
 - The commands are behind the optional `console` feature (off by
   default; `features = ["console"]`), because upstream's hard
   `symfony/console` requirement is only used by them. They run on
-  `php2rust-symfony-console` from php2rust/symfony--symfony-rs (a git
-  dependency pinned to a rev on this workspace's php2rust-value rev). A command class is a `CommandHandler`; `new XCommand($provider)`
+  `php2rust-symfony-console` from php2rust/symfony--symfony-rs (an optional
+  dependency). A command class is a `CommandHandler`; `new XCommand($provider)`
   is `XCommand::command(provider)`, which returns the `Command`. An ORM
   exception leaves a command as a `ConsoleError::Other` of its class and
   message. The ORM's async calls run through `block_on()`, on the current

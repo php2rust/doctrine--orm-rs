@@ -14,11 +14,11 @@
 use std::sync::Arc;
 
 use orm::{new_object, s, set, set_obj};
-use php_value::{Object, Value, php_array};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_dbal::WrapperParameterType;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::persisters::BasicEntityPersister;
+use php2rs_compatibility_tools::value::{Object, Value, php_array};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_dbal::WrapperParameterType;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::persisters::BasicEntityPersister;
 
 use crate::orm;
 

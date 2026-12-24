@@ -15,12 +15,12 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::object::StdClass;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_persistence::mapping::driver::MappingDriverChain;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_persistence::mapping::driver::MappingDriverChain;
 
 use crate::{orm, ticket};
 

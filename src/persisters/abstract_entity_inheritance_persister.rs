@@ -9,8 +9,8 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::types;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::types;
 
 use super::basic_entity_persister::{BasicEntityPersister, PersisterKind};
 use crate::entity_manager_interface::EntityManagerInterface;

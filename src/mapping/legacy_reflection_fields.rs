@@ -11,10 +11,10 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
-use php2rust_doctrine_persistence::mapping::ReflectionService;
-use php2rust_doctrine_persistence::php_reflection::PropertyAccessor;
-use php2rust_doctrine_persistence::reflection::EnumReflectionProperty;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_persistence::mapping::ReflectionService;
+use php2rs_doctrine_persistence::php_reflection::PropertyAccessor;
+use php2rs_doctrine_persistence::reflection::EnumReflectionProperty;
 
 use crate::deprecations;
 use crate::mapping::class_metadata::ClassMetadata;

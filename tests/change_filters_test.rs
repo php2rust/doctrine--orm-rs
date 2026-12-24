@@ -22,10 +22,10 @@
 use std::sync::Arc;
 
 use orm::{get, get_object, new_object, s, set};
-use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
-use php2rust_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
+use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadataInfo;
+use php2rs_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
 
 use crate::orm;
 

@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -100,7 +100,7 @@ async fn create_fixture(f: &Fixture) {
 
 /// `strstr($name, ' books')`.
 fn strstr_books(name: &Value) -> Value {
-    let name = php2rust_doctrine_orm::utility::to_text(name);
+    let name = php2rs_doctrine_orm::utility::to_text(name);
     name.find(" books")
         .map_or(Value::Bool(false), |i| s(&name[i..]))
 }
@@ -140,7 +140,7 @@ async fn testLazyLoadsOneToManyAssociation() {
         .association_mappings
         .get_mut("children")
         .unwrap()
-        .fetch = Some(php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY);
+        .fetch = Some(php2rs_doctrine_orm::mapping::class_metadata::FETCH_LAZY);
 
     let query = f.em.create_query(
         "select c from Doctrine\\Tests\\Models\\ECommerce\\ECommerceCategory c order by c.id asc",

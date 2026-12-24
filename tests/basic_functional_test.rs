@@ -9,15 +9,15 @@
 )]
 
 use orm::*;
-use php_value::compare::loose_equals as loose;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::exception::{
+use php2rs_compatibility_tools::value::compare::loose_equals as loose;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::exception::{
     ENTITY_IDENTITY_COLLISION_EXCEPTION, ORM_INVALID_ARGUMENT_EXCEPTION,
 };
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::query::context::{HINT_REFRESH, Hint};
-use php2rust_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW, STATE_REMOVED};
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::query::context::{HINT_REFRESH, Hint};
+use php2rs_doctrine_orm::unit_of_work::{STATE_MANAGED, STATE_NEW, STATE_REMOVED};
 
 use crate::{orm, query_log};
 
@@ -574,10 +574,9 @@ async fn testBasicOneToManyLeftJoin() {
     assert_eq!(get(&u0, "username"), s("gblanco"));
     assert_eq!(get(&u0, "status"), s("developer"));
     let phonenumbers = get(&u0, "phonenumbers");
-    let pc = php2rust_doctrine_orm::persistent_collection::PersistentCollection::from_value(
-        &phonenumbers,
-    )
-    .expect("a PersistentCollection");
+    let pc =
+        php2rs_doctrine_orm::persistent_collection::PersistentCollection::from_value(&phonenumbers)
+            .expect("a PersistentCollection");
     assert!(pc.is_initialized());
     assert_eq!(pc.count().await.unwrap(), 0);
 }
@@ -600,7 +599,7 @@ async fn testSingleColumnQuery() {
 
 /// `$this->isUninitializedObject($value)`.
 fn is_uninitialized(
-    em: &dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    em: &dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface,
     value: &Value,
 ) -> bool {
     em.is_uninitialized_object(value)
@@ -625,9 +624,7 @@ fn gblanco_with_three_phonenumbers() -> Object {
 }
 
 async fn single(
-    em: &std::sync::Arc<
-        dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
-    >,
+    em: &std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     dql: &str,
 ) -> Object {
     obj(&em.create_query(dql).get_single_result(None).await.unwrap())
@@ -864,7 +861,7 @@ async fn testManyToOneFetchModeQuery() {
     query.set_fetch_mode(
         CMS_ARTICLE,
         "user",
-        php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER,
+        php2rs_doctrine_orm::mapping::class_metadata::FETCH_EAGER,
     );
     let article = orm::obj(&query.get_single_result(None).await.unwrap());
     assert!(!is_uninitialized(&*em, &get(&article, "user")));

@@ -23,18 +23,18 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use orm::{get, message, new_object, obj, s, set};
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_collections::expr::Comparison;
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::internal::hydration::register_new_object_class;
-use php2rust_doctrine_orm::mapping::attributes::property_attributes;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
-use php2rust_doctrine_orm::query::expr::Func;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_collections::expr::Comparison;
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::internal::hydration::register_new_object_class;
+use php2rs_doctrine_orm::mapping::attributes::property_attributes;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
+use php2rs_doctrine_orm::query::expr::Func;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::{models, orm};
 

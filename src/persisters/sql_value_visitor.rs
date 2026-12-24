@@ -8,8 +8,8 @@
 //! and `walkCompositeExpression()` delegate to the visitor, `walkValue()`
 //! gives `null` (here `Ok(())`).
 
-use php_value::{PhpString, Thrown, Value};
-use php2rust_doctrine_collections::expr::{
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
+use php2rs_doctrine_collections::expr::{
     Comparison, CompositeExpression, ExpressionVisitor, Value as CriteriaValue,
 };
 

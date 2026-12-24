@@ -8,8 +8,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::Value;
-use php2rust_doctrine_orm::collection_object as coll;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::collection_object as coll;
 use slc_functional::{
     CITY, LOGIN, STATE, TOKEN, TRAVELER, add_login, assert_instance_of, count, get_at, id,
     is_initialized, login, name, set_up, token, travel, traveler,

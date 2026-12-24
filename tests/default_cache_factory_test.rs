@@ -20,28 +20,28 @@ use std::any::Any;
 use std::sync::{Arc, Mutex};
 
 use concurrent_region_mock::ConcurrentRegionMock;
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::cache::collection_persister::{
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::cache::collection_persister::{
     NON_STRICT_READ_WRITE_CACHED_COLLECTION_PERSISTER, READ_ONLY_CACHED_COLLECTION_PERSISTER,
     READ_WRITE_CACHED_COLLECTION_PERSISTER,
 };
-use php2rust_doctrine_orm::cache::persister::{
+use php2rs_doctrine_orm::cache::persister::{
     NON_STRICT_READ_WRITE_CACHED_ENTITY_PERSISTER, READ_ONLY_CACHED_ENTITY_PERSISTER,
     READ_WRITE_CACHED_ENTITY_PERSISTER,
 };
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::cache::{
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::{
     CacheFactory, DefaultCacheFactory, DefaultRegion, Region, RegionsConfiguration,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::class_metadata::{
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::class_metadata::{
     CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_ONLY, CACHE_USAGE_READ_WRITE,
 };
-use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
-use php2rust_doctrine_orm::persisters::collection::{
+use php2rs_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
+use php2rs_doctrine_orm::persisters::collection::{
     CollectionPersister, DefaultCollectionPersister,
 };
-use php2rust_doctrine_orm::persisters::{BasicEntityPersister, EntityPersisterInterface};
+use php2rs_doctrine_orm::persisters::{BasicEntityPersister, EntityPersisterInterface};
 
 use crate::{concurrent_region_mock, slc};
 
@@ -71,7 +71,7 @@ impl FactoryMock {
     }
 }
 
-impl php2rust_doctrine_orm::cache::DefaultCacheFactoryClass for FactoryMock {
+impl php2rs_doctrine_orm::cache::DefaultCacheFactoryClass for FactoryMock {
     fn parent(&self) -> &DefaultCacheFactory {
         &self.inner
     }

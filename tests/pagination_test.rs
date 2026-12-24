@@ -23,21 +23,22 @@ use std::sync::Arc;
 
 use custom_types::custom_id_object;
 use orm::{CMS_ARTICLE, CMS_GROUP, CMS_MODELS, cms_email, cms_group, cms_user_with, get, s, set};
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::ast::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::ast::{
     ComparisonExpression, ConditionalPrimary, DeleteStatement, LITERAL_STRING, Literal, Node,
     PathExpression, SelectStatement, TYPE_STATE_FIELD, UpdateStatement, WhereClause,
 };
-use php2rust_doctrine_orm::query::context::{
+use php2rs_doctrine_orm::query::context::{
     DqlQuery, HINT_CUSTOM_OUTPUT_WALKER, HINT_CUSTOM_TREE_WALKERS, Hint, QueryComponents,
     TreeWalkerClass,
 };
-use php2rust_doctrine_orm::query::{
+use php2rs_doctrine_orm::query::{
     Query, SharedParserResult, SqlOutputWalker, TreeWalker, TreeWalkerAdapter,
 };
-use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
 
 use crate::{company, custom_types, orm};
 
@@ -316,7 +317,7 @@ async fn testOffsetPaginatorIsReusableAcrossQueriesAndPages() {
 
 #[tokio::test]
 async fn testOffsetPaginatorRejectsANonWindowPosition() {
-    use php2rust_doctrine_orm::tools::pagination::PaginatorInterface;
+    use php2rs_doctrine_orm::tools::pagination::PaginatorInterface;
 
     let em = set_up().await;
     let dql = "SELECT u FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u ORDER BY u.id ASC";

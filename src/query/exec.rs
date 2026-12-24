@@ -10,9 +10,10 @@
 
 use std::fmt;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_dbal::schema::TypeObject;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_dbal::schema::TypeObject;
 
 use crate::deprecations;
 use crate::query::ast::{
@@ -61,7 +62,7 @@ pub enum ExecutorKind {
 pub struct SqlExecutor {
     sql_statements: SqlStatements,
     kind: ExecutorKind,
-    query_cache_profile: Option<php2rust_doctrine_dbal::cache::QueryCacheProfile>,
+    query_cache_profile: Option<php2rs_doctrine_dbal::cache::QueryCacheProfile>,
 }
 
 // A profile compares its lifetime, key and pool (by identity): an
@@ -78,10 +79,7 @@ impl SqlExecutor {
         }
     }
 
-    pub fn set_query_cache_profile(
-        &mut self,
-        qcp: php2rust_doctrine_dbal::cache::QueryCacheProfile,
-    ) {
+    pub fn set_query_cache_profile(&mut self, qcp: php2rs_doctrine_dbal::cache::QueryCacheProfile) {
         self.query_cache_profile = Some(qcp);
     }
 
@@ -319,12 +317,12 @@ impl SqlExecutor {
     #[allow(clippy::too_many_lines, reason = "the execute() of each executor")]
     pub async fn execute(
         &self,
-        conn: &php2rust_doctrine_dbal::Connection,
+        conn: &php2rs_doctrine_dbal::Connection,
         params: &PhpArray,
-        types: &php2rust_doctrine_dbal::ParameterTypes,
+        types: &php2rs_doctrine_dbal::ParameterTypes,
     ) -> Result<crate::abstract_query::Executed, Thrown> {
         use crate::abstract_query::Executed;
-        let no_types = php2rust_doctrine_dbal::ParameterTypes::new();
+        let no_types = php2rs_doctrine_dbal::ParameterTypes::new();
         let empty = PhpArray::new();
         let one = |statements: &SqlStatements| match statements {
             SqlStatements::One(sql) => sql.clone(),
@@ -401,7 +399,7 @@ impl SqlExecutor {
                     // Insert identifiers. Parameters from the update
                     // clause are cut off.
                     let mut insert_params = PhpArray::new();
-                    let mut insert_types = php2rust_doctrine_dbal::ParameterTypes::new();
+                    let mut insert_types = php2rs_doctrine_dbal::ParameterTypes::new();
                     for (i, value) in params.values().skip(skip).enumerate() {
                         let _ = insert_params.push(value.clone());
                         if let Some(ty) = types.get(&php_value::Key::Int(
@@ -422,7 +420,7 @@ impl SqlExecutor {
                     let param_list: Vec<&Value> = params.values().collect();
                     for (key, statement) in statements(&self.sql_statements).iter().enumerate() {
                         let mut param_values = PhpArray::new();
-                        let mut param_types = php2rust_doctrine_dbal::ParameterTypes::new();
+                        let mut param_types = php2rs_doctrine_dbal::ParameterTypes::new();
                         if let Some(names) = sql_parameters.get(key) {
                             for (parameter_key, _) in names.iter().enumerate() {
                                 let value = param_list
@@ -537,7 +535,7 @@ impl TempTable {
         let mut column_definitions = Vec::new();
         for id_column_name in &self.id_column_names {
             let type_name = utility::get_type_of_column(id_column_name, &self.root_class, em)?;
-            let type_ = php2rust_doctrine_dbal::types::get_type(&type_name)
+            let type_ = php2rs_doctrine_dbal::types::get_type(&type_name)
                 .map_err(|e| dbal_error(e.into()))?;
             let mut column = PhpArray::new();
             column.insert("name", Value::from(id_column_name.as_str()));

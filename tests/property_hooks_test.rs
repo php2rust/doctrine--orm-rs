@@ -13,11 +13,11 @@
 )]
 
 use orm::{get, message, new_object, s, set};
-use php_value::{Object, Value, php_array};
-use php2rust_doctrine_orm::mapping::property_accessors::{
+use php2rs_compatibility_tools::value::{Object, Value, php_array};
+use php2rs_doctrine_orm::mapping::property_accessors::{
     PropertyAccessor as _, RawValuePropertyAccessor,
 };
-use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
+use php2rs_doctrine_persistence::php_reflection::ReflectionProperty;
 
 use crate::{model_methods, orm};
 

@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use orm::{CMS_MODELS, cms_user_with};
-use php_value::Value;
-use php2rust_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use query_log::QueryLog;
 
 use crate::{orm, query_log};

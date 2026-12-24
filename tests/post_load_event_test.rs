@@ -22,12 +22,13 @@ use orm::{
     CMS_MODELS, CMS_USER, add_phonenumber, cms_address, cms_email, cms_phonenumber, cms_user_with,
     get, set_address, set_email,
 };
-use php_value::{Thrown, Value};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::event::LifecycleEventArgs;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::{collection_object as coll, events};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::event::LifecycleEventArgs;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::{collection_object as coll, events};
 
 use crate::orm;
 

@@ -3,7 +3,8 @@
 //!
 //! Upstream: doctrine/orm src/Utility/IdentifierFlattener.php
 
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 
 use super::{implode_values, to_text};
 use crate::entity_manager_interface::EntityManagerInterface;

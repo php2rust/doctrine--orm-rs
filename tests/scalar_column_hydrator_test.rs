@@ -9,10 +9,10 @@
 
 use hydration::{entity_manager, hydrate_all, rows};
 use orm::{CMS_USER, at, list, message, s};
-use php_value::Value;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_SCALAR_COLUMN;
-use php2rust_doctrine_orm::internal::hydration::MULTIPLE_SELECTORS_FOUND;
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_SCALAR_COLUMN;
+use php2rs_doctrine_orm::internal::hydration::MULTIPLE_SELECTORS_FOUND;
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 use crate::{hydration, orm};
 

@@ -15,9 +15,9 @@
 use std::sync::Arc;
 
 use orm::{get, list, new_object, same_value, set, set_obj};
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::{self, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::{self, ArrayCollectionObject};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::custom_types::{self, custom_id_object};
 use crate::orm;

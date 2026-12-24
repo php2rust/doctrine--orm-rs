@@ -10,7 +10,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rust_doctrine_orm::query::exec::SqlStatements;
+use php2rs_doctrine_orm::query::exec::SqlStatements;
 use ticket::*;
 
 use crate::{orm, ticket};

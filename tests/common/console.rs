@@ -13,9 +13,9 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::tools::console::{EntityManagerProvider, SingleManagerProvider};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::tools::console::{EntityManagerProvider, SingleManagerProvider};
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::command::command::Command;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};

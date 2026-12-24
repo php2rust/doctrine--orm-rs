@@ -13,10 +13,11 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, PhpString};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::Type;
-use php2rust_doctrine_orm::query::exec::SqlStatements;
+use php2rs_compatibility_tools::regex as php_regex;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::Type;
+use php2rs_doctrine_orm::query::exec::SqlStatements;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -34,7 +35,7 @@ impl Type for GH8061Type {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 

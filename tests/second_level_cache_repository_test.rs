@@ -8,7 +8,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{Object, PhpArray};
+use php2rs_compatibility_tools::value::{Object, PhpArray};
 use slc_functional::{COUNTRY, STATE, assert_instance_of, get_one, id, name, set_up};
 
 use crate::{slc, slc_functional};

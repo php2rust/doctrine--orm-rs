@@ -9,6 +9,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use php2rs_compatibility_tools::value as php_value;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lock {
     pub value: String,

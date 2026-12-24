@@ -13,14 +13,14 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::{
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::{
     ClassMetadataFactory, ClassMetadataInfo, FactoryConfiguration, mapping_exception,
 };
-use php2rust_doctrine_orm::tools::AttachEntityListenersListener;
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_orm::tools::AttachEntityListenersListener;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::models;
 

@@ -15,14 +15,14 @@
 )]
 
 use php_test::*;
-use php_value::Value;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_ARRAY;
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_ARRAY;
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 use crate::{orm, php_test};
 
 fn entity_manager()
--> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
+-> std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     orm::entity_manager(orm::connection(), None)
 }
 

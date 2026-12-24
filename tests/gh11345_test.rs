@@ -19,8 +19,8 @@ use company::{
     company_event, company_manager,
 };
 use orm::{get, s, set};
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use query_log::QueryLog;
 
 use crate::{company, orm, query_log};

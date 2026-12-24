@@ -10,10 +10,10 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_orm::mapping::attributes::{self as attr, AttributeClass};
-use php2rust_doctrine_orm::mapping::driver::AttributeReader;
-use php2rust_doctrine_persistence::php_reflection::{ReflectionClass, ReflectionProperty};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_orm::mapping::attributes::{self as attr, AttributeClass};
+use php2rs_doctrine_orm::mapping::driver::AttributeReader;
+use php2rs_doctrine_persistence::php_reflection::{ReflectionClass, ReflectionProperty};
 
 use crate::models;
 

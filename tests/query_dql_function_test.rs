@@ -25,12 +25,12 @@ use std::sync::Arc;
 
 use company::{COMPANY_EMPLOYEE, COMPANY_MANAGER, COMPANY_MODELS};
 use orm::{assert_loose_eq, at, list, s};
-use php_value::Value;
-use php_value::date_create::date_create;
-use php_value::dateparse::strtotime;
-use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::register_function_class;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::date_create::date_create;
+use php2rs_compatibility_tools::value::dateparse::strtotime;
+use php2rs_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::register_function_class;
 
 use crate::{company, no_op, orm};
 

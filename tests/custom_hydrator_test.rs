@@ -13,11 +13,11 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::internal::hydration::{
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::internal::hydration::{
     AbstractHydrator, HydrationContext, register_hydrator_class,
 };
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::orm;
 

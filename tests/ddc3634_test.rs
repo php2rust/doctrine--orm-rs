@@ -13,13 +13,13 @@
 use std::sync::{Arc, Mutex};
 
 use orm::get;
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::{
     self, BoxFuture, PlatformBox, Result as DriverResult, Statement,
 };
-use php2rust_doctrine_dbal::{Connection, Exception, ServerVersionProvider};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_dbal::{Connection, Exception, ServerVersionProvider};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -148,7 +148,7 @@ async fn set_up() -> (Arc<dyn EntityManagerInterface>, Arc<LastInsertIdMocker>) 
             .read()
             .id_generator
             .as_ref()
-            .is_some_and(php2rust_doctrine_orm::id::IdGenerator::is_post_insert_generator),
+            .is_some_and(php2rs_doctrine_orm::id::IdGenerator::is_post_insert_generator),
         "Need a post-insert ID generator in order to make this test work correctly"
     );
 

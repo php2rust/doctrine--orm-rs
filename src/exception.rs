@@ -22,7 +22,7 @@
 //! Upstream: doctrine/orm src/Exception/ConfigurationException.php src/Exception/RepositoryException.php
 //! Upstream: doctrine/orm src/Exception/SchemaToolException.php
 
-use php_value::{Object, Thrown, Value};
+use php2rs_compatibility_tools::value::{Object, Thrown, Value};
 
 use crate::internal::object_id;
 use crate::mapping::AssociationMapping;
@@ -544,7 +544,7 @@ pub fn on_missing_parameter(method_name: &str) -> Thrown {
 /// A DBAL exception as a `Thrown`: its class, message, code and previous
 /// exceptions. The class is declared with the classes and interfaces DBAL
 /// gives it, so `instanceof` answers on it as in PHP.
-pub fn from_dbal(e: &php2rust_doctrine_dbal::Exception) -> Thrown {
+pub fn from_dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
     declare_dbal_class(e.class());
     let mut thrown = Thrown::new(e.class(), e.message().clone(), e.code());
     thrown.previous = e.previous().map(|previous| Box::new(from_dbal(previous)));
@@ -554,10 +554,10 @@ pub fn from_dbal(e: &php2rust_doctrine_dbal::Exception) -> Thrown {
 /// Declares a DBAL exception class (once) as implementing all of its
 /// ancestors: enough for `is_a()`, which walks parents and interfaces alike.
 fn declare_dbal_class(class: &str) {
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, class_info, register_class};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, class_info, register_class};
 
     if class_info(class).is_none() {
-        let info = php2rust_doctrine_dbal::exception::ancestors(class)
+        let info = php2rs_doctrine_dbal::exception::ancestors(class)
             .into_iter()
             .fold(ClassInfo::class(class), ClassInfo::implements);
         register_class(info);
@@ -565,9 +565,9 @@ fn declare_dbal_class(class: &str) {
 }
 
 /// A DBAL type conversion error as a `Thrown`.
-pub fn from_conversion(e: &php2rust_doctrine_dbal::types::ConversionError) -> Thrown {
+pub fn from_conversion(e: &php2rs_doctrine_dbal::types::ConversionError) -> Thrown {
     match e {
-        php2rust_doctrine_dbal::types::ConversionError::Thrown(t) => t.clone(),
+        php2rs_doctrine_dbal::types::ConversionError::Thrown(t) => t.clone(),
         other => Thrown::new(
             other
                 .class()
@@ -787,7 +787,7 @@ const CLASSES: [(&str, &str, Option<&str>, bool); 22] = [
 /// registry, with upstream's parents and interfaces, so `instanceof`
 /// (`php_reflection::thrown_is_a`) answers as in PHP.
 pub(crate) fn register_classes() {
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     register_class(ClassInfo::interface(ORM_EXCEPTION).implements("Throwable"));
     register_class(ClassInfo::interface(MANAGER_EXCEPTION).implements("Throwable"));

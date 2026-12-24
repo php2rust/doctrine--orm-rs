@@ -18,9 +18,9 @@ use company::{
     COMPANY_ORGANIZATION, COMPANY_PERSON, COMPANY_RAFFLE,
 };
 use orm::{CMS_ADDRESS, CMS_ARTICLE, CMS_EMAIL, CMS_GROUP, CMS_PHONENUMBER, CMS_TAG, CMS_USER};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager as _, ComparatorConfig};
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager as _, ComparatorConfig};
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::tools::schema_tool::SchemaTool;
 
 use crate::{company, orm, server};
 

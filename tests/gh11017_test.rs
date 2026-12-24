@@ -13,9 +13,10 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_ARRAY;
-use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
-use php2rust_doctrine_orm::query::ResultSetMappingBuilder;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_ARRAY;
+use php2rs_doctrine_orm::mapping::ordered_map::OrderedMap;
+use php2rs_doctrine_orm::query::ResultSetMappingBuilder;
 
 use crate::{orm, ticket};
 

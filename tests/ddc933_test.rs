@@ -12,8 +12,8 @@
 )]
 
 use company::{COMPANY_MANAGER, COMPANY_MODELS, company_manager};
-use php_value::Value;
-use php2rust_doctrine_dbal::LockMode;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::LockMode;
 
 use crate::orm::{call, s};
 use crate::{company, server};

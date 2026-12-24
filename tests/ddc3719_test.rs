@@ -12,7 +12,7 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{company, orm};
 
@@ -23,9 +23,9 @@ async fn set_up() -> Arc<dyn EntityManagerInterface> {
 
 use company::{COMPANY_FLEX_CONTRACT, company_contract, company_manager, mark_completed};
 use orm::{append, get};
-use php_value::Value;
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_orm::collection_object as coll;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_orm::collection_object as coll;
 
 #[tokio::test]
 async fn testCriteriaOnNotOwningSide() {

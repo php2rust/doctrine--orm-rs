@@ -12,14 +12,14 @@
 
 use std::sync::Arc;
 
-use php_value::object::StdClass;
-use php_value::{Object, PhpArray, PhpObject, PhpString, php_array};
-use php2rust_doctrine_orm::exception::{
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, PhpString, php_array};
+use php2rs_doctrine_orm::exception::{
     ORM_INVALID_ARGUMENT_EXCEPTION, new_entities_found_through_relationships,
 };
-use php2rust_doctrine_orm::internal::object_id;
-use php2rust_doctrine_orm::mapping::AssociationMapping;
-use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
+use php2rs_doctrine_orm::internal::object_id;
+use php2rs_doctrine_orm::mapping::AssociationMapping;
+use php2rs_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
 
 /// `new class { public function __toString(): string { ... } }`.
 #[derive(Debug)]

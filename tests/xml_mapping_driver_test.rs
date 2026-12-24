@@ -21,16 +21,17 @@ use mapping_driver_test_case::{
     configuration, create_class_metadata, create_class_metadata_factory,
     create_class_metadata_with, model, ns, text,
 };
-use php_value::Value;
-use php_value::vectors::phpunit_equals;
-use php2rust_doctrine_orm::mapping::class_metadata::sort_direction;
-use php2rust_doctrine_orm::mapping::driver::XmlDriver;
-use php2rust_doctrine_orm::mapping::driver::xml_driver::DEFAULT_FILE_EXTENSION;
-use php2rust_doctrine_orm::mapping::embedded_class_mapping::ColumnPrefix;
-use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo, EmbeddedClassMapping};
-use php2rust_doctrine_orm::query::SortDirection;
-use php2rust_doctrine_persistence::mapping::driver::{FileDriver, MappingDriver};
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_doctrine_orm::mapping::class_metadata::sort_direction;
+use php2rs_doctrine_orm::mapping::driver::XmlDriver;
+use php2rs_doctrine_orm::mapping::driver::xml_driver::DEFAULT_FILE_EXTENSION;
+use php2rs_doctrine_orm::mapping::embedded_class_mapping::ColumnPrefix;
+use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo, EmbeddedClassMapping};
+use php2rs_doctrine_orm::query::SortDirection;
+use php2rs_doctrine_persistence::mapping::driver::{FileDriver, MappingDriver};
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, RuntimeReflectionService,
 };
 
@@ -372,7 +373,7 @@ fn testFailingSecondLevelCacheAssociation() {
         .unwrap_err();
 
     assert!(
-        php2rust_doctrine_persistence::php_reflection::thrown_is_a(
+        php2rs_doctrine_persistence::php_reflection::thrown_is_a(
             &error,
             "Doctrine\\ORM\\Cache\\CacheException"
         ),
@@ -490,7 +491,7 @@ fn testItMentionsFilenameAndEntityNameOnInvalidMapping() {
         create_class_metadata_with(&model("Generic\\BooleanModel"), None, None).unwrap_err();
 
     assert!(
-        php2rust_doctrine_persistence::php_reflection::thrown_is_a(
+        php2rs_doctrine_persistence::php_reflection::thrown_is_a(
             &error,
             "Doctrine\\Persistence\\Mapping\\MappingException"
         ),

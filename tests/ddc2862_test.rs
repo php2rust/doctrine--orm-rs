@@ -13,7 +13,7 @@
 )]
 
 use orm::{assert_loose_eq, get, obj, s, set, set_obj};
-use php_value::{Object, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
 use slc_functional::Fixture;
 use ticket::{class, new};
 

@@ -12,8 +12,8 @@
 
 use legacy::*;
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 
 use crate::{legacy, orm};
 
@@ -47,7 +47,7 @@ async fn testIssue() {
 }
 
 async fn load_fixture(
-    em: &dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    em: &dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface,
 ) {
     let user1 = legacy_user("FabioBatSilva", "Fabio B. Silva");
     let user2 = legacy_user("doctrinebot", "Doctrine Bot");

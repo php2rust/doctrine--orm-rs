@@ -12,9 +12,9 @@
 
 use std::sync::Arc;
 
-use php_value::{Thrown, Value};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::events;
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::events;
 use slc_functional::{COUNTRY, STATE, id, name, set_up};
 
 use crate::{orm, slc, slc_functional};
@@ -36,7 +36,7 @@ impl EventListener for ListenerSecondLevelCacheTest {
 }
 
 fn add_listener(
-    em: &dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    em: &dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface,
     event: &'static str,
     message: &'static str,
 ) {
@@ -312,7 +312,7 @@ async fn testPostUpdateFailure() {
         "name",
         Value::string(format!(
             "{state_name}{}",
-            php2rust_doctrine_orm::cache::uniqid("")
+            php2rs_doctrine_orm::cache::uniqid("")
         )),
     );
 
@@ -378,7 +378,7 @@ async fn testCachedNewEntityExists() {
     f.reset_query_log();
 
     assert!(
-        php2rust_doctrine_orm::persisters::EntityPersister::exists(
+        php2rs_doctrine_orm::persisters::EntityPersister::exists(
             &*persister,
             &f.countries[0],
             None
@@ -390,7 +390,7 @@ async fn testCachedNewEntityExists() {
     f.assert_query_count(0);
 
     assert!(
-        !php2rust_doctrine_orm::persisters::EntityPersister::exists(
+        !php2rs_doctrine_orm::persisters::EntityPersister::exists(
             &*persister,
             &slc::country("Foo"),
             None

@@ -4,7 +4,7 @@
 
 #![allow(dead_code, reason = "each test uses a part of the helpers")]
 
-use php2rust_doctrine_orm::mapping::{DefaultNamingStrategy, NamingStrategy};
+use php2rs_doctrine_orm::mapping::{DefaultNamingStrategy, NamingStrategy};
 
 fn short_name(class_name: &str) -> &str {
     class_name

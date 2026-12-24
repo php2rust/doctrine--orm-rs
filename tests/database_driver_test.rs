@@ -18,8 +18,8 @@ use database_driver_test_case::{
     column, convert_to_class_metadata, drop_and_create_table, extract_class_metadata, foreign_key,
     metadata, table,
 };
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{database_driver_test_case, models, orm};
 
@@ -252,11 +252,9 @@ async fn testLoadMetadataFromDatabaseDetail() {
         .edit()
         .unwrap()
         .add_primary_key_constraint(
-            php2rust_doctrine_dbal::schema::PrimaryKeyConstraint::new(
+            php2rs_doctrine_dbal::schema::PrimaryKeyConstraint::new(
                 None,
-                vec![
-                    php2rust_doctrine_dbal::schema::name::UnqualifiedName::unquoted("id").unwrap(),
-                ],
+                vec![php2rs_doctrine_dbal::schema::name::UnqualifiedName::unquoted("id").unwrap()],
                 true,
             )
             .unwrap(),

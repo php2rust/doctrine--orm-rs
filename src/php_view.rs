@@ -13,7 +13,7 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, PhpObject};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject};
 
 /// `Doctrine\ORM\EntityManager`.
 pub const ENTITY_MANAGER: &str = "Doctrine\\ORM\\EntityManager";

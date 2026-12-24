@@ -10,8 +10,8 @@
 )]
 
 use orm::{CMS_MODELS, CMS_PHONENUMBER, CMS_USER, get, new_object, obj, s, set};
-use php_value::Value;
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::orm;
 

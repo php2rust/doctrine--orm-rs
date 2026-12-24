@@ -47,3 +47,12 @@ mod sync_collection;
 pub mod tools;
 pub mod unit_of_work;
 pub mod utility;
+
+/// The crates that the exported macros name, so that a crate that uses the
+/// macros needs no dependency on them.
+#[doc(hidden)]
+pub mod macro_support {
+    pub use php2rs_compatibility_tools::value;
+    pub use php2rs_doctrine_dbal as dbal;
+    pub use php2rs_doctrine_persistence as persistence;
+}

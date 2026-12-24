@@ -2,7 +2,7 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/OffsetPaginator.php src/Tools/Pagination/PaginatorInterface.php
 
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
 
 use super::paginator_query::{PaginatorQuery, QueryOrBuilder, sum_of_first_columns};
 use super::{Window, WindowPage};

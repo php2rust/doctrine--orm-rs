@@ -3,13 +3,13 @@
 //!
 //! The driver is a persistence [`FileDriver`] over [`XmlDriver`] (the
 //! abstract methods); [`XmlDriver::create`] is the constructor. The files
-//! are read with php2rust-dom, and the tree is read as `SimpleXML` reads it:
+//! are read with `php2rs_compatibility_tools::dom`, and the tree is read as `SimpleXML` reads it:
 //! `$element->name` and iteration see the child elements that have no
 //! namespace prefix, `$element['name']` the attributes without one, and
 //! `(string) $element` the element's own text and CDATA children.
 //!
-//! XSD validation (`$isXsdValidationEnabled`) runs when php2rust-dom can
-//! read `doctrine-mapping.xsd`. The pinned php2rust-dom refuses it
+//! XSD validation (`$isXsdValidationEnabled`) runs when `php2rs_compatibility_tools::dom` can
+//! read `doctrine-mapping.xsd`. The pinned `php2rs_compatibility_tools::dom` refuses it
 //! (`xs:complexContent`, `xs:token`), and then the documents are not
 //! validated. `parseOptions()`'s `<object class="..."/>` is the class's
 //! `newInstanceWithoutConstructor()` (the port runs no PHP constructor);
@@ -20,13 +20,14 @@
 
 use std::sync::{Arc, OnceLock};
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
-use php2rust_doctrine_persistence::mapping::driver::{
+use php2rs_compatibility_tools::dom::{Document, LoadOptions, NodeId, NodeType, Schema};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::{dom, value as php_value};
+use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
+use php2rs_doctrine_persistence::mapping::driver::{
     FileDriver, FileDriverImpl, FileDriverLocator, FileLocator, SymfonyFileLocator,
 };
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
-use php2rust_dom::{Document, LoadOptions, NodeId, NodeType, Schema};
+use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 use crate::events;
 use crate::mapping::class_metadata::{self as cm, ClassMetadata, ClassMetadataInfo};
@@ -818,7 +819,7 @@ impl XmlDriver {
             )
         })?;
         // simplexml_load_string() gives false for what does not load.
-        let document = php2rust_dom::load_xml(&source, LoadOptions::default())
+        let document = dom::load_xml(&source, LoadOptions::default())
             .ok()
             .and_then(|loaded| loaded.document)
             .ok_or_else(|| Thrown::new("AssertionError", "assert($xmlElement !== false)", 0))?;
@@ -859,7 +860,7 @@ impl XmlDriver {
     }
 
     /// `validateMapping()`: the document against `doctrine-mapping.xsd`,
-    /// when php2rust-dom can read the schema.
+    /// when `php2rs_compatibility_tools::dom` can read the schema.
     fn validate_mapping(&self, file: &str) -> Result<(), Thrown> {
         static SCHEMA: OnceLock<Option<Schema>> = OnceLock::new();
 
@@ -876,7 +877,7 @@ impl XmlDriver {
         // `$document->load($file)`; what does not load leaves an empty
         // document, which the schema rejects.
         let source = std::fs::read(file).unwrap_or_default();
-        let loaded = php2rust_dom::load_xml(&source, LoadOptions::default()).ok();
+        let loaded = dom::load_xml(&source, LoadOptions::default()).ok();
         let Some(document) = loaded.and_then(|loaded| loaded.document) else {
             return Err(mapping_exception::from_lib_xml_errors(&[]));
         };
@@ -1012,7 +1013,7 @@ fn parse_object_element(object_element: &XmlElement) -> Result<Value, Thrown> {
     };
     // DBAL's default expressions are Rust objects, not registered classes.
     {
-        use php2rust_doctrine_dbal::schema::{
+        use php2rs_doctrine_dbal::schema::{
             CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpressionObject,
         };
         match class_name.trim_start_matches('\\') {

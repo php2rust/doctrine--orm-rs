@@ -6,7 +6,7 @@
 #![allow(clippy::unwrap_used, reason = "a panic is a test failure")]
 #![allow(non_snake_case)]
 
-use php2rust_doctrine_orm::tools::pagination::Window;
+use php2rs_doctrine_orm::tools::pagination::Window;
 
 #[test]
 fn testGetters() {

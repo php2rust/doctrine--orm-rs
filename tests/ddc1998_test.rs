@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, PhpObject, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -37,7 +37,7 @@ impl Type for DDC1998Type {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 

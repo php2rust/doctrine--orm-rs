@@ -13,10 +13,10 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, Value, php_array};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::ENTITY_MISSING_ASSIGNED_ID;
-use php2rust_doctrine_orm::id::AssignedGenerator;
+use php2rs_compatibility_tools::value::{Object, Value, php_array};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::ENTITY_MISSING_ASSIGNED_ID;
+use php2rs_doctrine_orm::id::AssignedGenerator;
 
 use crate::orm;
 

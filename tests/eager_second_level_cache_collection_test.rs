@@ -12,8 +12,8 @@
 )]
 
 use orm::{append, count_of, get, s, set, set_obj};
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
 use ticket::{class, new};
 
 use crate::{orm, slc_functional, ticket};

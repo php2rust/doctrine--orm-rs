@@ -14,9 +14,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
 use ticket::*;
 
 use crate::{custom_types, orm, ticket};
@@ -76,14 +76,14 @@ impl Type for GH5988CustomIdObjectHashType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 }
 
 #[tokio::test]
 async fn testDelete() {
-    if !php2rust_doctrine_dbal::types::has_type(GH5988_CUSTOM_ID_OBJECT_HASH_TYPE) {
+    if !php2rs_doctrine_dbal::types::has_type(GH5988_CUSTOM_ID_OBJECT_HASH_TYPE) {
         ticket::add_type(
             GH5988_CUSTOM_ID_OBJECT_HASH_TYPE,
             Arc::new(GH5988CustomIdObjectHashType),

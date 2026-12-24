@@ -17,11 +17,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cache::{entry_mock, key_mock};
-use php_value::Value;
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::cache::{
-    ConcurrentRegion, DefaultRegion, FileLockRegion, Region, uniqid,
-};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::{ConcurrentRegion, DefaultRegion, FileLockRegion, Region, uniqid};
 
 use crate::cache;
 

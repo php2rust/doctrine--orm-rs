@@ -8,10 +8,11 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::types;
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::types;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::typed_field_mapper::enum_backing_type;

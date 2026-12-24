@@ -7,14 +7,14 @@
 //! src/Id/IdentityGenerator.php, src/Id/BigIntegerIdentityGenerator.php,
 //! src/Mapping/JoinColumns.php)
 
-use php_value::Value;
-use php2rust_doctrine_orm::default_proxy_class_name_resolver::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::default_proxy_class_name_resolver::{
     DEPRECATION_LINK, DefaultProxyClassNameResolver, resolve,
 };
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::id::IdGenerator;
-use php2rust_doctrine_orm::mapping::attributes::{self, JoinColumn, JoinColumns, MappingAttribute};
-use php2rust_doctrine_persistence::mapping::ProxyClassNameResolver;
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::id::IdGenerator;
+use php2rs_doctrine_orm::mapping::attributes::{self, JoinColumn, JoinColumns, MappingAttribute};
+use php2rs_doctrine_persistence::mapping::ProxyClassNameResolver;
 
 #[test]
 fn resolves_the_class_after_the_last_marker() {

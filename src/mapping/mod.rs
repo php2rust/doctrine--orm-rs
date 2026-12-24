@@ -5,7 +5,7 @@
 
 use std::sync::Once;
 
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
 pub mod association_mapping;
 pub mod attributes;
@@ -51,11 +51,11 @@ pub fn register_orm_classes() {
         // `interface InternalProxy extends Proxy`.
         register_class(
             ClassInfo::interface(crate::object::INTERNAL_PROXY)
-                .implements(php2rust_doctrine_persistence::proxy::CLASS),
+                .implements(php2rs_doctrine_persistence::proxy::CLASS),
         );
         register_class(
             ClassInfo::class(mapping_exception::CLASS)
-                .extends(php2rust_doctrine_persistence::mapping::mapping_exception::CLASS)
+                .extends(php2rs_doctrine_persistence::mapping::mapping_exception::CLASS)
                 .implements("Doctrine\\ORM\\Exception\\ORMException"),
         );
         for class in [

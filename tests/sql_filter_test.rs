@@ -24,22 +24,23 @@ use orm::{
     CMS_ADDRESS, CMS_ARTICLE, CMS_GROUP, CMS_MODELS, CMS_USER, add_group, cms_address, cms_article,
     cms_group, cms_user_with, get, set,
 };
-use php_value::{PhpArray, PhpString, Thrown, Value, php_array};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, ConnectionOverrides, Exception};
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadataInfo;
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::query::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value, php_array};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Connection, ConnectionOverrides, Exception};
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadataInfo;
+use php2rs_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::query::{
     FilterCollection, FilterCollectionOverrides, FilterConstraint, SqlFilter, register_filter_class,
 };
-use php2rust_doctrine_persistence::php_reflection::ReflectionClass;
+use php2rs_doctrine_persistence::php_reflection::ReflectionClass;
 
 use crate::{company, orm, stub_connection};
 
@@ -478,7 +479,7 @@ fn use_cms_group_prefix_filter(em: &dyn EntityManagerInterface) {
         .unwrap();
 }
 
-async fn count_result(query: &php2rust_doctrine_orm::query::Query) -> usize {
+async fn count_result(query: &php2rs_doctrine_orm::query::Query) -> usize {
     match query.get_result(HYDRATE_OBJECT).await.unwrap() {
         Value::Array(rows) => rows.len(),
         other => panic!("not a result list: {other:?}"),
@@ -635,7 +636,7 @@ async fn testSQLFilterGetConnection() {
             &self.wrapped
         }
 
-        fn get_connection(&self) -> &Arc<php2rust_doctrine_dbal::Connection> {
+        fn get_connection(&self) -> &Arc<php2rs_doctrine_dbal::Connection> {
             self.get_connection_calls
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             self.wrapped.get_connection()

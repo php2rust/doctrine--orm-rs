@@ -11,18 +11,16 @@
 
 use std::sync::Arc;
 
-use php_value::vectors::phpunit_equals;
-use php_value::{Thrown, Value, php_array};
-use php2rust_doctrine_orm::id::IdGenerator;
-use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadata;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::{
-    ClassMetadataFactory, FactoryConfiguration, mapping_exception,
-};
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Thrown, Value, php_array};
+use php2rs_doctrine_orm::id::IdGenerator;
+use php2rs_doctrine_orm::mapping::class_metadata::ClassMetadata;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::{ClassMetadataFactory, FactoryConfiguration, mapping_exception};
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, RuntimeReflectionService,
 };
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::models;
 

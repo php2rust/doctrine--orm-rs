@@ -17,14 +17,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use orm::*;
-use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, StringType, Type};
-use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::object::{Call, invoke, method, register_method, void_method};
-use php2rust_doctrine_orm::query::SortDirection;
-use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, StringType, Type};
+use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::object::{Call, invoke, method, register_method, void_method};
+use php2rs_doctrine_orm::query::SortDirection;
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -126,7 +126,7 @@ impl Type for GH7820LineTextType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         StringType.get_sql_declaration(column, platform)
     }
 
@@ -158,7 +158,7 @@ impl Type for GH7820LineTextType {
 }
 
 async fn set_up() -> Arc<dyn EntityManagerInterface> {
-    if !php2rust_doctrine_dbal::types::has_type(GH7820_LINE_TEXT_TYPE) {
+    if !php2rs_doctrine_dbal::types::has_type(GH7820_LINE_TEXT_TYPE) {
         ticket::add_type(GH7820_LINE_TEXT_TYPE, Arc::new(GH7820LineTextType));
     }
 

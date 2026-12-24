@@ -14,13 +14,13 @@
 )]
 
 use orm::*;
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use ticket::*;
 
 use crate::{orm, ticket};
 
 async fn set_up()
--> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
+-> std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::set_up(&["GH10532A", "GH10532B", "GH10532C", "GH10532X"]).await
 }
 

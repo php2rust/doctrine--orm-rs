@@ -38,7 +38,7 @@ pub use custom_hydrator::{
 pub(crate) use custom_hydrator::{hydrate_fetched, new_hydrator_of_class};
 pub use iterable::Iterable;
 use object_hydrator::ObjectHydrator;
-use php_value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::persistent_collection::PersistentCollection;
@@ -463,7 +463,7 @@ pub async fn to_iterable(
 pub async fn to_iterable_from_statement(
     em: &Arc<dyn EntityManagerInterface>,
     hydration_mode: i64,
-    stmt: &mut php2rust_doctrine_dbal::Result<'_>,
+    stmt: &mut php2rs_doctrine_dbal::Result<'_>,
     rsm: &ResultSetMapping,
     hints: &Hints,
     extra: HydrationHints,

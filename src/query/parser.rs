@@ -13,9 +13,9 @@
 use std::cell::RefCell;
 use std::fmt::Write as _;
 
-use php_value::{Key, PhpString, Thrown, Value};
-use php2rust_doctrine_lexer::{AbstractLexer, Token};
-use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
+use php2rs_compatibility_tools::value::{Key, PhpString, Thrown, Value};
+use php2rs_doctrine_lexer::{AbstractLexer, Token};
+use php2rs_doctrine_persistence::php_reflection::{self, ClassKind};
 
 use crate::deprecations;
 use crate::mapping::ordered_map::OrderedMap;
@@ -605,7 +605,7 @@ impl<'a> Parser<'a> {
                 info.kind() == ClassKind::Class
                     && !info.is_abstract()
                     && constructor.as_ref().is_none_or(
-                        php2rust_doctrine_persistence::php_reflection::MethodInfo::is_public,
+                        php2rs_doctrine_persistence::php_reflection::MethodInfo::is_public,
                     )
             });
 

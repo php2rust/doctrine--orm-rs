@@ -9,7 +9,8 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Value};
 
 use super::CacheKey;
 

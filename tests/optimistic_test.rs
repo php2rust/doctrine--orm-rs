@@ -16,12 +16,12 @@
 use std::sync::Arc;
 
 use orm::{get, new_object, obj, s, set};
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::{LockMode, ParameterTypes};
-use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::optimistic_lock_entity;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::{LockMode, ParameterTypes};
+use php2rs_doctrine_orm::collection_object::downcast;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::optimistic_lock_entity;
 
 use crate::orm;
 

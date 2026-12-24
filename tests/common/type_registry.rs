@@ -11,7 +11,7 @@ use std::any::TypeId;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use php2rust_doctrine_dbal::types::{Type, TypeArgument, add_type, has_type, override_type};
+use php2rs_doctrine_dbal::types::{Type, TypeArgument, add_type, has_type, override_type};
 
 use crate::poison::IgnorePoison;
 

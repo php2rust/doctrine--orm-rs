@@ -8,9 +8,10 @@ use std::fmt;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use php_value::{Key, Thrown};
-use php2rust_doctrine_dbal::platforms::TrimMode;
-use php2rust_doctrine_dbal::types::Type;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Thrown};
+use php2rs_doctrine_dbal::platforms::TrimMode;
+use php2rs_doctrine_dbal::types::Type;
 
 use super::{AggregateExpression, Node, SharedPathExpression};
 use crate::query::parser::Parser;

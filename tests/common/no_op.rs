@@ -5,11 +5,11 @@
 
 #![allow(dead_code, reason = "each test binary uses a part of the helpers")]
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::query::ast::Node;
-use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
-use php2rust_doctrine_orm::query::sql_walker::dispatch;
-use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::query::ast::Node;
+use php2rs_doctrine_orm::query::ast::functions::FunctionNode;
+use php2rs_doctrine_orm::query::sql_walker::dispatch;
+use php2rs_doctrine_orm::query::{Parser, SqlWalker, TokenType};
 
 pub const NO_OP: &str = "Doctrine\\Tests\\ORM\\Functional\\NoOp";
 

@@ -18,8 +18,8 @@ pub mod functions;
 use std::cell::RefCell;
 
 pub use functions::FunctionNode;
-use php_value::numeric::is_numeric;
-use php_value::{Key, Thrown};
+use php2rs_compatibility_tools::value::numeric::is_numeric;
+use php2rs_compatibility_tools::value::{Key, Thrown};
 
 use super::query_exception;
 

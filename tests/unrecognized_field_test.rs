@@ -4,7 +4,7 @@
 
 #![allow(non_snake_case)]
 
-use php2rust_doctrine_orm::exception::{UNRECOGNIZED_FIELD, unrecognized_field};
+use php2rs_doctrine_orm::exception::{UNRECOGNIZED_FIELD, unrecognized_field};
 
 /// `Doctrine\Tests\Models\Taxi\Car::class`.
 const CAR: &str = "Doctrine\\Tests\\Models\\Taxi\\Car";

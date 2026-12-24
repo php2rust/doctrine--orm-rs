@@ -15,12 +15,11 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_orm::collection_object::{
-    self as coll, ArrayCollectionObject, CollectionRef,
-};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, CollectionRef};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, rot13};
 

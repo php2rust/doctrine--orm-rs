@@ -12,9 +12,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::tools::console::command::RunDqlCommand;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::tools::console::command::RunDqlCommand;
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
 

@@ -22,9 +22,10 @@
 use std::fmt::Debug;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::{Criteria, SortDirection};
-use php2rust_doctrine_dbal::LockMode;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::{Criteria, SortDirection};
+use php2rs_doctrine_dbal::LockMode;
 
 use super::exception::cannot_update_read_only_entity;
 use super::hydrator::{EntityHydrator, em_of};

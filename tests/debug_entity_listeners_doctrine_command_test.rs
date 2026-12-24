@@ -13,13 +13,13 @@
 
 use std::sync::Arc;
 
-use php_value::{Thrown, Value};
-use php2rust_doctrine_event_manager::EventManager;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::tools::console::command::debug::DebugEntityListenersDoctrineCommand;
-use php2rust_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_event_manager::EventManager;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::tools::console::command::debug::DebugEntityListenersDoctrineCommand;
+use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::completion::completion_input::CompletionInput;
 use symfony_console::completion::suggestion::CompletionSuggestions;

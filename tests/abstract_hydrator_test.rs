@@ -15,15 +15,15 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::internal::hydration::{
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::internal::hydration::{
     AbstractHydrator, HydrationContext, build_enum, hydrate_all_with, to_iterable_with,
 };
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::{models, orm};
 
@@ -151,7 +151,7 @@ async fn testOnClearEventListenerIsDetachedOnCleanup() {
         .execute_query(
             NO_ROWS,
             &PhpArray::new(),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();
@@ -174,7 +174,7 @@ async fn testHydrateAllRegistersAndClearsAllAttachedListeners() {
         .execute_query(
             NO_ROWS,
             &PhpArray::new(),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();
@@ -198,7 +198,7 @@ async fn testHydrateAllClearsAllAttachedListenersEvenOnError() {
         .execute_query(
             NO_ROWS,
             &PhpArray::new(),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();

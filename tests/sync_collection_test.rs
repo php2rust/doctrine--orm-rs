@@ -6,10 +6,10 @@
 //! Upstream: none (the behaviour of doctrine/orm src/PersistentCollection.php
 //! and doctrine/collections `AbstractLazyCollection`)
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_collections::{Collection, ReadableCollection};
-use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_collections::{Collection, ReadableCollection};
+use php2rs_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::orm::{self, get, new_object, s, set};
 

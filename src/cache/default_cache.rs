@@ -10,8 +10,8 @@
 use std::fmt::Debug;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use super::hydrator::em_of;
 use super::query_cache::QueryCache;

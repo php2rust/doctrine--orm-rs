@@ -19,16 +19,17 @@
 use std::sync::Arc;
 
 use orm::{CMS_USER, s};
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::{ArrayParameterType, LockMode, ParameterType, WrapperParameterType};
-use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::{HINT_LOCK_MODE, HYDRATE_OBJECT, Hint};
-use php2rust_doctrine_orm::query::{Parameter, Query};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriverChain;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::{ArrayParameterType, LockMode, ParameterType, WrapperParameterType};
+use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::{HINT_LOCK_MODE, HYDRATE_OBJECT, Hint};
+use php2rs_doctrine_orm::query::{Parameter, Query};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriverChain;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::unit_of_work_mock::UnitOfWorkMock;
 use crate::{models, orm};
@@ -381,7 +382,7 @@ async fn testProcessParameterValueIterable() {
     for (key, city) in base_array.iter() {
         let name = match city {
             Value::String(name) if name.as_bytes() == b"St Julien" => "StJulien".to_owned(),
-            other => php2rust_doctrine_orm::utility::to_text(other),
+            other => php2rs_doctrine_orm::utility::to_text(other),
         };
         enums.insert(
             key.clone(),
@@ -457,11 +458,8 @@ async fn testProcessParameterValueValueObjectWithDriverChain() {
     let driver_chain = MappingDriverChain::new();
     driver_chain.add_driver(
         Arc::new(
-            php2rust_doctrine_orm::mapping::driver::AttributeDriver::new(
-                Vec::<String>::new(),
-                true,
-            )
-            .unwrap(),
+            php2rs_doctrine_orm::mapping::driver::AttributeDriver::new(Vec::<String>::new(), true)
+                .unwrap(),
         ),
         "Foo",
     );
@@ -787,7 +785,7 @@ async fn insert_user(em: &dyn EntityManagerInterface, id: i64) {
         .insert(
             "cms_users",
             &params,
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();
@@ -830,7 +828,7 @@ async fn testResultCacheCaching() {
         .execute_statement(
             "DELETE FROM cms_users",
             &PhpArray::new(),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();
@@ -896,7 +894,7 @@ async fn testResultCacheEviction() {
         .execute_statement(
             "DELETE FROM cms_users WHERE id = 2",
             &PhpArray::new(),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();

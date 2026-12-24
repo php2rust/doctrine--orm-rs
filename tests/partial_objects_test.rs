@@ -12,7 +12,7 @@
 )]
 
 use orm::*;
-use php_value::{Object, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
 
 use crate::orm;
 
@@ -20,7 +20,7 @@ const DQL: &str = "SELECT PARTIAL u.{id, name} FROM Doctrine\\Tests\\Models\\CMS
 
 fn keys(data: &PhpArray) -> Vec<String> {
     data.iter()
-        .map(|(key, _)| php2rust_doctrine_orm::utility::key_text(key))
+        .map(|(key, _)| php2rs_doctrine_orm::utility::key_text(key))
         .collect()
 }
 

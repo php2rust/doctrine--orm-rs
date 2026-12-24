@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 fn invalid_argument(message: &str) -> Thrown {
     Thrown::new("InvalidArgumentException", message, 0)

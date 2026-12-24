@@ -16,11 +16,11 @@ use std::sync::Arc;
 
 use company::*;
 use orm::*;
-use php_value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::Parameter;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::Parameter;
 
 use crate::{company, orm};
 

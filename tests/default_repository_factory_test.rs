@@ -17,10 +17,10 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
-use php2rust_doctrine_orm::repository::{DefaultRepositoryFactory, RepositoryFactory};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_orm::repository::{DefaultRepositoryFactory, RepositoryFactory};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::orm;
 
@@ -56,9 +56,9 @@ fn create_entity_manager(metadata: ClassMetadataInfo) -> Arc<dyn EntityManagerIn
 
 #[tokio::test]
 async fn registered_repository_methods_follow_inheritance_and_override_magic_calls() {
-    use php_value::Value;
-    use php2rust_doctrine_orm::entity_repository::{EntityRepository, register_repository_method};
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+    use php2rs_compatibility_tools::value::Value;
+    use php2rs_doctrine_orm::entity_repository::{EntityRepository, register_repository_method};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     const PARENT: &str = "Tests\\RepositoryDispatchParent";
     const CHILD: &str = "Tests\\RepositoryDispatchChild";

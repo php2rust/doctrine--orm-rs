@@ -6,9 +6,9 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 
 use md5::{Digest, Md5};
-use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_persistence::mapping::driver::{StaticPHPDriver, StaticPHPDriverPaths};
+use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_persistence::mapping::driver::{StaticPHPDriver, StaticPHPDriverPaths};
 
 use crate::{models, orm, ticket};
 
@@ -32,7 +32,7 @@ fn generate_id(_em: &dyn EntityManagerInterface, entity: Option<&Object>) -> Res
 #[tokio::test]
 async fn testTicket() {
     models::register();
-    php2rust_doctrine_orm::id::register_custom_generator(
+    php2rs_doctrine_orm::id::register_custom_generator(
         &ticket::class("DDC2415Generator"),
         generate_id,
     );

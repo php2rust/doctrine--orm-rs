@@ -23,8 +23,8 @@ mod listeners_invoker;
 use std::sync::Arc;
 
 pub use listeners_invoker::ListenersInvoker;
-use php_value::{Handle, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_event_manager::EventArgs;
+use php2rs_compatibility_tools::value::{Handle, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_event_manager::EventArgs;
 
 use crate::entity_manager_interface::EntityManagerInterface;
 
@@ -312,7 +312,7 @@ impl OnClassMetadataNotFoundEventArgs {
 impl EventArgs for OnClassMetadataNotFoundEventArgs {}
 
 /// What a listener threw, as a `Thrown`.
-pub fn listener_error(e: php2rust_doctrine_event_manager::ListenerError) -> Thrown {
+pub fn listener_error(e: php2rs_doctrine_event_manager::ListenerError) -> Thrown {
     match e.downcast::<Thrown>() {
         Ok(thrown) => *thrown,
         Err(other) => Thrown::new("Exception", other.to_string(), 0),

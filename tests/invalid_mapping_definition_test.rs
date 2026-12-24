@@ -9,8 +9,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rust_doctrine_orm::mapping::mapping_exception;
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_orm::mapping::mapping_exception;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::orm;
 

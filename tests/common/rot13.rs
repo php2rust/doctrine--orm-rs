@@ -7,9 +7,9 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
 
 /// `Doctrine\Tests\DbalTypes\Rot13Type`: shifts every letter by 13 places
 /// in the alphabet (ROT13 encoding).
@@ -41,7 +41,7 @@ impl Type for Rot13Type {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 

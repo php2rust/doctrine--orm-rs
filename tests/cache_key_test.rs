@@ -5,8 +5,8 @@
 
 #![allow(non_snake_case)]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::cache::{CacheKey, CollectionCacheKey, EntityCacheKey};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::cache::{CacheKey, CollectionCacheKey, EntityCacheKey};
 
 fn id(values: &[(&str, Value)]) -> PhpArray {
     values

@@ -11,10 +11,10 @@
 )]
 
 use orm::get;
-use php_value::Value;
-use php_value::constants::Registry;
-use php_value::serialize::{self, Classes};
-use php2rust_doctrine_orm::object::{allow_unserialize, register_method, void_method};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::constants::Registry;
+use php2rs_compatibility_tools::value::serialize::{self, Classes};
+use php2rs_doctrine_orm::object::{allow_unserialize, register_method, void_method};
 use ticket::*;
 
 use crate::{orm, ticket};

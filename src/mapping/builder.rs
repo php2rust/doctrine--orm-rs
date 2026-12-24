@@ -9,7 +9,7 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use crate::mapping::association_mapping::{MANY_TO_MANY, MANY_TO_ONE, ONE_TO_MANY, ONE_TO_ONE};
 use crate::mapping::class_metadata::{self as cm, ClassMetadata, ClassMetadataInfo};

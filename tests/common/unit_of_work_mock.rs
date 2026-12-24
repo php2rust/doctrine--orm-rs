@@ -9,10 +9,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::unit_of_work::{UnitOfWork, UnitOfWorkOverrides};
+use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::unit_of_work::{UnitOfWork, UnitOfWorkOverrides};
 
 /// The mocked methods' call counts. A mocked method does nothing and
 /// gives its type's default, as a PHPUnit mock's method does.

@@ -14,8 +14,8 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::tools::schema_validator::SchemaValidator;
 
 use crate::orm;
 

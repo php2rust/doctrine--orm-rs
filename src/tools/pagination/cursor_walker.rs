@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
 
 use crate::mapping::ClassMetadata;
 use crate::query::ast::{

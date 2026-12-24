@@ -9,8 +9,8 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
-use php2rust_doctrine_persistence::mapping::driver::FileDriverLocator;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_persistence::mapping::driver::FileDriverLocator;
 
 use crate::cache::apcu_adapter::ApcuAdapter;
 use crate::cache::pool::{ArrayAdapter, CacheItemPool};

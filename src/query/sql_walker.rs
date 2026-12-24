@@ -16,10 +16,10 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use php_value::numeric::is_numeric;
-use php_value::object::EnumCase;
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_dbal::{Exception, LockMode, WrapperParameterType};
+use php2rs_compatibility_tools::value::numeric::is_numeric;
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_dbal::{Exception, LockMode, WrapperParameterType};
 
 use crate::deprecations;
 use crate::mapping::class_metadata::FETCH_EAGER;
@@ -2542,7 +2542,7 @@ pub mod base {
         column: &str,
     ) -> Result<String, Thrown> {
         let type_ =
-            php2rust_doctrine_dbal::types::get_type(type_name).map_err(|e| dbal_error(e.into()))?;
+            php2rs_doctrine_dbal::types::get_type(type_name).map_err(|e| dbal_error(e.into()))?;
         let platform = w.get_entity_manager().get_database_platform();
         Ok(type_
             .convert_to_php_value_sql(column.as_bytes(), platform)
@@ -2669,7 +2669,7 @@ pub mod base {
                             "Implementing Doctrine\\ORM\\Query\\AST\\TypedExpression is deprecated, implement Doctrine\\ORM\\Query\\AST\\ExpressionWithReturnType instead.".to_owned()
                         });
                         let type_ = type_?;
-                        let type_name = php2rust_doctrine_dbal::types::lookup_name(&type_)
+                        let type_name = php2rs_doctrine_dbal::types::lookup_name(&type_)
                             .map_err(|e| dbal_error(e.into()))?;
                         rsm(w, |rsm| {
                             rsm.add_scalar_result(&column_alias, result_alias.clone(), &type_name);
@@ -3649,8 +3649,8 @@ pub mod base {
             && let WrapperParameterType::Name(type_name) = parameter.get_type()
         {
             let type_name = type_name.to_string_lossy().into_owned();
-            if php2rust_doctrine_dbal::types::has_type(&type_name) {
-                let type_ = php2rust_doctrine_dbal::types::get_type(&type_name)
+            if php2rs_doctrine_dbal::types::has_type(&type_name) {
+                let type_ = php2rs_doctrine_dbal::types::get_type(&type_name)
                     .map_err(|e| dbal_error(e.into()))?;
                 return Ok(type_
                     .convert_to_database_value_sql(
@@ -3704,7 +3704,7 @@ pub mod base {
             let metadata_name = metadata.read().name.clone();
 
             if metadata_name != root_name
-                && !php2rust_doctrine_persistence::php_reflection::is_a(&metadata_name, &root_name)
+                && !php2rs_doctrine_persistence::php_reflection::is_a(&metadata_name, &root_name)
             {
                 return Err(query_exception::instance_of_unrelated_class(
                     class_name, &root_name,

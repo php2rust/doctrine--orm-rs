@@ -19,9 +19,10 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use php_value::object::GenericObject;
-use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
 
 use crate::collection_object::{ArrayCollectionObject, key_argument, pairs};
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -687,7 +688,7 @@ impl PersistentCollection {
             &back_ref_field_name,
             self.get_owner().map_or(Value::Null, Value::Object),
         );
-        let expression: php2rust_doctrine_collections::expr::Expression =
+        let expression: php2rs_doctrine_collections::expr::Expression =
             match criteria.get_where_expression() {
                 Some(expression) => builder
                     .and_x([expression.clone(), owner_expression.into()])?

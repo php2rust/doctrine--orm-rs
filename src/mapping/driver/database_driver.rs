@@ -11,14 +11,14 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use php_value::{Key, PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, Index, IndexType, Table,
 };
-use php2rust_doctrine_dbal::types::{self, Types};
-use php2rust_doctrine_inflector::{Inflector, InflectorFactory};
-use php2rust_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_dbal::types::{self, Types};
+use php2rs_doctrine_inflector::{Inflector, InflectorFactory};
+use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
 
 use crate::exception::from_dbal;
 use crate::mapping::class_metadata::{self as cm, ClassMetadataInfo};

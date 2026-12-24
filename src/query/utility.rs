@@ -10,8 +10,8 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
 
 use crate::mapping::ClassMetadata;
 use crate::mapping::quote_strategy::platform_is_a;

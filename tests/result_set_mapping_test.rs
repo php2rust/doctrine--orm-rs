@@ -2,7 +2,7 @@
 
 #![allow(non_snake_case)]
 
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 const CMS_USER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsUser";
 const CMS_PHONENUMBER: &str = "Doctrine\\Tests\\Models\\CMS\\CmsPhonenumber";

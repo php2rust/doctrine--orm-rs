@@ -12,7 +12,7 @@
 )]
 
 use orm::*;
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::orm;
 

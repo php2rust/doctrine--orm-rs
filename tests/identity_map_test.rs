@@ -15,11 +15,11 @@ use orm::{
     CMS_ADDRESS, CMS_MODELS, CMS_USER, add_phonenumber, cms_address, cms_phonenumber,
     cms_user_with, count_of, get, same, same_value, set, set_address,
 };
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::query::context::{HINT_REFRESH, Hint};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::query::context::{HINT_REFRESH, Hint};
 
 use crate::orm;
 

@@ -17,9 +17,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -33,7 +33,7 @@ async fn set_up() -> Arc<dyn EntityManagerInterface> {
         .execute_statement(
             "PRAGMA foreign_keys = ON",
             &PhpArray::new(),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();

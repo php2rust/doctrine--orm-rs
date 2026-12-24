@@ -8,7 +8,7 @@ use std::fmt::Debug;
 use std::path::MAIN_SEPARATOR;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use super::collection_persister::{AbstractCollectionPersister, CachedCollectionPersister};
 use super::default_cache::{Cache, DefaultCache};

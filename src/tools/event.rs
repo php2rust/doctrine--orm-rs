@@ -10,8 +10,8 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php2rust_doctrine_dbal::schema::{Schema, Table};
-use php2rust_doctrine_event_manager::EventArgs;
+use php2rs_doctrine_dbal::schema::{Schema, Table};
+use php2rs_doctrine_event_manager::EventArgs;
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::ClassMetadata;

@@ -19,17 +19,18 @@
 
 use std::sync::{Arc, Once};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::{Connection, DriverManager, ParameterTypes};
-use php2rust_doctrine_event_manager::{EventManager, EventManagerInterface};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::object::{EntityObject, register_listener_method};
-use php2rust_doctrine_orm::tools::SchemaTool;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::{Connection, DriverManager, ParameterTypes};
+use php2rs_doctrine_event_manager::{EventManager, EventManagerInterface};
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::entity_manager::EntityManager;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::object::{EntityObject, register_listener_method};
+use php2rs_doctrine_orm::tools::SchemaTool;
 
 use super::models;
 
@@ -172,17 +173,17 @@ pub fn new_object(class: &str) -> Object {
 pub fn construct(class: &str, arguments: &[Value]) -> Object {
     models::register();
     register_methods();
-    php2rust_doctrine_orm::object::construct(class, arguments)
+    php2rs_doctrine_orm::object::construct(class, arguments)
         .unwrap_or_else(|e| panic!("new {class}(): {e:?}"))
 }
 
 /// `$object->$method(...$arguments)`: the model's method (D2).
 pub fn call(object: &Object, method: &str, arguments: &[Value]) -> Value {
     register_methods();
-    php2rust_doctrine_orm::object::invoke(
+    php2rs_doctrine_orm::object::invoke(
         object,
         method,
-        php2rust_doctrine_orm::object::Call::with(arguments),
+        php2rs_doctrine_orm::object::Call::with(arguments),
     )
     .unwrap_or_else(|e| panic!("{}::{method}(): {e:?}", object.class()))
 }
@@ -643,8 +644,8 @@ pub fn obj(value: &Value) -> Object {
 }
 
 /// `IterableTester::assertResultsAreTheSame($query)`.
-pub async fn assert_results_are_the_same(query: &php2rust_doctrine_orm::query::Query) {
-    use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
+pub async fn assert_results_are_the_same(query: &php2rs_doctrine_orm::query::Query) {
+    use php2rs_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
     for mode in [HYDRATE_OBJECT, HYDRATE_ARRAY] {
         let result = query.get_result(mode).await.unwrap();
         // iterableToArray(): iterator_to_array($iterable, true)

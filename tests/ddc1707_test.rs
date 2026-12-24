@@ -12,8 +12,8 @@
 )]
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::events;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::events;
 use ticket::*;
 
 use crate::{orm, ticket};

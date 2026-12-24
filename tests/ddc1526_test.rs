@@ -11,8 +11,8 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
 use ticket::*;
 
 use crate::{orm, ticket};

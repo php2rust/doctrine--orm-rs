@@ -10,8 +10,8 @@
 
 use std::sync::{Arc, Weak};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::configuration::proxy_factory::{AUTOGENERATE_ALWAYS, AUTOGENERATE_NEVER};
 use crate::entity_manager_interface::EntityManagerInterface;

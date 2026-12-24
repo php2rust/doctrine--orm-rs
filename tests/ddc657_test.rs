@@ -15,9 +15,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::Value;
-use php_value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -164,7 +164,7 @@ async fn testTicketSingleResult() {
 
 #[tokio::test]
 async fn testTicketResult() {
-    use php2rust_doctrine_orm::collection_object::downcast;
+    use php2rs_doctrine_orm::collection_object::downcast;
     let em = set_up().await;
     let query = em.create_query(&format!(
         "SELECT d.id, d.time, d.date, d.datetime FROM {DATE_TIME_MODEL} d ORDER BY d.date ASC"

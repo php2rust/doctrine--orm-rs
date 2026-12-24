@@ -8,15 +8,15 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_orm::cache::exception::EXCEPTION_CACHE_EXCEPTION;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_orm::cache::exception::EXCEPTION_CACHE_EXCEPTION;
+use php2rs_doctrine_orm::cache::{
     CacheEntry, CacheKey, EntityCacheEntry, EntityCacheKey, MODE_GET, MODE_NORMAL, MODE_PUT,
     MODE_REFRESH, QueryCacheEntry, QueryCacheKey,
 };
-use php2rust_doctrine_orm::query::context::Hint;
-use php2rust_doctrine_orm::query::dql_query::{HINT_CACHE_EVICT, HINT_FORCE_PARTIAL_LOAD};
-use php2rust_doctrine_orm::query::{Query, ResultSetMapping};
+use php2rs_doctrine_orm::query::context::Hint;
+use php2rs_doctrine_orm::query::dql_query::{HINT_CACHE_EVICT, HINT_FORCE_PARTIAL_LOAD};
+use php2rs_doctrine_orm::query::{Query, ResultSetMapping};
 use slc_functional::{
     ATTRACTION, CITY, COUNTRY, Fixture, STATE, assert_instance_of, count, entities, get_at,
     get_one, id, name, set_up,
@@ -1062,7 +1062,7 @@ fn assert_cache_exception(result: Result<Value, Thrown>, message: &str) {
     let e = result.expect_err("expected a CacheException");
     assert!(
         e.class == EXCEPTION_CACHE_EXCEPTION
-            || php2rust_doctrine_persistence::php_reflection::is_a(
+            || php2rs_doctrine_persistence::php_reflection::is_a(
                 &e.class,
                 EXCEPTION_CACHE_EXCEPTION
             ),

@@ -14,10 +14,11 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, PhpObject, PhpString, Value};
-use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, PhpString, Value};
+use php2rs_doctrine_dbal::ParameterType;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -67,7 +68,7 @@ impl Type for GH9335IntObjectType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_integer_type_declaration_sql(column)
     }
 
@@ -101,7 +102,7 @@ impl Type for GH9335IntObjectType {
 
 #[tokio::test]
 async fn testFlattenIdentifierWithObjectId() {
-    if !php2rust_doctrine_dbal::types::has_type(GH9335_INT_OBJECT_TYPE) {
+    if !php2rs_doctrine_dbal::types::has_type(GH9335_INT_OBJECT_TYPE) {
         ticket::add_type(GH9335_INT_OBJECT_TYPE, Arc::new(GH9335IntObjectType));
     }
     let em = ticket::set_up(&["GH9335Book", "GH9335Author"]).await;

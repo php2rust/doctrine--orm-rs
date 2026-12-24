@@ -18,8 +18,8 @@
 //! doctrine/collections src/AbstractLazyCollection.php, as a Rust trait
 //! implementation)
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::{
     ArrayCollection, Collection, Criteria, Partition, ReadableCollection, Selectable,
 };
 

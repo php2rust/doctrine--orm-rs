@@ -13,7 +13,7 @@
 
 use custom_tree_walker_join::CustomTreeWalkerJoin;
 use dql::TestEntityManager;
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
+use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
 
 use crate::{custom_tree_walker_join, dql};
 

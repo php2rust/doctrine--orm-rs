@@ -18,9 +18,9 @@
 use std::sync::Arc;
 
 use orm::{assert_loose_eq, at, list, s, set};
-use php_value::datetime::{DateTimeImmutable, TimeZone};
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::datetime::{DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use ticket::{class, new};
 
 use crate::{orm, ticket};

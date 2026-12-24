@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, PhpString, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpString, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{orm, ticket};
 
@@ -21,7 +21,7 @@ impl Type for GH5804Type {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
     fn convert_to_database_value(
@@ -51,7 +51,7 @@ fn generate_id(
 #[tokio::test]
 async fn testTextColumnSaveAndRetrieve2() {
     ticket::add_type("GH5804Type", Arc::new(GH5804Type));
-    php2rust_doctrine_orm::id::register_custom_generator(
+    php2rs_doctrine_orm::id::register_custom_generator(
         &ticket::class("GH5804Generator"),
         generate_id,
     );

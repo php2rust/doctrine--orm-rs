@@ -9,7 +9,7 @@ mod topological_sort;
 pub mod unit_of_work;
 
 pub use hydration_complete_handler::{HydrationCompleteHandler, PostLoadListenersInvoker};
-use php_value::Object;
+use php2rs_compatibility_tools::value::Object;
 pub use strongly_connected_components::StronglyConnectedComponents;
 pub use topological_sort::{CycleDetectedException, TopologicalSort};
 

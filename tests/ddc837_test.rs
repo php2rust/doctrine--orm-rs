@@ -13,7 +13,8 @@
 )]
 
 use orm::*;
-use php_value::Value;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
 use ticket::*;
 
 use crate::{orm, ticket};

@@ -8,7 +8,7 @@
 //!
 //! Upstream: doctrine/orm src/Query/ResultSetMapping.php
 
-use php_value::{Key, PhpArray};
+use php2rs_compatibility_tools::value::{Key, PhpArray};
 
 use crate::mapping::ordered_map::OrderedMap;
 

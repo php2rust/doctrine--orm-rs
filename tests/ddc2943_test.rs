@@ -10,8 +10,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rust_doctrine_orm::cache::DEFAULT_QUERY_REGION_NAME;
-use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
+use php2rs_doctrine_orm::cache::DEFAULT_QUERY_REGION_NAME;
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
 use slc_functional::{COUNTRY, Fixture};
 
 use crate::{slc, slc_functional};

@@ -12,6 +12,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use php2rs_compatibility_tools::regex as php_regex;
 use ticket::*;
 
 use crate::{orm, ticket};

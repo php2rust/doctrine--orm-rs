@@ -13,14 +13,14 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::compare::loose_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_collections::ExpressionBuilder as CriteriaBuilder;
-use php2rust_doctrine_collections::expr::{
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_collections::ExpressionBuilder as CriteriaBuilder;
+use php2rs_doctrine_collections::expr::{
     Comparison as CriteriaComparison, ExpressionVisitor, Value as CriteriaValue,
 };
-use php2rust_doctrine_orm::query::expr::{Andx, Comparison, DqlExpression, Func, Orx};
-use php2rust_doctrine_orm::query::{Expr as QueryBuilder, Parameter, QueryExpressionVisitor};
+use php2rs_doctrine_orm::query::expr::{Andx, Comparison, DqlExpression, Func, Orx};
+use php2rs_doctrine_orm::query::{Expr as QueryBuilder, Parameter, QueryExpressionVisitor};
 
 fn set_up() -> QueryExpressionVisitor {
     QueryExpressionVisitor::new(vec!["o".to_owned(), "p".to_owned()])

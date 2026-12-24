@@ -26,17 +26,17 @@
 
 use std::sync::Arc;
 
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::cache::logging::StatisticsCacheLogger;
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::cache::{Cache, CacheConfiguration, DefaultCacheFactory};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
-use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
-use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::cache::logging::StatisticsCacheLogger;
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::{Cache, CacheConfiguration, DefaultCacheFactory};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::Paths;
+use php2rs_doctrine_persistence::mapping::driver::ClassLocator;
+use php2rs_doctrine_persistence::php_reflection::{self, ClassKind};
 
 use super::query_log::{QueryLog, logging_connection};
 pub use super::slc::{CITY, COUNTRY, RESTAURANT, STATE};
@@ -550,7 +550,7 @@ pub fn assert_instance_of(class: &str, object: &Object) {
 /// `$entity->$field->get($index)` of a collection property.
 pub async fn get_at(entity: &Object, field: &str, index: i64) -> Object {
     orm::obj(
-        &php2rust_doctrine_orm::collection_object::get(&orm::get(entity, field), index)
+        &php2rs_doctrine_orm::collection_object::get(&orm::get(entity, field), index)
             .await
             .unwrap(),
     )
@@ -558,7 +558,7 @@ pub async fn get_at(entity: &Object, field: &str, index: i64) -> Object {
 
 /// `$entity->$field->isInitialized()` of a persistent collection.
 pub fn is_initialized(entity: &Object, field: &str) -> bool {
-    php2rust_doctrine_orm::persistent_collection::PersistentCollection::from_value(&orm::get(
+    php2rs_doctrine_orm::persistent_collection::PersistentCollection::from_value(&orm::get(
         entity, field,
     ))
     .unwrap()

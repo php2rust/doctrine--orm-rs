@@ -5,7 +5,8 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_persistence::ManagerRegistry;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_doctrine_persistence::ManagerRegistry;
 use symfony_console::exception::ConsoleError;
 
 use crate::entity_manager_interface::{EntityManagerInterface, entity_manager_of};

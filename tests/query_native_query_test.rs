@@ -12,10 +12,10 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php2rust_doctrine_dbal::WrapperParameterType;
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_doctrine_dbal::WrapperParameterType;
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use crate::unit_of_work_mock::UnitOfWorkMock;
 use crate::{orm, stub_connection};

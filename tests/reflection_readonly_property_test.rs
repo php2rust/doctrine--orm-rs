@@ -9,10 +9,10 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::mapping::ReflectionReadonlyProperty;
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_persistence::php_reflection::ReflectionProperty;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::mapping::ReflectionReadonlyProperty;
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_persistence::php_reflection::ReflectionProperty;
 
 use crate::models;
 

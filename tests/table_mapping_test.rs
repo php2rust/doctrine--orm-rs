@@ -10,9 +10,9 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::PhpArray;
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::mapping::attributes::{self, TABLE_INDEXES_DEPRECATION, Table};
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::mapping::attributes::{self, TABLE_INDEXES_DEPRECATION, Table};
 
 fn expect_deprecation(table: Table) {
     deprecations::enable_tracking_deprecations();

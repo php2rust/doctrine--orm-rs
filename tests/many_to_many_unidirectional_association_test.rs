@@ -9,8 +9,9 @@
 )]
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -35,7 +36,7 @@ async fn testSavesAManyToManyAssociationWithCascadeSaveSet() {
     set(
         &first_cart,
         "products",
-        php2rust_doctrine_orm::collection_object::ArrayCollectionObject::value(
+        php2rs_doctrine_orm::collection_object::ArrayCollectionObject::value(
             php_value::PhpArray::new(),
         ),
     );
@@ -72,7 +73,7 @@ async fn testRemovesAManyToManyAssociation() {
     set(
         &first_cart,
         "products",
-        php2rust_doctrine_orm::collection_object::ArrayCollectionObject::value(
+        php2rs_doctrine_orm::collection_object::ArrayCollectionObject::value(
             php_value::PhpArray::new(),
         ),
     );
@@ -112,7 +113,7 @@ async fn create_fixture() -> std::sync::Arc<dyn EntityManagerInterface> {
         set(
             cart,
             "products",
-            php2rust_doctrine_orm::collection_object::ArrayCollectionObject::value(
+            php2rs_doctrine_orm::collection_object::ArrayCollectionObject::value(
                 php_value::PhpArray::new(),
             ),
         );
@@ -169,7 +170,7 @@ async fn testLazyLoadsCollection() {
         .association_mappings
         .get_mut("products")
         .unwrap()
-        .fetch = Some(php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY);
+        .fetch = Some(php2rs_doctrine_orm::mapping::class_metadata::FETCH_LAZY);
 
     let query =
         em.create_query("SELECT c FROM Doctrine\\Tests\\Models\\ECommerce\\ECommerceCart c");

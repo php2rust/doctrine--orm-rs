@@ -19,11 +19,11 @@
 use std::sync::Arc;
 
 use orm::{CMS_ARTICLE, CMS_MODELS, CMS_USER, cms_article, get, new_object, s, same, set};
-use php_value::{Object, Value};
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::{HINT_LOCK_MODE, Hint};
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::{HINT_LOCK_MODE, Hint};
 
 use crate::{orm, query_log, server};
 

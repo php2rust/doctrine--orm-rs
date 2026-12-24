@@ -4,7 +4,7 @@
 
 #![allow(dead_code, reason = "each test binary uses a part of the helpers")]
 
-use php_value::Object;
+use php2rs_compatibility_tools::value::Object;
 
 use super::orm::{new_object, s, set, set_obj};
 

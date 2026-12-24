@@ -22,29 +22,29 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::cache::region::MultipleEntries;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::region::MultipleEntries;
+use php2rs_doctrine_orm::cache::{
     CacheConfiguration, CacheEntry, CacheKey, CollectionCacheEntry, ConcurrentRegion,
     DefaultCacheFactory, Lock, Region,
 };
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
-use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
-use php2rust_doctrine_orm::persisters::{
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::Paths;
+use php2rs_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::persisters::collection::CollectionPersister;
+use php2rs_doctrine_orm::persisters::{
     CommitPersister, EntityPersister, EntityPersisterInterface, Params, PersisterCriteria,
 };
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::unit_of_work::{Fut, Hints};
-use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
-use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::unit_of_work::{Fut, Hints};
+use php2rs_doctrine_persistence::mapping::driver::ClassLocator;
+use php2rs_doctrine_persistence::php_reflection::{self, ClassKind};
 
 use super::orm;
 

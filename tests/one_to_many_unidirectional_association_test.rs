@@ -9,10 +9,11 @@
 )]
 
 use orm::*;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::orm;
 
@@ -25,7 +26,7 @@ fn class(name: &str) -> String {
 /// `setUp()`: the schema and the locations Berlin, Bonn, Brasilia and
 /// Atlanta.
 async fn set_up_locations() -> (
-    std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+    std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     Vec<php_value::Object>,
 ) {
     let models = [

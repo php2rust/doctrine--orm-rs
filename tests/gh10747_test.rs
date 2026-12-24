@@ -14,10 +14,10 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
 use ticket::*;
 
 use crate::{custom_types, orm, ticket};
@@ -77,7 +77,7 @@ impl Type for GH10747CustomIdObjectHashType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 }
@@ -92,7 +92,7 @@ fn credit(article: &Object, name: &str) -> Object {
 
 #[tokio::test]
 async fn testOrphanedOneToManyDeletesCollection() {
-    if !php2rust_doctrine_dbal::types::has_type(GH10747_CUSTOM_ID_OBJECT_HASH_TYPE) {
+    if !php2rs_doctrine_dbal::types::has_type(GH10747_CUSTOM_ID_OBJECT_HASH_TYPE) {
         ticket::add_type(
             GH10747_CUSTOM_ID_OBJECT_HASH_TYPE,
             Arc::new(GH10747CustomIdObjectHashType),

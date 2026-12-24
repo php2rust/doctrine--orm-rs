@@ -12,12 +12,13 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, Once};
 
-use php_value::{Object, PhpArray, Value, vectors};
-use php2rust_doctrine_orm::mapping::attributes::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, vectors};
+use php2rs_doctrine_orm::mapping::attributes::{
     self as attr, ClassAttributes, JoinColumnProperties, MappingAttribute,
 };
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_persistence::php_reflection::{
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_persistence::php_reflection::{
     ClassInfo, LoadMetadataFn, MethodInfo, PropertyInfo, Visibility, class_info, register_class,
 };
 use serde_json::Value as Json;
@@ -51,7 +52,7 @@ fn declare_all(json: &str) {
             .map(|(class, load)| (class.to_ascii_lowercase(), load))
             .collect()
     });
-    php2rust_doctrine_orm::mapping::register_orm_classes();
+    php2rs_doctrine_orm::mapping::register_orm_classes();
     let json: Json = serde_json::from_str(json).unwrap();
     for class in json["classes"].as_array().unwrap() {
         declare_with(class, &LOADERS);
@@ -316,7 +317,7 @@ fn join_columns(props: &PhpArray, key: &str) -> Option<Vec<attr::JoinColumn>> {
 /// A column's options with the recorded `DefaultExpression` objects
 /// (`new CurrentTimestamp()`) as DBAL's.
 fn default_expressions(mut options: PhpArray) -> PhpArray {
-    use php2rust_doctrine_dbal::schema::{
+    use php2rs_doctrine_dbal::schema::{
         CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpressionObject,
     };
     let key = php_value::Key::from("default");

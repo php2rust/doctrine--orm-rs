@@ -11,8 +11,8 @@
 use std::fmt::Debug;
 use std::sync::{Arc, Weak};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::ArrayCollection;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::ArrayCollection;
 
 use super::exception::{
     multiple_root_entities, non_cacheable_entity, non_select_statements, partial_entities,

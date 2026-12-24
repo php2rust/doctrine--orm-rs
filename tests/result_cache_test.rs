@@ -17,12 +17,12 @@
 use std::sync::Arc;
 
 use orm::{CMS_MODELS, cms_article, cms_user_with, get, list, obj, s, set_obj};
-use php_value::Value;
-use php2rust_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::native_query::NativeQuery;
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::query::context::HYDRATE_ARRAY;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::cache::{ArrayAdapter, CacheItemPool, QueryCacheProfile};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::native_query::NativeQuery;
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::query::context::HYDRATE_ARRAY;
 use query_log::QueryLog;
 
 use crate::{orm, query_log};
@@ -192,7 +192,7 @@ async fn testEnableResultCacheWithIterable() {
     query.set_result_cache_id(Some("testing_iterable_result_cache_id"));
     // iterator_to_array($query->toIterable())
     query
-        .to_iterable_array(None, php2rust_doctrine_orm::query::context::HYDRATE_OBJECT)
+        .to_iterable_array(None, php2rs_doctrine_orm::query::context::HYDRATE_OBJECT)
         .await
         .unwrap();
 
@@ -207,7 +207,7 @@ async fn testEnableResultCacheWithIterable() {
     query.set_result_cache_id(Some("testing_iterable_result_cache_id"));
     // iterator_to_array($query->toIterable())
     query
-        .to_iterable_array(None, php2rust_doctrine_orm::query::context::HYDRATE_OBJECT)
+        .to_iterable_array(None, php2rs_doctrine_orm::query::context::HYDRATE_OBJECT)
         .await
         .unwrap();
 
@@ -281,20 +281,14 @@ async fn native_query_result_caching(f: &Fixture) -> (NativeQuery, Arc<ArrayAdap
 
     assert_eq!(
         cache.get_values(),
-        [] as [(
-            std::string::String,
-            php2rust_doctrine_dbal::cache::PoolValue
-        ); 0]
+        [] as [(std::string::String, php2rs_doctrine_dbal::cache::PoolValue); 0]
     );
 
     query.get_object_result().await.unwrap();
 
     assert_ne!(
         cache.get_values(),
-        [] as [(
-            std::string::String,
-            php2rust_doctrine_dbal::cache::PoolValue
-        ); 0]
+        [] as [(std::string::String, php2rs_doctrine_dbal::cache::PoolValue); 0]
     );
 
     (query, cache)
@@ -315,7 +309,7 @@ async fn testResultCacheNotDependsOnQueryHints() {
 
     query.set_hint(
         "foo",
-        php2rust_doctrine_orm::query::context::Hint::Value(s("bar")),
+        php2rs_doctrine_orm::query::context::Hint::Value(s("bar")),
     );
     query.get_object_result().await.unwrap();
 

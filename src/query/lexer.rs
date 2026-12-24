@@ -2,9 +2,9 @@
 //!
 //! Upstream: doctrine/orm src/Query/Lexer.php
 
-use php_value::PhpString;
-use php_value::numeric::is_numeric;
-use php2rust_doctrine_lexer::{AbstractLexer, LexerState, PcreError};
+use php2rs_compatibility_tools::value::PhpString;
+use php2rs_compatibility_tools::value::numeric::is_numeric;
+use php2rs_doctrine_lexer::{AbstractLexer, LexerState, PcreError};
 
 use super::token_type::TokenType;
 

@@ -17,12 +17,13 @@
 use std::sync::Arc;
 
 use orm::{get, new_object, obj, s, set};
-use php_value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::WrapperParameterType;
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, Fields, TimeZone};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::WrapperParameterType;
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_orm::collection_object::downcast;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 

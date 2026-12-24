@@ -18,15 +18,13 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::decorator::entity_manager_decorator::{
-    Decorated, EntityManagerDecorator,
-};
-use php2rust_doctrine_orm::entity_manager::{EntityManager, EntityManagerInitializer};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::object::construct;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::decorator::entity_manager_decorator::{Decorated, EntityManagerDecorator};
+use php2rs_doctrine_orm::entity_manager::{EntityManager, EntityManagerInitializer};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::object::construct;
 
 use crate::orm::{self, CMS_USER};
 

@@ -13,12 +13,12 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
-use php2rust_doctrine_orm::unit_of_work::{Hints, UnitOfWork};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
+use php2rs_doctrine_orm::unit_of_work::{Hints, UnitOfWork};
 use ticket::*;
 
 use crate::ticket;

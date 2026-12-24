@@ -12,8 +12,8 @@
 use std::any::Any;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_collections::ArrayCollection;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_collections::ArrayCollection;
 
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::mapping::property_value::value_name;
@@ -355,7 +355,7 @@ pub async fn get_values(collection: &Value) -> Result<Vec<Value>, Thrown> {
 /// uninitialized extra-lazy one-to-many collection).
 pub async fn matching(
     collection: &Value,
-    criteria: &php2rust_doctrine_collections::Criteria,
+    criteria: &php2rs_doctrine_collections::Criteria,
 ) -> Result<Value, Thrown> {
     match of(collection)? {
         CollectionRef::Array(c) => {

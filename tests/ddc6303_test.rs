@@ -13,10 +13,10 @@
 use std::sync::Arc;
 
 use orm::{get, new_object, s, set};
-use php_value::compare::loose_equals;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use crate::orm;
 

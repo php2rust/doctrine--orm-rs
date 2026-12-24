@@ -13,8 +13,8 @@
 )]
 
 use orm::*;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
 use ticket::*;
 
 use crate::{orm, ticket};

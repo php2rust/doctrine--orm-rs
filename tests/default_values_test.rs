@@ -10,7 +10,7 @@
 )]
 
 use orm::{assert_loose_eq, get, get_object, new_object, s, set};
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::orm;
 

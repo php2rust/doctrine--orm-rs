@@ -12,10 +12,10 @@
 
 use std::sync::Arc;
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::{ParameterTypes, SchemaAssetsFilter};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::tools::SchemaTool;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::{ParameterTypes, SchemaAssetsFilter};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::tools::SchemaTool;
 use ticket::*;
 
 use crate::{orm, ticket};

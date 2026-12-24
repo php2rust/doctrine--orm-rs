@@ -3,7 +3,7 @@
 //! Upstream's tests and `DefaultCacheFactory` take a
 //! `Psr\Cache\CacheItemPoolInterface` (the tests use
 //! `Symfony\Component\Cache\Adapter\ArrayAdapter`). The pool is DBAL's
-//! (`php2rust_doctrine_dbal::cache::pool`), which its result cache uses too;
+//! (`php2rs_doctrine_dbal::cache::pool`), which its result cache uses too;
 //! this module re-exports it.
 //!
 //! The ORM keeps its own objects in a pool as [`PoolValue::Object`]: a
@@ -15,7 +15,8 @@
 
 use std::sync::Arc;
 
-pub use php2rust_doctrine_dbal::cache::pool::{
+use php2rs_compatibility_tools::value as php_value;
+pub use php2rs_doctrine_dbal::cache::pool::{
     ArrayAdapter, CacheItem, CacheItemObserver, CacheItemPool, CachedResult,
     PSR_INVALID_ARGUMENT_EXCEPTION, PoolObject, PoolValue, RESERVED_CHARACTERS, validate_key,
 };
@@ -37,7 +38,7 @@ impl PartialEq for CachedParserResult {
 
 // Adapt the persistence factory's PSR-6 interface to the configured DBAL pool.
 #[derive(Clone)]
-struct MetadataCacheValue(php2rust_doctrine_persistence::cache::CacheValue);
+struct MetadataCacheValue(php2rs_doctrine_persistence::cache::CacheValue);
 
 impl std::fmt::Debug for MetadataCacheValue {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -52,8 +53,8 @@ impl PartialEq for MetadataCacheValue {
 }
 
 fn copy_metadata(
-    value: php2rust_doctrine_persistence::cache::CacheValue,
-) -> php2rust_doctrine_persistence::cache::CacheValue {
+    value: php2rs_doctrine_persistence::cache::CacheValue,
+) -> php2rs_doctrine_persistence::cache::CacheValue {
     if let Some(metadata) = value.downcast_ref::<Arc<crate::mapping::ClassMetadata>>() {
         Arc::new(Arc::new(crate::mapping::ClassMetadata::from_info(
             metadata.read().clone(),
@@ -67,11 +68,11 @@ struct PersistenceItem {
     item: std::sync::Mutex<CacheItem>,
 }
 
-impl php2rust_doctrine_persistence::cache::CacheItem for PersistenceItem {
+impl php2rs_doctrine_persistence::cache::CacheItem for PersistenceItem {
     fn get_key(&self) -> String {
         self.item.lock().ignore_poison().get_key().to_owned()
     }
-    fn get(&self) -> Option<php2rust_doctrine_persistence::cache::CacheValue> {
+    fn get(&self) -> Option<php2rs_doctrine_persistence::cache::CacheValue> {
         self.item
             .lock()
             .ignore_poison()
@@ -82,7 +83,7 @@ impl php2rust_doctrine_persistence::cache::CacheItem for PersistenceItem {
     fn is_hit(&self) -> bool {
         self.item.lock().ignore_poison().is_hit()
     }
-    fn set(&self, value: Option<php2rust_doctrine_persistence::cache::CacheValue>) {
+    fn set(&self, value: Option<php2rs_doctrine_persistence::cache::CacheValue>) {
         let mut item = self.item.lock().ignore_poison();
         let replacement = CacheItem::new(item.get_key(), None);
         *item = match value {
@@ -94,11 +95,11 @@ impl php2rust_doctrine_persistence::cache::CacheItem for PersistenceItem {
 
 pub(crate) struct PersistencePool(pub Arc<dyn CacheItemPool>);
 
-impl php2rust_doctrine_persistence::cache::CacheItemPool for PersistencePool {
+impl php2rs_doctrine_persistence::cache::CacheItemPool for PersistencePool {
     fn get_item(
         &self,
         key: &str,
-    ) -> Result<Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>, php_value::Thrown> {
+    ) -> Result<Arc<dyn php2rs_doctrine_persistence::cache::CacheItem>, php_value::Thrown> {
         Ok(Arc::new(PersistenceItem {
             item: std::sync::Mutex::new(self.0.get_item(key)?),
         }))
@@ -106,7 +107,7 @@ impl php2rust_doctrine_persistence::cache::CacheItemPool for PersistencePool {
     fn get_items(
         &self,
         keys: &[String],
-    ) -> Result<Vec<Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>>, php_value::Thrown>
+    ) -> Result<Vec<Arc<dyn php2rs_doctrine_persistence::cache::CacheItem>>, php_value::Thrown>
     {
         keys.iter().map(|key| self.get_item(key)).collect()
     }
@@ -127,7 +128,7 @@ impl php2rust_doctrine_persistence::cache::CacheItemPool for PersistencePool {
         }
         Ok(true)
     }
-    fn save(&self, item: Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>) -> bool {
+    fn save(&self, item: Arc<dyn php2rs_doctrine_persistence::cache::CacheItem>) -> bool {
         let Some(value) = item.get() else {
             return false;
         };
@@ -136,10 +137,7 @@ impl php2rust_doctrine_persistence::cache::CacheItemPool for PersistencePool {
                 .set(PoolValue::object(MetadataCacheValue(copy_metadata(value)))),
         )
     }
-    fn save_deferred(
-        &self,
-        item: Arc<dyn php2rust_doctrine_persistence::cache::CacheItem>,
-    ) -> bool {
+    fn save_deferred(&self, item: Arc<dyn php2rs_doctrine_persistence::cache::CacheItem>) -> bool {
         self.save(item)
     }
     fn commit(&self) -> bool {

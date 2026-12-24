@@ -13,9 +13,9 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Mutex, MutexGuard};
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::cache::region::MultipleEntries;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::cache::region::MultipleEntries;
+use php2rs_doctrine_orm::cache::{
     CacheEntry, CacheKey, CollectionCacheEntry, Lock, Region, TimestampRegion,
 };
 

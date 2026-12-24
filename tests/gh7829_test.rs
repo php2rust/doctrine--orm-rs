@@ -13,8 +13,8 @@
 use std::sync::Arc;
 
 use orm::*;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Window};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Window};
 use query_log::QueryLog;
 
 use crate::{orm, query_log};

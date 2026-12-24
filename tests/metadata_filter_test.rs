@@ -13,10 +13,10 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataFactory, FactoryConfiguration};
-use php2rust_doctrine_orm::tools::console::metadata_filter::filter;
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataFactory, FactoryConfiguration};
+use php2rs_doctrine_orm::tools::console::metadata_filter::filter;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::models;
 

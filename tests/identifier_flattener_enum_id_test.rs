@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use orm::{get, new_object, set};
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::{models, orm};
 

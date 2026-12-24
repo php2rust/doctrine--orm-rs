@@ -12,8 +12,8 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
-use php_value::Thrown;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::configuration::ENTITY_REPOSITORY_CLASS;
 use crate::entity_manager_interface::EntityManagerInterface;

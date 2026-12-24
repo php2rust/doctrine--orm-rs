@@ -7,15 +7,15 @@
 
 #![allow(dead_code, reason = "each test binary uses a part of the helpers")]
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, PrimaryKeyConstraint, Table,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::DatabaseDriver;
-use php2rust_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::DatabaseDriver;
+use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
 
 /// `new Column($name, Type::getType($type), $options)`.
 pub fn column(name: &str, type_name: &str, options: &PhpArray) -> Column {

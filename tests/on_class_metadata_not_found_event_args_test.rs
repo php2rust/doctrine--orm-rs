@@ -13,8 +13,8 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
 
 use crate::orm;
 

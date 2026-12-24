@@ -15,11 +15,11 @@ use std::sync::Arc;
 
 use company::{COMPANY_EMPLOYEE, COMPANY_MODELS, company_employee, set_spouse};
 use orm::{assert_loose_eq, get, obj, s};
-use php_value::Value;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::mapping::ordered_map::OrderedMap;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::{company, orm};
 

@@ -11,9 +11,9 @@
 )]
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::query::Query;
-use php2rust_doctrine_orm::query_builder::QueryBuilder;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::query::Query;
+use php2rs_doctrine_orm::query_builder::QueryBuilder;
 
 use crate::orm;
 

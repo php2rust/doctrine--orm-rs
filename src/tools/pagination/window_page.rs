@@ -2,7 +2,7 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/Page.php src/Tools/Pagination/WindowPage.php
 
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
 
 use super::Window;
 

@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, Thrown};
+use php2rs_compatibility_tools::value::{Object, Thrown};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::event::{LifecycleEventArgs, ListenersInvoker, POST_LOAD_EVENT_ARGS};

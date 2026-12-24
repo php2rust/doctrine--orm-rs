@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
-use php2rust_doctrine_orm::unit_of_work::{Hints, UnitOfWork};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
+use php2rs_doctrine_orm::unit_of_work::{Hints, UnitOfWork};
 use ticket::*;
 
 use crate::{orm, ticket};

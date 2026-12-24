@@ -15,15 +15,15 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, Thrown};
-use php2rust_doctrine_orm::cache::CacheConfiguration;
-use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
-use php2rust_doctrine_orm::configuration::{Configuration, proxy_factory};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::entity_listener_resolver::EntityListenerResolver;
-use php2rust_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
-use php2rust_doctrine_orm::mapping::{AnsiQuoteStrategy, UnderscoreNamingStrategy};
+use php2rs_compatibility_tools::value::{Object, Thrown};
+use php2rs_doctrine_orm::cache::CacheConfiguration;
+use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
+use php2rs_doctrine_orm::configuration::{Configuration, proxy_factory};
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::entity_listener_resolver::EntityListenerResolver;
+use php2rs_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
+use php2rs_doctrine_orm::mapping::{AnsiQuoteStrategy, UnderscoreNamingStrategy};
 
 use crate::orm;
 

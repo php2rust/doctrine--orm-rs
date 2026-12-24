@@ -14,7 +14,8 @@
 )]
 
 use orm::*;
-use php_value::{Object, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, Value};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -83,7 +84,7 @@ async fn testRemoval() {
                 .fetch_one(
                     &format!("SELECT id FROM {table} WHERE id = ?"),
                     &php_value::PhpArray::list([id]),
-                    &php2rust_doctrine_dbal::ParameterTypes::new(),
+                    &php2rs_doctrine_dbal::ParameterTypes::new(),
                 )
                 .await
                 .unwrap();

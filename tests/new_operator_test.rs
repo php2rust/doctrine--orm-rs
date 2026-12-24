@@ -30,12 +30,13 @@ use orm::{
     CMS_ADDRESS, CMS_MODELS, CMS_USER, add_phonenumber, cms_address, cms_email, cms_phonenumber,
     cms_user, get, s, set, set_address, set_email,
 };
-use php_value::compare::loose_equals;
-use php_value::{Key, Object, Value};
-use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Key, Object, Value};
+use php2rs_doctrine_orm::collection_object::downcast;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_orm::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 
 use crate::dtos::*;
 use crate::orm;

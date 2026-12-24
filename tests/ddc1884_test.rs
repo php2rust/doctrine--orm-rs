@@ -13,8 +13,8 @@
 use std::sync::Arc;
 
 use orm::{list, s};
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use taxi::*;
 
 use crate::{orm, taxi};

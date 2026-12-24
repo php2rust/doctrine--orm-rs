@@ -13,10 +13,10 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::cache::{AbstractEntityPersister, CacheUsage, Region};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::persisters::{CommitPersister, EntityPersisterInterface};
+use php2rs_doctrine_orm::cache::{AbstractEntityPersister, CacheUsage, Region};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::persisters::{CommitPersister, EntityPersisterInterface};
 use slc::RegionMock;
 
 use crate::{entity_persister_test_case, slc};

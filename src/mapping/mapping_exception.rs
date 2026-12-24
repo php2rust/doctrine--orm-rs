@@ -7,8 +7,9 @@
 //!
 //! Upstream: doctrine/orm src/Mapping/MappingException.php src/Mapping/Exception/InvalidCustomGenerator.php src/Mapping/Exception/UnknownGeneratorType.php
 
-use php_value::Thrown;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::dom;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_persistence::php_reflection;
 
 /// The class name.
 pub const CLASS: &str = "Doctrine\\ORM\\Mapping\\MappingException";
@@ -660,7 +661,7 @@ pub fn invalid_enum_value(
 
 /// `MappingException::fromLibXmlErrors()`: one line per error (`PHP_EOL`
 /// between them), with the error's file (`''` for none) and line.
-pub fn from_lib_xml_errors(errors: &[php2rust_dom::LibxmlError]) -> Thrown {
+pub fn from_lib_xml_errors(errors: &[dom::LibxmlError]) -> Thrown {
     let lines: Vec<String> = errors
         .iter()
         .map(|error| {

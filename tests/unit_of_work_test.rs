@@ -19,20 +19,21 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use orm::*;
-use php_value::object::StdClass;
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::{
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::{regex as php_regex, value as php_value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::{
     ENTITY_IDENTITY_COLLISION_EXCEPTION, ENTITY_NOT_FOUND_EXCEPTION, OPTIMISTIC_LOCK_EXCEPTION,
     ORM_INVALID_ARGUMENT_EXCEPTION,
 };
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::mapping::class_metadata::GENERATOR_TYPE_IDENTITY;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::persisters::CommitPersister;
-use php2rust_doctrine_orm::unit_of_work::{
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::mapping::class_metadata::GENERATOR_TYPE_IDENTITY;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::persisters::CommitPersister;
+use php2rs_doctrine_orm::unit_of_work::{
     Fut, STATE_DETACHED, STATE_MANAGED, STATE_NEW, STATE_REMOVED, UnitOfWork,
 };
 use stub_connection::{Failures, stub_connection};

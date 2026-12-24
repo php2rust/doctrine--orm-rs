@@ -20,9 +20,12 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, OnceLock, RwLock};
 
-use php_value::constants::Registry;
-use php_value::serialize::{self, Classes};
-use php_value::{Key, Object, PhpArray, PhpString, Thrown, Value, php_array};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::constants::Registry;
+use php2rs_compatibility_tools::value::serialize::{self, Classes};
+use php2rs_compatibility_tools::value::{
+    Key, Object, PhpArray, PhpString, Thrown, Value, php_array,
+};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::poison::IgnorePoison;
@@ -375,7 +378,7 @@ impl SequenceGenerator {
                 .fetch_one(
                     &sql,
                     &PhpArray::new(),
-                    &php2rust_doctrine_dbal::ParameterTypes::new(),
+                    &php2rs_doctrine_dbal::ParameterTypes::new(),
                 )
                 .await
                 .map_err(|e| crate::exception::from_dbal(&e))?

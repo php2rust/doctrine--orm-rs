@@ -12,7 +12,8 @@ use std::collections::HashMap;
 use std::fmt::Debug;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Thrown;
 
 use super::logging::CacheLogger;
 use super::{CacheEntry, CacheFactory, CacheKey, QueryCacheEntry, QueryCacheKey, TimestampRegion};

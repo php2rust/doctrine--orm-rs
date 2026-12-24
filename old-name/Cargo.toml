@@ -1,0 +1,24 @@
+[package]
+name = "php2rust-doctrine-orm"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-doctrine-orm; use that crate instead"
+
+[features]
+default = ["pdo_sqlite", "sqlite3"]
+pdo_sqlite = ["php2rs-doctrine-orm/pdo_sqlite"]
+sqlite3 = ["php2rs-doctrine-orm/sqlite3"]
+apcu = ["php2rs-doctrine-orm/apcu"]
+console = ["php2rs-doctrine-orm/console"]
+pdo_mysql = ["php2rs-doctrine-orm/pdo_mysql"]
+mysqli = ["php2rs-doctrine-orm/mysqli"]
+pdo_pgsql = ["php2rs-doctrine-orm/pdo_pgsql"]
+pgsql = ["php2rs-doctrine-orm/pgsql"]
+
+[dependencies]
+php2rs-doctrine-orm = { path = "..", default-features = false }
+
+[lints]
+workspace = true

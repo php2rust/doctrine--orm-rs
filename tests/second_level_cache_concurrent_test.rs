@@ -19,13 +19,13 @@ use std::sync::{Arc, Mutex};
 
 use cache_region_mock::TimestampRegionMock;
 use concurrent_region_mock::ConcurrentRegionMock;
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::{
     CacheKey, CollectionCacheKey, DefaultCacheFactory, DefaultRegion, EntityCacheKey, Lock, Region,
     TimestampRegion,
 };
-use php2rust_doctrine_orm::mapping::class_metadata::CACHE_USAGE_NONSTRICT_READ_WRITE;
+use php2rs_doctrine_orm::mapping::class_metadata::CACHE_USAGE_NONSTRICT_READ_WRITE;
 use slc_functional::{COUNTRY, Fixture, STATE, assert_instance_of, count, get_one, id, name};
 
 use crate::{cache_region_mock, concurrent_region_mock, slc_functional};
@@ -46,7 +46,7 @@ impl CacheFactorySecondLevelCacheConcurrentTest {
     }
 }
 
-impl php2rust_doctrine_orm::cache::DefaultCacheFactoryClass
+impl php2rs_doctrine_orm::cache::DefaultCacheFactoryClass
     for CacheFactorySecondLevelCacheConcurrentTest
 {
     fn parent(&self) -> &DefaultCacheFactory {

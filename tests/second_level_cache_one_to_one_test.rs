@@ -12,7 +12,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::Value;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
 use slc_functional::{
     ADDRESS, CLIENT, Fixture, PERSON, TOKEN, TRAVELER, TRAVELER_PROFILE, TRAVELER_PROFILE_INFO,
     assert_instance_of, client, get_one, id, name, set_up, token,

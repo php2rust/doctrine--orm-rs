@@ -15,9 +15,9 @@ use std::sync::Arc;
 
 use company::*;
 use orm::*;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::{HINT_FORCE_PARTIAL_LOAD, Hint};
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::{HINT_FORCE_PARTIAL_LOAD, Hint};
 use ticket::*;
 
 use crate::{company, orm, ticket};

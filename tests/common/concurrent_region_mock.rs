@@ -10,10 +10,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::cache::exception::lock_exception;
-use php2rust_doctrine_orm::cache::region::MultipleEntries;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::cache::exception::lock_exception;
+use php2rs_doctrine_orm::cache::region::MultipleEntries;
+use php2rs_doctrine_orm::cache::{
     CacheEntry, CacheKey, CollectionCacheEntry, ConcurrentRegion, Lock, Region,
 };
 

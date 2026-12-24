@@ -19,14 +19,15 @@
 #![allow(non_snake_case)]
 #![allow(clippy::arc_with_non_send_sync, reason = "the test entity manager")]
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, PhpObject, PhpString, Value};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::query::expr::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Value};
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::query::expr::{
     Andx, Comparison, From, Func, GroupBy, Join, Literal, Math, ORDER_DEPRECATION, OrderBy, Orx,
     Select,
 };
-use php2rust_doctrine_orm::query::{Expr, SortDirection};
+use php2rs_doctrine_orm::query::{Expr, SortDirection};
 
 use crate::dql;
 
@@ -77,9 +78,9 @@ fn generator(values: Vec<Value>) -> Value {
 /// `select('u')->from('User', 'u')->where('u.name = ?1')`, as the value
 /// the expression takes.
 fn subquery() -> Value {
-    let entity_manager: std::sync::Arc<dyn php2rust_doctrine_orm::query::context::QueryContext> =
+    let entity_manager: std::sync::Arc<dyn php2rs_doctrine_orm::query::context::QueryContext> =
         std::sync::Arc::new(dql::TestEntityManager::new());
-    let mut qb = php2rust_doctrine_orm::QueryBuilder::new(entity_manager);
+    let mut qb = php2rs_doctrine_orm::QueryBuilder::new(entity_manager);
     qb.select(vec![v("u")])
         .unwrap()
         .from("User", "u", None)

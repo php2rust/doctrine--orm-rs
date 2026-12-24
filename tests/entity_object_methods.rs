@@ -6,14 +6,14 @@
 
 use std::sync::Arc;
 
-use php_value::json::encode;
-use php_value::{PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_orm::object::{EntityObject, method, register_method};
-use php2rust_doctrine_persistence::php_reflection::{
+use php2rs_compatibility_tools::value::json::encode;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_orm::object::{EntityObject, method, register_method};
+use php2rs_doctrine_persistence::php_reflection::{
     ClassInfo, MethodInfo, Visibility, register_class,
 };
 
-fn returns(value: &'static str) -> php2rust_doctrine_orm::object::MethodBody {
+fn returns(value: &'static str) -> php2rs_doctrine_orm::object::MethodBody {
     method(move |_, _| Ok(Value::from(value)))
 }
 

@@ -22,11 +22,11 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use php_value::datetime::{DateTime, DateTimeImmutable};
-use php_value::html::html_entity_decode;
-use php_value::object::{ArrayIterator, ArrayObject, StdClass};
-use php_value::var_dump::var_dump;
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable};
+use php2rs_compatibility_tools::value::html::html_entity_decode;
+use php2rs_compatibility_tools::value::object::{ArrayIterator, ArrayObject, StdClass};
+use php2rs_compatibility_tools::value::var_dump::var_dump;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
 
 use crate::collection_object::{self, CollectionRef, downcast};
 use crate::object::EntityObject;

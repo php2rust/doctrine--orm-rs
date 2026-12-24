@@ -16,12 +16,13 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use php_value::object::{EnumCase, GenericObject};
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::{EnumCase, GenericObject};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::mapping::{
     ClassMetadata as PersistenceClassMetadata, ReflectionService,
 };
-use php2rust_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionClass};
+use php2rs_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionClass};
 
 use crate::deprecations;
 use crate::id::IdGenerator;
@@ -1520,7 +1521,7 @@ impl ClassMetadataInfo {
         lifecycle_event: &str,
         entity: &Object,
     ) -> Result<(), Thrown> {
-        let args = php2rust_doctrine_event_manager::EmptyEventArgs::get_empty_instance();
+        let args = php2rs_doctrine_event_manager::EmptyEventArgs::get_empty_instance();
         for callback in self.get_lifecycle_callbacks(lifecycle_event) {
             crate::object::call_method(entity, &callback, &*args)?;
         }
@@ -1886,7 +1887,7 @@ impl ClassMetadataInfo {
             let default = if ["integer", "bigint", "smallint"].contains(&ty.as_str()) {
                 Value::Int(1)
             } else if ty == "datetime" {
-                php2rust_doctrine_dbal::schema::CurrentTimestamp::value()
+                php2rs_doctrine_dbal::schema::CurrentTimestamp::value()
             } else {
                 return Err(mapping_exception::unsupported_optimistic_locking_type(
                     &self.name,

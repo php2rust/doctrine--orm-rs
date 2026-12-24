@@ -13,8 +13,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rust_doctrine_dbal::schema::Table as DbalTable;
-use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
+use php2rs_doctrine_dbal::schema::Table as DbalTable;
+use php2rs_doctrine_orm::tools::schema_tool::SchemaTool;
 use ticket::*;
 
 use crate::{orm, ticket};

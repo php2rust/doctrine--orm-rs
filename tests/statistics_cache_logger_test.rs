@@ -2,9 +2,9 @@
 
 #![allow(non_snake_case)]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::cache::logging::{CacheLogger, StatisticsCacheLogger};
-use php2rust_doctrine_orm::cache::{CollectionCacheKey, EntityCacheKey, QueryCacheKey};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::cache::logging::{CacheLogger, StatisticsCacheLogger};
+use php2rs_doctrine_orm::cache::{CollectionCacheKey, EntityCacheKey, QueryCacheKey};
 
 const STATE: &str = "Doctrine\\Tests\\Models\\Cache\\State";
 

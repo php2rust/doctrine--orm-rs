@@ -11,7 +11,7 @@
 )]
 
 use orm::same;
-use php2rust_doctrine_orm::mapping::entity_listener_resolver::{
+use php2rs_doctrine_orm::mapping::entity_listener_resolver::{
     DefaultEntityListenerResolver, EntityListenerResolver,
 };
 

@@ -10,8 +10,8 @@
 )]
 
 use database_driver_test_case::{column, convert_to_class_metadata, foreign_key, metadata, table};
-use php_value::PhpArray;
-use php2rust_doctrine_orm::mapping::class_metadata as cm;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_orm::mapping::class_metadata as cm;
 
 use crate::{database_driver_test_case, models, orm};
 

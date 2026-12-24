@@ -11,8 +11,8 @@
 )]
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::unit_of_work::STATE_MANAGED;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::unit_of_work::STATE_MANAGED;
 use ticket::*;
 
 use crate::{orm, ticket};

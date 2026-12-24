@@ -14,7 +14,7 @@
 use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 /// The message of the error for a call that did not finish at once.
 pub const PENDING: &str = "A lazy object can only be loaded where it is read with a synchronous database driver (pdo_sqlite); this driver suspended the load.";

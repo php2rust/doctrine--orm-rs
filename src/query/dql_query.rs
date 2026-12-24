@@ -13,8 +13,8 @@
 use std::cell::RefCell;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::{LockMode, ParameterTypes, WrapperParameterType};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::{LockMode, ParameterTypes, WrapperParameterType};
 
 use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
 use crate::cache::pool::{CacheItemPool, CachedParserResult, PoolValue};
@@ -683,7 +683,7 @@ impl Query {
     fn resolve_parameter_value(
         &self,
         parameter: &Parameter,
-    ) -> Result<(Value, php2rust_doctrine_dbal::WrapperParameterType), Thrown> {
+    ) -> Result<(Value, php2rs_doctrine_dbal::WrapperParameterType), Thrown> {
         if parameter.type_was_specified() {
             return Ok((parameter.get_value().clone(), parameter.get_type().clone()));
         }

@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_dbal::tools::console::command::RunSqlCommand;
+use php2rs_doctrine_dbal::tools::console::command::RunSqlCommand;
 use symfony_console::application::Application;
 use symfony_console::command::command::Command;
 use symfony_console::exception::Result;

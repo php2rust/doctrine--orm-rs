@@ -14,11 +14,11 @@
 use std::sync::Arc;
 
 use orm::s;
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::query::dql_query::Query;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::query::dql_query::Query;
 
 use crate::{orm, ticket};
 
@@ -35,7 +35,7 @@ impl Type for DDC2224Type {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 
@@ -74,7 +74,7 @@ fn set_up_before_class() {
 
 /// `testIssue()`, which returns its query.
 fn test_issue() -> (
-    Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+    Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     Query,
 ) {
     set_up_before_class();

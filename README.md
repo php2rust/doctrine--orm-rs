@@ -1,4 +1,4 @@
-# php2rust-doctrine-orm
+# php2rs-doctrine-orm
 
 <a href="https://www.php2rust.io/"><img src="php2rust.svg" alt="php2rust — PHP to Rust" width="360" height="88"></a>
 

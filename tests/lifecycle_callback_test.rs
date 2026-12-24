@@ -21,15 +21,15 @@ use std::cell::Cell;
 use std::sync::{Arc, Once};
 
 use orm::*;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_collections::ReadableCollection;
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
-use php2rust_doctrine_orm::event::{self, PreUpdateEventArgs, event_args_class};
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::object::{register_method, void_method};
-use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, HYDRATE_SIMPLEOBJECT};
-use php2rust_doctrine_orm::utility::to_text;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_collections::ReadableCollection;
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
+use php2rs_doctrine_orm::event::{self, PreUpdateEventArgs, event_args_class};
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::object::{register_method, void_method};
+use php2rs_doctrine_orm::query::context::{HYDRATE_OBJECT, HYDRATE_SIMPLEOBJECT};
+use php2rs_doctrine_orm::utility::to_text;
 
 use crate::orm;
 
@@ -172,7 +172,7 @@ fn register_callbacks() {
 }
 
 async fn set_up_test()
--> Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
+-> Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     register_callbacks();
     set_up(&[
         &class("LifecycleCallbackEventArgEntity"),
@@ -385,7 +385,7 @@ fn new_cascader() -> Object {
 
 /// A persisted cascader of two persisted test entities, after `clear()`.
 async fn cascaded_entities(
-    em: &Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+    em: &Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
 ) -> (Object, Object, Object) {
     let e1 = new_test_entity();
     let e2 = new_test_entity();

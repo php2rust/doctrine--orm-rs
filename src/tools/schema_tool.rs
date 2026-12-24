@@ -17,10 +17,11 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager as _, ComparatorConfig, Index, IndexType, Schema, SchemaManager,
     Sequence, Table,
 };
@@ -60,7 +61,7 @@ impl std::fmt::Debug for SchemaTool {
     }
 }
 
-fn dbal(e: &php2rust_doctrine_dbal::Exception) -> Thrown {
+fn dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
     exception::from_dbal(e)
 }
 
@@ -780,7 +781,7 @@ impl SchemaTool {
     /// A time-related `default` given as the platform's SQL (deprecated)
     /// becomes the DBAL default expression.
     fn convert_time_related_default(&self, column_type: &str, options: &mut PhpArray) {
-        use php2rust_doctrine_dbal::schema::{
+        use php2rs_doctrine_dbal::schema::{
             CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpressionObject,
         };
 

@@ -6,8 +6,10 @@
 
 use std::sync::Arc;
 
-use php_value::json::{decode_assoc, encode};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64};
+use php2rs_compatibility_tools::value::json::{decode_assoc, encode};
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64,
+};
 
 /// `Exception\InvalidCursor` (an `InvalidArgumentException`).
 #[derive(Debug, Clone, PartialEq, Eq)]
