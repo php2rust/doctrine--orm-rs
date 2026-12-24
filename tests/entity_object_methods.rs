@@ -109,3 +109,20 @@ fn only_public_properties_are_read_from_outside() {
     );
     assert_eq!(entity.try_property(b"secret").unwrap(), None);
 }
+
+#[test]
+fn a_lazy_ghost_loads_as_a_php_object() {
+    register_class(ClassInfo::class("EntityLazy").property(PropertyInfo::new("name")));
+    let entity = EntityObject::new_lazy_ghost("EntityLazy", |object| {
+        let entity = object.downcast_ref::<EntityObject>().unwrap();
+        assert!(entity.set("name", Value::from("loaded")));
+        Ok(())
+    })
+    .unwrap();
+
+    entity.initialize_lazy().unwrap();
+
+    let entity = entity.downcast_ref::<EntityObject>().unwrap();
+    assert!(!entity.is_uninitialized_lazy_object());
+    assert_eq!(entity.get("name"), Some(Value::from("loaded")));
+}
