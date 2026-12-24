@@ -13,10 +13,11 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock, Weak};
 
-use php_value::object::EnumCase;
-use php_value::{PhpArray, PhpString, Thrown, Value};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, ConnectionStandIn, WrapperParameterType};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Connection, ConnectionStandIn, WrapperParameterType};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception::from_dbal;
@@ -51,7 +52,7 @@ pub fn cannot_convert_single_parameter_into_list_value(name: &str) -> Thrown {
 
 /// Declares the filter exception class in persistence's class registry.
 pub(crate) fn register_classes() {
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     register_class(
         ClassInfo::class(FILTER_EXCEPTION)

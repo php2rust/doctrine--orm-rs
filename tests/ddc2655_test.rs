@@ -10,8 +10,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::Value;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_SINGLE_SCALAR;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_SINGLE_SCALAR;
 
 use crate::orm;
 

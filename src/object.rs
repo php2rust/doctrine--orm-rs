@@ -21,14 +21,15 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, Weak};
 
-use php_value::lazy_properties::LazyProperties;
-use php_value::serialize::Classes;
-use php_value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_collections::reflection::RawProperties;
-use php2rust_doctrine_persistence::php_reflection::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
+use php2rs_compatibility_tools::value::serialize::Classes;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_collections::reflection::RawProperties;
+use php2rs_doctrine_persistence::php_reflection::{
     self, ClassInfo, ReflectionObject, ReflectionProperty, register_reflection_object,
 };
-use php2rust_doctrine_persistence::proxy::Proxy;
+use php2rs_doctrine_persistence::proxy::Proxy;
 
 use crate::poison::IgnorePoison;
 
@@ -596,7 +597,7 @@ pub struct Call<'a> {
     /// The arguments, in order.
     pub arguments: &'a [Value],
     /// The event arguments of a lifecycle callback.
-    pub event: Option<&'a dyn php2rust_doctrine_event_manager::EventArgs>,
+    pub event: Option<&'a dyn php2rs_doctrine_event_manager::EventArgs>,
 }
 
 impl std::fmt::Debug for Call<'_> {
@@ -749,7 +750,7 @@ pub fn invoke(object: &Object, method: &str, call: Call<'_>) -> Result<Value, Th
 pub fn call_method(
     object: &Object,
     method: &str,
-    args: &dyn php2rust_doctrine_event_manager::EventArgs,
+    args: &dyn php2rs_doctrine_event_manager::EventArgs,
 ) -> Result<(), Thrown> {
     invoke(
         object,
@@ -912,7 +913,7 @@ impl Proxy for EntityObject {
 /// (`$listener->$method($entity, $eventArgs)`): it gets the listener
 /// instance, the entity and the event arguments.
 pub type ListenerMethodBody = Arc<
-    dyn Fn(&Object, &Object, &dyn php2rust_doctrine_event_manager::EventArgs) -> Result<(), Thrown>
+    dyn Fn(&Object, &Object, &dyn php2rs_doctrine_event_manager::EventArgs) -> Result<(), Thrown>
         + Send
         + Sync,
 >;
@@ -932,7 +933,7 @@ pub fn call_listener_method(
     listener: &Object,
     method: &str,
     entity: &Object,
-    args: &dyn php2rust_doctrine_event_manager::EventArgs,
+    args: &dyn php2rs_doctrine_event_manager::EventArgs,
 ) -> Result<(), Thrown> {
     let body = {
         let methods = LISTENER_METHODS.read().ignore_poison();

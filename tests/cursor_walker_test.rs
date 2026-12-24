@@ -12,11 +12,11 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::query::Query;
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
-use php2rust_doctrine_orm::query::exec::SqlStatements;
-use php2rust_doctrine_orm::tools::pagination::CursorWalker;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::query::Query;
+use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
+use php2rs_doctrine_orm::query::exec::SqlStatements;
+use php2rs_doctrine_orm::tools::pagination::CursorWalker;
 
 use crate::{models, orm};
 

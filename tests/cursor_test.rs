@@ -7,9 +7,10 @@
 #![allow(clippy::unwrap_used, reason = "a panic is a test failure")]
 #![allow(non_snake_case)]
 
-use php_value::json::encode;
-use php_value::{PhpArray, Value, base64};
-use php2rust_doctrine_orm::tools::pagination::{Cursor, InvalidCursor};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::json::encode;
+use php2rs_compatibility_tools::value::{PhpArray, Value, base64};
+use php2rs_doctrine_orm::tools::pagination::{Cursor, InvalidCursor};
 
 fn params(entries: &[(&str, Value)]) -> PhpArray {
     let mut array = PhpArray::new();

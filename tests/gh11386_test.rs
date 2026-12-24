@@ -16,7 +16,7 @@
 )]
 
 use orm::*;
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::{orm, ticket};
 
@@ -50,8 +50,7 @@ async fn testInitializeClonedProxy() {
         .expect("a cart");
     // $customer = clone $cart->getCustomer();
     let customer =
-        php2rust_doctrine_orm::object::clone_object(&get_object(&cart, "customer").unwrap())
-            .unwrap();
+        php2rs_doctrine_orm::object::clone_object(&get_object(&cart, "customer").unwrap()).unwrap();
 
     assert_loose_eq(&s("John Doe"), &get(&customer, "name"));
 }

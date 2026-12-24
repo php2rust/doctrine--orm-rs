@@ -17,25 +17,23 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use php_value::{Thrown, Value, php_array};
-use php2rust_doctrine_dbal::driver::BoxFuture;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform};
-use php2rust_doctrine_dbal::{Connection, ConnectionOverrides, Exception as DbalException};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadata};
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::{
-    ClassMetadataFactory, FactoryConfiguration, mapping_exception,
-};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value::{Thrown, Value, php_array};
+use php2rs_doctrine_dbal::driver::BoxFuture;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform};
+use php2rs_doctrine_dbal::{Connection, ConnectionOverrides, Exception as DbalException};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::event::OnClassMetadataNotFoundEventArgs;
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadata};
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::{ClassMetadataFactory, FactoryConfiguration, mapping_exception};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
     ClassMetadataFactoryState, ReflectionService, RuntimeReflectionService,
 };
-use php2rust_doctrine_persistence::php_reflection::{is_a, thrown_is_a};
+use php2rs_doctrine_persistence::php_reflection::{is_a, thrown_is_a};
 use platform::TestPlatform;
 
 use crate::{models, orm, platform};
@@ -228,7 +226,7 @@ fn set_up_cmf_for_platform(
     let cmf = ClassMetadataFactoryTestSubject::new();
     let mut configuration = create_entity_manager(Arc::new(MetadataDriverMock));
     configuration.platform =
-        php2rust_doctrine_orm::mapping::class_metadata_factory::LazyPlatform::fixed(Arc::new(
+        php2rs_doctrine_orm::mapping::class_metadata_factory::LazyPlatform::fixed(Arc::new(
             platform,
         ));
     configuration.identity_generation_preferences = preferences;
@@ -285,7 +283,7 @@ fn testGetMetadataForSingleClass() {
     let mut configuration = create_entity_manager(Arc::new(MetadataDriverMock));
     // A platform that supports sequences.
     configuration.platform =
-        php2rust_doctrine_orm::mapping::class_metadata_factory::LazyPlatform::fixed(Arc::new(
+        php2rs_doctrine_orm::mapping::class_metadata_factory::LazyPlatform::fixed(Arc::new(
             TestPlatform::new(platform::ABSTRACT_PLATFORM).supporting_sequences(true),
         ));
     cmf.set_entity_manager(configuration);

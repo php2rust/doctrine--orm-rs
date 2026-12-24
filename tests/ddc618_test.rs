@@ -16,11 +16,12 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::HYDRATE_ARRAY;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::HYDRATE_ARRAY;
 use ticket::*;
 
 use crate::{orm, ticket};

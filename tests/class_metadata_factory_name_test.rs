@@ -18,14 +18,14 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::configuration::CLASS_METADATA_FACTORY_CLASS;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::mapping::class_metadata_factory::{
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::configuration::CLASS_METADATA_FACTORY_CLASS;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::mapping::class_metadata_factory::{
     ClassMetadataFactory, ClassMetadataFactorySubclass, register_class_metadata_factory_class,
 };
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory as _;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory as _;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::orm::{self, CMS_USER};
 

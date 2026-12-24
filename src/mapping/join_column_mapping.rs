@@ -5,8 +5,9 @@
 
 use std::sync::Arc;
 
-use php_value::object::GenericObject;
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 
 use crate::mapping::field_mapping::{MappingProperties, trigger_array_access};
 use crate::mapping::property_value::{

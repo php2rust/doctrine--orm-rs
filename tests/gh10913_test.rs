@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::Object;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::internal::CycleDetectedException;
+use php2rs_compatibility_tools::value::Object;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::internal::CycleDetectedException;
 use ticket::*;
 
 use crate::{orm, query_log, ticket};

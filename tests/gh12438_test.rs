@@ -17,12 +17,12 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::datetime::{DateTimeImmutable, Fields, TimeZone};
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::SortDirection;
-use php2rust_doctrine_orm::query::expr::Join;
+use php2rs_compatibility_tools::value::datetime::{DateTimeImmutable, Fields, TimeZone};
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::SortDirection;
+use php2rs_doctrine_orm::query::expr::Join;
 
 use crate::orm;
 

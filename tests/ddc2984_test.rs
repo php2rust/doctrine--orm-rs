@@ -15,9 +15,9 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -79,7 +79,7 @@ impl Type for DDC2984UserIdCustomDbalType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 
@@ -128,7 +128,7 @@ fn same_identity_as(user: &Object, other: &Object) -> bool {
 
 #[tokio::test]
 async fn testIssue() {
-    if !php2rust_doctrine_dbal::types::has_type(DDC2984UserIdCustomDbalType::TYPE_NAME) {
+    if !php2rs_doctrine_dbal::types::has_type(DDC2984UserIdCustomDbalType::TYPE_NAME) {
         ticket::add_type(
             DDC2984UserIdCustomDbalType::TYPE_NAME,
             Arc::new(DDC2984UserIdCustomDbalType),

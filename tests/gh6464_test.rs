@@ -14,7 +14,8 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::query::exec::SqlStatements;
+use php2rs_compatibility_tools::regex as php_regex;
+use php2rs_doctrine_orm::query::exec::SqlStatements;
 use ticket::*;
 
 use crate::{orm, ticket};

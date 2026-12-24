@@ -7,7 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use super::abstract_hydrator::{Columns, value_key};
 use super::object_hydrator::{push, set_in_row};

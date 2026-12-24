@@ -8,7 +8,7 @@
 
 use std::io::{self, Write};
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 /// `Doctrine\ORM\Query\Printer`.
 pub struct Printer {

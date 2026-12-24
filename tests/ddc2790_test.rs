@@ -14,12 +14,12 @@ use std::any::Any;
 use std::sync::Arc;
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_event_manager::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError,
 };
-use php2rust_doctrine_orm::event::ManagerEventArgs;
-use php2rust_doctrine_orm::events;
+use php2rs_doctrine_orm::event::ManagerEventArgs;
+use php2rs_doctrine_orm::events;
 
 use crate::orm;
 
@@ -52,7 +52,7 @@ impl EventListener for OnFlushListener {
 }
 
 async fn count(
-    em: &Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+    em: &Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
 ) -> Value {
     let mut qb = em.create_query_builder();
     qb.from(CMS_USER, "c", None).unwrap();

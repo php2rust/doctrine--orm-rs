@@ -2,8 +2,8 @@
 //!
 //! Upstream: doctrine/orm src/Query/Parameter.php
 
-use php_value::Value;
-use php2rust_doctrine_dbal::WrapperParameterType;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::WrapperParameterType;
 
 use super::ParameterTypeInferer;
 

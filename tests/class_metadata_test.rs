@@ -13,21 +13,19 @@
 
 use std::sync::Arc;
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::mapping::class_metadata::{
-    self as cm, ClassMetadata, ClassMetadataInfo,
-};
-use php2rust_doctrine_orm::mapping::naming_strategy::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_orm::mapping::naming_strategy::{
     CASE_UPPER, DefaultNamingStrategy, NamingStrategy, UnderscoreNamingStrategy,
 };
-use php2rust_doctrine_orm::mapping::{
+use php2rs_doctrine_orm::mapping::{
     AssociationClass, AssociationKind, AssociationMapping, DiscriminatorColumnMapping,
     JoinTableMapping, mapping_exception,
 };
-use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::models;
 
@@ -261,13 +259,13 @@ fn testFieldTypeFromReflection() {
 #[derive(Debug)]
 struct CustomIntAsStringTypedFieldMapper;
 
-impl php2rust_doctrine_orm::mapping::typed_field_mapper::TypedFieldMapper
+impl php2rs_doctrine_orm::mapping::typed_field_mapper::TypedFieldMapper
     for CustomIntAsStringTypedFieldMapper
 {
     fn validate_and_complete(
         &self,
         mut mapping: PhpArray,
-        field: &php2rust_doctrine_persistence::php_reflection::ReflectionProperty,
+        field: &php2rs_doctrine_persistence::php_reflection::ReflectionProperty,
     ) -> Result<PhpArray, Thrown> {
         let ty = field.get_type();
         if mapping.get(&"type".into()).is_none() && ty.is_some_and(|ty| ty.get_name() == "int") {
@@ -279,7 +277,7 @@ impl php2rust_doctrine_orm::mapping::typed_field_mapper::TypedFieldMapper
 
 #[test]
 fn testFieldTypeFromReflectionDefaultTypedFieldMapper() {
-    use php2rust_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
+    use php2rs_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
     models::register();
     let custom_id_object_type = "Doctrine\\Tests\\DbalTypes\\CustomIdObjectType";
     let custom_int_type = "Doctrine\\Tests\\DbalTypes\\CustomIntType";
@@ -312,7 +310,7 @@ fn testFieldTypeFromReflectionDefaultTypedFieldMapper() {
 
 #[test]
 fn testFieldTypeFromReflectionChainTypedFieldMapper() {
-    use php2rust_doctrine_orm::mapping::typed_field_mapper::{
+    use php2rs_doctrine_orm::mapping::typed_field_mapper::{
         ChainTypedFieldMapper, DefaultTypedFieldMapper,
     };
     models::register();
@@ -356,7 +354,7 @@ fn testMapAssociationInGlobalNamespace() {
 /// A `JoinTableMapping` as `assertEquals()` sees it: every property, with
 /// complete join-column mappings (`toArray()` drops their `nullable`).
 fn join_table_value(table: &JoinTableMapping) -> Value {
-    let columns = |columns: &[php2rust_doctrine_orm::mapping::JoinColumnMapping]| {
+    let columns = |columns: &[php2rs_doctrine_orm::mapping::JoinColumnMapping]| {
         Value::Array(PhpArray::list(
             columns.iter().map(|column| Value::Array(column.to_array())),
         ))
@@ -396,7 +394,7 @@ fn testSerializeManyToManyJoinTableCascade() {
         .unwrap();
 
     let assoc = cm.association_mappings.get("groups").unwrap();
-    let serialized = php2rust_doctrine_orm::mapping::serialize_object(assoc);
+    let serialized = php2rs_doctrine_orm::mapping::serialize_object(assoc);
     let assoc = AssociationMapping::unserialize(serialized.as_bytes(), None).unwrap();
 
     assert_eq!(assoc.is_on_delete_cascade, Some(true));
@@ -1378,7 +1376,7 @@ fn testItAddingLifecycleCallbackOnEmbeddedClassIsIllegal() {
 
 #[test]
 fn testGettingAnFQCNForNullIsDeprecated() {
-    use php2rust_doctrine_orm::deprecations;
+    use php2rs_doctrine_orm::deprecations;
     let metadata = ClassMetadataInfo::new(TEST_CLASS, None, None);
 
     deprecations::enable_tracking_deprecations();
@@ -1406,7 +1404,7 @@ fn testItThrowsOnInvalidCallToGetAssociationMappedByTargetField() {
 
 #[test]
 fn testDiscriminatorMapWithSameClassMultipleTimesDeprecated() {
-    use php2rust_doctrine_orm::deprecations;
+    use php2rs_doctrine_orm::deprecations;
     models::register();
     deprecations::enable_tracking_deprecations();
     let before = deprecations::count(cm::DUPLICATE_DISCRIMINATOR_DEPRECATION);
@@ -1498,9 +1496,9 @@ fn testSetIdentifierWithoutPositionsDefaultsToZero() {
 #[test]
 fn testClassNameMappingDiscriminatorValue() {
     models::register();
-    let driver = php2rust_doctrine_orm::mapping::driver::xml_driver::XmlDriver::create(
+    let driver = php2rs_doctrine_orm::mapping::driver::xml_driver::XmlDriver::create(
         format!("{}/tests/data/Mapping/xml", env!("CARGO_MANIFEST_DIR")).as_str(),
-        php2rust_doctrine_orm::mapping::driver::xml_driver::DEFAULT_FILE_EXTENSION,
+        php2rs_doctrine_orm::mapping::driver::xml_driver::DEFAULT_FILE_EXTENSION,
         true,
     );
     let xml_element = driver

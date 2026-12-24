@@ -11,9 +11,9 @@
 #![allow(non_snake_case)]
 
 use dql::{TestEntityManager, TestQuery, thrown};
-use php_value::Value;
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
-use php2rust_doctrine_orm::tools::pagination::CountWalker;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
+use php2rs_doctrine_orm::tools::pagination::CountWalker;
 
 use crate::dql;
 

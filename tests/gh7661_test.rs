@@ -11,8 +11,9 @@
 )]
 
 use orm::*;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::orm;
 

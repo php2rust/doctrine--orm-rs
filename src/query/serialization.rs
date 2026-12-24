@@ -9,8 +9,9 @@
 //!
 //! Upstream: none
 
-use php_value::object::GenericObject;
-use php_value::{Key, Object, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpString, Thrown, Value};
 
 use super::ResultSetMapping;
 use super::exec::{

@@ -15,13 +15,13 @@
 
 use std::sync::Arc;
 
-use php_value::date_interval::DateInterval;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::object::EnumCase;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
-use php2rust_doctrine_orm::query::ParameterTypeInferer;
+use php2rs_compatibility_tools::value::date_interval::DateInterval;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
+use php2rs_doctrine_orm::query::ParameterTypeInferer;
 
 fn access_level_admin() -> Value {
     Value::Object(Arc::new(EnumCase::new(

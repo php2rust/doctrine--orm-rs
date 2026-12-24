@@ -12,7 +12,7 @@
 
 use std::path::MAIN_SEPARATOR as DIRECTORY_SEPARATOR;
 
-use php2rust_doctrine_orm::proxy::Autoloader;
+use php2rs_doctrine_orm::proxy::Autoloader;
 
 fn data_resolve_file() -> Vec<(&'static str, &'static str, &'static str, String)> {
     vec![

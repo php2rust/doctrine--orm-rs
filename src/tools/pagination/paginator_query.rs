@@ -3,8 +3,9 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/PaginatorQuery.php
 
-use php_value::numeric::int_cast;
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::numeric::int_cast;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use super::{
     CountOutputWalker, CountWalker, LimitSubqueryOutputWalker, LimitSubqueryWalker, RootTypeWalker,

@@ -26,7 +26,7 @@ mod mapping_driver_test_case;
 use std::sync::Arc;
 
 use mapping_driver_test_case::{create_class_metadata, model};
-use php2rust_doctrine_persistence::mapping::driver::{
+use php2rs_doctrine_persistence::mapping::driver::{
     MappingDriver, StaticPHPDriver, StaticPHPDriverPaths,
 };
 

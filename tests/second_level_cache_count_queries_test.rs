@@ -14,9 +14,9 @@
 
 use std::path::PathBuf;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::id::IdGenerator;
-use php2rust_doctrine_orm::mapping::class_metadata::{
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::id::IdGenerator;
+use php2rs_doctrine_orm::mapping::class_metadata::{
     CACHE_USAGE_NONSTRICT_READ_WRITE, CACHE_USAGE_READ_WRITE,
 };
 use slc_functional::{COUNTRY, Fixture, id, set_up};

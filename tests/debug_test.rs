@@ -24,12 +24,13 @@
 use std::fmt::Write;
 use std::sync::Arc;
 
-use php_value::date_create::date_create;
-use php_value::datetime::{DateTime, TimeZone};
-use php_value::object::{ArrayIterator, ArrayObject, StdClass};
-use php_value::{Key, PhpArray, PhpObject, Value};
-use php2rust_doctrine_orm::collection_object::{self, ArrayCollectionObject};
-use php2rust_doctrine_orm::tools::debug::export;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::date_create::date_create;
+use php2rs_compatibility_tools::value::datetime::{DateTime, TimeZone};
+use php2rs_compatibility_tools::value::object::{ArrayIterator, ArrayObject, StdClass};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Value};
+use php2rs_doctrine_orm::collection_object::{self, ArrayCollectionObject};
+use php2rs_doctrine_orm::tools::debug::export;
 
 const TEST_ASSET: &str = "Doctrine\\Tests\\ORM\\Tools\\TestAsset\\";
 

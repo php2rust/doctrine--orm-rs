@@ -11,8 +11,8 @@
 )]
 
 use orm::*;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::collection_object as coll;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::collection_object as coll;
 use ticket::*;
 
 use crate::{orm, ticket};

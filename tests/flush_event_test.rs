@@ -19,11 +19,11 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use orm::{
     CMS_MODELS, CMS_USER, add_phonenumber, cms_user, create_schema, get, get_object, same, set,
 };
-use php_value::{Key, Value};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::event::ManagerEventArgs;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::{collection_object as coll, events};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::event::ManagerEventArgs;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::{collection_object as coll, events};
 
 use crate::orm;
 
@@ -33,7 +33,7 @@ struct OnFlushListener;
 impl EventListener for OnFlushListener {
     fn call(&self, event_name: &str, args: &dyn EventArgs) -> Result<(), ListenerError> {
         if event_name != events::ON_FLUSH {
-            return Err(php2rust_doctrine_event_manager::undefined_method(
+            return Err(php2rs_doctrine_event_manager::undefined_method(
                 "Doctrine\\Tests\\ORM\\Functional\\OnFlushListener",
                 event_name,
             ));
@@ -123,7 +123,7 @@ impl EventListener for OnFlushCalledListener {
             events::ON_FLUSH => &self.on_flush,
             events::POST_FLUSH => &self.post_flush,
             other => {
-                return Err(php2rust_doctrine_event_manager::undefined_method(
+                return Err(php2rs_doctrine_event_manager::undefined_method(
                     "Doctrine\\Tests\\ORM\\Functional\\OnFlushCalledListener",
                     other,
                 ));

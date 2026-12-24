@@ -6,8 +6,8 @@
 
 #![allow(dead_code, reason = "each test file uses a subset")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::cache::{CacheEntry, CacheKey, Region};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::cache::{CacheEntry, CacheKey, Region};
 
 pub const CACHE_KEY_MOCK: &str = "Doctrine\\Tests\\Mocks\\CacheKeyMock";
 pub const CACHE_ENTRY_MOCK: &str = "Doctrine\\Tests\\Mocks\\CacheEntryMock";

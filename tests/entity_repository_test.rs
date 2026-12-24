@@ -11,17 +11,18 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::{
     INVALID_FIND_BY_CALL, INVALID_MAGIC_METHOD_CALL, INVALID_ORIENTATION,
     OPTIMISTIC_LOCK_EXCEPTION, TRANSACTION_REQUIRED_EXCEPTION, UNRECOGNIZED_FIELD,
     UNRECOGNIZED_IDENTIFIER_FIELDS,
 };
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_doctrine_persistence::php_reflection;
 
 use crate::{orm, query_log};
 
@@ -812,7 +813,7 @@ fn matching(em: &Arc<dyn EntityManagerInterface>, class: &str, criteria: &Criter
 }
 
 fn criteria_where(
-    expression: impl Into<php2rust_doctrine_collections::expr::Expression>,
+    expression: impl Into<php2rs_doctrine_collections::expr::Expression>,
 ) -> Criteria {
     let mut criteria = Criteria::create();
     criteria.r#where(expression);
@@ -1279,12 +1280,12 @@ async fn testFindMultipleByNullValueInMultipleInCriteriaValues() {
 /// `isDefaultRepository()` and `isCustomRepository()` of the DDC753
 /// repository classes.
 fn register_ddc753_repository_methods() {
-    php2rust_doctrine_orm::entity_repository::register_repository_method(
+    php2rs_doctrine_orm::entity_repository::register_repository_method(
         "Doctrine\\Tests\\Models\\DDC753\\DDC753DefaultRepository",
         "isDefaultRepository",
         |_, _| Box::pin(async { Ok(Value::Bool(true)) }),
     );
-    php2rust_doctrine_orm::entity_repository::register_repository_method(
+    php2rs_doctrine_orm::entity_repository::register_repository_method(
         "Doctrine\\Tests\\Models\\DDC753\\DDC753CustomRepository",
         "isCustomRepository",
         |_, _| Box::pin(async { Ok(Value::Bool(true)) }),

@@ -11,7 +11,7 @@
 )]
 
 use orm::*;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use ticket::*;
 
 use crate::{orm, ticket};

@@ -19,15 +19,15 @@
 
 use std::sync::{Arc, Mutex, Weak};
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::driver::{BoxFuture, Result as DriverResult};
-use php2rust_doctrine_dbal::{
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::driver::{BoxFuture, Result as DriverResult};
+use php2rs_doctrine_dbal::{
     Connection, ConnectionOverrides, Exception, ParameterTypes, Result as DbalResult,
 };
-use php2rust_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::internal::hydration::{AbstractHydrator, HydrationContext};
-use php2rust_doctrine_orm::query::Query;
+use php2rs_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::internal::hydration::{AbstractHydrator, HydrationContext};
+use php2rs_doctrine_orm::query::Query;
 
 use crate::{orm, stub_connection};
 

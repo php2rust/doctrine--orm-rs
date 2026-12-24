@@ -16,13 +16,13 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::mapping_exception;
-use php2rust_doctrine_orm::tools::console::command::InfoCommand;
-use php2rust_doctrine_persistence::mapping::ClassMetadata;
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::mapping_exception;
+use php2rs_doctrine_orm::tools::console::command::InfoCommand;
+use php2rs_doctrine_persistence::mapping::ClassMetadata;
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 use symfony_console::application::Application;
 
 use crate::{console, orm, slc, slc_functional};

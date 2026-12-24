@@ -9,9 +9,9 @@
 
 use hydration::{entity_manager, hydrate_all, rows};
 use orm::{CMS_USER, s};
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::abstract_query::{HYDRATE_SINGLE_SCALAR, NON_UNIQUE_RESULT_EXCEPTION};
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::abstract_query::{HYDRATE_SINGLE_SCALAR, NON_UNIQUE_RESULT_EXCEPTION};
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 use crate::{hydration, orm};
 

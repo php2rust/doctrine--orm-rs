@@ -13,9 +13,9 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::tools::console::EntityManagerProvider;
-use php2rust_doctrine_orm::tools::console::console_runner::{VERSION, create_application};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::tools::console::EntityManagerProvider;
+use php2rs_doctrine_orm::tools::console::console_runner::{VERSION, create_application};
 use symfony_console::command::command::Command;
 
 use crate::{console, orm};

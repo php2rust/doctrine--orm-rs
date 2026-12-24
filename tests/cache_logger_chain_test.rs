@@ -14,9 +14,9 @@
 use std::any::Any;
 use std::sync::{Arc, Mutex};
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::cache::logging::{CacheLogger, CacheLoggerChain, StatisticsCacheLogger};
-use php2rust_doctrine_orm::cache::{CacheKey, CollectionCacheKey, EntityCacheKey, QueryCacheKey};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::cache::logging::{CacheLogger, CacheLoggerChain, StatisticsCacheLogger};
+use php2rs_doctrine_orm::cache::{CacheKey, CollectionCacheKey, EntityCacheKey, QueryCacheKey};
 
 const STATE: &str = "Doctrine\\Tests\\Models\\Cache\\State";
 

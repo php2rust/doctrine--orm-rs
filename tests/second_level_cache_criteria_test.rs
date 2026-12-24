@@ -12,14 +12,14 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, Object, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_orm::collection_object as coll;
+use php2rs_compatibility_tools::value::{Key, Object, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_orm::collection_object as coll;
 
 use crate::{orm, slc_functional};
 
 const COLLECTION: &str = "Doctrine\\Common\\Collections\\Collection";
-use php2rust_doctrine_orm::lazy_criteria_collection::LazyCriteriaCollection;
+use php2rs_doctrine_orm::lazy_criteria_collection::LazyCriteriaCollection;
 use slc_functional::{COUNTRY, STATE, assert_instance_of, get_at, id, name, set_up};
 
 fn criteria_eq(field: &str, value: Value) -> Criteria {

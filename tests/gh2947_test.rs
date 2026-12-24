@@ -15,10 +15,10 @@
 use std::sync::Arc;
 
 use orm::{construct, obj, s};
-use php_value::Value;
-use php2rust_doctrine_dbal::cache::ArrayAdapter;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::Query;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::cache::ArrayAdapter;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::Query;
 use query_log::QueryLog;
 use ticket::class;
 

@@ -11,7 +11,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use crate::{orm, server};
 
@@ -21,7 +21,7 @@ const NS: &str = "Doctrine\\Tests\\ORM\\Functional\\Ticket";
 async fn with_set_up(
     test: &str,
     body: impl AsyncFn(
-        &std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+        &std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     ),
 ) {
     let Some(server_em) = server::set_up(test, server::Server::PgSql, &[]).await else {
@@ -49,7 +49,7 @@ async fn with_set_up(
 
 /// `$metadata->sequenceGeneratorDefinition['sequenceName']`, or null.
 fn sequence_name(
-    em: &dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface,
+    em: &dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface,
     class: &str,
 ) -> Value {
     let metadata = em.get_class_metadata(&format!("{NS}\\{class}")).unwrap();

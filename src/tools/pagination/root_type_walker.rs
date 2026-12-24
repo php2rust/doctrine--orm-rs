@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/RootTypeWalker.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use super::{root_alias, runtime_exception};
 use crate::query::ast::{SelectStatement, Statement};

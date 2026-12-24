@@ -4,8 +4,8 @@
 //!
 //! Upstream: doctrine/orm src/Mapping/Driver/AttributeReader.php src/Mapping/Driver/RepeatableAttributeCollection.php
 
-use php_value::Thrown;
-use php2rust_doctrine_persistence::php_reflection::{ReflectionClass, ReflectionProperty};
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_persistence::php_reflection::{ReflectionClass, ReflectionProperty};
 
 use crate::mapping::attributes::{self, AttributeClass, MappingAttribute};
 

@@ -9,10 +9,13 @@
 
 use std::sync::Arc;
 
-use php_regex::{Pcre, preg_quote};
-use php_value::json::{JSON_PRETTY_PRINT, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, encode};
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_persistence::mapping::mapping_exception::is_mapping_exception;
+use php2rs_compatibility_tools::regex::{Pcre, preg_quote};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::json::{
+    JSON_PRETTY_PRINT, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, encode,
+};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_persistence::mapping::mapping_exception::is_mapping_exception;
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::completion::completion_input::CompletionInput;
 use symfony_console::completion::suggestion::CompletionSuggestions;

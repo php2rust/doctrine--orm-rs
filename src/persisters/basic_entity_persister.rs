@@ -20,11 +20,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_collections::expr::{Comparison, ExpressionVisitor};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::{LockMode, ParameterTypes, types};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_collections::expr::{Comparison, ExpressionVisitor};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::{LockMode, ParameterTypes, types};
 
 use super::sql_expression_visitor::SqlExpressionVisitor;
 use super::sql_value_visitor::SqlValueVisitor;
@@ -172,7 +172,7 @@ pub(super) fn types_of(types: Vec<ParamType>) -> ParameterTypes {
         .collect()
 }
 
-pub(super) fn dbal(e: &php2rust_doctrine_dbal::Exception) -> Thrown {
+pub(super) fn dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
     exception::from_dbal(e)
 }
 
@@ -226,7 +226,7 @@ fn comparison_sql(comparison: &str, placeholder: &str) -> Result<String, Thrown>
 fn orderings_as_string_map(criteria: &Criteria) -> PhpArray {
     let mut map = PhpArray::new();
     for (field, direction) in criteria.get_orderings() {
-        let direction = if direction == php2rust_doctrine_collections::SortDirection::Ascending {
+        let direction = if direction == php2rs_doctrine_collections::SortDirection::Ascending {
             "ASC"
         } else {
             "DESC"
@@ -349,7 +349,7 @@ impl BasicEntityPersister {
                     let column = key_text(column);
                     params.push(value.clone());
                     types.push(column_types.get(&column).map_or_else(
-                        || php2rust_doctrine_dbal::ParameterType::String.into(),
+                        || php2rs_doctrine_dbal::ParameterType::String.into(),
                         |t| t.as_str().into(),
                     ));
                 }
@@ -604,7 +604,7 @@ impl BasicEntityPersister {
                 params.push(value.clone());
                 set.push(format!("{column} = {placeholder}"));
                 types.push(column_types.get(&column_name).map_or_else(
-                    || php2rust_doctrine_dbal::ParameterType::String.into(),
+                    || php2rs_doctrine_dbal::ParameterType::String.into(),
                     |t| t.as_str().into(),
                 ));
             }

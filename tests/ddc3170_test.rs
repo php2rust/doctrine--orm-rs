@@ -11,7 +11,7 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
 use ticket::*;
 
 use crate::{orm, ticket};

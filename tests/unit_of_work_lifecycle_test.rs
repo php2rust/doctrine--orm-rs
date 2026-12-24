@@ -12,9 +12,9 @@
 use std::sync::Arc;
 
 use orm::{CMS_MODELS, cms_user, cms_user_with};
-use php_value::{PhpArray, Thrown};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::ORM_INVALID_ARGUMENT_EXCEPTION;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::ORM_INVALID_ARGUMENT_EXCEPTION;
 
 use crate::orm;
 

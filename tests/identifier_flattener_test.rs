@@ -15,11 +15,12 @@
 use std::sync::Arc;
 
 use orm::{get, new_object, s, same_value, set, set_obj};
-use php_value::datetime::{DateTimeImmutable, TimeZone};
-use php_value::{Key, Value, php_array};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::utility::flatten_identifier;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::datetime::{DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Key, Value, php_array};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::utility::flatten_identifier;
 
 use crate::orm;
 

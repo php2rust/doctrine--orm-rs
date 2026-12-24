@@ -11,10 +11,10 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -124,8 +124,8 @@ fn get_initialized(object: &Object, name: &str) -> Value {
 
 fn persistent_collection(
     value: &Value,
-) -> Arc<php2rust_doctrine_orm::persistent_collection::PersistentCollection> {
-    php2rust_doctrine_orm::persistent_collection::PersistentCollection::from_value(value)
+) -> Arc<php2rs_doctrine_orm::persistent_collection::PersistentCollection> {
+    php2rs_doctrine_orm::persistent_collection::PersistentCollection::from_value(value)
         .expect("a persistent collection")
 }
 

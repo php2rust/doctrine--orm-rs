@@ -17,26 +17,24 @@
 
 use std::sync::Arc;
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_orm::mapping::class_metadata::{
-    self as cm, ClassMetadataInfo, sort_direction,
-};
-use php2rust_doctrine_orm::mapping::naming_strategy::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadataInfo, sort_direction};
+use php2rs_doctrine_orm::mapping::naming_strategy::{
     CASE_UPPER, DefaultNamingStrategy, UnderscoreNamingStrategy,
 };
-use php2rust_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
-use php2rust_doctrine_orm::mapping::{
+use php2rs_doctrine_orm::mapping::typed_field_mapper::DefaultTypedFieldMapper;
+use php2rs_doctrine_orm::mapping::{
     ClassMetadata, ClassMetadataFactory, DiscriminatorColumnMapping, FactoryConfiguration,
     NamingStrategy, mapping_exception,
 };
-use php2rust_doctrine_orm::query::SortDirection;
-use php2rust_doctrine_orm::{deprecations, events};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_doctrine_orm::query::SortDirection;
+use php2rs_doctrine_orm::{deprecations, events};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, RuntimeReflectionService,
 };
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 pub const NS: &str = "Doctrine\\Tests\\ORM\\Mapping\\";
 pub const MODELS: &str = "Doctrine\\Tests\\Models\\";
@@ -86,7 +84,7 @@ pub fn create_class_metadata_with(
     entity_class_name: &str,
     naming_strategy: Option<Arc<dyn NamingStrategy>>,
     typed_field_mapper: Option<
-        Arc<dyn php2rust_doctrine_orm::mapping::typed_field_mapper::TypedFieldMapper>,
+        Arc<dyn php2rs_doctrine_orm::mapping::typed_field_mapper::TypedFieldMapper>,
     >,
 ) -> Result<ClassMetadataInfo, Thrown> {
     let mapping_driver = load_driver();
@@ -881,7 +879,7 @@ pub fn testAssociationOverridesMapping() {
 /// The entries of a name map, sorted: `assertEquals()` on arrays does not
 /// compare the order of their keys.
 pub fn names(
-    map: &php2rust_doctrine_orm::mapping::ordered_map::OrderedMap<String>,
+    map: &php2rs_doctrine_orm::mapping::ordered_map::OrderedMap<String>,
 ) -> Vec<(&str, &str)> {
     let mut names: Vec<(&str, &str)> = map
         .iter()
@@ -1252,11 +1250,11 @@ pub fn testCustomNamingStrategyIsRespected() {
 /// the test's driver. `isTrue()` is the translated method on
 /// `DDC869PaymentRepository`.
 pub async fn testMappedSuperclassWithRepository() {
-    use php2rust_doctrine_dbal::DriverManager;
-    use php2rust_doctrine_orm::configuration::Configuration;
-    use php2rust_doctrine_orm::entity_manager::EntityManager;
-    use php2rust_doctrine_orm::entity_repository::register_repository_method;
-    use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
+    use php2rs_doctrine_dbal::DriverManager;
+    use php2rs_doctrine_orm::configuration::Configuration;
+    use php2rs_doctrine_orm::entity_manager::EntityManager;
+    use php2rs_doctrine_orm::entity_repository::register_repository_method;
+    use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
 
     const CREDIT_CARD_PAYMENT: &str = "Doctrine\\Tests\\Models\\DDC869\\DDC869CreditCardPayment";
     const CHEQUE_PAYMENT: &str = "Doctrine\\Tests\\Models\\DDC869\\DDC869ChequePayment";

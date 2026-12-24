@@ -9,13 +9,13 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::object::EnumCase;
-use php_value::vectors::phpunit_equals;
-use php_value::{Object, Value, php_array};
-use php2rust_doctrine_orm::mapping::property_accessors::{
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Object, Value, php_array};
+use php2rs_doctrine_orm::mapping::property_accessors::{
     EnumPropertyAccessor, PropertyAccessor, create_property_accessor,
 };
-use php2rust_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_orm::object::EntityObject;
 
 use crate::models;
 

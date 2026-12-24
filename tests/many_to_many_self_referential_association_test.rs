@@ -9,9 +9,10 @@
 )]
 
 use orm::*;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -157,7 +158,7 @@ async fn testLazyLoadsOwningSide() {
         .association_mappings
         .get_mut("related")
         .unwrap()
-        .fetch = Some(php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY);
+        .fetch = Some(php2rs_doctrine_orm::mapping::class_metadata::FETCH_LAZY);
 
     let query =
         em.create_query("SELECT p FROM Doctrine\\Tests\\Models\\ECommerce\\ECommerceProduct p");

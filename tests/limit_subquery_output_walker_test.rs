@@ -20,16 +20,16 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use dql::{TestEntityManager, TestQuery};
-use php_value::Value;
-use php2rust_doctrine_dbal::platforms::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::platforms::{
     AbstractPlatform, MySQLPlatform, OraclePlatform, PostgreSQLPlatform,
 };
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::query::context::{
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::query::context::{
     HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_ARRAY, Hint, QueryComponents, QueryContext,
 };
-use php2rust_doctrine_orm::query::{ParserResult, SharedParserResult};
-use php2rust_doctrine_orm::tools::pagination::LimitSubqueryOutputWalker;
+use php2rs_doctrine_orm::query::{ParserResult, SharedParserResult};
+use php2rs_doctrine_orm::tools::pagination::LimitSubqueryOutputWalker;
 
 use crate::{dql, orm};
 

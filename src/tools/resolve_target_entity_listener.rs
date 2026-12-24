@@ -12,7 +12,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::events;

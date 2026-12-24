@@ -13,13 +13,13 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::ast::Node;
-use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
-use php2rust_doctrine_orm::query::context::register_function_class;
-use php2rust_doctrine_orm::query::sql_walker::dispatch;
-use php2rust_doctrine_orm::query::{Parser, SqlWalker, TokenType};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::ast::Node;
+use php2rs_doctrine_orm::query::ast::functions::FunctionNode;
+use php2rs_doctrine_orm::query::context::register_function_class;
+use php2rs_doctrine_orm::query::sql_walker::dispatch;
+use php2rs_doctrine_orm::query::{Parser, SqlWalker, TokenType};
 use ticket::*;
 
 use crate::{orm, ticket};

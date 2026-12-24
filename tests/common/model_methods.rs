@@ -11,12 +11,12 @@ use std::any::Any;
 use std::sync::Once;
 use std::task::{Context, Poll, Waker};
 
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::ops::to_int;
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
-use php2rust_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
-use php2rust_doctrine_orm::object::{
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::ops::to_int;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject, downcast};
+use php2rs_doctrine_orm::event::{LifecycleEventArgs, ManagerEventArgs};
+use php2rs_doctrine_orm::object::{
     Call, EntityObject, PropertyHooks, clone_object, invoke, method, register_method,
     register_property_hooks, void_method,
 };
@@ -454,7 +454,7 @@ fn ddc2895() {
         &ticket("AbstractDDC2895"),
         "setLastModifiedPreUpdate",
         void_method(|this, _| {
-            php2rust_doctrine_orm::object::invoke(this, "setLastModified", Call::with(&[now()]))
+            php2rs_doctrine_orm::object::invoke(this, "setLastModified", Call::with(&[now()]))
                 .map(drop)
         }),
     );

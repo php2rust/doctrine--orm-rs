@@ -3,16 +3,16 @@
 //!
 //! Upstream: doctrine/orm tests/Tests/Mocks/CustomTreeWalkerJoin.php
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::query::ast::{
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::query::ast::{
     DeleteStatement, IdentificationVariableDeclaration, JOIN_TYPE_LEFT, Join,
     JoinAssociationDeclaration, JoinAssociationPathExpression, Node, SelectExpression,
     SelectStatement, SharedSelectExpression, UpdateStatement,
 };
-use php2rust_doctrine_orm::query::context::{
+use php2rs_doctrine_orm::query::context::{
     DqlQuery, QueryComponent, QueryComponents, TreeWalkerClass,
 };
-use php2rust_doctrine_orm::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
+use php2rs_doctrine_orm::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 const CMS_USER: &str = r"Doctrine\Tests\Models\CMS\CmsUser";
 const CMS_ADDRESS: &str = r"Doctrine\Tests\Models\CMS\CmsAddress";

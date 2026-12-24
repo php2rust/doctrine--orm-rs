@@ -9,11 +9,11 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::php_array;
-use php2rust_doctrine_dbal::platforms::SQLitePlatform;
-use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
-use php2rust_doctrine_orm::mapping::{AnsiQuoteStrategy, QuoteStrategy};
-use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_doctrine_dbal::platforms::SQLitePlatform;
+use php2rs_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
+use php2rs_doctrine_orm::mapping::{AnsiQuoteStrategy, QuoteStrategy};
+use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
 
 use crate::models;
 

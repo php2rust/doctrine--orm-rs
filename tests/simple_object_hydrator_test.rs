@@ -17,11 +17,11 @@
 use std::sync::Arc;
 
 use php_test::*;
-use php_value::{PhpArray, PhpString, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_SIMPLEOBJECT;
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 use crate::{orm, php_test, type_registry};
 
@@ -29,7 +29,7 @@ use crate::{orm, php_test, type_registry};
 /// that the query of its inverse one-to-one association finds no rows
 /// (as the mocked connection of upstream).
 async fn entity_manager()
--> Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
+-> Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     orm::set_up(&orm::CMS_MODELS).await
 }
 
@@ -46,7 +46,7 @@ impl Type for Gh8565EmployeePayloadType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_json_type_declaration_sql(column)
     }
 
@@ -87,7 +87,7 @@ impl Type for Gh8565ManagerPayloadType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_json_type_declaration_sql(column)
     }
 

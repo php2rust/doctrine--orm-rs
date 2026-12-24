@@ -11,13 +11,13 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use ticket::*;
 
 use crate::{orm, ticket};
 
 async fn set_up()
--> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
+-> std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     ticket::set_up(&["DDC633Patient", "DDC633Appointment"]).await
 }
 

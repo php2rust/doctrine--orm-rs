@@ -15,13 +15,13 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
-use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
-use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
-use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::Paths;
+use php2rs_doctrine_orm::tools::schema_validator::SchemaValidator;
+use php2rs_doctrine_persistence::mapping::driver::ClassLocator;
+use php2rs_doctrine_persistence::php_reflection::{self, ClassKind};
 
 use crate::{models, orm};
 

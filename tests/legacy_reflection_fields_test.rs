@@ -11,13 +11,14 @@
 
 use std::sync::Arc;
 
-use php_value::object::EnumCase;
-use php_value::{Key, Object, Value, php_array};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::mapping::class_metadata::{ClassMetadata, ClassMetadataInfo};
-use php2rust_doctrine_orm::mapping::legacy_reflection_fields::DEPRECATION_LINK;
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_persistence::mapping::{ReflectionService, RuntimeReflectionService};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{Key, Object, Value, php_array};
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::mapping::class_metadata::{ClassMetadata, ClassMetadataInfo};
+use php2rs_doctrine_orm::mapping::legacy_reflection_fields::DEPRECATION_LINK;
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_persistence::mapping::{ReflectionService, RuntimeReflectionService};
 
 use crate::models;
 

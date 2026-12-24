@@ -19,17 +19,17 @@ use std::sync::{Arc, Mutex};
 
 use custom_types::{CUSTOM_TYPE_CHILD, CUSTOM_TYPE_PARENT, add_my_friend, custom_type_parent};
 use orm::{new_object, set};
-use php_value::{Key, PhpArray, PhpString, Value, php_array};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_collections::expr::Comparison;
-use php2rust_doctrine_dbal::driver::BoxFuture;
-use php2rust_doctrine_dbal::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, php_array};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_collections::expr::Comparison;
+use php2rs_doctrine_dbal::driver::BoxFuture;
+use php2rs_doctrine_dbal::{
     Connection, ConnectionOverrides, Exception, ParameterTypes, WrapperParameterType,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::AssociationMapping;
-use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
-use php2rust_doctrine_orm::persisters::{BasicEntityPersister, PersisterCriteria};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::AssociationMapping;
+use php2rs_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
+use php2rs_doctrine_orm::persisters::{BasicEntityPersister, PersisterCriteria};
 
 use crate::{custom_types, orm, query_log, stub_connection};
 

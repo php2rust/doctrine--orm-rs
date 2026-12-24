@@ -15,9 +15,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use orm::*;
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -61,7 +61,7 @@ impl Type for DDC2012TsVectorType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 

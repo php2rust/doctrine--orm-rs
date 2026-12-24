@@ -14,9 +14,9 @@
 use std::cell::RefCell;
 
 use dql::{TestEntityManager, TestQuery};
-use php2rust_doctrine_orm::query::context::QueryComponents;
-use php2rust_doctrine_orm::query::sql_walker::DefaultSqlWalker;
-use php2rust_doctrine_orm::query::{ParserResult, SharedParserResult, SqlWalker};
+use php2rs_doctrine_orm::query::context::QueryComponents;
+use php2rs_doctrine_orm::query::sql_walker::DefaultSqlWalker;
+use php2rs_doctrine_orm::query::{ParserResult, SharedParserResult, SqlWalker};
 
 use crate::dql;
 

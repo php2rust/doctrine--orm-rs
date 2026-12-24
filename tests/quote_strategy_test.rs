@@ -12,13 +12,13 @@
 use std::any::Any;
 use std::sync::Arc;
 
-use php_value::{PhpArray, php_array};
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
-use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
-use php2rust_doctrine_orm::mapping::{
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
+use php2rs_doctrine_orm::mapping::{
     AssociationMapping, DefaultQuoteStrategy, JoinColumnMapping, QuoteStrategy,
 };
-use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
 
 use crate::{models, orm};
 

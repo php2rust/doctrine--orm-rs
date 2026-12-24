@@ -13,13 +13,13 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
-use php2rust_doctrine_orm::tools::console::command::schema_tool::DropCommand;
-use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::Paths;
+use php2rs_doctrine_orm::tools::console::command::schema_tool::DropCommand;
+use php2rs_doctrine_persistence::mapping::driver::ClassLocator;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
 
 use crate::{console, orm};

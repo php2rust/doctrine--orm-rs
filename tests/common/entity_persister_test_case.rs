@@ -19,19 +19,18 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_collections::{ArrayCollection, Criteria};
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_orm::cache::{AbstractEntityPersister, CachedEntityPersister, Region};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
-use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::persisters::{
-    CommitPersister, EntityPersister, EntityPersisterInterface,
-};
-use php2rust_doctrine_orm::query::result_set_mapping_builder::ResultSetMappingBuilder;
-use php2rust_doctrine_orm::unit_of_work::Hints;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_collections::{ArrayCollection, Criteria};
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_orm::cache::{AbstractEntityPersister, CachedEntityPersister, Region};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
+use php2rs_doctrine_orm::mapping::{AssociationMapping, ClassMetadata};
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::persisters::{CommitPersister, EntityPersister, EntityPersisterInterface};
+use php2rs_doctrine_orm::query::result_set_mapping_builder::ResultSetMappingBuilder;
+use php2rs_doctrine_orm::unit_of_work::Hints;
 
 use super::slc::{self, Arg, EntityPersisterMock, RegionMock, Ret, Slc};
 
@@ -114,7 +113,7 @@ fn criteria() -> Criteria {
 pub fn testImplementsEntityPersister(f: &Fixture) {
     let persister: Arc<dyn CachedEntityPersister> = Arc::new(f.create_persister_default());
     let _: Arc<dyn EntityPersisterInterface> = persister.clone();
-    let _: Arc<dyn php2rust_doctrine_orm::cache::CachedPersister> = persister;
+    let _: Arc<dyn php2rs_doctrine_orm::cache::CachedPersister> = persister;
 }
 
 pub fn testInvokeAddInsert(f: &Fixture) {

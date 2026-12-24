@@ -11,8 +11,8 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_collections::{ArrayCollection, Criteria};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_collections::{ArrayCollection, Criteria};
 
 use crate::collection_object::{ARRAY_COLLECTION, ArrayCollectionObject, key_argument, pairs};
 use crate::persisters::EntityPersister;

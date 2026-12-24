@@ -2,7 +2,7 @@
 //!
 //! Upstream: doctrine/orm src/Query/Expr/Func.php
 
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
 use super::php::{self, expression_object};
 

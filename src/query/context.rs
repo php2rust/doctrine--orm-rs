@@ -10,9 +10,10 @@
 
 use std::sync::Arc;
 
-use php_value::{Thrown, Value};
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
 
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::{AssociationMapping, ClassMetadata, ClassMetadataInfo, QuoteStrategy};
@@ -24,7 +25,7 @@ use crate::query::tree_walker::TreeWalker;
 use crate::query::{Parameter, SharedParserResult};
 
 /// A DQL token (`Doctrine\Common\Lexer\Token<TokenType, string>`).
-pub type DqlToken = php2rust_doctrine_lexer::Token<TokenType, php_value::PhpString>;
+pub type DqlToken = php2rs_doctrine_lexer::Token<TokenType, php_value::PhpString>;
 
 /// `Query::HINT_REFRESH`.
 pub const HINT_REFRESH: &str = "doctrine.refresh";
@@ -424,7 +425,7 @@ impl QueryContext for crate::entity_manager::EntityManager {
 
     fn quote(&self, value: &str) -> Result<String, Thrown> {
         // The driver's quoting, once the connection is open.
-        php2rust_doctrine_dbal::ConnectionStandIn::quote(&**self.get_connection(), value)
+        php2rs_doctrine_dbal::ConnectionStandIn::quote(&**self.get_connection(), value)
             .map_err(crate::query::sql_walker::dbal_error)
     }
 

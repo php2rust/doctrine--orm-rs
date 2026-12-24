@@ -9,7 +9,7 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use symfony_console::exception::Result;
 use symfony_console::input::input::Input;
 use symfony_console::output::output::OutputInterface;

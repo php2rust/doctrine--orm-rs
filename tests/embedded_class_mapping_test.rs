@@ -6,7 +6,7 @@
 )]
 #![allow(non_snake_case)]
 
-use php2rust_doctrine_orm::mapping::{ColumnPrefix, EmbeddedClassMapping, serialize_object};
+use php2rs_doctrine_orm::mapping::{ColumnPrefix, EmbeddedClassMapping, serialize_object};
 
 const SELF: &str = "Doctrine\\Tests\\ORM\\Mapping\\EmbeddedClassMappingTest";
 

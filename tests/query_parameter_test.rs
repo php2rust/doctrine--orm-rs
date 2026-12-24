@@ -12,11 +12,11 @@
 use std::sync::Arc;
 
 use orm::{CMS_MODELS, CMS_USER, cms_user, get, s, set};
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query_builder::QueryBuilder;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query_builder::QueryBuilder;
 
 use crate::orm;
 

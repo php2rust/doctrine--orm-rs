@@ -3,7 +3,7 @@
 //!
 //! Upstream: doctrine/orm src/Mapping/FieldMapping.php src/Mapping/ArrayAccessImplementation.php
 
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 
 use crate::deprecations;
 use crate::mapping::property_value::{

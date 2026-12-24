@@ -9,8 +9,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{Value, php_array};
-use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
+use php2rs_compatibility_tools::value::{Value, php_array};
+use php2rs_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
 
 #[test]
 fn testIssue() {

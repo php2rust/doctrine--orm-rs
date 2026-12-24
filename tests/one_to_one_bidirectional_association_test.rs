@@ -17,9 +17,9 @@ use orm::{
     ECOMMERCE_CART, ECOMMERCE_CUSTOMER, ECOMMERCE_MODELS, ecommerce_cart, get, new_object, s, same,
     same_value, set,
 };
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::class_metadata::{FETCH_EAGER, FETCH_LAZY};
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::class_metadata::{FETCH_EAGER, FETCH_LAZY};
 
 use crate::orm;
 

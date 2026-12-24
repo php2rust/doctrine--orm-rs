@@ -12,8 +12,8 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, PhpObject, Thrown, Value};
-use php2rust_doctrine_persistence::php_reflection::{PropertyAccessor, ReflectionProperty};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_persistence::php_reflection::{PropertyAccessor, ReflectionProperty};
 
 use crate::mapping::mapping_exception;
 use crate::mapping::property_accessors::enum_from;

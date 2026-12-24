@@ -12,7 +12,7 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::{company, orm};
 
@@ -23,7 +23,7 @@ async fn set_up() -> Arc<dyn EntityManagerInterface> {
 
 use company::{add_friend, company_person, set_spouse};
 use orm::{assert_loose_eq, s};
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 #[tokio::test]
 async fn testQueryWithOrConditionUsingTwoRelationOnSameEntity() {

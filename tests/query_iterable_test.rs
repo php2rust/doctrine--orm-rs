@@ -16,9 +16,9 @@ use orm::{
     CMS_ARTICLE, CMS_MODELS, CMS_USER, assert_results_are_the_same, cms_address, cms_article,
     cms_user_with, get, obj, s, set,
 };
-use php_value::Value;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
 
 use crate::orm;
 

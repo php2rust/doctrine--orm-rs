@@ -8,7 +8,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{Object, Value};
+use php2rs_compatibility_tools::value::{Object, Value};
 use slc_functional::{
     CITY, FLIGHT, Fixture, assert_instance_of, flight, get_one, id, now, set_up, tomorrow,
 };

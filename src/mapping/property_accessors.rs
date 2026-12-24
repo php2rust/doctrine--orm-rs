@@ -13,9 +13,9 @@
 use std::fmt;
 use std::sync::Arc;
 
-use php_value::object::backed_enum_from;
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionProperty};
+use php2rs_compatibility_tools::value::object::backed_enum_from;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::php_reflection::{self, ReflectionProperty};
 
 use crate::object::EntityObject;
 

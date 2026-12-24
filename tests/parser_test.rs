@@ -12,9 +12,9 @@
 #![allow(non_snake_case)]
 
 use dql::{TestEntityManager, TestQuery, thrown};
-use php2rust_doctrine_lexer::AbstractLexer;
-use php2rust_doctrine_orm::query::{Parser, TokenType};
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_lexer::AbstractLexer;
+use php2rs_doctrine_orm::query::{Parser, TokenType};
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::dql;
 

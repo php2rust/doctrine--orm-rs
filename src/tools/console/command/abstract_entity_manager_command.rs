@@ -14,7 +14,7 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
 use symfony_console::exception::ConsoleError;
 use symfony_console::input::input::Input;
 

@@ -13,7 +13,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
+use php2rs_doctrine_dbal::schema::AbstractSchemaManager;
 
 use crate::ticket;
 

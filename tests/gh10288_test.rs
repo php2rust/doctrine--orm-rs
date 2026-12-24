@@ -13,10 +13,10 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
-use php2rust_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_doctrine_orm::abstract_query::{HYDRATE_ARRAY, HYDRATE_OBJECT};
 use ticket::*;
 
 use crate::{models, orm, ticket};
@@ -26,7 +26,7 @@ const GH10288_PEOPLE: &str = "Doctrine\\Tests\\Models\\GH10288\\GH10288People";
 /// `GH10288People::from($value)`.
 fn people_from(value: &Value) -> Value {
     models::register();
-    let class = php2rust_doctrine_persistence::php_reflection::class_info(GH10288_PEOPLE)
+    let class = php2rs_doctrine_persistence::php_reflection::class_info(GH10288_PEOPLE)
         .expect("the enum is declared");
     let case = class
         .cases()
@@ -54,7 +54,7 @@ impl Type for GH10288PeopleType {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_string_type_declaration_sql(column)
     }
 
@@ -82,7 +82,7 @@ impl Type for GH10288PeopleType {
     }
 }
 
-async fn set_up() -> Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>
+async fn set_up() -> Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>
 {
     ticket::add_type(GH10288PeopleType::NAME, Arc::new(GH10288PeopleType));
     ticket::set_up(&[
@@ -97,7 +97,7 @@ async fn set_up() -> Arc<dyn php2rust_doctrine_orm::entity_manager_interface::En
 }
 
 async fn perform_enum_discriminator_test(
-    em: &Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+    em: &Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     boss: &Object,
     employee: &Object,
     person_type: &str,

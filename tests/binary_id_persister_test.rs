@@ -18,18 +18,19 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use orm::{append, list, new_object, s, set};
-use php_value::{Object, PhpArray, PhpObject, PhpString, Value, php_array};
-use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
-use php2rust_doctrine_orm::tools::schema_validator::SchemaValidator;
-use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, PhpString, Value, php_array};
+use php2rs_doctrine_dbal::ParameterType;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::class_metadata::FETCH_EAGER;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::Paths;
+use php2rs_doctrine_orm::tools::schema_validator::SchemaValidator;
+use php2rs_doctrine_persistence::mapping::driver::ClassLocator;
 
 use crate::{orm, ticket};
 
@@ -103,7 +104,7 @@ impl Type for BinaryIdType {
         &self,
         _column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_binary_type_declaration_sql(&php_array! {
             "length" => i64::try_from(LENGTH).unwrap(),
             "fixed" => true,
@@ -178,7 +179,7 @@ impl ClassLocator for ModelsLocator {
 
 /// `createEntityManager()`.
 async fn create_entity_manager() -> Arc<dyn EntityManagerInterface> {
-    if !php2rust_doctrine_dbal::types::has_type(BINARY_ID_TYPE_NAME) {
+    if !php2rs_doctrine_dbal::types::has_type(BINARY_ID_TYPE_NAME) {
         ticket::add_type(BINARY_ID_TYPE_NAME, Arc::new(BinaryIdType));
     }
     let entity_manager = orm::entity_manager_with(orm::connection(), |config| {

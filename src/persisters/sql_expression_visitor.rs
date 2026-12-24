@@ -3,8 +3,8 @@
 //!
 //! Upstream: doctrine/orm src/Persisters/SqlExpressionVisitor.php
 
-use php_value::{Thrown, Value};
-use php2rust_doctrine_collections::expr::{
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_collections::expr::{
     Comparison, CompositeExpression, ExpressionVisitor, Value as CriteriaValue,
 };
 

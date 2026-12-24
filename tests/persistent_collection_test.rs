@@ -23,12 +23,12 @@
 use std::sync::Arc;
 
 use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, ecommerce_product};
-use php_value::object::StdClass;
-use php_value::serialize::Classes;
-use php_value::{Key, Object, PhpArray, PhpObject as _, Value};
-use php2rust_doctrine_collections::ArrayCollection;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::serialize::Classes;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject as _, Value};
+use php2rs_doctrine_collections::ArrayCollection;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
 
 use crate::orm;
 use crate::unit_of_work_mock::UnitOfWorkMock;
@@ -344,7 +344,7 @@ async fn testItCanBeSerializedAndUnserializedBack() {
 /// made by `setUpPersistentCollection()`.
 #[tokio::test]
 async fn properties_as_an_array_cast() {
-    use php_value::PhpObject;
+    use php2rs_compatibility_tools::value::PhpObject;
 
     let t = set_up().await;
     let properties = t.collection.properties();

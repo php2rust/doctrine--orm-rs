@@ -6,8 +6,8 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::{Key, Value, php_array};
-use php2rust_doctrine_orm::mapping::{JoinColumnMapping, JoinTableMapping, serialize_object};
+use php2rs_compatibility_tools::value::{Key, Value, php_array};
+use php2rs_doctrine_orm::mapping::{JoinColumnMapping, JoinTableMapping, serialize_object};
 
 #[test]
 fn testItSurvivesSerialization() {

@@ -12,13 +12,14 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
     Statement, pdo_sqlite,
 };
-use php2rust_doctrine_dbal::{
+use php2rs_doctrine_dbal::{
     Connection, ConnectionOverrides, Exception, ParameterType, ServerVersionProvider,
 };
 
@@ -143,7 +144,7 @@ impl DriverConnection for StubConnection {
     }
 
     /// A stub's native connection: an object of no class.
-    fn get_native_connection(&self) -> php2rust_doctrine_dbal::driver::NativeConnection {
+    fn get_native_connection(&self) -> php2rs_doctrine_dbal::driver::NativeConnection {
         std::sync::Arc::new(())
     }
 }

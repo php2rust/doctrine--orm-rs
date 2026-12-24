@@ -10,9 +10,10 @@
 )]
 
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use crate::orm;
 
@@ -106,11 +107,9 @@ async fn create_loading_fixture() -> std::sync::Arc<dyn EntityManagerInterface> 
 fn collection(
     object: &php_value::Object,
     name: &str,
-) -> std::sync::Arc<php2rust_doctrine_orm::persistent_collection::PersistentCollection> {
-    php2rust_doctrine_orm::persistent_collection::PersistentCollection::from_value(&get(
-        object, name,
-    ))
-    .expect("a persistent collection")
+) -> std::sync::Arc<php2rs_doctrine_orm::persistent_collection::PersistentCollection> {
+    php2rs_doctrine_orm::persistent_collection::PersistentCollection::from_value(&get(object, name))
+        .expect("a persistent collection")
 }
 
 /// `assertCollectionEquals()`: every element of the first is in the

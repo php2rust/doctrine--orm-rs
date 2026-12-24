@@ -35,15 +35,15 @@ use std::sync::Arc;
 use company::{COMPANY_EMPLOYEE, COMPANY_MODELS};
 use dql::ExpectDeprecation;
 use orm::{ECOMMERCE_FEATURE, ECOMMERCE_MODELS, get, new_object, set};
-use php_value::{Object, PhpArray, Value, php_array};
-use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::ENTITY_NOT_FOUND_EXCEPTION;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_orm::proxy::ProxyFactory;
-use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, ReflectionClass, register_class};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value, php_array};
+use php2rs_doctrine_orm::collection_object::downcast;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::ENTITY_NOT_FOUND_EXCEPTION;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_orm::proxy::ProxyFactory;
+use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, ReflectionClass, register_class};
 use query_log::QueryLog;
 
 use crate::{company, dql, orm, query_log};
@@ -185,7 +185,7 @@ async fn testFailedProxyCloningDoesNotMarkTheProxyAsInitialized() {
     // $cloned = clone $proxy; $cloned->__load();
     // PHP 8.4 initializes the lazy object before it clones it, so the
     // clone itself throws.
-    let error = php2rust_doctrine_orm::object::clone_object(&proxy).unwrap_err();
+    let error = php2rs_doctrine_orm::object::clone_object(&proxy).unwrap_err();
     assert_eq!(ENTITY_NOT_FOUND_EXCEPTION, error.class);
 
     assert_uninitialized_lazy_object(&*t.em, &proxy);
@@ -209,7 +209,7 @@ async fn testProxyClonesParentFields() {
         .unwrap();
     assert_uninitialized_lazy_object(&*em, &proxy);
 
-    let cloned = php2rust_doctrine_orm::object::clone_object(&proxy).unwrap();
+    let cloned = php2rs_doctrine_orm::object::clone_object(&proxy).unwrap();
 
     assert_eq!(COMPANY_EMPLOYEE, cloned.class());
     assert_eq!(id, get(&cloned, "id"), "Expected the Id to be cloned");
@@ -236,7 +236,7 @@ fn testProxyFactoryTriggersDeprecationWhenNativeLazyObjectsAreDisabled() {
         &em,
         Some(&std::env::temp_dir().to_string_lossy()),
         Some("Proxies"),
-        php2rust_doctrine_orm::configuration::proxy_factory::AUTOGENERATE_ALWAYS,
+        php2rs_doctrine_orm::configuration::proxy_factory::AUTOGENERATE_ALWAYS,
     );
 }
 
@@ -260,13 +260,13 @@ fn testProxyFactoryThrowsIfLazyGhostsAreUnavailable() {
         &em,
         Some(&std::env::temp_dir().to_string_lossy()),
         Some("Proxies"),
-        php2rust_doctrine_orm::configuration::proxy_factory::AUTOGENERATE_ALWAYS,
+        php2rs_doctrine_orm::configuration::proxy_factory::AUTOGENERATE_ALWAYS,
     )
     .unwrap_err();
 
     assert_eq!(
         e.class,
-        php2rust_doctrine_orm::exception::ORM_INVALID_ARGUMENT_EXCEPTION
+        php2rs_doctrine_orm::exception::ORM_INVALID_ARGUMENT_EXCEPTION
     );
     assert_eq!(
         String::from_utf8_lossy(e.message.as_bytes()),

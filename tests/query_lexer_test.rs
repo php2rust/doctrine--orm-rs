@@ -12,10 +12,10 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::numeric::numeric_value;
-use php_value::{Number, PhpString};
-use php2rust_doctrine_lexer::{AbstractLexer, Token};
-use php2rust_doctrine_orm::query::{Lexer, TokenType};
+use php2rs_compatibility_tools::value::numeric::numeric_value;
+use php2rs_compatibility_tools::value::{Number, PhpString};
+use php2rs_doctrine_lexer::{AbstractLexer, Token};
+use php2rs_doctrine_orm::query::{Lexer, TokenType};
 
 /// PHPUnit's `assertEquals($number, $numericString)`: equal within
 /// `PHP_FLOAT_EPSILON`.

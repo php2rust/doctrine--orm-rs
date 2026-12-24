@@ -7,8 +7,8 @@
 #![allow(clippy::unwrap_used, reason = "a panic is a test failure")]
 #![allow(non_snake_case)]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_orm::tools::pagination::{Page, Window, WindowPage};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_orm::tools::pagination::{Page, Window, WindowPage};
 
 fn item(id: i64) -> Value {
     let mut item = PhpArray::new();

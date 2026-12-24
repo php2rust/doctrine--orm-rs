@@ -24,20 +24,20 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use orm::CMS_USER;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::deprecations as dbal_deprecations;
-use php2rust_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema, Table};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::class_metadata::{
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::deprecations as dbal_deprecations;
+use php2rs_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema, Table};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::class_metadata::{
     ClassMetadataInfo, INHERITANCE_TYPE_SINGLE_TABLE,
 };
-use php2rust_doctrine_orm::mapping::naming_strategy::CASE_LOWER;
-use php2rust_doctrine_orm::mapping::{ClassMetadata, UnderscoreNamingStrategy};
-use php2rust_doctrine_orm::tools::event::{GenerateSchemaEventArgs, GenerateSchemaTableEventArgs};
-use php2rust_doctrine_orm::tools::schema_tool::SchemaTool;
-use php2rust_doctrine_orm::tools::tool_events;
-use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rs_doctrine_orm::mapping::naming_strategy::CASE_LOWER;
+use php2rs_doctrine_orm::mapping::{ClassMetadata, UnderscoreNamingStrategy};
+use php2rs_doctrine_orm::tools::event::{GenerateSchemaEventArgs, GenerateSchemaTableEventArgs};
+use php2rs_doctrine_orm::tools::schema_tool::SchemaTool;
+use php2rs_doctrine_orm::tools::tool_events;
+use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
 
 use crate::orm;
 
@@ -141,7 +141,7 @@ fn get_index_predicate(index: &Index) -> Option<String> {
     index.get_predicate().unwrap()
 }
 
-fn names(names: &[php2rust_doctrine_dbal::schema::name::UnqualifiedName]) -> Vec<String> {
+fn names(names: &[php2rs_doctrine_dbal::schema::name::UnqualifiedName]) -> Vec<String> {
     names.iter().map(ToString::to_string).collect()
 }
 

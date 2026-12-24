@@ -14,13 +14,13 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
     Statement, pdo_sqlite,
 };
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionProvider};
+use php2rs_doctrine_dbal::{Connection, Exception, ParameterType, ServerVersionProvider};
 
 use crate::poison::IgnorePoison;
 
@@ -155,7 +155,7 @@ struct LoggingDriver {
 /// connection of `DriverManager`).
 pub struct LoggingMiddleware(pub Arc<QueryLog>);
 
-impl php2rust_doctrine_dbal::driver::middleware::Middleware for LoggingMiddleware {
+impl php2rs_doctrine_dbal::driver::middleware::Middleware for LoggingMiddleware {
     fn wrap(&self, driver: Arc<dyn Driver>) -> Arc<dyn Driver> {
         Arc::new(LoggingDriver {
             inner: driver,
@@ -249,7 +249,7 @@ impl DriverConnection for LoggingConnection {
         self.inner.get_server_version()
     }
 
-    fn get_native_connection(&self) -> php2rust_doctrine_dbal::driver::NativeConnection {
+    fn get_native_connection(&self) -> php2rs_doctrine_dbal::driver::NativeConnection {
         self.inner.get_native_connection()
     }
 }
@@ -273,7 +273,7 @@ pub fn logging_connection() -> (Arc<Connection>, Arc<QueryLog>) {
 pub async fn set_up_logged(
     classes: &[&str],
 ) -> (
-    Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
+    Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface>,
     Arc<QueryLog>,
 ) {
     let (conn, log) = logging_connection();

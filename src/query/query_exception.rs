@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/orm src/Query/QueryException.php src/Query/AST/ASTException.php src/Exception/NoMatchingPropertyException.php src/Exception/DuplicateFieldException.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::mapping::AssociationMapping;
 
@@ -208,7 +208,7 @@ pub(crate) fn optimistic_lock_failed() -> Thrown {
 
 /// Declares the query exception classes in persistence's class registry.
 pub(crate) fn register_classes() {
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     register_class(
         ClassInfo::class(CLASS)

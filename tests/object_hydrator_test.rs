@@ -17,11 +17,12 @@
 use std::sync::{Arc, Mutex};
 
 use php_test::*;
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::proxy::{ProxyFactory, ProxyFactoryOverrides};
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::proxy::{ProxyFactory, ProxyFactoryOverrides};
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 use crate::{orm, php_test};
 
@@ -77,7 +78,7 @@ impl ProxyFactoryOverrides for ProxyFactorySpy {
 /// that the queries of inverse one-to-one associations find no rows (as
 /// the mocked connection of upstream).
 async fn entity_manager()
--> std::sync::Arc<dyn php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
+-> std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
     orm::set_up(&[
         "Doctrine\\Tests\\Models\\CMS\\CmsUser",
         "Doctrine\\Tests\\Models\\CMS\\CmsAddress",

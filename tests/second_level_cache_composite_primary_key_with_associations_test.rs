@@ -12,7 +12,8 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{Object, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, Value};
 use slc_functional::{Fixture, get_one};
 
 use crate::{orm, slc, slc_functional};

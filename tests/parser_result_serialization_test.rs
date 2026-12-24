@@ -19,13 +19,13 @@
 
 use company::COMPANY_MODELS;
 use dql::ExpectDeprecation;
-use php_value::{Key, Value, php_array, vectors};
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_OUTPUT_WALKER, Hint};
-use php2rust_doctrine_orm::query::exec::{
+use php2rs_compatibility_tools::value::{Key, Value, php_array, vectors};
+use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_OUTPUT_WALKER, Hint};
+use php2rs_doctrine_orm::query::exec::{
     ExecutorKind, PreparedExecutorFinalizer, SingleSelectSqlFinalizer, SqlExecutor, SqlStatements,
 };
-use php2rust_doctrine_orm::query::sql_walker::DefaultSqlWalker;
-use php2rust_doctrine_orm::query::{Parser, ParserResult, Query};
+use php2rs_doctrine_orm::query::sql_walker::DefaultSqlWalker;
+use php2rs_doctrine_orm::query::{Parser, ParserResult, Query};
 
 use crate::{company, dql, orm};
 

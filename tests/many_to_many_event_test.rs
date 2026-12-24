@@ -15,12 +15,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use orm::{CMS_MODELS, add_group, cms_group, cms_user, create_schema, remove_element, s, set};
-use php_value::Object;
-use php2rust_doctrine_event_manager::{
+use php2rs_compatibility_tools::value::Object;
+use php2rs_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError, undefined_method,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::events;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::events;
 
 use crate::orm;
 

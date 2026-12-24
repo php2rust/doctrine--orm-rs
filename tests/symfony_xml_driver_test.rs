@@ -15,10 +15,10 @@
 use std::fs;
 use std::path::PathBuf;
 
-use php2rust_doctrine_orm::mapping::driver::XmlDriver;
-use php2rust_doctrine_orm::mapping::driver::xml_driver::SIMPLIFIED_DEFAULT_FILE_EXTENSION;
-use php2rust_doctrine_persistence::mapping::driver::FileDriver;
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_orm::mapping::driver::XmlDriver;
+use php2rs_doctrine_orm::mapping::driver::xml_driver::SIMPLIFIED_DEFAULT_FILE_EXTENSION;
+use php2rs_doctrine_persistence::mapping::driver::FileDriver;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 /// `getFileExtension()`.
 const FILE_EXTENSION: &str = ".orm.xml";

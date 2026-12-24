@@ -13,11 +13,11 @@
 use std::sync::Arc;
 
 use dql::{ExpectDeprecation, NullSqlWalker, TestEntityManager, output_walker, thrown};
-use php_value::Thrown;
-use php2rust_doctrine_orm::query::SharedParserResult;
-use php2rust_doctrine_orm::query::ast::functions::ConcatFunction;
-use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, Hint};
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::query::SharedParserResult;
+use php2rs_doctrine_orm::query::ast::functions::ConcatFunction;
+use php2rs_doctrine_orm::query::context::{HYDRATE_OBJECT, Hint};
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::dql;
 

@@ -5,8 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, PhpArray, Thrown};
-use php2rust_doctrine_dbal::ParameterTypes;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown};
+use php2rs_doctrine_dbal::ParameterTypes;
 
 use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
 use crate::entity_manager_interface::EntityManagerInterface;

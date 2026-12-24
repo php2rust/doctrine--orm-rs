@@ -18,15 +18,16 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, Object, PhpArray, Value};
-use php2rust_doctrine_collections::ArrayCollection;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Value};
+use php2rs_doctrine_collections::ArrayCollection;
+use php2rs_doctrine_orm::cache::{
     AbstractCollectionPersister, CachedCollectionPersister, CachedPersister, Region,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::AssociationMapping;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::AssociationMapping;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::persisters::collection::CollectionPersister;
 
 use super::slc::{self, Arg, CollectionPersisterMock, RegionMock, Ret, Slc};
 

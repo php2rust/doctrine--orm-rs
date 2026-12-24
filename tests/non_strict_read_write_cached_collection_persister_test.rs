@@ -12,10 +12,10 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::cache::{AbstractCollectionPersister, CacheUsage, Region};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::AssociationMapping;
-use php2rust_doctrine_orm::persisters::collection::CollectionPersister;
+use php2rs_doctrine_orm::cache::{AbstractCollectionPersister, CacheUsage, Region};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::AssociationMapping;
+use php2rs_doctrine_orm::persisters::collection::CollectionPersister;
 use slc::RegionMock;
 
 use crate::{collection_persister_test_case, slc};

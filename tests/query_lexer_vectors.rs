@@ -12,9 +12,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::PhpString;
-use php2rust_doctrine_lexer::{AbstractLexer, Token};
-use php2rust_doctrine_orm::query::{Lexer, TokenType};
+use php2rs_compatibility_tools::value::PhpString;
+use php2rs_doctrine_lexer::{AbstractLexer, Token};
+use php2rs_doctrine_orm::query::{Lexer, TokenType};
 use serde_json::Value as Json;
 
 fn hex(json: &Json) -> Vec<u8> {

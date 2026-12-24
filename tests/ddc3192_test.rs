@@ -13,9 +13,10 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{ConversionError, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{ConversionError, Type};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -38,7 +39,7 @@ impl Type for DDC3192CurrencyCode {
         &self,
         column: &PhpArray,
         platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<PhpString, php2rs_doctrine_dbal::Exception> {
         platform.get_small_int_type_declaration_sql(column)
     }
 
@@ -71,7 +72,7 @@ impl Type for DDC3192CurrencyCode {
 #[tokio::test]
 async fn testIssue() {
     assert!(
-        !php2rust_doctrine_dbal::types::has_type("ddc3192_currency_code"),
+        !php2rs_doctrine_dbal::types::has_type("ddc3192_currency_code"),
         "Type ddc3192_currency_code exists for testing DDC-3192 only, but it has already been registered for some reason"
     );
     ticket::add_type("ddc3192_currency_code", Arc::new(DDC3192CurrencyCode));

@@ -3,7 +3,7 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/RowNumberOverFunction.php src/Tools/Pagination/Exception/RowNumberOverFunctionNotEnabled.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::query::ast::{FunctionNode, OrderByClause};
 use crate::query::parser::Parser;

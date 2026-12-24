@@ -11,7 +11,7 @@ use std::cell::Cell;
 use std::future::Future;
 use std::pin::Pin;
 
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
 
 use super::{Cursor, CursorItem};
 

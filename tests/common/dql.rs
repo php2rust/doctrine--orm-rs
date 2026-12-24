@@ -16,27 +16,27 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use php_value::{Thrown, Value};
-use php2rust_doctrine_dbal::WrapperParameterType;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::{
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_dbal::WrapperParameterType;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::{
     AssociationMapping, ClassMetadata, ClassMetadataFactory, DefaultQuoteStrategy,
     FactoryConfiguration, QuoteStrategy,
 };
-use php2rust_doctrine_orm::query::ast::{
+use php2rs_doctrine_orm::query::ast::{
     DeleteStatement, SelectStatement, Statement, UpdateStatement,
 };
-use php2rust_doctrine_orm::query::context::{
+use php2rs_doctrine_orm::query::context::{
     DqlQuery, FunctionFactory, HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_OBJECT, Hint, OutputWalkerClass,
     QueryComponents, QueryContext, SqlFilterConstraint,
 };
-use php2rust_doctrine_orm::query::exec::{
+use php2rs_doctrine_orm::query::exec::{
     ExecutorKind, PreparedExecutorFinalizer, SqlExecutor, SqlFinalizer, SqlStatements,
 };
-use php2rust_doctrine_orm::query::sql_walker::{OutputWalker, SqlWalkerState};
-use php2rust_doctrine_orm::query::{Parameter, Parser, SharedParserResult, SqlWalker};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_doctrine_orm::query::sql_walker::{OutputWalker, SqlWalkerState};
+use php2rs_doctrine_orm::query::{Parameter, Parser, SharedParserResult, SqlWalker};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use super::models;
 
@@ -373,7 +373,7 @@ pub struct ExpectDeprecation {
 
 impl ExpectDeprecation {
     pub fn new(link: &str) -> Self {
-        php2rust_doctrine_orm::deprecations::enable_tracking_deprecations();
+        php2rs_doctrine_orm::deprecations::enable_tracking_deprecations();
         Self {
             link: link.to_owned(),
         }
@@ -382,8 +382,8 @@ impl ExpectDeprecation {
 
 impl Drop for ExpectDeprecation {
     fn drop(&mut self) {
-        let count = php2rust_doctrine_orm::deprecations::count(&self.link);
-        php2rust_doctrine_orm::deprecations::disable();
+        let count = php2rs_doctrine_orm::deprecations::count(&self.link);
+        php2rs_doctrine_orm::deprecations::disable();
         if !std::thread::panicking() {
             assert!(count > 0, "the deprecation {} was not triggered", self.link);
         }

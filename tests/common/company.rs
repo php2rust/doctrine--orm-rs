@@ -18,9 +18,9 @@
 
 use std::sync::{Arc, Once};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::object::register_listener_method;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::object::register_listener_method;
 
 use super::orm::{append, call, construct, get, new_object, s, set, set_obj};
 
@@ -57,7 +57,7 @@ fn record_call(
     listener: &Object,
     property: &str,
     entity: &Object,
-    args: &dyn php2rust_doctrine_event_manager::EventArgs,
+    args: &dyn php2rs_doctrine_event_manager::EventArgs,
 ) -> Result<(), Thrown> {
     let mut calls = match get(listener, property) {
         Value::Array(calls) => calls,
@@ -66,7 +66,7 @@ fn record_call(
     calls
         .push(Value::Array(PhpArray::list([
             Value::Object(entity.clone()),
-            php2rust_doctrine_orm::event::event_args_class(args).map_or(Value::Null, Value::string),
+            php2rs_doctrine_orm::event::event_args_class(args).map_or(Value::Null, Value::string),
         ])))
         .map_err(|_| Thrown::new("Error", "Cannot add element to the array", 0))?;
     set(listener, property, Value::Array(calls));

@@ -13,11 +13,11 @@
 
 use std::sync::{Arc, RwLock, Weak};
 
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::{Connection, LockMode};
-use php2rust_doctrine_event_manager::{EventManager, EventManagerInterface};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::{Connection, LockMode};
+use php2rs_doctrine_event_manager::{EventManager, EventManagerInterface};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::collection_object::downcast;
 use crate::configuration::Configuration;
@@ -853,7 +853,7 @@ impl EntityManagerInterface for EntityManager {
         Some(self)
     }
 
-    fn as_object_manager(&self) -> &dyn php2rust_doctrine_persistence::ObjectManager {
+    fn as_object_manager(&self) -> &dyn php2rs_doctrine_persistence::ObjectManager {
         self
     }
 

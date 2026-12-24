@@ -12,8 +12,8 @@
 )]
 use std::rc::Rc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use super::cursor_page::LocalBoxFuture;
 use super::cursor_walker::{CursorOrderByExpression, CursorOrderByItem, order_by_items_hint};

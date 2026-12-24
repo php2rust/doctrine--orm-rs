@@ -19,12 +19,13 @@
 use std::sync::Arc;
 
 use orm::{CMS_MODELS, cms_user, s, same_value, set};
-use php_value::{Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::ast::AggregateExpression;
-use php2rust_doctrine_orm::query::ast::functions::FunctionNode;
-use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, register_function_class};
-use php2rust_doctrine_orm::query::{Parser, SqlWalker};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::ast::AggregateExpression;
+use php2rs_doctrine_orm::query::ast::functions::FunctionNode;
+use php2rs_doctrine_orm::query::context::{HYDRATE_OBJECT, register_function_class};
+use php2rs_doctrine_orm::query::{Parser, SqlWalker};
 
 use crate::no_op::{self};
 use crate::orm;

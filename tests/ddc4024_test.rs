@@ -10,7 +10,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rust_doctrine_orm::abstract_query::{NON_UNIQUE_RESULT_DEFAULT_MESSAGE, non_unique_result};
+use php2rs_doctrine_orm::abstract_query::{NON_UNIQUE_RESULT_DEFAULT_MESSAGE, non_unique_result};
 
 #[test]
 fn testConstructorShouldUseProvidedMessage() {

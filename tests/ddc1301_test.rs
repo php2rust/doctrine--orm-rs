@@ -16,11 +16,11 @@ use std::sync::Arc;
 
 use legacy::*;
 use orm::*;
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
 use query_log::QueryLog;
 
 use crate::{legacy, orm, query_log};

@@ -20,15 +20,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use orm::CMS_MODELS;
-use php_value::{Thrown, Value};
-use php2rust_doctrine_orm::cache::pool::{
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_orm::cache::pool::{
     ArrayAdapter, CacheItem, CacheItemObserver, CacheItemPool, CachedParserResult, PoolValue,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::ParserResult;
-use php2rust_doctrine_orm::query::context::{DqlQuery, Hint};
-use php2rust_doctrine_orm::query::dql_query::Query;
-use php2rust_doctrine_orm::query::exec::{ExecutorKind, SqlExecutor, SqlFinalizer, SqlStatements};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::ParserResult;
+use php2rs_doctrine_orm::query::context::{DqlQuery, Hint};
+use php2rs_doctrine_orm::query::dql_query::Query;
+use php2rs_doctrine_orm::query::exec::{ExecutorKind, SqlExecutor, SqlFinalizer, SqlStatements};
 
 use crate::orm;
 

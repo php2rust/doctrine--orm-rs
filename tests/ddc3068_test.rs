@@ -11,7 +11,7 @@
 )]
 
 use orm::{get, same};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use taxi::*;
 
 use crate::{orm, taxi};

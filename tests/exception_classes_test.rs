@@ -5,15 +5,15 @@
 //!
 //! Upstream: none (the declarations in doctrine/orm src/, see exception.rs)
 
-use php2rust_doctrine_orm::exception::{
+use php2rs_doctrine_orm::exception::{
     self, CONFIGURATION_EXCEPTION, ENTITY_MANAGER_CLOSED, INVALID_FIND_BY_CALL,
     INVALID_HYDRATION_MODE, MANAGER_EXCEPTION, MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT,
     NOT_SUPPORTED, ORM_EXCEPTION, ORM_INVALID_ARGUMENT_EXCEPTION, PERSISTER_EXCEPTION,
     PERSISTERS_PERSISTER_EXCEPTION, PESSIMISTIC_LOCK_EXCEPTION, REPOSITORY_EXCEPTION,
     SCHEMA_TOOL_EXCEPTION, TOOLS_NOT_SUPPORTED, UNEXPECTED_ASSOCIATION_VALUE, UNRECOGNIZED_FIELD,
 };
-use php2rust_doctrine_orm::mapping::register_orm_classes;
-use php2rust_doctrine_persistence::php_reflection::{class_info, is_a, thrown_is_a};
+use php2rs_doctrine_orm::mapping::register_orm_classes;
+use php2rs_doctrine_persistence::php_reflection::{class_info, is_a, thrown_is_a};
 
 #[test]
 fn exception_classes_have_upstreams_parents_and_interfaces() {

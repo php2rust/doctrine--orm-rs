@@ -12,8 +12,8 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::query::ResultSetMapping;
 use ticket::*;
 
 use crate::{hydration, orm, ticket};

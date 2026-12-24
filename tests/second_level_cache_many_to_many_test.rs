@@ -8,9 +8,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rust_doctrine_orm::cache::exception::EXCEPTION_CACHE_EXCEPTION;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_doctrine_orm::cache::exception::EXCEPTION_CACHE_EXCEPTION;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_persistence::php_reflection;
 use slc_functional::{
     CITY, STATE, TRAVEL, TRAVELER, add_visited_city, assert_instance_of, count, get_at, id, name,
     set_up, travel, traveler,

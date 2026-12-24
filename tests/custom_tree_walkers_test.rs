@@ -13,21 +13,21 @@
 
 use custom_tree_walker_join::CustomTreeWalkerJoin;
 use dql::{TestEntityManager, output_walker, thrown};
-use php_value::Thrown;
-use php2rust_doctrine_orm::query::ast::{
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::query::ast::{
     ComparisonExpression, ConditionalExpression, ConditionalFactor, ConditionalPrimary,
     ConditionalTerm, DeleteStatement, Node, PathExpression, SelectStatement, TYPE_STATE_FIELD,
     UpdateStatement, WhereClause,
 };
-use php2rust_doctrine_orm::query::context::{
+use php2rs_doctrine_orm::query::context::{
     DqlQuery, HINT_CUSTOM_TREE_WALKERS, Hint, OutputWalkerClass, QueryComponent, QueryComponents,
     TreeWalkerClass,
 };
-use php2rust_doctrine_orm::query::sql_walker::{SqlWalkerState, base};
-use php2rust_doctrine_orm::query::{
+use php2rs_doctrine_orm::query::sql_walker::{SqlWalkerState, base};
+use php2rs_doctrine_orm::query::{
     OutputWalker, SharedParserResult, SqlWalker, TreeWalker, TreeWalkerAdapter,
 };
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::{custom_tree_walker_join, dql};
 

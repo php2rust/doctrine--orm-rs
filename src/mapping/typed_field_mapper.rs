@@ -6,9 +6,9 @@
 use std::fmt;
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionProperty};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionProperty};
 
 use crate::mapping::{mapping_exception, property_value as pv};
 

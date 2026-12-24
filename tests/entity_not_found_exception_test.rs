@@ -4,7 +4,7 @@
 
 #![allow(non_snake_case)]
 
-use php2rust_doctrine_orm::exception::{
+use php2rs_doctrine_orm::exception::{
     ENTITY_NOT_FOUND_EXCEPTION, entity_not_found_from_class_name_and_identifier,
     no_identifier_found,
 };

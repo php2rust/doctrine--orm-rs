@@ -10,7 +10,8 @@
 
 use std::sync::Arc;
 
-use php_value::Object;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Object;
 use slc_functional::{
     ATTRACTION, ATTRACTION_CONTACT_INFO, ATTRACTION_INFO, ATTRACTION_LOCATION_INFO, Fixture,
     assert_instance_of, count, entities, get_at, id, set_up,

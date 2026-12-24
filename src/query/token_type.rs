@@ -2,7 +2,7 @@
 //!
 //! Upstream: doctrine/orm src/Query/TokenType.php
 
-use php2rust_doctrine_lexer::{Literal, TokenType as LexerTokenType};
+use php2rs_doctrine_lexer::{Literal, TokenType as LexerTokenType};
 
 macro_rules! token_types {
     ($($(#[$doc:meta])* $name:ident = $value:literal,)*) => {

@@ -13,10 +13,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use php2rust_doctrine_event_manager::{
+use php2rs_doctrine_event_manager::{
     EventArgs, EventListener, EventListenerRegistry, EventManager, ListenerError, undefined_method,
 };
-use php2rust_doctrine_orm::events;
+use php2rs_doctrine_orm::events;
 
 use crate::orm;
 

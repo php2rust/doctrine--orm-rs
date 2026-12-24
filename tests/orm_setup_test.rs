@@ -18,15 +18,15 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
-use php2rust_doctrine_orm::cache::apcu_adapter::ApcuAdapter;
-use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool, PoolValue};
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::xml_driver::XmlDriver;
-use php2rust_doctrine_orm::orm_setup::{CONFIGURATION_DEPRECATION, ORMSetup};
-use php2rust_doctrine_persistence::mapping::driver::FileDriver;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_orm::cache::apcu_adapter::ApcuAdapter;
+use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool, PoolValue};
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::xml_driver::XmlDriver;
+use php2rs_doctrine_orm::orm_setup::{CONFIGURATION_DEPRECATION, ORMSetup};
+use php2rs_doctrine_persistence::mapping::driver::FileDriver;
 
 /// `Symfony\Component\Cache\Adapter\NullAdapter`.
 #[derive(Debug, Default)]

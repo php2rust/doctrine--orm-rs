@@ -10,7 +10,7 @@
 )]
 
 use orm::{get_object, new_object, s, same, set};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use crate::orm;
 

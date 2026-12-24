@@ -23,14 +23,15 @@ use std::collections::HashSet;
 use std::fmt::{self, Write as _};
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
-use php2rust_doctrine_persistence::mapping::driver::MappingDriver;
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
+use php2rs_doctrine_persistence::mapping::{
     AbstractClassMetadataFactory, ClassMetadata as PersistenceClassMetadata,
     ClassMetadataFactoryState, ReflectionService,
 };
-use php2rust_doctrine_persistence::php_reflection::{self, ReflectionClass};
+use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
 use crate::id::IdGenerator;
 use crate::mapping::association_mapping::AssociationMapping;
@@ -59,7 +60,7 @@ pub type SharedPlatform = Arc<dyn AbstractPlatform + Send + Sync>;
 pub struct LazyPlatform(Arc<LazyPlatformInner>);
 
 struct LazyPlatformInner {
-    conn: Option<Arc<php2rust_doctrine_dbal::Connection>>,
+    conn: Option<Arc<php2rs_doctrine_dbal::Connection>>,
     platform: std::sync::OnceLock<SharedPlatform>,
 }
 
@@ -80,7 +81,7 @@ impl LazyPlatform {
     }
 
     /// The platform of `conn`, asked the first time it is needed.
-    pub fn of_connection(conn: Arc<php2rust_doctrine_dbal::Connection>) -> Self {
+    pub fn of_connection(conn: Arc<php2rs_doctrine_dbal::Connection>) -> Self {
         Self(Arc::new(LazyPlatformInner {
             conn: Some(conn),
             platform: std::sync::OnceLock::new(),
@@ -422,13 +423,13 @@ impl ClassMetadataFactory {
     /// `parent::getMetadataFor($className)`: the ORM's own method, for a
     /// subclass's override.
     pub fn parent_get_metadata_for(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown> {
-        php2rust_doctrine_persistence::mapping::abstract_factory::get_metadata_for(self, class_name)
+        php2rs_doctrine_persistence::mapping::abstract_factory::get_metadata_for(self, class_name)
     }
 
     /// `parent::isTransient($className)`: the ORM's own method, for a
     /// subclass's override.
     pub fn parent_is_transient(&self, class_name: &str) -> Result<bool, Thrown> {
-        php2rust_doctrine_persistence::mapping::abstract_factory::is_transient(self, class_name)
+        php2rs_doctrine_persistence::mapping::abstract_factory::is_transient(self, class_name)
     }
 
     /// `parent::doLoadMetadata(...)`: the ORM's own method, for a

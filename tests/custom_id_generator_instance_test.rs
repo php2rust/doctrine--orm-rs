@@ -17,10 +17,11 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::id::{self, AbstractIdGenerator, IdGenerator};
-use php2rust_doctrine_orm::mapping::class_metadata as cm;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::id::{self, AbstractIdGenerator, IdGenerator};
+use php2rs_doctrine_orm::mapping::class_metadata as cm;
 
 use crate::orm::{CMS_MODELS, CMS_USER, cms_user_with, get, set_up};
 
@@ -91,11 +92,11 @@ impl AbstractIdGenerator for PostInsertGenerator {
         _entity: Option<&Object>,
     ) -> Result<Value, Thrown> {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        let id = php2rust_doctrine_orm::run_now::run_now(async {
+        let id = php2rs_doctrine_orm::run_now::run_now(async {
             em.get_connection()
                 .last_insert_id()
                 .await
-                .map_err(|e| php2rust_doctrine_orm::exception::from_dbal(&e))
+                .map_err(|e| php2rs_doctrine_orm::exception::from_dbal(&e))
         })?;
         Ok(Value::Int(php_value::ops::to_int(&id)))
     }

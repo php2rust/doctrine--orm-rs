@@ -27,13 +27,13 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use php_value::Value;
-use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
-use php2rust_doctrine_orm::cache::{CacheConfiguration, DefaultCacheFactory};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
-use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::{CacheConfiguration, DefaultCacheFactory};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::Paths;
+use php2rs_doctrine_persistence::mapping::driver::ClassLocator;
 use query_log::{QueryLog, logging_connection};
 use slc_functional::{CACHE_MODELS, COUNTRY, FunctionalModelsLocator, STATE, id};
 
@@ -163,7 +163,7 @@ async fn find_entity_one_to_many(em: &Arc<dyn EntityManagerInterface>, label: &s
             let state = em.find(STATE, id(state)).await.unwrap().unwrap();
 
             let cities = orm::get(&state, "cities");
-            for city in php2rust_doctrine_orm::collection_object::get_values(&cities)
+            for city in php2rs_doctrine_orm::collection_object::get_values(&cities)
                 .await
                 .unwrap()
             {

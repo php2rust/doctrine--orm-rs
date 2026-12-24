@@ -12,13 +12,13 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::class_metadata as cm;
-use php2rust_doctrine_orm::query::exec::SqlStatements;
-use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::class_metadata as cm;
+use php2rs_doctrine_orm::query::exec::SqlStatements;
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 use query_log::QueryLog;
 
 use crate::{models, orm, query_log};

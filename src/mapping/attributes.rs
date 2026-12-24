@@ -7,7 +7,7 @@
 //! next to its `php_reflection::register_class` declaration:
 //!
 //! ```
-//! use php2rust_doctrine_orm::mapping::attributes::{
+//! use php2rs_doctrine_orm::mapping::attributes::{
 //!     self, ClassAttributes, Column, Entity, Id, MappingAttribute,
 //! };
 //!
@@ -33,7 +33,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use crate::deprecations;
 use crate::poison::IgnorePoison;

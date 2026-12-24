@@ -15,9 +15,9 @@
 #![allow(non_snake_case)]
 
 use dql::TestEntityManager;
-use php2rust_doctrine_dbal::platforms::SQLServerPlatform;
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_OUTPUT_WALKER, Hint};
-use php2rust_doctrine_orm::tools::pagination::CountOutputWalker;
+use php2rs_doctrine_dbal::platforms::SQLServerPlatform;
+use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_OUTPUT_WALKER, Hint};
+use php2rs_doctrine_orm::tools::pagination::CountOutputWalker;
 
 use crate::dql;
 

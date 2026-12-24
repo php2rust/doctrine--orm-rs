@@ -11,11 +11,11 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::internal::hydration::{self, HydrationHints};
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::unit_of_work::Hints;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::internal::hydration::{self, HydrationHints};
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::unit_of_work::Hints;
 
 use super::orm;
 

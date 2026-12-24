@@ -10,8 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::Value;
-use php2rust_doctrine_orm::tools::console::command::clear_cache::EntityRegionCommand;
+use php2rs_compatibility_tools::regex as php_regex;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::tools::console::command::clear_cache::EntityRegionCommand;
 use symfony_console::application::Application;
 
 use crate::{console, slc, slc_functional};

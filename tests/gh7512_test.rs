@@ -10,7 +10,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use ticket::*;
 
 use crate::{orm, ticket};

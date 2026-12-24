@@ -12,8 +12,8 @@
 
 use std::sync::Arc;
 
-use php_value::PhpArray;
-use php2rust_doctrine_orm::tools::ResolveTargetEntityListener;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_orm::tools::ResolveTargetEntityListener;
 
 use crate::{models, orm, ticket};
 

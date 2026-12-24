@@ -20,10 +20,10 @@ use std::any::Any;
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::event::LifecycleEventArgs;
-use php2rust_doctrine_orm::events;
+use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::event::LifecycleEventArgs;
+use php2rs_doctrine_orm::events;
 
 use crate::orm;
 

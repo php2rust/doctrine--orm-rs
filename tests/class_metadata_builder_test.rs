@@ -12,19 +12,19 @@
 
 use std::sync::Arc;
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Thrown, Value, php_array};
-use php2rust_doctrine_orm::deprecations;
-use php2rust_doctrine_orm::mapping::builder::{ClassMetadataBuilder, ColumnPrefixArgument};
-use php2rust_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadata, sort_direction};
-use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
-use php2rust_doctrine_orm::mapping::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, php_array};
+use php2rs_doctrine_orm::deprecations;
+use php2rs_doctrine_orm::mapping::builder::{ClassMetadataBuilder, ColumnPrefixArgument};
+use php2rs_doctrine_orm::mapping::class_metadata::{self as cm, ClassMetadata, sort_direction};
+use php2rs_doctrine_orm::mapping::ordered_map::OrderedMap;
+use php2rs_doctrine_orm::mapping::{
     AssociationClass, AssociationKind, AssociationMapping, DiscriminatorColumnMapping,
     EmbeddedClassMapping, FieldMapping, mapping_exception,
 };
-use php2rust_doctrine_orm::query::SortDirection;
-use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_doctrine_orm::query::SortDirection;
+use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::models;
 

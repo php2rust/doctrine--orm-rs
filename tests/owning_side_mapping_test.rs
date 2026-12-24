@@ -9,7 +9,7 @@
 )]
 #![allow(non_snake_case)]
 
-use php2rust_doctrine_orm::mapping::{
+use php2rs_doctrine_orm::mapping::{
     AbstractBase, AssociationClass, AssociationMapping, serialize_object,
 };
 

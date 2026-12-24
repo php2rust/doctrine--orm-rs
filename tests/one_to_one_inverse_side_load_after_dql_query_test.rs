@@ -11,7 +11,7 @@
 )]
 
 use orm::{get_object, new_object, s, set};
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use query_log::QueryLog;
 
 use crate::{orm, query_log};

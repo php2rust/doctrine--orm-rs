@@ -15,9 +15,9 @@
 use std::fmt::Debug;
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_dbal::LockMode;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_dbal::LockMode;
 
 use super::{Params, PersisterCriteria};
 use crate::mapping::{AssociationMapping, ClassMetadata};

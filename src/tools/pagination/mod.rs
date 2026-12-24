@@ -32,7 +32,7 @@ pub use limit_subquery_walker::LimitSubqueryWalker;
 pub use offset_paginator::{OffsetPaginator, PaginatorInterface};
 pub use paginator::Paginator;
 pub use paginator_query::{PaginatorQuery, QueryOrBuilder, ResolvedQuery};
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 pub use root_type_walker::RootTypeWalker;
 pub use row_number_over_function::RowNumberOverFunction;
 pub use where_in_walker::WhereInWalker;

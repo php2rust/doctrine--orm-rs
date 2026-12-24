@@ -9,12 +9,10 @@
 )]
 #![allow(non_snake_case)]
 
-use php_value::php_array;
-use php2rust_doctrine_orm::mapping::mapping_exception;
-use php2rust_doctrine_orm::mapping::typed_field_mapper::{
-    DefaultTypedFieldMapper, TypedFieldMapper,
-};
-use php2rust_doctrine_persistence::php_reflection::{ReflectionProperty, thrown_is_a};
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_doctrine_orm::mapping::mapping_exception;
+use php2rs_doctrine_orm::mapping::typed_field_mapper::{DefaultTypedFieldMapper, TypedFieldMapper};
+use php2rs_doctrine_persistence::php_reflection::{ReflectionProperty, thrown_is_a};
 
 use crate::models;
 

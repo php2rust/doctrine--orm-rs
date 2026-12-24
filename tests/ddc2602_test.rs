@@ -15,16 +15,17 @@
 use std::any::Any;
 use std::sync::Arc;
 
-use php_value::object::GenericObject;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_collections::ReadableCollection;
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::event::LifecycleEventArgs;
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_orm::query::context::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::run_now::run_now;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_collections::ReadableCollection;
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::collection_object::{ArrayCollectionObject, CollectionRef};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::event::LifecycleEventArgs;
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::run_now::run_now;
 
 use crate::orm::{append, get, list, obj, s, set, set_obj};
 use crate::ticket;
@@ -139,7 +140,7 @@ impl EventListener for DDC2602PostLoadListener {
             panic!("an array result");
         };
         let content: serde_json::Value = serde_json::from_str(
-            &php2rust_doctrine_orm::utility::to_text(&get(entity, "content")),
+            &php2rs_doctrine_orm::utility::to_text(&get(entity, "content")),
         )
         .unwrap();
         let mut field_list = PhpArray::new();

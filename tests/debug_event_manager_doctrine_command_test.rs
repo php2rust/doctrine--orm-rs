@@ -13,9 +13,9 @@
 
 use std::sync::Arc;
 
-use php_value::Value;
-use php2rust_doctrine_event_manager::{EventListenerRegistry, EventManager};
-use php2rust_doctrine_orm::tools::console::command::debug::DebugEventManagerDoctrineCommand;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_event_manager::{EventListenerRegistry, EventManager};
+use php2rs_doctrine_orm::tools::console::command::debug::DebugEventManagerDoctrineCommand;
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::completion::completion_input::CompletionInput;
 use symfony_console::completion::suggestion::CompletionSuggestions;

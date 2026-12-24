@@ -10,9 +10,9 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::cache::apcu_adapter::ApcuAdapter;
-use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
-use php2rust_doctrine_orm::tools::console::command::clear_cache::QueryCommand;
+use php2rs_doctrine_orm::cache::apcu_adapter::ApcuAdapter;
+use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
+use php2rs_doctrine_orm::tools::console::command::clear_cache::QueryCommand;
 use symfony_console::application::Application;
 use symfony_console::tester::command_tester::CommandTester;
 

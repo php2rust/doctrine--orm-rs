@@ -14,13 +14,13 @@
 
 use std::sync::Arc;
 
-use php_value::{Thrown, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::mapping::driver::attribute_driver::Paths;
-use php2rust_doctrine_orm::tools::console::command::MappingDescribeCommand;
-use php2rust_doctrine_persistence::mapping::driver::ClassLocator;
-use php2rust_doctrine_persistence::php_reflection::{self, ClassKind};
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::mapping::driver::attribute_driver::Paths;
+use php2rs_doctrine_orm::tools::console::command::MappingDescribeCommand;
+use php2rs_doctrine_persistence::mapping::driver::ClassLocator;
+use php2rs_doctrine_persistence::php_reflection::{self, ClassKind};
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::tester::command_completion_tester::CommandCompletionTester;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};

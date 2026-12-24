@@ -33,15 +33,16 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::{Connection, LockMode};
-use php2rust_doctrine_event_manager::EventManagerInterface;
-use php2rust_doctrine_persistence::mapping::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::{Connection, LockMode};
+use php2rs_doctrine_event_manager::EventManagerInterface;
+use php2rs_doctrine_persistence::mapping::{
     ClassMetadata as PersistenceClassMetadata,
     ClassMetadataFactory as PersistenceClassMetadataFactory,
 };
-use php2rust_doctrine_persistence::{ObjectManager, ObjectRepository};
+use php2rs_doctrine_persistence::{ObjectManager, ObjectRepository};
 
 use crate::configuration::Configuration;
 use crate::entity_repository::EntityRepository;
@@ -418,48 +419,48 @@ impl ObjectManager for SharedObjectManager {
 #[doc(hidden)]
 macro_rules! object_manager_through_interface {
     ([$($generics:tt)*] $ty:ty) => {
-        impl<$($generics)*> ::php2rust_doctrine_persistence::ObjectManager for $ty {
+        impl<$($generics)*> $crate::macro_support::persistence::ObjectManager for $ty {
             fn find(
                 &self,
                 class_name: &str,
-                id: &::php_value::Value,
-            ) -> Result<Option<::php_value::Object>, ::php_value::Thrown> {
+                id: &$crate::macro_support::value::Value,
+            ) -> Result<Option<$crate::macro_support::value::Object>, $crate::macro_support::value::Thrown> {
                 $crate::run_now::run_now($crate::entity_manager_interface::EntityManagerInterface::find_with_lock(
                     self,
                     class_name,
                     id.clone(),
-                    Some(::php2rust_doctrine_dbal::LockMode::None),
+                    Some($crate::macro_support::dbal::LockMode::None),
                     None,
                 ))
             }
 
-            fn persist(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+            fn persist(&self, object: &$crate::macro_support::value::Object) -> Result<(), $crate::macro_support::value::Thrown> {
                 $crate::entity_manager_interface::EntityManagerInterface::persist(self, object)
             }
 
-            fn remove(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+            fn remove(&self, object: &$crate::macro_support::value::Object) -> Result<(), $crate::macro_support::value::Thrown> {
                 $crate::run_now::run_now(
                     $crate::entity_manager_interface::EntityManagerInterface::remove(self, object),
                 )
             }
 
-            fn clear(&self) -> Result<(), ::php_value::Thrown> {
+            fn clear(&self) -> Result<(), $crate::macro_support::value::Thrown> {
                 $crate::entity_manager_interface::EntityManagerInterface::clear(self)
             }
 
-            fn detach(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+            fn detach(&self, object: &$crate::macro_support::value::Object) -> Result<(), $crate::macro_support::value::Thrown> {
                 $crate::entity_manager_interface::EntityManagerInterface::detach(self, object)
             }
 
-            fn refresh(&self, object: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+            fn refresh(&self, object: &$crate::macro_support::value::Object) -> Result<(), $crate::macro_support::value::Thrown> {
                 $crate::run_now::run_now($crate::entity_manager_interface::EntityManagerInterface::refresh_with_lock(
                     self,
                     object,
-                    Some(::php2rust_doctrine_dbal::LockMode::None),
+                    Some($crate::macro_support::dbal::LockMode::None),
                 ))
             }
 
-            fn flush(&self) -> Result<(), ::php_value::Thrown> {
+            fn flush(&self) -> Result<(), $crate::macro_support::value::Thrown> {
                 $crate::run_now::run_now($crate::entity_manager_interface::EntityManagerInterface::flush(self))
             }
 
@@ -467,8 +468,8 @@ macro_rules! object_manager_through_interface {
                 &self,
                 class_name: &str,
             ) -> Result<
-                ::std::sync::Arc<dyn ::php2rust_doctrine_persistence::ObjectRepository>,
-                ::php_value::Thrown,
+                ::std::sync::Arc<dyn $crate::macro_support::persistence::ObjectRepository>,
+                $crate::macro_support::value::Thrown,
             > {
                 $crate::entity_manager_interface::EntityManagerInterface::get_repository(self, class_name)
                     .map(|repository| repository as _)
@@ -478,8 +479,8 @@ macro_rules! object_manager_through_interface {
                 &self,
                 class_name: &str,
             ) -> Result<
-                ::std::sync::Arc<dyn ::php2rust_doctrine_persistence::mapping::ClassMetadata>,
-                ::php_value::Thrown,
+                ::std::sync::Arc<dyn $crate::macro_support::persistence::mapping::ClassMetadata>,
+                $crate::macro_support::value::Thrown,
             > {
                 $crate::entity_manager_interface::EntityManagerInterface::get_class_metadata(self, class_name)
                     .map(|class| class as _)
@@ -487,23 +488,23 @@ macro_rules! object_manager_through_interface {
 
             fn get_metadata_factory(
                 &self,
-            ) -> ::std::sync::Arc<dyn ::php2rust_doctrine_persistence::mapping::ClassMetadataFactory> {
+            ) -> ::std::sync::Arc<dyn $crate::macro_support::persistence::mapping::ClassMetadataFactory> {
                 ::std::sync::Arc::clone(
                     $crate::entity_manager_interface::EntityManagerInterface::get_metadata_factory(self),
                 ) as _
             }
 
-            fn initialize_object(&self, obj: &::php_value::Object) -> Result<(), ::php_value::Thrown> {
+            fn initialize_object(&self, obj: &$crate::macro_support::value::Object) -> Result<(), $crate::macro_support::value::Thrown> {
                 $crate::run_now::run_now(
                     $crate::entity_manager_interface::EntityManagerInterface::initialize_object(self, obj),
                 )
             }
 
-            fn is_uninitialized_object(&self, value: &::php_value::Value) -> bool {
+            fn is_uninitialized_object(&self, value: &$crate::macro_support::value::Value) -> bool {
                 $crate::entity_manager_interface::EntityManagerInterface::is_uninitialized_object(self, value)
             }
 
-            fn contains(&self, object: &::php_value::Object) -> bool {
+            fn contains(&self, object: &$crate::macro_support::value::Object) -> bool {
                 $crate::entity_manager_interface::EntityManagerInterface::contains(self, object)
                     .unwrap_or(false)
             }

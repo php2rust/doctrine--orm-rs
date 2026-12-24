@@ -16,16 +16,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::EntityManager;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::query::Parser;
-use php2rust_doctrine_orm::query::ast::functions::AbsFunction;
-use php2rust_doctrine_orm::query::context::{
-    DqlQuery, Hint, QueryContext, register_function_class,
-};
-use php2rust_doctrine_orm::query::exec::SqlStatements;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::entity_manager::EntityManager;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::query::Parser;
+use php2rs_doctrine_orm::query::ast::functions::AbsFunction;
+use php2rs_doctrine_orm::query::context::{DqlQuery, Hint, QueryContext, register_function_class};
+use php2rs_doctrine_orm::query::exec::SqlStatements;
 
 use crate::{models, orm};
 

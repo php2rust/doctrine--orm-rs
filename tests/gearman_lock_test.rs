@@ -24,9 +24,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use orm::{CMS_ARTICLE, CMS_MODELS, cms_article, get};
-use php_value::Value;
-use php2rust_doctrine_dbal::LockMode;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use server::ServerEm;
 
 use crate::{orm, server};

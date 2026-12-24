@@ -16,12 +16,12 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::exec::SqlStatements;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::exec::SqlStatements;
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -78,7 +78,7 @@ fn assert_sql_equals(expected: &str, actual: &str) {
     assert_eq!(expected.to_lowercase(), actual.to_lowercase());
 }
 
-fn sql(query: &php2rust_doctrine_orm::query::Query) -> String {
+fn sql(query: &php2rs_doctrine_orm::query::Query) -> String {
     let SqlStatements::One(sql) = query.get_sql().unwrap() else {
         panic!("one statement");
     };
@@ -133,7 +133,7 @@ async fn testOrderByFields() {
 
 /// The assertions of `testOrderByAllObjectFields()` and `testTicket()`
 /// on the result.
-async fn assert_order_result(query: &php2rust_doctrine_orm::query::Query) {
+async fn assert_order_result(query: &php2rs_doctrine_orm::query::Query) {
     let result = list(&query.get_result(HYDRATE_OBJECT).await.unwrap());
 
     assert_eq!(2, result.len());

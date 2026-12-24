@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::mapping::ClassMetadata;
 use crate::query::ast::{DeleteStatement, SelectStatement, UpdateStatement};

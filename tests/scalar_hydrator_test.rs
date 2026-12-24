@@ -9,8 +9,8 @@
 
 use hydration::{entity_manager, hydrate_all, rows};
 use orm::{CMS_USER, at, list, s};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_SCALAR;
-use php2rust_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::abstract_query::HYDRATE_SCALAR;
+use php2rs_doctrine_orm::query::ResultSetMapping;
 
 use crate::{hydration, orm};
 

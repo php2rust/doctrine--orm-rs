@@ -10,11 +10,11 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::platforms::SQLitePlatform;
-use php2rust_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
-use php2rust_doctrine_orm::mapping::{DefaultQuoteStrategy, QuoteStrategy};
-use php2rust_doctrine_persistence::mapping::RuntimeReflectionService;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::platforms::SQLitePlatform;
+use php2rs_doctrine_orm::mapping::class_metadata::ClassMetadataInfo;
+use php2rs_doctrine_orm::mapping::{DefaultQuoteStrategy, QuoteStrategy};
+use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
 use ticket::*;
 
 use crate::{models, ticket};

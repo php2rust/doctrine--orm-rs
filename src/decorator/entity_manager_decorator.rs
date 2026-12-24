@@ -13,10 +13,10 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::{Connection, LockMode};
-use php2rust_doctrine_event_manager::EventManagerInterface;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::{Connection, LockMode};
+use php2rs_doctrine_event_manager::EventManagerInterface;
 
 use crate::configuration::Configuration;
 use crate::entity_manager_interface::{
@@ -317,7 +317,7 @@ impl<T> std::ops::Deref for Decorated<T> {
 }
 
 impl<T: EntityManagerDecorator> EntityManagerInterface for Decorated<T> {
-    fn as_object_manager(&self) -> &dyn php2rust_doctrine_persistence::ObjectManager {
+    fn as_object_manager(&self) -> &dyn php2rs_doctrine_persistence::ObjectManager {
         self
     }
 

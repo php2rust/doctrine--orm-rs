@@ -14,10 +14,11 @@
 
 use std::sync::Arc;
 
-use php_value::PhpArray;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::tools::ResolveTargetEntityListener;
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_compatibility_tools::regex as php_regex;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::tools::ResolveTargetEntityListener;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::{models, orm};
 
@@ -120,7 +121,7 @@ fn testAssertTableColumnsAreNotAddedInManyToMany() {
 
 #[test]
 fn testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces() {
-    use php2rust_doctrine_orm::cache::pool::ArrayAdapter;
+    use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
 
     // OrmTestCase shares a metadata cache between tests. Its earlier
     // listener test populates both interface mappings before this one;
@@ -157,7 +158,7 @@ fn testDoesResolveTargetEntitiesInDQLAlsoWithInterfaces() {
 
 #[test]
 fn metadata_cache_reuses_and_clears_resolved_mappings() {
-    use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
+    use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
     models::register();
     let cache = Arc::new(ArrayAdapter::new());
     let first = orm::entity_manager_with(orm::connection(), |config| {

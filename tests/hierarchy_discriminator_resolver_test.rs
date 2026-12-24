@@ -15,11 +15,11 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::{Key, Thrown, Value};
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
-use php2rust_doctrine_orm::mapping::{AssociationMapping, ClassMetadata, QuoteStrategy};
-use php2rust_doctrine_orm::query::context::QueryContext;
-use php2rust_doctrine_orm::utility::hierarchy_discriminator_resolver::resolve_discriminators_for_class;
+use php2rs_compatibility_tools::value::{Key, Thrown, Value};
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_doctrine_orm::mapping::{AssociationMapping, ClassMetadata, QuoteStrategy};
+use php2rs_doctrine_orm::query::context::QueryContext;
+use php2rs_doctrine_orm::utility::hierarchy_discriminator_resolver::resolve_discriminators_for_class;
 
 /// `$this->createMock(EntityManagerInterface::class)`.
 struct EntityManagerMock {

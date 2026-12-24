@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
 use super::orm;
 
@@ -73,7 +73,7 @@ pub fn array(pairs: &[(&str, Value)]) -> Value {
 /// `$enum::$name`, a case of a recorded enum.
 pub fn case(enum_type: &str, name: &str) -> Value {
     super::models::register();
-    let class = php2rust_doctrine_persistence::php_reflection::class_info(enum_type)
+    let class = php2rs_doctrine_persistence::php_reflection::class_info(enum_type)
         .unwrap_or_else(|| panic!("the enum {enum_type} is declared"));
     let case = class
         .cases()
@@ -93,7 +93,7 @@ pub async fn insert(em: &dyn EntityManagerInterface, table: &str, data: &[(&str,
         unreachable!("array() builds an array")
     };
     em.get_connection()
-        .insert(table, &data, &php2rust_doctrine_dbal::ParameterTypes::new())
+        .insert(table, &data, &php2rs_doctrine_dbal::ParameterTypes::new())
         .await
         .unwrap();
 }
@@ -105,7 +105,7 @@ pub async fn enable_foreign_keys(em: &dyn EntityManagerInterface) {
         .execute_statement(
             "PRAGMA foreign_keys = ON",
             &PhpArray::new(),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();
@@ -121,6 +121,6 @@ pub async fn set_up_with_foreign_keys(shorts: &[&str]) -> Arc<dyn EntityManagerI
 
 /// `Type::addType($name, $class)` (or `overrideType()` when another test
 /// of the binary added it already): the test's DBAL type in the registry.
-pub fn add_type<T: php2rust_doctrine_dbal::types::Type + 'static>(name: &str, type_: Arc<T>) {
+pub fn add_type<T: php2rs_doctrine_dbal::types::Type + 'static>(name: &str, type_: Arc<T>) {
     super::type_registry::register(name, type_);
 }

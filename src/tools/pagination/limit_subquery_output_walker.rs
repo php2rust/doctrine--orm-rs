@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use php_value::{Key, Thrown};
+use php2rs_compatibility_tools::value::{Key, Thrown};
 
 use super::{RowNumberOverFunction, root_alias, runtime_exception};
 use crate::mapping::ClassMetadata;

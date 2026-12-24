@@ -2,7 +2,7 @@
 //!
 //! Upstream: doctrine/orm src/Mapping/EmbeddedClassMapping.php src/Mapping/DiscriminatorColumnMapping.php
 
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 
 use crate::mapping::field_mapping::MappingProperties;
 use crate::mapping::property_value::{self as pv, Sleep, from_opt_int, from_opt_string};

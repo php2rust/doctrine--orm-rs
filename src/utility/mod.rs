@@ -19,7 +19,7 @@ pub use persister_helper::{
     ParamType, convert_to_parameter_value, get_type_of_column, get_type_of_field,
     infer_parameter_types,
 };
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 /// `(string) $value` for a scalar (`''` for `null`, `false` and arrays
 /// and objects without `__toString()`).

@@ -13,13 +13,14 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_collections::expr::Comparison;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::CANT_USE_IN_OPERATOR_ON_COMPOSITE_KEYS;
-use php2rust_doctrine_orm::mapping::AssociationMapping;
-use php2rust_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
-use php2rust_doctrine_orm::persisters::BasicEntityPersister;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_collections::expr::Comparison;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::CANT_USE_IN_OPERATOR_ON_COMPOSITE_KEYS;
+use php2rs_doctrine_orm::mapping::AssociationMapping;
+use php2rs_doctrine_orm::mapping::association_mapping::{AssociationClass, AssociationKind};
+use php2rs_doctrine_orm::persisters::BasicEntityPersister;
 
 use crate::orm;
 

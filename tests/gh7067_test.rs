@@ -11,7 +11,7 @@
 )]
 
 use orm::{get, set};
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use ticket::{class, new};
 
 use crate::{orm, slc_functional, ticket};

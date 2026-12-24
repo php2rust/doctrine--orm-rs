@@ -16,9 +16,9 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, OnceLock, RwLock, Weak};
 
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_inflector::InflectorFactory;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_inflector::InflectorFactory;
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
@@ -109,7 +109,7 @@ impl EntityRepository {
         .iter()
         .chain(std::iter::once(&self.repository_class.as_str()))
         .any(|known| known.eq_ignore_ascii_case(class))
-            || php2rust_doctrine_persistence::php_reflection::is_a(&self.repository_class, class)
+            || php2rs_doctrine_persistence::php_reflection::is_a(&self.repository_class, class)
     }
 
     /// Whether its entity manager is still alive.
@@ -132,7 +132,7 @@ impl EntityRepository {
     pub async fn find_with_lock(
         &self,
         id: Value,
-        lock_mode: php2rust_doctrine_dbal::LockMode,
+        lock_mode: php2rs_doctrine_dbal::LockMode,
         lock_version: Option<Value>,
     ) -> Result<Option<Object>, Thrown> {
         self.em()?
@@ -212,10 +212,8 @@ impl EntityRepository {
         let implementation = {
             let methods = repository_methods().read().ignore_poison();
             let mut classes = std::iter::once(self.repository_class.clone()).chain(
-                php2rust_doctrine_persistence::php_reflection::class_parents(
-                    &self.repository_class,
-                )
-                .unwrap_or_default(),
+                php2rs_doctrine_persistence::php_reflection::class_parents(&self.repository_class)
+                    .unwrap_or_default(),
             );
             let method = method.to_ascii_lowercase();
             classes.find_map(|class| {
@@ -389,7 +387,7 @@ impl EntityRepository {
 
 /// Persistence's synchronous `ObjectRepository`: the finders run through
 /// [`crate::run_now::run_now`] (PLAN.md, D1).
-impl php2rust_doctrine_persistence::ObjectRepository for EntityRepository {
+impl php2rs_doctrine_persistence::ObjectRepository for EntityRepository {
     fn find(&self, id: &Value) -> Result<Option<Object>, Thrown> {
         crate::run_now::run_now(Self::find(self, id.clone()))
     }

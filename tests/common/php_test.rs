@@ -15,16 +15,17 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::collection_object::{ArrayCollectionObject, downcast};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::internal::hydration::{self, HydrationHints};
-use php2rust_doctrine_orm::object::EntityObject;
-use php2rust_doctrine_orm::persistent_collection::PersistentCollection;
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::unit_of_work::Hints;
-use php2rust_doctrine_orm::utility::to_text;
-use php2rust_doctrine_persistence::php_reflection;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::collection_object::{ArrayCollectionObject, downcast};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::internal::hydration::{self, HydrationHints};
+use php2rs_doctrine_orm::object::EntityObject;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::unit_of_work::Hints;
+use php2rs_doctrine_orm::utility::to_text;
+use php2rs_doctrine_persistence::php_reflection;
 
 /// A PHP string.
 pub fn s(text: &str) -> Value {
@@ -277,7 +278,7 @@ fn hints_of(hints: &Value) -> (Hints, HydrationHints) {
     let mut extra = HydrationHints::default();
     if let Value::Array(hints) = hints {
         for (name, value) in hints.iter() {
-            match php2rust_doctrine_orm::utility::key_text(name).as_str() {
+            match php2rs_doctrine_orm::utility::key_text(name).as_str() {
                 "deferEagerLoad" => {
                     uow_hints.defer_eager_load = !value.is_null();
                     extra.defer_eager_load = Some(value.identical(&Value::Bool(true)));
@@ -325,8 +326,8 @@ pub async fn php_to_iterable(
 /// $connection)`: a DBAL `Result` over an `ArrayResult` of the rows.
 pub fn create_wrapper_result_from_array<'c>(
     result_set: &Value,
-    connection: &'c php2rust_doctrine_dbal::Connection,
-) -> php2rust_doctrine_dbal::Result<'c> {
+    connection: &'c php2rs_doctrine_dbal::Connection,
+) -> php2rs_doctrine_dbal::Result<'c> {
     let rows = rows_of(result_set);
     let column_names = rows.first().map_or_else(Vec::new, |row| {
         row.keys()
@@ -337,8 +338,8 @@ pub fn create_wrapper_result_from_array<'c>(
         .iter()
         .map(|row| PhpArray::list(row.values().cloned()))
         .collect();
-    php2rust_doctrine_dbal::Result::new(
-        Box::new(php2rust_doctrine_dbal::cache::ArrayResult::new(
+    php2rs_doctrine_dbal::Result::new(
+        Box::new(php2rs_doctrine_dbal::cache::ArrayResult::new(
             column_names,
             rows,
         )),
@@ -351,7 +352,7 @@ pub fn create_wrapper_result_from_array<'c>(
 pub async fn php_to_iterable_from_result(
     em: &Arc<dyn EntityManagerInterface>,
     mode: i64,
-    stmt: &mut php2rust_doctrine_dbal::Result<'_>,
+    stmt: &mut php2rs_doctrine_dbal::Result<'_>,
     rsm: &ResultSetMapping,
     hints: &Value,
 ) -> Result<Value, Thrown> {

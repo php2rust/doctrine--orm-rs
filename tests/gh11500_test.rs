@@ -11,9 +11,9 @@
 )]
 
 use orm::{get, new_object, set};
-use php_value::compare::loose_equals;
-use php_value::{Object, PhpArray, Value};
-use php2rust_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
+use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
 
 use crate::orm;
 

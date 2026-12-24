@@ -13,14 +13,14 @@
 use std::sync::Arc;
 
 use orm::*;
-use php_value::{Object, Thrown, Value, php_array};
-use php2rust_doctrine_orm::abstract_query::HYDRATE_OBJECT;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::query::ast::{DeleteStatement, Node, SelectStatement, UpdateStatement};
-use php2rust_doctrine_orm::query::context::{
+use php2rs_compatibility_tools::value::{Object, Thrown, Value, php_array};
+use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::query::ast::{DeleteStatement, Node, SelectStatement, UpdateStatement};
+use php2rs_doctrine_orm::query::context::{
     DqlQuery, HINT_CUSTOM_TREE_WALKERS, Hint, QueryComponents, TreeWalkerClass,
 };
-use php2rust_doctrine_orm::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
+use php2rs_doctrine_orm::query::{SharedParserResult, TreeWalker, TreeWalkerAdapter};
 
 use crate::orm;
 

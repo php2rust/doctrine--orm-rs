@@ -14,9 +14,9 @@ use std::fmt::Write as _;
 use std::fs::OpenOptions;
 use std::io::Write;
 
-use php_value::{Object, Thrown, Value};
-use php2rust_doctrine_collections::ReadableCollection;
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_collections::ReadableCollection;
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 
 use crate::collection_object::CollectionRef;
 use crate::entity_manager_interface::EntityManagerInterface;

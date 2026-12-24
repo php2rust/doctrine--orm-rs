@@ -19,17 +19,18 @@
 use std::sync::{Arc, Mutex};
 
 use cache_region_mock::{CacheRegionMock, Return, TimestampRegionMock};
-use php_value::{Key, Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::cache::{
     CacheEntry, CacheKey, DefaultCacheFactory, DefaultQueryCache, EntityCacheEntry, MODE_GET,
     MODE_NORMAL, MODE_PUT, MODE_REFRESH, QueryCache, QueryCacheEntry, QueryCacheKey, Region,
     TimestampRegion,
 };
-use php2rust_doctrine_orm::collection_object::ArrayCollectionObject;
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ordered_map::OrderedMap;
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::query::result_set_mapping_builder::ResultSetMappingBuilder;
+use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ordered_map::OrderedMap;
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::query::result_set_mapping_builder::ResultSetMappingBuilder;
 
 use crate::{cache_region_mock, orm, slc};
 
@@ -43,7 +44,7 @@ struct QueryCacheTestFactory {
     region: Arc<CacheRegionMock>,
 }
 
-impl php2rust_doctrine_orm::cache::DefaultCacheFactoryClass for QueryCacheTestFactory {
+impl php2rs_doctrine_orm::cache::DefaultCacheFactoryClass for QueryCacheTestFactory {
     fn parent(&self) -> &DefaultCacheFactory {
         &self.inner
     }

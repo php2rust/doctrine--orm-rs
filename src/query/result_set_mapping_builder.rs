@@ -9,8 +9,8 @@
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::types;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::types;
 
 use super::ResultSetMapping;
 use crate::entity_manager_interface::EntityManagerInterface;

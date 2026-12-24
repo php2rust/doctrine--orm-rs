@@ -9,7 +9,7 @@
 //! Upstream: doctrine/orm src/Cache/Exception/NonCacheableEntity.php
 //! Upstream: doctrine/orm src/Cache/Exception/NonCacheableEntityAssociation.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 pub const CACHE_EXCEPTION: &str = "Doctrine\\ORM\\Cache\\CacheException";
 /// `Doctrine\ORM\Cache\Exception\CacheException`, the base of the
@@ -30,7 +30,7 @@ pub use super::pool::PSR_INVALID_ARGUMENT_EXCEPTION;
 
 /// Declares the cache exception classes in persistence's class registry.
 pub(crate) fn register_classes() {
-    use php2rust_doctrine_persistence::php_reflection::{ClassInfo, register_class};
+    use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     register_class(
         ClassInfo::class(CACHE_EXCEPTION)

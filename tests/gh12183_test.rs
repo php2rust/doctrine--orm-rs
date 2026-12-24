@@ -11,7 +11,7 @@
 )]
 
 use orm::*;
-use php2rust_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
 
 use crate::orm;
 

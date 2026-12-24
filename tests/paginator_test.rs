@@ -13,9 +13,9 @@
 #![allow(non_snake_case)]
 
 use hydrator_mock::{Mocks, assert_received, list, params};
-use php_value::Value;
-use php2rust_doctrine_orm::query::Query;
-use php2rust_doctrine_orm::tools::pagination::Paginator;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::query::Query;
+use php2rs_doctrine_orm::tools::pagination::Paginator;
 
 use crate::hydrator_mock;
 

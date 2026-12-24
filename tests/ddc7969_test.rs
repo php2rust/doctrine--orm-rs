@@ -9,7 +9,7 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use slc_functional::{ATTRACTION, BAR, assert_instance_of, name};
 
 use crate::slc_functional;

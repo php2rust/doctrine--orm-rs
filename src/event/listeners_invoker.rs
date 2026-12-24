@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, Thrown};
-use php2rust_doctrine_event_manager::{EventArgs, EventManagerInterface};
+use php2rs_compatibility_tools::value::{Object, Thrown};
+use php2rs_doctrine_event_manager::{EventArgs, EventManagerInterface};
 
 use crate::mapping::ClassMetadataInfo;
 use crate::mapping::entity_listener_resolver::EntityListenerResolver;

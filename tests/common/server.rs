@@ -23,11 +23,11 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::schema::AbstractSchemaManager as _;
-use php2rust_doctrine_dbal::tools::DsnParser;
-use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::schema::AbstractSchemaManager as _;
+use php2rs_doctrine_dbal::tools::DsnParser;
+use php2rs_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use tokio::sync::{Mutex, MutexGuard};
 
 use crate::query_log::{LoggingMiddleware, QueryLog};
@@ -193,7 +193,7 @@ async fn initialize_database(server: Server, params: &PhpArray) {
             .execute_statement(
                 &format!("DROP DATABASE IF EXISTS \"{dbname}\" WITH (FORCE)"),
                 &PhpArray::new(),
-                &php2rust_doctrine_dbal::ParameterTypes::new(),
+                &php2rs_doctrine_dbal::ParameterTypes::new(),
             )
             .await
             .unwrap();

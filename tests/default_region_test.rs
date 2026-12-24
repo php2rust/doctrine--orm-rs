@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use cache::{array, entry_mock, key_mock};
-use php_value::{Key, Value};
-use php2rust_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool, PoolValue};
-use php2rust_doctrine_orm::cache::{CacheEntry, CollectionCacheEntry, DefaultRegion, Region};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool, PoolValue};
+use php2rs_doctrine_orm::cache::{CacheEntry, CollectionCacheEntry, DefaultRegion, Region};
 
 use crate::cache;
 

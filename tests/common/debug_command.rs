@@ -7,15 +7,15 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
-use php2rust_doctrine_event_manager::{
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_doctrine_event_manager::{
     EventArgs, EventListener, EventManagerInterface, ListenerError, undefined_method,
 };
-use php2rust_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_persistence::php_reflection::{ClassInfo, MethodInfo, register_class};
-use php2rust_doctrine_persistence::{
+use php2rs_doctrine_orm::decorator::{Decorated, EntityManagerDecorator};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, MethodInfo, register_class};
+use php2rs_doctrine_persistence::{
     Connection, ConnectionRegistry, ManagerRegistry, Managers, ObjectManager, ObjectRepository,
 };
 

@@ -14,7 +14,7 @@
 
 use std::sync::Arc;
 
-use php_value::{Object, Thrown};
+use php2rs_compatibility_tools::value::{Object, Thrown};
 
 use crate::id::IdGenerator;
 use crate::mapping::ClassMetadata;

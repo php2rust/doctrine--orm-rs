@@ -3,8 +3,9 @@
 //!
 //! Upstream: doctrine/orm src/Utility/PersisterHelper.php
 
-use php_value::{Thrown, Value};
-use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType, types};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType, types};
 
 use super::identifier_flattener::backed_value;
 use super::to_text;

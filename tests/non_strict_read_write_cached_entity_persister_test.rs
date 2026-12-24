@@ -13,14 +13,14 @@
 
 use std::sync::Arc;
 
-use php_value::Value;
-use php2rust_doctrine_orm::cache::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::cache::{
     AbstractEntityPersister, CacheEntry, CacheKey, CacheUsage, CachedPersister, EntityCacheEntry,
     EntityCacheKey, Region,
 };
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::ClassMetadata;
-use php2rust_doctrine_orm::persisters::{CommitPersister, EntityPersisterInterface};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::ClassMetadata;
+use php2rs_doctrine_orm::persisters::{CommitPersister, EntityPersisterInterface};
 use slc::{Arg, RegionMock, Ret};
 
 use crate::{entity_persister_test_case, slc};

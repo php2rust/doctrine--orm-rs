@@ -17,7 +17,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
-use php_value::{Key, Thrown};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Thrown};
 
 use super::exception::invalid_argument;
 use super::pool::{CacheItemPool, PoolValue};

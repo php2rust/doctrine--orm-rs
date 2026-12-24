@@ -12,10 +12,10 @@
 #![allow(non_snake_case)]
 
 use dql::{ExpectDeprecation, thrown};
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_orm::query::ParserResult;
-use php2rust_doctrine_orm::query::exec::{ExecutorKind, SqlExecutor, SqlStatements};
-use php2rust_doctrine_persistence::php_reflection::thrown_is_a;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_orm::query::ParserResult;
+use php2rs_doctrine_orm::query::exec::{ExecutorKind, SqlExecutor, SqlStatements};
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::dql;
 

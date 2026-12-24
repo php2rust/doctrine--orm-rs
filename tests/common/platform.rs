@@ -7,9 +7,9 @@
 
 #![allow(dead_code, reason = "each test uses a part of the helpers")]
 
-use php_value::{PhpArray, PhpString};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
 
 /// The class of a `createStub(AbstractPlatform::class)`.
 pub const ABSTRACT_PLATFORM: &str = "Doctrine\\DBAL\\Platforms\\AbstractPlatform";

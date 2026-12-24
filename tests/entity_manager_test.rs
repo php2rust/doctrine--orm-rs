@@ -27,15 +27,15 @@
 use std::sync::Arc;
 
 use orm::CMS_USER;
-use php_value::object::GenericObject;
-use php_value::{Object, PhpArray, Thrown, Value};
-use php2rust_doctrine_orm::configuration::Configuration;
-use php2rust_doctrine_orm::entity_manager::{EntityManager, EntityManagerInitializer};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::exception::ENTITY_MANAGER_CLOSED;
-use php2rust_doctrine_orm::mapping::driver::AttributeDriver;
-use php2rust_doctrine_orm::query::ResultSetMapping;
-use php2rust_doctrine_orm::unit_of_work::{UnitOfWork, UnitOfWorkOverrides};
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_doctrine_orm::configuration::Configuration;
+use php2rs_doctrine_orm::entity_manager::{EntityManager, EntityManagerInitializer};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::exception::ENTITY_MANAGER_CLOSED;
+use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
+use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::unit_of_work::{UnitOfWork, UnitOfWorkOverrides};
 
 use crate::{orm, stub_connection};
 
@@ -54,33 +54,32 @@ fn testIsOpen() {
 #[test]
 fn testGetConnection() {
     let entity_manager = set_up();
-    let _: &Arc<php2rust_doctrine_dbal::Connection> = entity_manager.get_connection();
+    let _: &Arc<php2rs_doctrine_dbal::Connection> = entity_manager.get_connection();
 }
 
 #[test]
 fn testGetMetadataFactory() {
     let entity_manager = set_up();
-    let _: &Arc<php2rust_doctrine_orm::mapping::ClassMetadataFactory> =
+    let _: &Arc<php2rs_doctrine_orm::mapping::ClassMetadataFactory> =
         entity_manager.get_metadata_factory();
 }
 
 #[test]
 fn testGetProxyFactory() {
     let entity_manager = set_up();
-    let _: php2rust_doctrine_orm::proxy::ProxyFactory = entity_manager.get_proxy_factory();
+    let _: php2rs_doctrine_orm::proxy::ProxyFactory = entity_manager.get_proxy_factory();
 }
 
 #[test]
 fn testGetConfiguration() {
     let entity_manager = set_up();
-    let _: &php2rust_doctrine_orm::configuration::Configuration =
-        entity_manager.get_configuration();
+    let _: &php2rs_doctrine_orm::configuration::Configuration = entity_manager.get_configuration();
 }
 
 #[test]
 fn testGetUnitOfWork() {
     let entity_manager = set_up();
-    let _: &php2rust_doctrine_orm::unit_of_work::UnitOfWork = entity_manager.get_unit_of_work();
+    let _: &php2rs_doctrine_orm::unit_of_work::UnitOfWork = entity_manager.get_unit_of_work();
 }
 
 #[test]
@@ -103,8 +102,7 @@ fn testCreateNativeQuery() {
 #[test]
 fn testCreateQueryBuilder() {
     let entity_manager = set_up();
-    let _: php2rust_doctrine_orm::query_builder::QueryBuilder =
-        entity_manager.create_query_builder();
+    let _: php2rs_doctrine_orm::query_builder::QueryBuilder = entity_manager.create_query_builder();
 }
 
 #[test]
@@ -137,7 +135,7 @@ fn testCreateQueryBuilderAliasValid() {
 #[test]
 fn testCreateQueryDqlIsOptional() {
     let entity_manager = set_up();
-    let _: php2rust_doctrine_orm::query::Query = entity_manager.create_query("");
+    let _: php2rs_doctrine_orm::query::Query = entity_manager.create_query("");
 }
 
 #[test]

@@ -15,11 +15,12 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use php_value::numeric::is_numeric;
-use php_value::{Key, PhpArray, Thrown, Value};
-use php2rust_doctrine_collections::Criteria;
-use php2rust_doctrine_collections::expr::ExpressionVisitor as _;
-use php2rust_doctrine_dbal::WrapperParameterType;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::numeric::is_numeric;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_collections::Criteria;
+use php2rs_doctrine_collections::expr::ExpressionVisitor as _;
+use php2rs_doctrine_dbal::WrapperParameterType;
 
 use crate::deprecations;
 use crate::query::context::{Hint, QueryContext};
@@ -1021,10 +1022,8 @@ impl QueryBuilder {
             };
 
             let order = match order {
-                php2rust_doctrine_collections::SortDirection::Ascending => SortDirection::Ascending,
-                php2rust_doctrine_collections::SortDirection::Descending => {
-                    SortDirection::Descending
-                }
+                php2rs_doctrine_collections::SortDirection::Ascending => SortDirection::Ascending,
+                php2rs_doctrine_collections::SortDirection::Descending => SortDirection::Descending,
             };
             self.add_order_by(sort, Some(Order::Direction(order)))?;
         }

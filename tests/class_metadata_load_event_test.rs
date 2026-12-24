@@ -13,11 +13,11 @@
 use std::any::Any;
 use std::sync::Arc;
 
-use php_value::php_array;
-use php2rust_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
-use php2rust_doctrine_orm::event::LoadClassMetadataEventArgs;
-use php2rust_doctrine_orm::events;
-use php2rust_doctrine_persistence::mapping::AbstractClassMetadataFactory;
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::event::LoadClassMetadataEventArgs;
+use php2rs_doctrine_orm::events;
+use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use crate::orm;
 
@@ -27,7 +27,7 @@ struct ClassMetadataLoadEventTest;
 impl EventListener for ClassMetadataLoadEventTest {
     fn call(&self, event_name: &str, event_args: &dyn EventArgs) -> Result<(), ListenerError> {
         if event_name != events::LOAD_CLASS_METADATA {
-            return Err(php2rust_doctrine_event_manager::undefined_method(
+            return Err(php2rs_doctrine_event_manager::undefined_method(
                 r"Doctrine\Tests\ORM\Mapping\ClassMetadataLoadEventTest",
                 event_name,
             ));

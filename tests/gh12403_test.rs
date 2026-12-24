@@ -1,9 +1,9 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/GH12403Test.php
 #![allow(non_snake_case, clippy::unwrap_used, clippy::expect_used)]
 use orm::*;
-use php_value::Value;
-use php2rust_doctrine_orm::collection_object::downcast;
-use php2rust_doctrine_orm::object::EntityObject;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::collection_object::downcast;
+use php2rs_doctrine_orm::object::EntityObject;
 
 use crate::orm;
 

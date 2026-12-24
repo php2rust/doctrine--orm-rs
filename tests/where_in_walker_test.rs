@@ -12,11 +12,11 @@
 #![allow(non_snake_case)]
 
 use dql::TestEntityManager;
-use php_value::{Key, Value};
-use php2rust_doctrine_orm::query::Parser;
-use php2rust_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
-use php2rust_doctrine_orm::query::exec::SqlStatements;
-use php2rust_doctrine_orm::tools::pagination::WhereInWalker;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_orm::query::Parser;
+use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
+use php2rs_doctrine_orm::query::exec::SqlStatements;
+use php2rs_doctrine_orm::tools::pagination::WhereInWalker;
 
 use crate::dql;
 

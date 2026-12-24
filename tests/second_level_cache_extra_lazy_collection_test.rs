@@ -10,9 +10,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::Value;
-use php2rust_doctrine_orm::collection_object as coll;
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_orm::collection_object as coll;
+use php2rs_doctrine_orm::mapping::class_metadata::FETCH_EXTRA_LAZY;
 use slc_functional::{CITY, Fixture, STATE, TRAVEL, id, is_initialized, set_up};
 
 use crate::{orm, slc, slc_functional};

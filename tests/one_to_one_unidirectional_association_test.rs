@@ -16,11 +16,11 @@ use orm::{
     ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ECOMMERCE_SHIPPING, assert_loose_eq, ecommerce_product,
     fetch_one_with, get, list, new_object, obj, s, set, set_obj,
 };
-use php_value::{Object, Value};
-use php2rust_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rust_doctrine_orm::mapping::class_metadata::FETCH_LAZY;
-use php2rust_doctrine_orm::query::context::{HYDRATE_OBJECT, Hint};
-use php2rust_doctrine_orm::query::dql_query::HINT_FORCE_PARTIAL_LOAD;
+use php2rs_compatibility_tools::value::{Object, Value};
+use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::mapping::class_metadata::FETCH_LAZY;
+use php2rs_doctrine_orm::query::context::{HYDRATE_OBJECT, Hint};
+use php2rs_doctrine_orm::query::dql_query::HINT_FORCE_PARTIAL_LOAD;
 
 use crate::orm;
 
