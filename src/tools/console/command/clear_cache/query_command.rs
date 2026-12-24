@@ -1,11 +1,9 @@
 //! Port of `Doctrine\ORM\Tools\Console\Command\ClearCache\QueryCommand`:
 //! clears the query cache of the entity manager.
 //!
-//! A cache pool does not tell its class, so the `ApcuAdapter` refusal is not reproduced
-//! yet: the command clears the pool.
-//!
 //! Upstream: doctrine/orm src/Tools/Console/Command/ClearCache/QueryCommand.php
 
+use std::any::Any;
 use std::sync::Arc;
 
 use php_value::Value;
@@ -18,6 +16,7 @@ use symfony_console::output::output::OutputInterface;
 use symfony_console::style::symfony_style::SymfonyStyle;
 
 use super::super::abstract_entity_manager_command::{AbstractEntityManagerCommand, exception};
+use crate::cache::apcu_adapter::ApcuAdapter;
 use crate::tools::console::entity_manager_provider::EntityManagerProvider;
 
 /// `QueryCommand::class`.
@@ -73,6 +72,13 @@ impl CommandHandler for QueryCommand {
                 "No Query cache driver is configured on given EntityManager.",
             ));
         };
+
+        if (&*cache as &dyn Any).is::<ApcuAdapter>() {
+            return Err(exception(
+                "LogicException",
+                "Cannot clear APCu Cache from Console, it's shared in the Webserver memory and not accessible from the CLI.",
+            ));
+        }
 
         ui.comment(&["Clearing <info>all</info> Query cache entries"])?;
 

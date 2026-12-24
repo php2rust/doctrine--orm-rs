@@ -139,6 +139,7 @@ mod class_table_inheritance_second_test;
 mod class_table_inheritance_test;
 mod clear_cache_collection_region_command_test;
 mod clear_cache_entity_region_command_test;
+mod clear_cache_query_command_test;
 mod clear_cache_query_region_command_test;
 mod clear_event_test;
 mod company_schema_test;

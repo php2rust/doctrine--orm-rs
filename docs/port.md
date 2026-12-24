@@ -758,8 +758,7 @@ Console, not reproduced and so not claimed:
 - The schema tool commands build their own `SymfonyStyle`s on the output
   (`executeSchemaCommand()` is a closure); `UpdateCommand`'s `--complete`
   warning is written by another notification style than its `--force`
-  messages. `QueryCommand` has no `APCu` refusal (a cache pool does not
-  tell its class). `GenerateProxiesCommand` always takes the native lazy objects
+  messages. `GenerateProxiesCommand` always takes the native lazy objects
   branch (warns and does nothing), as the port has only those.
 - ValidateSchemaCommandTest is skipped upstream on DBAL 4 (`n/a`).
 - The tests run with upstream's phpunit.xml.dist `COLUMNS=120` (the
