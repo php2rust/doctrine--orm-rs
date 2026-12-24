@@ -1,6 +1,6 @@
 //! An `ArrayCollection` as a PHP object that an entity's property holds
-//! (`$this->phonenumbers = new ArrayCollection()`): collections'
-//! `ArrayCollection` behind a lock, shared like PHP's object.
+//! (`$this->phonenumbers = new ArrayCollection()`): the object of the
+//! collections crate.
 //!
 //! The functions below are the `Collection` methods an entity's code and
 //! the ORM call on a property value that is either such an object or a
@@ -9,154 +9,17 @@
 //!
 //! Upstream: none
 
-use std::any::Any;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_doctrine_collections::ArrayCollection;
+pub use php2rs_doctrine_collections::object::{
+    ARRAY_COLLECTION, ArrayCollectionObject, METHODS, MethodCall, downcast,
+};
+pub(crate) use php2rs_doctrine_collections::object::{key_argument, pairs};
 
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
-use crate::mapping::property_value::value_name;
 use crate::persistent_collection::PersistentCollection;
-use crate::poison::IgnorePoison;
-
-/// `Doctrine\Common\Collections\ArrayCollection`.
-pub const ARRAY_COLLECTION: &str = "Doctrine\\Common\\Collections\\ArrayCollection";
-
-const COLLECTION_INTERFACES: [&str; 7] = [
-    ARRAY_COLLECTION,
-    "Doctrine\\Common\\Collections\\Collection",
-    "Doctrine\\Common\\Collections\\ReadableCollection",
-    "Doctrine\\Common\\Collections\\Selectable",
-    "ArrayAccess",
-    "Countable",
-    "Traversable",
-];
-
-/// A `new ArrayCollection($elements)` object.
-#[derive(Debug, Default)]
-pub struct ArrayCollectionObject {
-    inner: Mutex<ArrayCollection>,
-}
-
-impl ArrayCollectionObject {
-    pub fn new(elements: PhpArray) -> Arc<Self> {
-        Arc::new(Self {
-            inner: Mutex::new(ArrayCollection::new(elements)),
-        })
-    }
-
-    /// `new ArrayCollection($elements)` as a property value.
-    pub fn value(elements: PhpArray) -> Value {
-        Value::Object(Self::new(elements))
-    }
-
-    /// The collection, locked.
-    pub fn lock(&self) -> MutexGuard<'_, ArrayCollection> {
-        self.inner.lock().ignore_poison()
-    }
-
-    /// The object behind a value, when it is one.
-    pub fn from_value(value: &Value) -> Option<Arc<Self>> {
-        match value {
-            Value::Object(object) => downcast(object),
-            _ => None,
-        }
-    }
-}
-
-/// `$object instanceof T`, as the shared object.
-pub fn downcast<T: PhpObject>(object: &Object) -> Option<Arc<T>> {
-    let any: Arc<dyn Any + Send + Sync> = object.clone();
-    any.downcast::<T>().ok()
-}
-
-impl PhpObject for ArrayCollectionObject {
-    fn class(&self) -> &str {
-        ARRAY_COLLECTION
-    }
-
-    fn properties(&self) -> PhpArray {
-        PhpArray::new()
-    }
-
-    fn instance_of(&self, class: &str) -> bool {
-        COLLECTION_INTERFACES
-            .iter()
-            .any(|known| known.eq_ignore_ascii_case(class))
-    }
-
-    fn php_count(&self) -> Option<Result<i64, Thrown>> {
-        Some(Ok(i64::try_from(self.lock().count()).unwrap_or(i64::MAX)))
-    }
-
-    fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
-        Some(Ok(pairs(&self.lock().to_array())))
-    }
-
-    /// `$collection[$offset]`: `offsetGet()` calls `get($offset)`.
-    fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
-        Some(key_argument(ARRAY_COLLECTION, "get", offset).map(|key| self.lock().offset_get(&key)))
-    }
-
-    /// `isset($collection[$offset])`: `offsetExists()` calls
-    /// `containsKey($offset)`.
-    fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
-        Some(
-            key_argument(ARRAY_COLLECTION, "containsKey", offset)
-                .map(|key| self.lock().offset_exists(&key)),
-        )
-    }
-
-    /// `$collection[$offset] = $value`: `offsetSet()` calls `add($value)`
-    /// for a `null` offset (`$collection[] = $value` too), else
-    /// `set($offset, $value)`.
-    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
-        let key = match offset {
-            None | Some(Value::Null) => None,
-            Some(offset) => match key_argument(ARRAY_COLLECTION, "set", offset) {
-                Ok(key) => Some(key),
-                Err(error) => return Some(Err(error)),
-            },
-        };
-        Some(self.lock().offset_set(key, value))
-    }
-
-    /// `unset($collection[$offset])`: `offsetUnset()` calls
-    /// `remove($offset)`.
-    fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
-        Some(
-            key_argument(ARRAY_COLLECTION, "remove", offset)
-                .map(|key| self.lock().offset_unset(&key)),
-        )
-    }
-}
-
-/// A collection's elements, as `foreach` gives them.
-pub(crate) fn pairs(elements: &PhpArray) -> Vec<(Value, Value)> {
-    elements
-        .iter()
-        .map(|(k, v)| (k.to_value(), v.clone()))
-        .collect()
-}
-
-/// The `string|int $key` argument of the method of `class` that an
-/// `ArrayAccess` method calls (under `strict_types`): PHP's `TypeError`
-/// for any other value, without its `, called in <file> on line <n>` part.
-pub(crate) fn key_argument(class: &str, method: &str, offset: &Value) -> Result<Key, Thrown> {
-    match offset {
-        Value::Int(i) => Ok(Key::Int(*i)),
-        Value::String(s) => Ok(Key::from(s.clone())),
-        _ => Err(Thrown::new(
-            "TypeError",
-            format!(
-                "{class}::{method}(): Argument #1 ($key) must be of type string|int, {} given",
-                value_name(offset)
-            ),
-            0,
-        )),
-    }
-}
 
 /// A collection-valued property: an `ArrayCollection`, a
 /// `PersistentCollection`, or a plain array.

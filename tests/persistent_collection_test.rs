@@ -450,3 +450,32 @@ async fn php_functions_and_operators_load_the_collection() {
         "Doctrine\\ORM\\PersistentCollection::get(): Argument #1 ($key) must be of type string|int, true given"
     );
 }
+
+/// The methods as a template or a form calls them. Upstream: none.
+#[tokio::test(flavor = "multi_thread")]
+async fn call_methods_of_the_collection_by_name() {
+    let t = set_up().await;
+    let product = ecommerce_product("Shopping");
+    t.em.persist(&product).unwrap();
+    let (_, collection) = persisted_cart(&t.em, &[&product]).await;
+    assert!(collection.methods().iter().any(|name| name == "isEmpty"));
+    let call = |name: &str, arguments: &[Value]| collection.call_method(name, arguments).unwrap();
+
+    assert_eq!(call("count", &[]).unwrap(), Value::Int(1));
+    assert_eq!(call("isEmpty", &[]).unwrap(), Value::Bool(false));
+    let first = call("first", &[]).unwrap();
+    assert!(matches!(&first, Value::Object(first) if Arc::ptr_eq(first, &product)));
+    assert_eq!(
+        call("contains", std::slice::from_ref(&first)).unwrap(),
+        Value::Bool(true)
+    );
+    assert_eq!(call("removeElement", &[first]).unwrap(), Value::Bool(true));
+    assert_eq!(call("count", &[]).unwrap(), Value::Int(0));
+    assert!(collection.call_method("noMethod", &[]).is_none());
+    assert_eq!(
+        call("get", &[Value::Array(PhpArray::new())])
+            .unwrap_err()
+            .class,
+        "TypeError"
+    );
+}

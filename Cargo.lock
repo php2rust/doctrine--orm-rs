@@ -1286,7 +1286,7 @@ dependencies = [
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#835c496a48499ba805418c70cd3abb87efa3dda7"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#cd7bce1dd6de5e426f1743cd702a60218a436013"
 dependencies = [
  "fancy-regex",
  "getrandom 0.4.3",
@@ -1302,7 +1302,7 @@ dependencies = [
 [[package]]
 name = "php2rs-doctrine-collections"
 version = "0.1.0+3.1.0"
-source = "git+https://github.com/php2rust/doctrine--collections-rs?branch=main#27fcc0abfef64dda7dfe4266a054d779b14cc63d"
+source = "git+https://github.com/php2rust/doctrine--collections-rs?branch=main#e4ad243eeec08133cac0c63b0867ddf5e00cabb7"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-doctrine-deprecations",
