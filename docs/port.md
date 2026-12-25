@@ -348,7 +348,8 @@ Persistence, not reproduced and so not claimed:
 - The DBAL is async, so the entity manager, unit of work, persisters,
   repositories and the collection methods that load (`count()`, `get()`,
   `contains()`, ...) are `async`; PHP's on-the-spot lazy loading is an
-  explicit `initialize_object()`. A lazy proxy is an `EntityObject` ghost
+  explicit `initialize_object()` on an async connection (README.md, Async
+  connections). A lazy proxy is an `EntityObject` ghost
   with its identifier set; `EntityManager::find()` returns a proxy it
   finds in the identity map as it is, uninitialized, as PHP does.
 - The entity manager shares its `Configuration`, as PHP shares the

@@ -1243,7 +1243,7 @@ impl UnitOfWork {
                             );
                             continue;
                         }
-                        self.persist_new(&target_class, entry_object)?;
+                        self.persist_new(&target_class, entry_object).await?;
                         self.compute_change_set(&target_class, entry_object).await?;
                     }
                     STATE_REMOVED => {
@@ -1285,7 +1285,7 @@ impl UnitOfWork {
         })
     }
 
-    fn persist_new(&self, class: &Arc<ClassMetadata>, entity: &Object) -> Result<(), Thrown> {
+    async fn persist_new(&self, class: &Arc<ClassMetadata>, entity: &Object) -> Result<(), Thrown> {
         let em = self.em()?;
         let oid = object_id(entity);
         let invoke = self.subscribed(&*em, class, events::PRE_PERSIST);
@@ -1343,10 +1343,7 @@ impl UnitOfWork {
                             ))
                         })
                         .clone();
-                    // The sequence's next value is a query: synchronous
-                    // drivers finish it at once (PLAN.md D1).
-                    let generated =
-                        crate::run_now::run_now(generator.generate_id(&*em, Some(entity)))?;
+                    let generated = generator.generate_id(&*em, Some(entity)).await?;
                     let field = class.read().get_single_identifier_field_name()?;
                     let value = self.convert_single_field_identifier_to_php_value(
                         class,
@@ -2283,55 +2280,75 @@ impl UnitOfWork {
             .is_some_and(|m| m.contains(&id_hash)))
     }
 
-    /// Persists an entity as part of the current unit of work.
+    /// Persists an entity as part of the current unit of work. It waits
+    /// only for the next value of a sequence, which this cannot do on a
+    /// connection with the parameter `async`: use [`Self::persist_async`].
     pub fn persist(&self, entity: &Object) -> Result<(), Thrown> {
+        crate::run_now::run_now(self.persist_async(entity)).map_err(|error| {
+            crate::run_now::describe_pending(error, || {
+                format!(
+                    "The ID of a new {} or of an object that it references comes from the database, and the connection is asynchronous. Await EntityManagerInterface::persist_async().",
+                    entity.class()
+                )
+            })
+        })
+    }
+
+    /// Persists an entity as part of the current unit of work.
+    pub async fn persist_async(&self, entity: &Object) -> Result<(), Thrown> {
         let mut visited = HashSet::new();
-        self.do_persist(entity, &mut visited)
+        self.do_persist(entity, &mut visited).await
     }
 
     /// Persists an entity as part of the current unit of work.
     ///
     /// This method is internally called during `persist()` cascades as it
     /// tracks the already visited entities to prevent infinite recursions.
-    fn do_persist(&self, entity: &Object, visited: &mut HashSet<usize>) -> Result<(), Thrown> {
-        let oid = object_id(entity);
-        if !visited.insert(oid) {
-            return Ok(()); // Prevent infinite recursion
-        }
+    fn do_persist<'a>(
+        &'a self,
+        entity: &'a Object,
+        visited: &'a mut HashSet<usize>,
+    ) -> Fut<'a, ()> {
+        Box::pin(async move {
+            let oid = object_id(entity);
+            if !visited.insert(oid) {
+                return Ok(()); // Prevent infinite recursion
+            }
 
-        let class = self.em()?.get_class_metadata(entity.class())?;
+            let class = self.em()?.get_class_metadata(entity.class())?;
 
-        // We assume NEW, so DETACHED entities result in an exception on
-        // flush (constraint violation). Why? Because we can not
-        // distinguish NEW from DETACHED without hitting the database.
-        let entity_state = self.get_entity_state_assumed(entity, STATE_NEW);
+            // We assume NEW, so DETACHED entities result in an exception on
+            // flush (constraint violation). Why? Because we can not
+            // distinguish NEW from DETACHED without hitting the database.
+            let entity_state = self.get_entity_state_assumed(entity, STATE_NEW);
 
-        match entity_state {
-            STATE_MANAGED => {
-                // Nothing to do, except if policy is "deferred explicit"
-                if class.read().is_change_tracking_deferred_explicit() {
-                    self.schedule_for_dirty_check(entity)?;
+            match entity_state {
+                STATE_MANAGED => {
+                    // Nothing to do, except if policy is "deferred explicit"
+                    if class.read().is_change_tracking_deferred_explicit() {
+                        self.schedule_for_dirty_check(entity)?;
+                    }
                 }
-            }
-            STATE_NEW => self.persist_new(&class, entity)?,
-            STATE_REMOVED => {
-                // Entity becomes managed again
-                self.st().entity_deletions.remove(&oid);
-                self.add_to_identity_map(entity)?;
-                self.st().entity_states.insert(oid, STATE_MANAGED);
-                if class.read().is_change_tracking_deferred_explicit() {
-                    self.schedule_for_dirty_check(entity)?;
+                STATE_NEW => self.persist_new(&class, entity).await?,
+                STATE_REMOVED => {
+                    // Entity becomes managed again
+                    self.st().entity_deletions.remove(&oid);
+                    self.add_to_identity_map(entity)?;
+                    self.st().entity_states.insert(oid, STATE_MANAGED);
+                    if class.read().is_change_tracking_deferred_explicit() {
+                        self.schedule_for_dirty_check(entity)?;
+                    }
                 }
+                STATE_DETACHED => {
+                    // Can actually not happen right now since we assume
+                    // STATE_NEW.
+                    return Err(exception::detached_entity_cannot(entity, "persisted"));
+                }
+                other => return Err(unexpected_state(other, entity)),
             }
-            STATE_DETACHED => {
-                // Can actually not happen right now since we assume
-                // STATE_NEW.
-                return Err(exception::detached_entity_cannot(entity, "persisted"));
-            }
-            other => return Err(unexpected_state(other, entity)),
-        }
 
-        self.cascade_persist(entity, visited)
+            self.cascade_persist(entity, visited).await
+        })
     }
 
     /// Deletes an entity as part of the current unit of work.
@@ -2540,7 +2557,11 @@ impl UnitOfWork {
     }
 
     /// Cascades the save operation to associated entities.
-    fn cascade_persist(&self, entity: &Object, visited: &mut HashSet<usize>) -> Result<(), Thrown> {
+    async fn cascade_persist(
+        &self,
+        entity: &Object,
+        visited: &mut HashSet<usize>,
+    ) -> Result<(), Thrown> {
         if self.is_uninitialized_object(&Value::Object(entity.clone())) {
             return Ok(());
         }
@@ -2567,7 +2588,7 @@ impl UnitOfWork {
                 }
                 for related_entity in entities {
                     match related_entity {
-                        Value::Object(o) => self.do_persist(&o, visited)?,
+                        Value::Object(o) => self.do_persist(&o, visited).await?,
                         other => {
                             return Err(Thrown::new(
                                 "TypeError",
@@ -2599,7 +2620,7 @@ impl UnitOfWork {
                         &related.debug_type(),
                     ));
                 }
-                self.do_persist(o, visited)?;
+                self.do_persist(o, visited).await?;
             }
         }
         Ok(())

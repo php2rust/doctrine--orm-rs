@@ -17,7 +17,7 @@ use symfony_console::output::output::OutputInterface;
 use symfony_console::style::symfony_style::SymfonyStyle;
 
 use super::abstract_entity_manager_command::{
-    AbstractEntityManagerCommand, block_on, exception, thrown, to_string,
+    AbstractEntityManagerCommand, block_on, connect, exception, thrown, to_string,
 };
 use crate::query::context::{
     HYDRATE_ARRAY, HYDRATE_OBJECT, HYDRATE_SCALAR, HYDRATE_SCALAR_COLUMN, HYDRATE_SIMPLEOBJECT,
@@ -156,6 +156,7 @@ impl CommandHandler for RunDqlCommand {
         output: &mut dyn OutputInterface,
     ) -> Result<i64> {
         let em = self.0.get_entity_manager(input)?;
+        connect(&*em)?;
 
         let dql = input.get_argument("dql")?;
         if dql.is_null() {

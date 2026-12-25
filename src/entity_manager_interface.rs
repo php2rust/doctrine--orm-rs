@@ -224,8 +224,23 @@ pub trait EntityManagerInterface: Send + Sync {
     /// Returns the ORM metadata descriptor for a class.
     fn get_class_metadata(&self, class_name: &str) -> Result<Arc<ClassMetadata>, Thrown>;
 
-    /// `ObjectManager::persist()`.
+    /// Opens a connection with the parameter `async` and gets its
+    /// platform. The synchronous methods, such as
+    /// [`Self::get_class_metadata`], [`Self::persist`] and
+    /// [`Query::get_sql`](crate::query::Query::get_sql), can need them and
+    /// cannot wait. The async methods do this themselves. On a blocking
+    /// connection it does nothing. PHP has no such method.
+    fn connect(&self) -> BoxFuture<'_, Result<(), Thrown>> {
+        Box::pin(async move { self.shared_platform().connect().await })
+    }
+
+    /// `ObjectManager::persist()`. On a connection with the parameter
+    /// `async` it fails for an entity whose ID comes from a sequence: use
+    /// [`Self::persist_async`].
     fn persist(&self, object: &Object) -> Result<(), Thrown>;
+
+    /// [`Self::persist`] that can wait for the next value of a sequence.
+    fn persist_async<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>>;
 
     /// `ObjectManager::remove()`.
     fn remove<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>>;

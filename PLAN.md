@@ -30,6 +30,8 @@ Four design questions block most of the remaining work. Each needs a short proto
 - **What (a) is.** DBAL's `pdo_sqlite` runs on rusqlite and finishes every call when its future is first polled. It keeps the async API, and an async caller blocks its thread for each query, as PHP does. A lazy ghost gets an initializer from `EntityManager::get_proxy()` that runs `initialize_object()` through `run_now()`. `run_now()` polls once with `Waker::noop()` and throws a `LogicException` if the call suspended, which happens on an asynchronous driver. `EntityObject::read()` (`$o->p`), `assign()` (`$o->p = v`) and `Proxy::load()` (`__load()`) start the initializer for a lazy property. PHP marks the object non-lazy while its initializer runs, so reads and writes inside the initializer do not start it again. Approaches compared: maybe-async (it builds the sync API or the async one, never both), and a second synchronous connection (it cannot see the open transaction or a `:memory:` database).
 - **Still open under (a).** Lazy collections load on first use through collections' synchronous `Collection` traits on `CollectionRef` (`sync_collection.rs`, done 2026-12-02); the free functions in `collection_object.rs` stay async. Cloning an uninitialized proxy is `object::clone_object()` (done 2026-12-03: F001, F008, F030, F043, F056). If an initializer fails, properties it already wrote are not reverted. `pdo_mysql` (sqlx) and `pdo_pgsql` (tokio) suspend, so a lazy load on them throws `run_now`'s `LogicException`. D4 has to give MySQL a driver that finishes at the first poll too, such as the `mysql` crate.
 
+- **Decision (owner, 2026-12-25): "Build async drivers".** It adds (c) for connections with the parameter `async`; (a) stays for blocking connections, the default. On an async connection nothing loads on a property read: `run_now()` sends nothing to the server and throws a `LogicException` that names the property, and the converter puts `initialize_object().await` before the read. The synchronous methods that can need the database have an async form: `connect()`, `persist_async()`, `get_create_schema_sql_async()` and `get_schema_from_metadata_async()`. Listeners and lifecycle callbacks stay synchronous, so they cannot run a query there.
+
 ### D2: What an entity is in a ported application
 
 - **Question.** Do ported applications keep PHP-shaped entities whose getters, setters, constructors and callbacks the ORM must call, or are entities Rust types produced by the converter, with the ORM reproducing Doctrine's behavior rather than PHP's runtime?
@@ -63,6 +65,7 @@ Four design questions block most of the remaining work. Each needs a short proto
 
 - Review the 28 upstream source files without a source-map entry (listed in `AUDIT.md`) and record a disposition for each.
 - Resolve the two findings `AUDIT.md` could not tie to one test (native-query casing helper; BasicFunctionalTest identity collision).
+- **Change (owner, 2026-12-25).** The drivers get an async mode next to the blocking one, chosen by the connection parameter `async`: `pdo_pgsql` first, then the other servers. SQLite stays blocking.
 
 ## Phase 1: Test-only repairs and quick wins
 

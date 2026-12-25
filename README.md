@@ -43,6 +43,30 @@ To change a git dependency and see the result here at once, add an
 uncommitted `.cargo/config.toml` with a `[patch."<git url>"]` section that
 points to your local checkout.
 
+## Async connections
+
+By default a connection blocks its thread during a query, and a lazy object
+or collection loads where the code reads it, as in PHP. With the connection
+parameter `async` (DBAL README, Async connections) one thread can wait for
+many queries, and the program must await each load:
+
+```rust
+em.connect().await?; // the synchronous methods can need the platform
+let article = em.find("App\\Entity\\Article", id).await?;
+let author = article.get_author()?; // a proxy that is not loaded
+em.initialize_object(&author).await?;
+let name = author.get_name()?; // LogicException without the line above
+```
+
+- `connect()` is not necessary when the connection has the parameter
+  `serverVersion`, or after a method that you awaited.
+- `persist()` fails for an entity whose ID comes from a sequence. Use
+  `persist_async()`.
+- Event listeners and lifecycle callbacks are synchronous, so they cannot
+  run a query. Do it before or after the call that runs them.
+- A clone of a proxy that is not loaded loads it. Await
+  `initialize_object()` before the clone.
+
 ## Checks
 
 There is no hosted CI. Run the checks locally:

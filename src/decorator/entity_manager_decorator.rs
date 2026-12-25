@@ -240,6 +240,11 @@ pub trait EntityManagerDecorator: Send + Sync + 'static {
         self.wrapped().persist(object)
     }
 
+    /// `ObjectManager::persist()` that can wait for the database.
+    fn persist_async<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
+        self.wrapped().persist_async(object)
+    }
+
     /// `ObjectManager::remove()`.
     fn remove<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
         self.wrapped().remove(object)
@@ -488,6 +493,10 @@ impl<T: EntityManagerDecorator> EntityManagerInterface for Decorated<T> {
 
     fn persist(&self, object: &Object) -> Result<(), Thrown> {
         EntityManagerDecorator::persist(&self.0, object)
+    }
+
+    fn persist_async<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
+        EntityManagerDecorator::persist_async(&self.0, object)
     }
 
     fn remove<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {

@@ -79,8 +79,7 @@ impl CommandHandler for CreateCommand {
                 let mut ui = SymfonyStyle::new(input, output)?;
 
                 if dump_sql {
-                    let sqls = schema_tool
-                        .get_create_schema_sql(metadatas)
+                    let sqls = block_on(schema_tool.get_create_schema_sql_async(metadatas))?
                         .map_err(thrown)?;
 
                     for sql in sqls {
