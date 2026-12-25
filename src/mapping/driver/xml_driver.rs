@@ -515,7 +515,8 @@ impl XmlDriver {
             mapping.insert("idPosition", position);
             metadata.map_field(mapping)?;
 
-            if let Some(generator) = id_element.child("generator") {
+            let generator = id_element.child("generator");
+            if let Some(generator) = &generator {
                 let strategy = generator.attr("strategy").unwrap_or("AUTO");
                 metadata.set_id_generator_type(class_metadata_constant(&format!(
                     "GENERATOR_TYPE_{strategy}"
@@ -541,6 +542,9 @@ impl XmlDriver {
             } else if let Some(custom_generator) = id_element.child("custom-id-generator") {
                 let mut definition = PhpArray::new();
                 definition.insert("class", Value::from(custom_generator.string("class")));
+                if generator.is_none() {
+                    metadata.set_id_generator_type(cm::GENERATOR_TYPE_CUSTOM);
+                }
                 metadata.set_custom_generator_definition(definition);
             }
         }

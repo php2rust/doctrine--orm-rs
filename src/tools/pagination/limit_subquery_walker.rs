@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
-use php2rs_doctrine_dbal::types::{self, Type};
+use php2rs_doctrine_dbal::types::Type;
 
 use super::{HINT_ENABLE_DISTINCT, root_alias, runtime_exception};
 use crate::mapping::AssociationMapping;
@@ -166,7 +166,11 @@ impl<'a> TreeWalker<'a> for LimitSubqueryWalker<'a> {
             .get(&identifier)
             .map(|mapping| mapping.r#type.clone())
             .ok_or_else(|| Thrown::new("Error", "Attempt to read property \"type\" on null", 0))?;
-        let type_ = types::get_type(&type_name).map_err(|e| dbal_error(e.into()))?;
+        let type_ = query
+            .get_entity_manager()
+            .get_type_provider()
+            .get(&type_name)
+            .map_err(|e| dbal_error(e.into()))?;
         query.set_hint(
             LimitSubqueryWalker::IDENTIFIER_TYPE,
             Hint::Value(Value::Object(Arc::new(TypeObject(type_)))),

@@ -1,4 +1,4 @@
-# doctrine/orm at 00c2fd70da291cca1ec75f4dae5344fe3df588fa: upstream file	classes	code lines	status	rust files
+# doctrine/orm at 243f25157055d553da52d7c4bbe73c4623dadc61: upstream file	classes	code lines	status	rust files
 src/AbstractQuery.php	AbstractQuery	548	ported	src/abstract_query.rs
 src/Cache.php	Cache	27	ported	src/cache/default_cache.rs
 src/Cache/AssociationCacheEntry.php	AssociationCacheEntry	14	ported	src/cache/cache_entry.rs
@@ -15,7 +15,7 @@ src/Cache/DefaultCache.php	DefaultCache	181	ported	src/cache/default_cache.rs
 src/Cache/DefaultCacheFactory.php	DefaultCacheFactory	147	ported	src/cache/factory.rs
 src/Cache/DefaultCollectionHydrator.php	DefaultCollectionHydrator	51	ported	src/cache/hydrator.rs
 src/Cache/DefaultEntityHydrator.php	DefaultEntityHydrator	127	ported	src/cache/hydrator.rs
-src/Cache/DefaultQueryCache.php	DefaultQueryCache	279	ported	src/cache/query_cache.rs
+src/Cache/DefaultQueryCache.php	DefaultQueryCache	285	ported	src/cache/query_cache.rs
 src/Cache/EntityCacheEntry.php	EntityCacheEntry	25	ported	src/cache/cache_entry.rs
 src/Cache/EntityCacheKey.php	EntityCacheKey	18	ported	src/cache/cache_key.rs
 src/Cache/EntityHydrator.php	EntityHydrator	8	ported	src/cache/hydrator.rs
@@ -55,12 +55,12 @@ src/Cache/TimestampCacheEntry.php	TimestampCacheEntry	15	ported	src/cache/cache_
 src/Cache/TimestampCacheKey.php	TimestampCacheKey	9	ported	src/cache/cache_key.rs
 src/Cache/TimestampQueryCacheValidator.php	TimestampQueryCacheValidator	27	ported	src/cache/configuration.rs
 src/Cache/TimestampRegion.php	TimestampRegion	6	ported	src/cache/region.rs
-src/Configuration.php	Configuration	408	ported	src/configuration.rs
+src/Configuration.php	Configuration	420	ported	src/configuration.rs
 src/Decorator/EntityManagerDecorator.php	EntityManagerDecorator	137	ported	src/decorator/entity_manager_decorator.rs
 src/EntityManager.php	EntityManager	397	ported	src/entity_manager.rs
 src/EntityManagerInterface.php	EntityManagerInterface	44	ported	src/entity_manager_interface.rs
 src/EntityNotFoundException.php	EntityNotFoundException	26	ported	src/exception.rs
-src/EntityRepository.php	EntityRepository	122	ported	src/entity_repository.rs
+src/EntityRepository.php	EntityRepository	123	ported	src/entity_repository.rs
 src/Event/ListenersInvoker.php	ListenersInvoker	59	ported	src/event/listeners_invoker.rs
 src/Event/LoadClassMetadataEventArgs.php	LoadClassMetadataEventArgs	12	ported	src/event/mod.rs
 src/Event/OnClassMetadataNotFoundEventArgs.php	OnClassMetadataNotFoundEventArgs	28	ported	src/event/mod.rs
@@ -88,7 +88,7 @@ src/Exception/MissingIdentifierField.php	MissingIdentifierField	15	ported	src/ex
 src/Exception/MissingMappingDriverImplementation.php	MissingMappingDriverImplementation	13	ported	src/exception.rs
 src/Exception/MultipleSelectorsFoundException.php	MultipleSelectorsFoundException	18	ported	src/internal/hydration/abstract_hydrator.rs
 src/Exception/NoMatchingPropertyException.php	NoMatchingPropertyException	11	ported	src/query/query_exception.rs
-src/Exception/NotSupported.php	NotSupported	35	ported	src/exception.rs
+src/Exception/NotSupported.php	NotSupported	47	ported	src/exception.rs
 src/Exception/ORMException.php	ORMException	6	ported	src/exception.rs
 src/Exception/PersisterException.php	PersisterException	6	ported	src/exception.rs
 src/Exception/RepositoryException.php	RepositoryException	5	ported	src/exception.rs
@@ -100,20 +100,22 @@ src/Id/AssignedGenerator.php	AssignedGenerator	24	ported	src/id.rs src/unit_of_w
 src/Id/BigIntegerIdentityGenerator.php	BigIntegerIdentityGenerator	14	ported	src/id.rs
 src/Id/IdentityGenerator.php	IdentityGenerator	14	ported	src/id.rs src/unit_of_work.rs
 src/Id/SequenceGenerator.php	SequenceGenerator	73	ported	src/id.rs src/unit_of_work.rs
-src/Internal/Hydration/AbstractHydrator.php	AbstractHydrator	359	ported	src/internal/hydration/abstract_hydrator.rs src/internal/hydration/custom_hydrator.rs src/internal/hydration/iterable.rs
-src/Internal/Hydration/ArrayHydrator.php	ArrayHydrator	175	ported	src/internal/hydration/array_hydrator.rs
+src/Internal/Hydration/AbstractHydrator.php	AbstractHydrator	551	ported	src/internal/hydration/abstract_hydrator.rs src/internal/hydration/custom_hydrator.rs src/internal/hydration/iterable.rs
+src/Internal/Hydration/ArrayHydrator.php	ArrayHydrator	449	ported	src/internal/hydration/array_hydrator.rs
 src/Internal/Hydration/HydrationException.php	HydrationException	59	ported	src/internal/hydration/abstract_hydrator.rs
-src/Internal/Hydration/ObjectHydrator.php	ObjectHydrator	388	ported	src/internal/hydration/object_hydrator.rs
+src/Internal/Hydration/ObjectHydrator.php	ObjectHydrator	394	ported	src/internal/hydration/object_hydrator.rs
 src/Internal/Hydration/ScalarColumnHydrator.php	ScalarColumnHydrator	15	ported	src/internal/hydration/mod.rs
-src/Internal/Hydration/ScalarHydrator.php	ScalarHydrator	17	ported	src/internal/hydration/mod.rs
-src/Internal/Hydration/SimpleObjectHydrator.php	SimpleObjectHydrator	134	ported	src/internal/hydration/mod.rs
+src/Internal/Hydration/ScalarHydrator.php	ScalarHydrator	14	ported	src/internal/hydration/mod.rs
+src/Internal/Hydration/SimpleObjectHydrator.php	SimpleObjectHydrator	127	ported	src/internal/hydration/mod.rs
 src/Internal/Hydration/SingleScalarHydrator.php	SingleScalarHydrator	26	ported	src/internal/hydration/mod.rs
-src/Internal/HydrationCompleteHandler.php	HydrationCompleteHandler	39	ported	src/internal/hydration_complete_handler.rs src/unit_of_work.rs
+src/Internal/HydrationCompleteHandler.php	HydrationCompleteHandler	52	ported	src/internal/hydration_complete_handler.rs src/unit_of_work.rs
+src/Internal/Name/NameParser.php	NameParser	82	ported	src/internal/name_parser.rs
 src/Internal/NoUnknownNamedArguments.php	NoUnknownNamedArguments	34	n/a: Rust representation (owner sign-off 2026-12-02): it rejects PHP named arguments to variadic methods; Rust has no named arguments	
-src/Internal/SQLResultCasing.php	SQLResultCasing	21	ported	src/mapping/quote_strategy.rs
+src/Internal/SQLResultCasing.php	SQLResultCasing	28	ported	src/mapping/quote_strategy.rs
 src/Internal/StronglyConnectedComponents.php	StronglyConnectedComponents	81	ported	src/internal/strongly_connected_components.rs
 src/Internal/TopologicalSort.php	TopologicalSort	71	ported	src/internal/topological_sort.rs
 src/Internal/TopologicalSort/CycleDetectedException.php	CycleDetectedException	29	ported	src/internal/topological_sort.rs
+src/Internal/TypeProviderLocator.php	TypeProviderLocator	18	ported	src/internal/type_provider_locator.rs
 src/Internal/UnitOfWork/InsertBatch.php	InsertBatch	35	ported	src/internal/unit_of_work/insert_batch.rs
 src/LazyCriteriaCollection.php	LazyCriteriaCollection	51	ported	src/lazy_criteria_collection.rs
 src/Mapping/AnsiQuoteStrategy.php	AnsiQuoteStrategy	53	ported	src/mapping/quote_strategy.rs
@@ -127,14 +129,14 @@ src/Mapping/Builder/AssociationBuilder.php	AssociationBuilder	114	ported	src/map
 src/Mapping/Builder/ClassMetadataBuilder.php	ClassMetadataBuilder	237	ported	src/mapping/builder.rs
 src/Mapping/Builder/EmbeddedBuilder.php	EmbeddedBuilder	21	ported	src/mapping/builder.rs
 src/Mapping/Builder/EntityListenerBuilder.php	EntityListenerBuilder	33	ported	src/mapping/builder.rs src/mapping/driver/attribute_driver.rs
-src/Mapping/Builder/FieldBuilder.php	FieldBuilder	121	ported	src/mapping/builder.rs
+src/Mapping/Builder/FieldBuilder.php	FieldBuilder	125	ported	src/mapping/builder.rs
 src/Mapping/Builder/ManyToManyAssociationBuilder.php	ManyToManyAssociationBuilder	63	ported	src/mapping/builder.rs
 src/Mapping/Builder/OneToManyAssociationBuilder.php	OneToManyAssociationBuilder	26	ported	src/mapping/builder.rs
 src/Mapping/Cache.php	Cache	12	ported	src/mapping/attributes.rs
 src/Mapping/ChainTypedFieldMapper.php	ChainTypedFieldMapper	21	ported	src/mapping/typed_field_mapper.rs
 src/Mapping/ChangeTrackingPolicy.php	ChangeTrackingPolicy	11	ported	src/mapping/attributes.rs
 src/Mapping/ClassMetadata.php	ClassMetadata	1426	ported	src/mapping/class_metadata.rs
-src/Mapping/ClassMetadataFactory.php	ClassMetadataFactory	511	ported	src/mapping/class_metadata_factory.rs
+src/Mapping/ClassMetadataFactory.php	ClassMetadataFactory	530	ported	src/mapping/class_metadata_factory.rs
 src/Mapping/Column.php	Column	25	ported	src/mapping/attributes.rs
 src/Mapping/CustomIdGenerator.php	CustomIdGenerator	11	ported	src/mapping/attributes.rs
 src/Mapping/DefaultEntityListenerResolver.php	DefaultEntityListenerResolver	25	ported	src/mapping/entity_listener_resolver.rs
@@ -144,14 +146,14 @@ src/Mapping/DefaultTypedFieldMapper.php	DefaultTypedFieldMapper	73	ported	src/ma
 src/Mapping/DiscriminatorColumn.php	DiscriminatorColumn	17	ported	src/mapping/attributes.rs
 src/Mapping/DiscriminatorColumnMapping.php	DiscriminatorColumnMapping	50	ported	src/mapping/embedded_class_mapping.rs
 src/Mapping/DiscriminatorMap.php	DiscriminatorMap	11	ported	src/mapping/attributes.rs
-src/Mapping/Driver/AttributeDriver.php	AttributeDriver	551	ported	src/mapping/driver/attribute_driver.rs
+src/Mapping/Driver/AttributeDriver.php	AttributeDriver	554	ported	src/mapping/driver/attribute_driver.rs
 src/Mapping/Driver/AttributeReader.php	AttributeReader	84	ported	src/mapping/driver/attribute_reader.rs
-src/Mapping/Driver/DatabaseDriver.php	DatabaseDriver	419	ported	src/mapping/driver/database_driver.rs
+src/Mapping/Driver/DatabaseDriver.php	DatabaseDriver	421	ported	src/mapping/driver/database_driver.rs
 src/Mapping/Driver/LoadMappingFileImplementation.php	LoadMappingFileImplementation LoadMappingFileImplementation	21	ported	src/mapping/driver/xml_driver.rs
 src/Mapping/Driver/ReflectionBasedDriver.php	ReflectionBasedDriver	25	ported	src/mapping/driver/attribute_driver.rs
 src/Mapping/Driver/RepeatableAttributeCollection.php	RepeatableAttributeCollection	7	ported	src/mapping/driver/attribute_reader.rs
 src/Mapping/Driver/SimplifiedXmlDriver.php	SimplifiedXmlDriver	12	ported	src/mapping/driver/xml_driver.rs
-src/Mapping/Driver/XmlDriver.php	XmlDriver	711	ported	src/mapping/driver/xml_driver.rs
+src/Mapping/Driver/XmlDriver.php	XmlDriver	714	ported	src/mapping/driver/xml_driver.rs
 src/Mapping/Embeddable.php	Embeddable	7	ported	src/mapping/attributes.rs
 src/Mapping/Embedded.php	Embedded	12	ported	src/mapping/attributes.rs
 src/Mapping/EmbeddedClassMapping.php	EmbeddedClassMapping	42	ported	src/mapping/embedded_class_mapping.rs
@@ -202,14 +204,14 @@ src/Mapping/PreFlush.php	PreFlush	7	ported	src/mapping/attributes.rs
 src/Mapping/PrePersist.php	PrePersist	7	ported	src/mapping/attributes.rs
 src/Mapping/PreRemove.php	PreRemove	7	ported	src/mapping/attributes.rs
 src/Mapping/PreUpdate.php	PreUpdate	7	ported	src/mapping/attributes.rs
-src/Mapping/PropertyAccessors/EmbeddablePropertyAccessor.php	EmbeddablePropertyAccessor	36	ported	src/mapping/property_accessors.rs
+src/Mapping/PropertyAccessors/EmbeddablePropertyAccessor.php	EmbeddablePropertyAccessor	56	ported	src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/EnumPropertyAccessor.php	EnumPropertyAccessor	55	ported	src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/ObjectCastPropertyAccessor.php	ObjectCastPropertyAccessor	41	ported	src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/PropertyAccessor.php	PropertyAccessor	9	ported	src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/PropertyAccessorFactory.php	PropertyAccessorFactory	21	ported	src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/RawValuePropertyAccessor.php	RawValuePropertyAccessor	40	ported	src/mapping/property_accessors.rs
 src/Mapping/PropertyAccessors/ReadonlyAccessor.php	ReadonlyAccessor	45	ported	src/mapping/property_accessors.rs
-src/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessor.php	TypedNoDefaultPropertyAccessor	52	ported	src/mapping/property_accessors.rs
+src/Mapping/PropertyAccessors/TypedNoDefaultPropertyAccessor.php	TypedNoDefaultPropertyAccessor	59	ported	src/mapping/property_accessors.rs
 src/Mapping/QuoteStrategy.php	QuoteStrategy	27	ported	src/mapping/quote_strategy.rs
 src/Mapping/ReflectionEmbeddedProperty.php	ReflectionEmbeddedProperty	33	ported	src/mapping/reflection_property.rs
 src/Mapping/ReflectionEnumProperty.php	ReflectionEnumProperty	65	ported	src/mapping/reflection_property.rs
@@ -237,13 +239,13 @@ src/PersistentCollection.php	PersistentCollection	376	ported	src/persistent_coll
 src/PersistentCollectionImplementation.php	PersistentCollectionImplementation PersistentCollectionImplementation	24	ported	src/persistent_collection.rs
 src/Persisters/Collection/AbstractCollectionPersister.php	AbstractCollectionPersister	30	ported	src/persisters/collection.rs
 src/Persisters/Collection/CollectionPersister.php	CollectionPersister	15	ported	src/persisters/collection.rs
-src/Persisters/Collection/ManyToManyPersister.php	ManyToManyPersister	522	ported	src/persisters/collection.rs
-src/Persisters/Collection/OneToManyPersister.php	OneToManyPersister	175	ported	src/persisters/collection.rs
-src/Persisters/Entity/AbstractEntityInheritancePersister.php	AbstractEntityInheritancePersister	39	ported	src/persisters/abstract_entity_inheritance_persister.rs
-src/Persisters/Entity/BasicEntityPersister.php	BasicEntityPersister	1300	ported	src/persisters/basic_entity_persister.rs
+src/Persisters/Collection/ManyToManyPersister.php	ManyToManyPersister	525	ported	src/persisters/collection.rs
+src/Persisters/Collection/OneToManyPersister.php	OneToManyPersister	178	ported	src/persisters/collection.rs
+src/Persisters/Entity/AbstractEntityInheritancePersister.php	AbstractEntityInheritancePersister	38	ported	src/persisters/abstract_entity_inheritance_persister.rs
+src/Persisters/Entity/BasicEntityPersister.php	BasicEntityPersister	1325	ported	src/persisters/basic_entity_persister.rs
 src/Persisters/Entity/CachedPersisterContext.php	CachedPersisterContext	17	ported	src/persisters/basic_entity_persister.rs
 src/Persisters/Entity/EntityPersister.php	EntityPersister	85	ported	src/persisters/basic_entity_persister.rs src/persisters/entity_persister.rs
-src/Persisters/Entity/JoinedSubclassPersister.php	JoinedSubclassPersister	421	ported	src/persisters/joined_subclass_persister.rs
+src/Persisters/Entity/JoinedSubclassPersister.php	JoinedSubclassPersister	420	ported	src/persisters/joined_subclass_persister.rs
 src/Persisters/Entity/SingleTablePersister.php	SingleTablePersister	109	ported	src/persisters/single_table_persister.rs
 src/Persisters/Exception/CantUseInOperatorOnCompositeKeys.php	CantUseInOperatorOnCompositeKeys	10	ported	src/exception.rs
 src/Persisters/Exception/InvalidOrientation.php	InvalidOrientation	10	ported	src/exception.rs
@@ -259,7 +261,7 @@ src/Proxy/DefaultProxyClassNameResolver.php	DefaultProxyClassNameResolver	39	por
 src/Proxy/InternalProxy.php	InternalProxy	7	ported	src/object.rs
 src/Proxy/NotAProxyClass.php	NotAProxyClass	16	ported	src/proxy.rs
 src/Proxy/ProxyFactory.php	ProxyFactory	399	ported	src/entity_manager.rs src/proxy.rs
-src/Query.php	Query	367	ported	src/query/dql_query.rs
+src/Query.php	Query	371	ported	src/query/dql_query.rs
 src/Query/AST/ASTException.php	ASTException	11	ported	src/query/query_exception.rs
 src/Query/AST/AggregateExpression.php	AggregateExpression	16	ported	src/query/ast.rs
 src/Query/AST/ArithmeticExpression.php	ArithmeticExpression	20	ported	src/query/ast.rs
@@ -353,8 +355,8 @@ src/Query/AST/WhenClause.php	WhenClause	15	ported	src/query/ast.rs
 src/Query/AST/WhereClause.php	WhereClause	13	ported	src/query/ast.rs
 src/Query/Exec/AbstractSqlExecutor.php	AbstractSqlExecutor	26	ported	src/query/exec.rs
 src/Query/Exec/FinalizedSelectExecutor.php	FinalizedSelectExecutor	15	ported	src/query/exec.rs
-src/Query/Exec/MultiTableDeleteExecutor.php	MultiTableDeleteExecutor	77	ported	src/query/exec.rs
-src/Query/Exec/MultiTableUpdateExecutor.php	MultiTableUpdateExecutor	116	ported	src/query/exec.rs
+src/Query/Exec/MultiTableDeleteExecutor.php	MultiTableDeleteExecutor	80	ported	src/query/exec.rs
+src/Query/Exec/MultiTableUpdateExecutor.php	MultiTableUpdateExecutor	119	ported	src/query/exec.rs
 src/Query/Exec/PreparedExecutorFinalizer.php	PreparedExecutorFinalizer	15	ported	src/query/exec.rs
 src/Query/Exec/SingleSelectExecutor.php	SingleSelectExecutor	24	ported	src/query/exec.rs
 src/Query/Exec/SingleSelectSqlFinalizer.php	SingleSelectSqlFinalizer	32	ported	src/query/exec.rs
@@ -388,9 +390,9 @@ src/Query/Printer.php	Printer	26	ported	src/query/printer.rs
 src/Query/QueryException.php	QueryException	133	ported	src/query/query_exception.rs
 src/Query/QueryExpressionVisitor.php	QueryExpressionVisitor	124	ported	src/query/query_expression_visitor.rs
 src/Query/ResultSetMapping.php	ResultSetMapping	203	ported	src/query/result_set_mapping.rs
-src/Query/ResultSetMappingBuilder.php	ResultSetMappingBuilder	160	ported	src/query/result_set_mapping_builder.rs
+src/Query/ResultSetMappingBuilder.php	ResultSetMappingBuilder	161	ported	src/query/result_set_mapping_builder.rs
 src/Query/SqlOutputWalker.php	SqlOutputWalker	21	ported	src/query/sql_walker.rs
-src/Query/SqlWalker.php	SqlWalker	1510	ported	src/query/sql_walker.rs
+src/Query/SqlWalker.php	SqlWalker	1537	ported	src/query/sql_walker.rs
 src/Query/TokenType.php	TokenType	85	ported	src/query/token_type.rs
 src/Query/TreeWalker.php	TreeWalker	11	ported	src/query/tree_walker.rs
 src/Query/TreeWalkerAdapter.php	TreeWalkerAdapter	51	ported	src/query/tree_walker.rs
@@ -435,20 +437,21 @@ src/Tools/Event/GenerateSchemaEventArgs.php	GenerateSchemaEventArgs	33	ported	sr
 src/Tools/Event/GenerateSchemaTableEventArgs.php	GenerateSchemaTableEventArgs	55	ported	src/tools/event.rs
 src/Tools/Exception/MissingColumnException.php	MissingColumnException	17	ported	src/tools/schema_tool.rs
 src/Tools/Exception/NotSupported.php	NotSupported	11	ported	src/exception.rs
+src/Tools/ExperimentalSchemaTool.php	ExperimentalSchemaTool	963	ported	src/tools/experimental_schema_tool.rs
 src/Tools/Pagination/CountOutputWalker.php	CountOutputWalker	81	ported	src/tools/pagination/count_output_walker.rs
 src/Tools/Pagination/CountWalker.php	CountWalker	49	ported	src/tools/pagination/count_walker.rs
 src/Tools/Pagination/Cursor.php	Cursor	68	ported	src/tools/pagination/cursor.rs
 src/Tools/Pagination/CursorItem.php	CursorItem	18	ported	src/tools/pagination/cursor.rs
-src/Tools/Pagination/CursorOrderByItem.php	CursorOrderByItem	14	ported	src/tools/pagination/cursor_walker.rs
+src/Tools/Pagination/CursorOrderByItem.php	CursorOrderByItem	15	ported	src/tools/pagination/cursor_walker.rs
 src/Tools/Pagination/CursorPage.php	CursorPage	81	ported	src/tools/pagination/cursor_page.rs
-src/Tools/Pagination/CursorPaginator.php	CursorPaginator	128	ported	src/tools/pagination/cursor_paginator.rs
-src/Tools/Pagination/CursorWalker.php	CursorWalker	137	ported	src/tools/pagination/cursor_walker.rs
+src/Tools/Pagination/CursorPaginator.php	CursorPaginator	155	ported	src/tools/pagination/cursor_paginator.rs
+src/Tools/Pagination/CursorWalker.php	CursorWalker	178	ported	src/tools/pagination/cursor_walker.rs
 src/Tools/Pagination/Exception/InvalidCursor.php	InvalidCursor	18	ported	src/tools/pagination/cursor.rs
 src/Tools/Pagination/Exception/RowNumberOverFunctionNotEnabled.php	RowNumberOverFunctionNotEnabled	11	ported	src/tools/pagination/row_number_over_function.rs
-src/Tools/Pagination/LimitSubqueryOutputWalker.php	LimitSubqueryOutputWalker	361	ported	src/tools/pagination/limit_subquery_output_walker.rs
+src/Tools/Pagination/LimitSubqueryOutputWalker.php	LimitSubqueryOutputWalker	366	ported	src/tools/pagination/limit_subquery_output_walker.rs
 src/Tools/Pagination/LimitSubqueryWalker.php	LimitSubqueryWalker	107	ported	src/tools/pagination/limit_subquery_walker.rs
-src/Tools/Pagination/OffsetPaginator.php	OffsetPaginator	50	ported	src/tools/pagination/offset_paginator.rs
-src/Tools/Pagination/OrderDirection.php	OrderDirection	27	ported	src/tools/pagination/cursor_walker.rs
+src/Tools/Pagination/OffsetPaginator.php	OffsetPaginator	56	ported	src/tools/pagination/offset_paginator.rs
+src/Tools/Pagination/OrderDirection.php	OrderDirection	34	ported	src/tools/pagination/cursor_walker.rs
 src/Tools/Pagination/Page.php	Page	13	ported	src/tools/pagination/window_page.rs
 src/Tools/Pagination/Paginator.php	Paginator	63	ported	src/tools/pagination/paginator.rs
 src/Tools/Pagination/PaginatorInterface.php	PaginatorInterface	9	ported	src/tools/pagination/offset_paginator.rs
@@ -457,16 +460,16 @@ src/Tools/Pagination/RootTypeWalker.php	RootTypeWalker	38	ported	src/tools/pagin
 src/Tools/Pagination/RowNumberOverFunction.php	RowNumberOverFunction	22	ported	src/tools/pagination/row_number_over_function.rs
 src/Tools/Pagination/WhereInWalker.php	WhereInWalker	85	ported	src/tools/pagination/where_in_walker.rs
 src/Tools/Pagination/Window.php	Window	46	ported	src/tools/pagination/window.rs
-src/Tools/Pagination/WindowPage.php	WindowPage	76	ported	src/tools/pagination/window_page.rs
+src/Tools/Pagination/WindowPage.php	WindowPage	80	ported	src/tools/pagination/window_page.rs
 src/Tools/ResolveTargetEntityListener.php	ResolveTargetEntityListener	75	ported	src/tools/resolve_target_entity_listener.rs
-src/Tools/SchemaTool.php	SchemaTool	1118	ported	src/tools/schema_tool.rs
-src/Tools/SchemaValidator.php	SchemaValidator	345	ported	src/tools/schema_validator.rs
+src/Tools/SchemaTool.php	SchemaTool	865	ported	src/tools/schema_tool.rs
+src/Tools/SchemaValidator.php	SchemaValidator	348	ported	src/tools/schema_validator.rs
 src/Tools/ToolEvents.php	ToolEvents	7	ported	src/tools/tool_events.rs
 src/Tools/ToolsException.php	ToolsException	16	ported	src/tools/schema_tool.rs
 src/TransactionRequiredException.php	TransactionRequiredException	11	ported	src/exception.rs
 src/UnexpectedResultException.php	UnexpectedResultException	7	ported	src/abstract_query.rs
-src/UnitOfWork.php	UnitOfWork	1956	ported	src/unit_of_work.rs
+src/UnitOfWork.php	UnitOfWork	1996	ported	src/unit_of_work.rs
 src/Utility/HierarchyDiscriminatorResolver.php	HierarchyDiscriminatorResolver	26	ported	src/query/utility.rs
 src/Utility/IdentifierFlattener.php	IdentifierFlattener	50	ported	src/utility/identifier_flattener.rs
 src/Utility/LockSqlHelper.php	LockSqlHelper	28	ported	src/query/utility.rs
-src/Utility/PersisterHelper.php	PersisterHelper	190	ported	src/utility/persister_helper.rs
+src/Utility/PersisterHelper.php	PersisterHelper	197	ported	src/utility/persister_helper.rs

@@ -263,7 +263,7 @@ pub fn rsm_call(rsm: &mut ResultSetMapping, method: &str, args: &[Value]) {
     }
 }
 
-fn rows_of(result_set: &Value) -> Vec<PhpArray> {
+pub fn rows_of(result_set: &Value) -> Vec<PhpArray> {
     iter(result_set)
         .into_iter()
         .map(|row| match row {

@@ -521,11 +521,7 @@ impl Query {
         }
         self.state.load_collection_parameters().await?;
         // The result set mapping: the parse sets it.
-        let executed = self.do_execute().await?;
-        match executed {
-            Executed::Rows(rows) => self.state.hydrate_iterable(rows),
-            Executed::Count(count) => Ok(Iterable::of(vec![(Key::Int(0), Value::Int(count))])),
-        }
+        self.state.iterate(self.do_execute().await?)
     }
 
     /// `iterator_to_array($query->toIterable($parameters, $hydrationMode),
@@ -681,6 +677,21 @@ impl Query {
         Ok((params, types))
     }
 
+    /// Whether the mapping of the parsed query, or the query's own, has the
+    /// parameter as a discriminator.
+    fn is_discriminator_parameter(&self, key: &Key) -> bool {
+        let parser_result = self.dst().parser_result.clone();
+        parser_result.is_some_and(|parser_result| {
+            parser_result
+                .get_result_set_mapping()
+                .discriminator_parameters
+                .contains_key(key)
+        }) || self
+            .state
+            .get_result_set_mapping()
+            .is_some_and(|rsm| rsm.discriminator_parameters.contains_key(key))
+    }
+
     /// `resolveParameterValue($parameter)`.
     fn resolve_parameter_value(
         &self,
@@ -693,10 +704,8 @@ impl Query {
         let value = if let Value::Object(object) = original_value
             && let Some(metadata) =
                 crate::collection_object::downcast::<crate::mapping::ClassMetadata>(object)
-            && self.state.get_result_set_mapping().is_some_and(|rsm| {
-                rsm.discriminator_parameters
-                    .contains_key(&Key::from_bytes(parameter.get_name().as_bytes()))
-            }) {
+            && self.is_discriminator_parameter(&Key::from_bytes(parameter.get_name().as_bytes()))
+        {
             let discriminators = crate::query::utility::resolve_discriminators_for_class(
                 &metadata,
                 self.state.get_entity_manager().query_context(),

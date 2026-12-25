@@ -7,12 +7,19 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use extended_hydrator::{
+    HydratorDouble, LEGACY_OVERRIDE, expect_deprecation, php_hydrate_all_with,
+};
 use hydration::{entity_manager, hydrate_all, rows};
 use orm::{CMS_USER, at, list, s};
+use php_test::assert_same;
+use php2rs_compatibility_tools::php_array;
+use php2rs_compatibility_tools::value::Value;
 use php2rs_doctrine_orm::abstract_query::HYDRATE_SCALAR;
+use php2rs_doctrine_orm::internal::hydration::RowMethod;
 use php2rs_doctrine_orm::query::ResultSetMapping;
 
-use crate::{hydration, orm};
+use crate::{extended_hydrator, hydration, orm, php_test};
 
 /// `Select u.id, u.name from CmsUser u`
 #[tokio::test]
@@ -80,4 +87,29 @@ async fn testSkipUnknownColumns() {
         .await
         .unwrap();
     assert_eq!(list(&result).len(), 1);
+}
+
+#[tokio::test]
+async fn testLegacyGatherScalarRowDataOverrideIsUsed() {
+    let em = entity_manager();
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("u", "u__name", "name", None);
+
+    // LegacyGatherScalarRowDataScalarHydrator
+    let hydrator = HydratorDouble::new(HYDRATE_SCALAR)
+        .overriding(&[RowMethod::GatherScalarRowData])
+        .on_gathered_scalar_row(|row_data| row_data.insert("legacy", Value::Bool(true)));
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__name" => "romanb" }
+    ]);
+    let result = expect_deprecation(LEGACY_OVERRIDE, async || {
+        php_hydrate_all_with(hydrator, &em, &result_set, &rsm).await
+    })
+    .await
+    .unwrap();
+
+    let expected = php_array![php_array! { "u_id" => 1, "u_name" => "romanb", "legacy" => true }];
+    assert_same(&Value::from(expected), &result);
 }

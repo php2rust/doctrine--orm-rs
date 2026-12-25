@@ -15,7 +15,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array}
 use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, Index, IndexType, Table,
 };
-use php2rs_doctrine_dbal::types::{self, Types};
+use php2rs_doctrine_dbal::types::Types;
 use php2rs_doctrine_inflector::{Inflector, InflectorFactory};
 use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
 use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
@@ -427,19 +427,17 @@ impl State {
     /// Build field mapping from a schema column definition.
     fn build_field_mapping(&self, table_name: &str, column: &Column) -> Result<PhpArray, Thrown> {
         let name = column_name(column)?;
-        let column_type = column.get_type().map_err(|e| from_dbal(&e))?;
-        let type_name =
-            types::lookup_name(&column_type).map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
+        let type_name = column.get_type_name();
         let mut options = php_array! { "comment" => column.get_comment() };
         let mut field_mapping = php_array! {
             "fieldName" => self.get_field_name_for_column(table_name, &name, false),
             "columnName" => name.as_str(),
-            "type" => type_name.as_str(),
+            "type" => type_name,
             "nullable" => !column.get_notnull(),
         };
 
         // Type specific elements
-        match type_name.as_str() {
+        match type_name {
             ARRAY
             | Types::BLOB
             | Types::GUID

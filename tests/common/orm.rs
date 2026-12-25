@@ -89,6 +89,7 @@ pub fn entity_manager(
     models::register();
     register_methods();
     let config = Configuration::new();
+    config.set_use_schema_editor_api(true);
     config.set_metadata_driver_impl(Arc::new(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));
@@ -105,6 +106,7 @@ pub fn entity_manager_with(
     models::register();
     register_methods();
     let mut config = Configuration::new();
+    config.set_use_schema_editor_api(true);
     config.set_metadata_driver_impl(Arc::new(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));
@@ -122,6 +124,7 @@ pub fn entity_manager_try_with(
     models::register();
     register_methods();
     let mut config = Configuration::new();
+    config.set_use_schema_editor_api(true);
     config.set_metadata_driver_impl(Arc::new(
         AttributeDriver::new(Vec::<String>::new(), true).unwrap(),
     ));

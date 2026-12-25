@@ -1,4 +1,4 @@
-//! ValueObjectsTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! ValueObjectsTest.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite`: embeddables. The test models declared next to the test
 //! are recorded in `tests/data/models.json`; their constructors are the
 //! functions below. `assertEquals()` on entities from the identity map
@@ -338,6 +338,20 @@ async fn testPartialDqlOnEmbeddedObjectsField() {
         // Immediately after loading: the entity ghost and its embedded
         // address ghost are both uninitialized; no SELECT has been issued
         // yet.
+        assert!(uninitialized(&person));
+        assert!(uninitialized(&address_of(&person)));
+
+        // Reading an embedded field through its property accessor does NOT trigger lazy init.
+        let city = em
+            .get_class_metadata(DDC93_PERSON)
+            .unwrap()
+            .read()
+            .property_accessors
+            .get("address.city")
+            .unwrap()
+            .get_value(&person)
+            .unwrap();
+        assert_eq!(s("Gosport"), city);
         assert!(uninitialized(&person));
         assert!(uninitialized(&address_of(&person)));
 

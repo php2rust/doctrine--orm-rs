@@ -1,4 +1,4 @@
-//! Ticket/DDC1685Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Ticket/DDC1685Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (the `ddc117` model set).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/DDC1685Test.php
@@ -17,7 +17,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::query::Query;
-use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Window};
 
 use crate::orm;
 
@@ -90,7 +90,7 @@ async fn testPaginateCount() {
         .paginate_window((&f.query).into(), f.window)
         .await
         .unwrap();
-    assert_eq!(1, page.get_total_count());
+    assert_eq!(1, page.get_total_count().await.unwrap());
 }
 
 #[tokio::test]
@@ -100,7 +100,7 @@ async fn testPaginateIterate() {
         .paginate_window((&f.query).into(), f.window)
         .await
         .unwrap();
-    for ad in page.get_iterator() {
+    for (_, ad) in page.get_iterator() {
         assert!(matches!(ad, Value::Object(o) if o.instance_of(DDC117_ARTICLE_DETAILS)));
     }
 }
@@ -112,7 +112,7 @@ async fn testPaginateCountNoOutputWalkers() {
         .paginate_window((&f.query).into(), f.window)
         .await
         .unwrap();
-    assert_eq!(1, page.get_total_count());
+    assert_eq!(1, page.get_total_count().await.unwrap());
 }
 
 #[tokio::test]

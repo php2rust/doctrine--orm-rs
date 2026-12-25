@@ -20,6 +20,7 @@ use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rs_doctrine_persistence::php_reflection;
 
 use crate::cache::pool::CacheItemPool;
+use crate::deprecations;
 use crate::mapping::entity_listener_resolver::{
     DefaultEntityListenerResolver, EntityListenerResolver,
 };
@@ -84,7 +85,7 @@ struct Settings {
     auto_generate_proxy_classes: Option<i64>,
     custom_hydration_modes: Vec<(String, String)>,
     class_metadata_factory_name: Option<String>,
-    use_dbal_editor_api: bool,
+    use_schema_editor_api: bool,
     metadata_driver_impl: Option<Arc<dyn MappingDriver>>,
     entity_namespaces: Vec<(String, String)>,
     custom_string_functions: Vec<(String, String)>,
@@ -173,7 +174,7 @@ impl Configuration {
             auto_generate_proxy_classes: None,
             custom_hydration_modes: Vec::new(),
             class_metadata_factory_name: None,
-            use_dbal_editor_api: false,
+            use_schema_editor_api: false,
             metadata_driver_impl: None,
             entity_namespaces: Vec::new(),
             custom_string_functions: Vec::new(),
@@ -329,12 +330,18 @@ impl Configuration {
             .clone()
     }
 
-    pub fn get_use_dbal_editor_api(&self) -> bool {
-        self.read().use_dbal_editor_api
+    pub fn get_use_schema_editor_api(&self) -> bool {
+        self.read().use_schema_editor_api
     }
 
-    pub fn set_use_dbal_editor_api(&self, use_api: bool) {
-        self.write().use_dbal_editor_api = use_api;
+    pub fn set_use_schema_editor_api(&self, use_api: bool) {
+        if !use_api {
+            deprecations::trigger("https://github.com/doctrine/orm/pull/12780", || {
+                "Disabling the schema editor API is deprecated and will be impossible in Doctrine ORM 4.0.".to_owned()
+            });
+        }
+
+        self.write().use_schema_editor_api = use_api;
     }
 
     pub fn set_metadata_driver_impl(&self, driver: Arc<dyn MappingDriver>) {
@@ -620,7 +627,8 @@ impl Configuration {
         self.read().second_level_cache_enabled
     }
 
-    /// `setSecondLevelCacheEnabled()`.
+    /// `setSecondLevelCacheEnabled()`. This crate contains the cache, so there
+    /// is no `doctrine/orm-plugin-second-level-cache` to install first.
     pub fn set_second_level_cache_enabled(&self, flag: bool) {
         self.write().second_level_cache_enabled = flag;
     }

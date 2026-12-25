@@ -85,6 +85,11 @@ fn testEntityCustomGenerator() {
 }
 
 #[test]
+fn testCustomGeneratorStrategy() {
+    mapping_driver_test_case::testCustomGeneratorStrategy();
+}
+
+#[test]
 fn testFieldMappings() {
     mapping_driver_test_case::testFieldMappings();
 }

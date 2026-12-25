@@ -18,7 +18,7 @@ use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::mapping::class_metadata as cm;
 use php2rs_doctrine_orm::query::exec::SqlStatements;
-use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Window};
 use query_log::QueryLog;
 
 use crate::{models, orm, query_log};
@@ -200,7 +200,7 @@ async fn testSubselectFetchJoinWithAllowedWhenOverriddenNotEagerPaginator() {
         .await
         .unwrap();
     // assertIsArray($page->getItems())
-    let _: &[Value] = page.get_items();
+    let _: &PhpArray = page.get_items();
 }
 
 #[tokio::test]

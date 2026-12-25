@@ -8,20 +8,28 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use std::any::Any;
+use std::sync::{Arc, Mutex};
+
 use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 use php2rs_doctrine_orm::cache::exception::EXCEPTION_CACHE_EXCEPTION;
 use php2rs_doctrine_orm::cache::{
     CacheEntry, CacheKey, EntityCacheEntry, EntityCacheKey, MODE_GET, MODE_NORMAL, MODE_PUT,
     MODE_REFRESH, QueryCacheEntry, QueryCacheKey,
 };
+use php2rs_doctrine_orm::event::LifecycleEventArgs;
+use php2rs_doctrine_orm::events;
 use php2rs_doctrine_orm::query::context::Hint;
 use php2rs_doctrine_orm::query::dql_query::{HINT_CACHE_EVICT, HINT_FORCE_PARTIAL_LOAD};
 use php2rs_doctrine_orm::query::{Query, ResultSetMapping};
 use slc_functional::{
-    ATTRACTION, CITY, COUNTRY, Fixture, STATE, assert_instance_of, count, entities, get_at,
-    get_one, id, name, set_up,
+    ATTRACTION, CITY, COUNTRY, Fixture, STATE, TRAVELER_PROFILE_INFO, assert_instance_of, count,
+    entities, get_at, get_one, id, name, set_up,
 };
 
+use crate::poison::IgnorePoison;
+use crate::query_log::QueryLog;
 use crate::{orm, slc, slc_functional};
 
 const COUNTRY_DQL: &str = "SELECT c FROM Doctrine\\Tests\\Models\\Cache\\Country c";
@@ -1156,4 +1164,60 @@ async fn testQueryCacheShouldBeEvictedOnTimestampUpdate() {
     for entity in &result2 {
         assert_instance_of(COUNTRY, entity);
     }
+}
+
+/// The listener of the test: how many queries ran at each postLoad of a
+/// `TravelerProfileInfo`.
+struct QueriesAtPostLoad {
+    log: Arc<QueryLog>,
+    queries: Mutex<Vec<usize>>,
+}
+
+impl EventListener for QueriesAtPostLoad {
+    fn call(&self, _event_name: &str, args: &dyn EventArgs) -> Result<(), ListenerError> {
+        let args = (args as &dyn Any)
+            .downcast_ref::<LifecycleEventArgs>()
+            .expect("PostLoadEventArgs");
+        if args.get_object().instance_of(TRAVELER_PROFILE_INFO) {
+            self.queries
+                .lock()
+                .ignore_poison()
+                .push(self.log.queries().len());
+        }
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn testPostLoadFiresAfterAllEntitiesOfCachedResultAreHydrated() {
+    let mut f = set_up().await;
+    f.load_fixtures_countries().await;
+    f.load_fixtures_states().await;
+    f.load_fixtures_cities().await;
+    f.load_fixtures_travelers_with_profile().await;
+    f.load_fixtures_travelers_profile_info().await;
+
+    let dql = "SELECT p FROM Doctrine\\Tests\\Models\\Cache\\TravelerProfile p ORDER BY p.id";
+
+    f.em.clear().unwrap();
+    cacheable_result(&f, dql).await;
+    f.em.clear().unwrap();
+    f.cache.evict_entity_region(TRAVELER_PROFILE_INFO).unwrap();
+
+    let listener = Arc::new(QueriesAtPostLoad {
+        log: f.log.clone(),
+        queries: Mutex::default(),
+    });
+    f.em.get_event_manager()
+        .add_event_listener(&[events::POST_LOAD], listener.clone());
+    f.reset_query_log();
+
+    let result = cacheable_result(&f, dql).await;
+
+    assert_eq!(2, result.len());
+    assert_eq!(
+        [2, 2],
+        listener.queries.lock().ignore_poison()[..],
+        "Both nested loads should be finished before the first postLoad"
+    );
 }

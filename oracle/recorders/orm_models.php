@@ -738,6 +738,21 @@ namespace {
         'ORM/Functional/DefaultTimeExpressionTest.php',
         'ORM/Functional/DefaultTimeExpressionXmlTest.php',
         'ORM/Functional/CustomIdObjectTypeTest.php',
+        'ORM/Functional/PostLoadNestedHydrationTest.php',
+        'ORM/Functional/DatabaseValueComparisonTest.php',
+        'ORM/Functional/CustomIdGeneratorTest.php',
+        'ORM/Functional/PaginatorRegressionTest.php',
+        'ORM/Functional/Ticket/GH5839Test.php',
+        'ORM/Functional/Ticket/GH7039Test.php',
+        'ORM/Functional/Ticket/GH10852Test.php',
+        'ORM/Functional/Ticket/GH12697Test.php',
+        'ORM/Functional/Ticket/GH12674/Category.php',
+        'ORM/Functional/Ticket/GH12674/CategoryId.php',
+        'ORM/Functional/Ticket/GH12674/Item.php',
+        'ORM/Functional/Ticket/GH12674/Post.php',
+        'ORM/Functional/Ticket/GH12674/Tag.php',
+        'ORM/Functional/Ticket/GH12706/Address.php',
+        'ORM/Functional/Ticket/GH12706/Studio.php',
     ];
     $before = array_merge(get_declared_classes(), get_declared_interfaces(), get_declared_traits());
     foreach ($files as $file) {

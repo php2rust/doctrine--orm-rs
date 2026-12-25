@@ -20,7 +20,7 @@ package substitutes. Supported behavior is limited to each project's
 documented scope.
 
 An unofficial Rust port of [Doctrine ORM](https://github.com/doctrine/orm)
-3.7.5, behaviour for behaviour. The
+3.8.0, behaviour for behaviour. The
 upstream PHPUnit tests are ported with the same names, and vectors recorded
 from real PHP 8.4.27 pin what the tests leave open. Not affiliated with or
 endorsed by the Doctrine Project.

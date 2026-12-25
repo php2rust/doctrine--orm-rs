@@ -13,19 +13,25 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use extended_hydrator::{LEGACY_OVERRIDE, expect_deprecation};
+use php2rs_compatibility_tools::php_array;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::{Connection, Result as DbalResult};
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rs_doctrine_orm::events;
 use php2rs_doctrine_orm::internal::hydration::{
-    AbstractHydrator, HydrationContext, build_enum, hydrate_all_with, to_iterable_with,
+    AbstractHydrator, HydrationContext, RowIds, RowMethod, RowState, build_enum, hydrate_all_in,
+    hydrate_all_with, to_iterable_with,
 };
 use php2rs_doctrine_orm::query::ResultSetMapping;
 use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
+use php2rs_doctrine_orm::utility::to_text;
+use php2rs_doctrine_orm::{deprecations, events};
 use php2rs_doctrine_persistence::php_reflection;
 
-use crate::{models, orm};
+use crate::{extended_hydrator, models, orm, php_test};
 
 const ACCESS_LEVEL: &str = "Doctrine\\Tests\\Models\\Enums\\AccessLevel";
 const USER_STATUS: &str = "Doctrine\\Tests\\Models\\Enums\\UserStatus";
@@ -244,4 +250,217 @@ async fn testToIterableIfYieldAndBreakBeforeFinishAlwaysCleansUp() {
     drop(iterable);
 
     assert_eq!(0, on_clear_listener_count(&*em));
+}
+
+/// `RowStateHydrator`.
+struct RowStateHydrator;
+
+/// `RowStateHydrator::state()` after row `$v`: `$rowIdTemplate`,
+/// `$gatheredRowId` and `$gatheredNonemptyComponents` are set.
+fn row_state(v: i64) -> RowState {
+    let alias = || "a".to_owned();
+    RowState {
+        hydration_result: PhpArray::new(),
+        row_id_template: HashMap::from([(alias(), String::new())]),
+        gathered: RowIds {
+            id: HashMap::from([(alias(), format!("|{v}"))]),
+            nonempty_components: HashSet::from([alias()]),
+        },
+    }
+}
+
+impl AbstractHydrator for RowStateHydrator {
+    fn class(&self) -> &'static str {
+        "Doctrine\\Tests\\ORM\\Hydration\\RowStateHydrator"
+    }
+
+    fn prepare(&mut self, context: &mut HydrationContext<'_, '_>) -> Result<(), Thrown> {
+        context.state.row_id_template = HashMap::from([("a".to_owned(), String::new())]);
+        Ok(())
+    }
+
+    fn hydrate_all_data(
+        &mut self,
+        context: &mut HydrationContext<'_, '_>,
+    ) -> Result<Value, Thrown> {
+        self.hydrate_all_rows(context)?;
+
+        Ok(Value::Array(context.take_result()))
+    }
+
+    fn hydrate_row(
+        &mut self,
+        context: &mut HydrationContext<'_, '_>,
+        row: &PhpArray,
+    ) -> Result<(), Thrown> {
+        let v = row.get(&Key::from("v")).unwrap();
+        if *v == Value::string("fail") {
+            return Err(Thrown::new("LogicException", "", 0));
+        }
+
+        let state = &mut context.state;
+        let id = format!("{}|{}", state.row_id_template["a"], to_text(v));
+        state.gathered = RowIds {
+            id: HashMap::from([("a".to_owned(), id)]),
+            nonempty_components: HashSet::from(["a".to_owned()]),
+        };
+        state.hydration_result.push(v.clone()).unwrap();
+        Ok(())
+    }
+}
+
+/// `LegacyRowHydrator`: a custom hydrator written against the deprecated
+/// by-reference API.
+struct LegacyRowHydrator;
+
+impl AbstractHydrator for LegacyRowHydrator {
+    fn class(&self) -> &'static str {
+        "Doctrine\\Tests\\ORM\\Hydration\\LegacyRowHydrator"
+    }
+
+    fn overrides(&self) -> &[RowMethod] {
+        &[RowMethod::HydrateRowData, RowMethod::GatherScalarRowData]
+    }
+
+    fn hydrate_all_data(
+        &mut self,
+        context: &mut HydrationContext<'_, '_>,
+    ) -> Result<Value, Thrown> {
+        let mut result = PhpArray::new();
+
+        while let Some(row) = context.statement().fetch_associative().unwrap() {
+            self.hydrate_row_data(context, &row, &mut result)?;
+        }
+
+        Ok(Value::Array(result))
+    }
+
+    fn hydrate_row_data(
+        &mut self,
+        _context: &mut HydrationContext<'_, '_>,
+        row: &PhpArray,
+        result: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        // gatherScalarRowData() gives its argument.
+        let Some(Value::Int(v)) = row.get(&Key::from("v")) else {
+            panic!("not a row of the test: {row:?}");
+        };
+        result.push(Value::Int(v * 10)).unwrap();
+        Ok(())
+    }
+}
+
+/// `createRowsResult($rows)`.
+fn create_rows_result(connection: &Connection, values: Vec<Value>) -> DbalResult<'_> {
+    let rows = values.into_iter().map(|v| php_array! { "v" => v });
+    php_test::create_wrapper_result_from_array(
+        &Value::Array(PhpArray::list(rows.map(Value::Array))),
+        connection,
+    )
+}
+
+#[test]
+fn testHydrateAllReturnsRowResultsAndResetsState() {
+    let em = set_up();
+    let connection = em.get_connection().clone();
+    let mut result = create_rows_result(&connection, vec![Value::Int(1), Value::Int(2)]);
+    let rsm = ResultSetMapping::new();
+    let mut context = HydrationContext::new(&em, &mut result, &rsm, PhpArray::new());
+
+    let result = hydrate_all_in(&mut RowStateHydrator, &mut context).unwrap();
+
+    assert_eq!(list(vec![Value::Int(1), Value::Int(2)]), result);
+    assert_eq!(RowState::default(), context.state);
+}
+
+#[test]
+fn testToIterableYieldsEachRowResultAndResetsState() {
+    let em = set_up();
+    let connection = em.get_connection().clone();
+    let mut result = create_rows_result(&connection, vec![Value::Int(1), Value::Int(2)]);
+    let rsm = ResultSetMapping::new();
+    let mut hydrator = RowStateHydrator;
+    let mut iterable = to_iterable_with(&mut hydrator, &em, &mut result, &rsm, PhpArray::new());
+
+    for v in [1, 2] {
+        assert_eq!(Value::Int(v), iterable.next().unwrap().unwrap());
+        assert_eq!(row_state(v), *iterable.state());
+    }
+
+    assert!(iterable.next().is_none());
+    assert_eq!(RowState::default(), *iterable.state());
+}
+
+#[test]
+fn testHydrateAllResetsStateEvenOnError() {
+    let em = set_up();
+    let connection = em.get_connection().clone();
+    let mut result = create_rows_result(&connection, vec![Value::Int(1), Value::string("fail")]);
+    let rsm = ResultSetMapping::new();
+    let mut context = HydrationContext::new(&em, &mut result, &rsm, PhpArray::new());
+
+    let e = hydrate_all_in(&mut RowStateHydrator, &mut context).unwrap_err();
+
+    assert_eq!("LogicException", e.class);
+    assert_eq!(RowState::default(), context.state);
+}
+
+#[tokio::test]
+async fn testLegacyHydrateRowDataOverrideIsUsedByHydrateAll() {
+    let em = set_up();
+    let connection = em.get_connection().clone();
+    let mut result = create_rows_result(&connection, vec![Value::Int(1), Value::Int(2)]);
+    let rsm = ResultSetMapping::new();
+
+    let result = expect_deprecation(LEGACY_OVERRIDE, async || {
+        hydrate_all_with(
+            &mut LegacyRowHydrator,
+            &em,
+            &mut result,
+            &rsm,
+            PhpArray::new(),
+        )
+    })
+    .await
+    .unwrap();
+
+    assert_eq!(list(vec![Value::Int(10), Value::Int(20)]), result);
+}
+
+#[tokio::test]
+async fn testLegacyHydrateRowDataOverrideIsUsedByToIterable() {
+    let em = set_up();
+    let connection = em.get_connection().clone();
+    let mut result = create_rows_result(&connection, vec![Value::Int(1), Value::Int(2)]);
+    let rsm = ResultSetMapping::new();
+    let mut hydrator = LegacyRowHydrator;
+
+    let values: Result<Vec<_>, _> = expect_deprecation(LEGACY_OVERRIDE, async || {
+        to_iterable_with(&mut hydrator, &em, &mut result, &rsm, PhpArray::new()).collect()
+    })
+    .await;
+
+    assert_eq!([Value::Int(10), Value::Int(20)], values.unwrap()[..]);
+}
+
+#[test]
+fn testNewApiDoesNotTriggerDeprecation() {
+    let em = set_up();
+    let connection = em.get_connection().clone();
+    let mut result = create_rows_result(&connection, vec![Value::Int(1), Value::Int(2)]);
+    let rsm = ResultSetMapping::new();
+    deprecations::enable_tracking_deprecations();
+    let before = deprecations::count(LEGACY_OVERRIDE);
+
+    let result = hydrate_all_with(
+        &mut RowStateHydrator,
+        &em,
+        &mut result,
+        &rsm,
+        PhpArray::new(),
+    )
+    .unwrap();
+
+    assert_eq!(list(vec![Value::Int(1), Value::Int(2)]), result);
+    assert_eq!(before, deprecations::count(LEGACY_OVERRIDE));
 }

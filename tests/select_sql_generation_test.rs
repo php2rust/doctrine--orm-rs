@@ -2127,3 +2127,58 @@ fn testSupportsTrimLeadingZeroString() {
         &[],
     );
 }
+
+/// `NegativeAbsFunction`: `ABS()` whose result has the type
+/// `NegativeToPositiveType::NAME`.
+#[derive(Debug)]
+struct NegativeAbsFunction(MyAbsFunction);
+
+impl FunctionNode for NegativeAbsFunction {
+    fn class(&self) -> &'static str {
+        r"Doctrine\Tests\ORM\Query\NegativeAbsFunction"
+    }
+
+    fn name(&self) -> &str {
+        self.0.name()
+    }
+
+    fn get_sql(&self, sql_walker: &mut dyn SqlWalker<'_>) -> Result<String, Thrown> {
+        self.0.get_sql(sql_walker)
+    }
+
+    fn parse(&mut self, parser: &mut Parser<'_>) -> Result<(), Thrown> {
+        self.0.parse(parser)
+    }
+
+    fn return_type_name(&self) -> Option<String> {
+        Some("negative_to_positive".to_owned())
+    }
+}
+
+#[test]
+fn testCustomTypeValueSqlForFunctionReturnType() {
+    dql::register_negative_to_positive_type();
+    let entity_manager = TestEntityManager::new();
+    entity_manager.add_custom_numeric_function(
+        "NEGATIVE_ABS",
+        Arc::new(|name| {
+            Box::new(NegativeAbsFunction(MyAbsFunction {
+                name: name.to_owned(),
+                simple_arithmetic_expression: None,
+            }))
+        }),
+    );
+
+    for (dql, sql) in [
+        (
+            r"SELECT NEGATIVE_ABS(p.customInteger) FROM Doctrine\Tests\Models\CustomType\CustomTypeParent p",
+            "SELECT -(ABS(c0_.customInteger)) AS sclr_0 FROM customtype_parents c0_",
+        ),
+        (
+            r"SELECT p.id, NEGATIVE_ABS(p.customInteger) AS HIDDEN v FROM Doctrine\Tests\Models\CustomType\CustomTypeParent p ORDER BY v",
+            "SELECT c0_.id AS id_0, ABS(c0_.customInteger) AS sclr_1 FROM customtype_parents c0_ ORDER BY sclr_1 ASC",
+        ),
+    ] {
+        assert_sql_generation_with(&entity_manager, dql, sql, &[], &[], HYDRATE_OBJECT);
+    }
+}

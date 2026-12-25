@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use php2rs_compatibility_tools::value as php_value;
-use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value, php_array};
 use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
 use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
@@ -34,6 +34,8 @@ pub struct Failures {
 
 struct StubDriver {
     inner: pdo_sqlite::Driver,
+    /// The platform, when it is not the inner driver's.
+    platform: Option<fn() -> PlatformBox>,
 }
 
 struct StubConnection {
@@ -42,7 +44,12 @@ struct StubConnection {
 
 struct StubStatement;
 
-struct StubResult;
+/// A result with no rows, or with one row of the default schema's name.
+struct StubResult {
+    schema_name: Option<&'static str>,
+}
+
+const NO_ROWS: StubResult = StubResult { schema_name: None };
 
 /// `throw new Exception($message)`.
 fn failure(message: &str) -> Exception {
@@ -91,7 +98,10 @@ impl Driver for StubDriver {
         &'a self,
         version_provider: &'a dyn ServerVersionProvider,
     ) -> BoxFuture<'a, Result<PlatformBox, Exception>> {
-        self.inner.get_database_platform(version_provider)
+        match self.platform {
+            Some(platform) => Box::pin(std::future::ready(Ok(platform()))),
+            None => self.inner.get_database_platform(version_provider),
+        }
     }
 
     fn get_exception_converter(&self) -> Arc<dyn ExceptionConverter> {
@@ -109,9 +119,13 @@ impl DriverConnection for StubConnection {
 
     fn query<'a>(
         &'a self,
-        _sql: &'a str,
+        sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async { Ok(Box::new(StubResult) as Box<dyn DriverResult>) })
+        let result = StubResult {
+            // SQL Server's schema manager needs a schema name.
+            schema_name: (sql == "SELECT SCHEMA_NAME()").then_some("dbo"),
+        };
+        Box::pin(async { Ok(Box::new(result) as Box<dyn DriverResult>) })
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
@@ -160,13 +174,13 @@ impl Statement for StubStatement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async { Ok(Box::new(StubResult) as Box<dyn DriverResult>) })
+        Box::pin(async { Ok(Box::new(NO_ROWS) as Box<dyn DriverResult>) })
     }
 }
 
 impl DriverResult for StubResult {
     fn fetch_numeric(&mut self) -> Result<Option<PhpArray>, Exception> {
-        Ok(None)
+        Ok(self.schema_name.take().map(|name| php_array![name]))
     }
 
     fn fetch_associative(&mut self) -> Result<Option<PhpArray>, Exception> {
@@ -201,8 +215,21 @@ pub fn stub_connection_with(overrides: Arc<dyn ConnectionOverrides>) -> Arc<Conn
         PhpArray::new(),
         Arc::new(StubDriver {
             inner: pdo_sqlite::Driver::new(),
+            platform: None,
         }),
         None,
         overrides,
+    ))
+}
+
+/// `createConnectionMock($platform)`: the stubbed driver with a platform.
+pub fn stub_connection_on(platform: fn() -> PlatformBox) -> Arc<Connection> {
+    Arc::new(Connection::new(
+        PhpArray::new(),
+        Arc::new(StubDriver {
+            inner: pdo_sqlite::Driver::new(),
+            platform: Some(platform),
+        }),
+        None,
     ))
 }

@@ -83,10 +83,6 @@ pub trait QuoteStrategy: std::any::Any + Send + Sync + fmt::Debug {
     ) -> String;
 }
 
-const DB2_PLATFORM: &str = "Doctrine\\DBAL\\Platforms\\DB2Platform";
-const ORACLE_PLATFORM: &str = "Doctrine\\DBAL\\Platforms\\OraclePlatform";
-const POSTGRESQL_PLATFORM: &str = "Doctrine\\DBAL\\Platforms\\PostgreSQLPlatform";
-
 /// DBAL's platform classes and their parents (doctrine/dbal
 /// `src/Platforms/*Platform.php`), which `php_reflection` does not know.
 const DBAL_PLATFORM_PARENTS: &[(&str, &str)] = &[
@@ -175,13 +171,9 @@ pub(crate) fn platform_is_a(platform: &dyn AbstractPlatform, class: &str) -> boo
 
 /// `SQLResultCasing::getSQLResultCasing()`.
 pub(crate) fn get_sql_result_casing(platform: &dyn AbstractPlatform, column: &str) -> String {
-    if platform_is_a(platform, DB2_PLATFORM) || platform_is_a(platform, ORACLE_PLATFORM) {
-        return column.to_ascii_uppercase();
-    }
-    if platform_is_a(platform, POSTGRESQL_PLATFORM) {
-        return column.to_ascii_lowercase();
-    }
-    column.to_owned()
+    platform
+        .get_unquoted_identifier_folding()
+        .fold_unquoted_identifier(column)
 }
 
 fn table_entry(class: &ClassMetadataInfo, key: &str) -> Option<String> {

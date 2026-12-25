@@ -32,7 +32,10 @@ async fn testClearAllRegion() {
     let mut application = set_up().await;
     let display = console::run(&mut application, NAME, &[("--all", Value::from(true))]);
 
-    assert!(display.contains(" // Clearing all second-level cache collection regions"));
+    console::assert_unwrapped_display_contains_string(
+        "Clearing all second-level cache collection regions",
+        &display,
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -47,9 +50,10 @@ async fn testClearByOwnerEntityClassName() {
         ],
     );
 
-    assert!(display.contains(
-        " // Clearing second-level cache for collection \"Doctrine\\Tests\\Models\\Cache\\State#cities\""
-    ));
+    console::assert_unwrapped_display_contains_string(
+        "Clearing second-level cache for collection \"Doctrine\\Tests\\Models\\Cache\\State#cities\"",
+        &display,
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -65,11 +69,10 @@ async fn testClearCacheEntryName() {
         ],
     );
 
-    assert!(display.contains(
-        " // Clearing second-level cache entry for collection \"Doctrine\\Tests\\Models\\Cache\\State#cities\" owner"
-    ));
-
-    assert!(display.contains("identified by \"1\""));
+    console::assert_unwrapped_display_contains_string(
+        "Clearing second-level cache entry for collection \"Doctrine\\Tests\\Models\\Cache\\State#cities\" owner entity identified by \"1\"",
+        &display,
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -85,7 +88,8 @@ async fn testFlushRegionName() {
         ],
     );
 
-    assert!(display.contains(
-        " // Flushing cache provider configured for \"Doctrine\\Tests\\Models\\Cache\\State#cities\""
-    ));
+    console::assert_unwrapped_display_contains_string(
+        "Flushing cache provider configured for \"Doctrine\\Tests\\Models\\Cache\\State#cities\"",
+        &display,
+    );
 }

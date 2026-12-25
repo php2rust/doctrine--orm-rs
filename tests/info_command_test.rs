@@ -76,8 +76,8 @@ async fn testListAllClasses() {
 
     let display = console::run_default(&mut application, "orm:info", &[]);
 
-    assert!(display.contains(slc_functional::ATTRACTION_INFO));
-    assert!(display.contains(slc::CITY));
+    console::assert_unwrapped_display_contains_string(slc_functional::ATTRACTION_INFO, &display);
+    console::assert_unwrapped_display_contains_string(slc::CITY, &display);
 }
 
 #[test]
@@ -87,13 +87,15 @@ fn testEmptyEntityClassNames() {
 
     let display = console::run_default(&mut application, "orm:info", &[]);
 
-    assert!(display.contains(
-        " ! [CAUTION] You do not have any mapped Doctrine ORM entities according to the current configuration"
-    ));
+    console::assert_unwrapped_display_contains_string(
+        "[CAUTION] You do not have any mapped Doctrine ORM entities according to the current configuration",
+        &display,
+    );
 
-    assert!(display.contains(
-        " !           If you have entities or mapping files you should check your mapping configuration for errors."
-    ));
+    console::assert_unwrapped_display_contains_string(
+        "If you have entities or mapping files you should check your mapping configuration for errors.",
+        &display,
+    );
 }
 
 #[test]
@@ -105,6 +107,6 @@ fn testInvalidEntityClassMetadata() {
 
     let display = console::run_default(&mut application, "orm:info", &[]);
 
-    assert!(display.contains("[FAIL] InvalidEntity"), "{display}");
-    assert!(display.contains("exception message"));
+    console::assert_unwrapped_display_contains_string("[FAIL] InvalidEntity", &display);
+    console::assert_unwrapped_display_contains_string("exception message", &display);
 }

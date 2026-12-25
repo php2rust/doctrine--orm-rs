@@ -1,4 +1,4 @@
-//! Ticket/DDC657Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Ticket/DDC657Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (the generic models).
 //! `new DateTimeZone('America/Sao_Paulo')` is its fixed offset on the
 //! fixture dates (`-02:00`, summer time in January and February 2010).

@@ -1,4 +1,4 @@
-//! Ticket/GH7820Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Ticket/GH7820Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (its own models; `GH7820LineTextType` and `GH7820LineText` are Rust types).
 //! The functional test case's query cache is a new `ArrayAdapter` per test
 //! (PHP shares one between the tests of a run); the anonymous `ArrayAdapter`
@@ -24,7 +24,7 @@ use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItem, CacheItemPool};
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::object::{Call, invoke, method, register_method, void_method};
 use php2rs_doctrine_orm::query::SortDirection;
-use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window};
+use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Window};
 use ticket::*;
 
 use crate::{orm, ticket};
@@ -203,7 +203,7 @@ async fn fetch_song_lines_with_paginator(em: &Arc<dyn EntityManagerInterface>) -
         .unwrap();
 
     page.get_items()
-        .iter()
+        .values()
         .map(|line| call(&obj(line), "toString", &[]))
         .collect()
 }

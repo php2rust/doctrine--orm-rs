@@ -10,6 +10,7 @@
 use php2rs_compatibility_tools::value::{PhpArray, PhpString};
 use php2rs_doctrine_dbal::Exception;
 use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_doctrine_dbal::schema::name::UnquotedIdentifierFolding;
 
 /// The class of a `createStub(AbstractPlatform::class)`.
 pub const ABSTRACT_PLATFORM: &str = "Doctrine\\DBAL\\Platforms\\AbstractPlatform";
@@ -21,6 +22,7 @@ pub struct TestPlatform {
     max_identifier_length: Option<i64>,
     supports_sequences: Option<bool>,
     sequence_next_val_sql: Option<String>,
+    unquoted_identifier_folding: Option<UnquotedIdentifierFolding>,
     inner: SQLitePlatform,
 }
 
@@ -32,6 +34,7 @@ impl TestPlatform {
             max_identifier_length: None,
             supports_sequences: None,
             sequence_next_val_sql: None,
+            unquoted_identifier_folding: None,
             inner: SQLitePlatform::new(),
         }
     }
@@ -56,6 +59,13 @@ impl TestPlatform {
         self
     }
 
+    /// `$platform->method('getUnquotedIdentifierFolding')->willReturn($folding)`.
+    #[must_use]
+    pub fn unquoted_identifier_folding(mut self, folding: UnquotedIdentifierFolding) -> Self {
+        self.unquoted_identifier_folding = Some(folding);
+        self
+    }
+
     #[must_use]
     pub fn max_identifier_length(mut self, length: i64) -> Self {
         self.max_identifier_length = Some(length);
@@ -73,6 +83,11 @@ impl AbstractPlatform for TestPlatform {
             Some(format) => format.replace("%s", str),
             None => self.inner.quote_single_identifier(str),
         }
+    }
+
+    fn get_unquoted_identifier_folding(&self) -> UnquotedIdentifierFolding {
+        self.unquoted_identifier_folding
+            .unwrap_or_else(|| self.inner.get_unquoted_identifier_folding())
     }
 
     fn supports_sequences(&self) -> bool {

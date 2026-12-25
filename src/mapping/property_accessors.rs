@@ -166,20 +166,24 @@ impl TypedNoDefaultPropertyAccessor {
         })
     }
 
-    /// `ReflectionProperty::isInitialized()` and `unset()` initialize a
-    /// lazy ghost first, while the property is lazy.
-    fn initialize(&self, object: &Object) -> Result<(), Thrown> {
-        match object.downcast_ref::<EntityObject>() {
-            Some(entity) => entity.initialize_for(self.reflection_property.get_name()),
-            None => Ok(()),
-        }
+    /// `ReflectionProperty::isLazy($object)`.
+    fn is_lazy(&self, object: &Object) -> bool {
+        object
+            .downcast_ref::<EntityObject>()
+            .is_some_and(|entity| entity.is_lazy_property(self.reflection_property.get_name()))
     }
 }
 
 impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
     fn set_value(&self, object: &Object, value: Value) -> Result<(), Thrown> {
         if matches!(value, Value::Null) {
-            self.initialize(object)?;
+            // The property is not initialized yet on a lazy object, so it is
+            // already unset. Calling unset() on it would trigger the
+            // initialization of the whole object.
+            if self.is_lazy(object) {
+                return Ok(());
+            }
+
             return php_reflection::write_property(
                 object.as_ref(),
                 self.reflection_property.get_name(),
@@ -190,9 +194,13 @@ impl PropertyAccessor for TypedNoDefaultPropertyAccessor {
     }
 
     fn get_value(&self, object: &Object) -> Result<Value, Thrown> {
-        if !self.reflection_property.is_initialized(object.as_ref()) {
-            self.initialize(object)?;
+        // The property is not initialized yet on a lazy object. Calling
+        // isInitialized() on it would trigger the initialization of the whole
+        // object.
+        if self.is_lazy(object) {
+            return Ok(Value::Null);
         }
+
         if self.reflection_property.is_initialized(object.as_ref()) {
             self.parent.get_value(object)
         } else {
@@ -419,11 +427,28 @@ impl EmbeddablePropertyAccessor {
             embedded_class: embedded_class.into(),
         }
     }
+
+    /// Initializes a lazy embedded object, unless the given object is itself
+    /// an uninitialized lazy object: the embedded objects of a partial entity
+    /// are ghosts that load the entity when initialized.
+    fn initialize_lazy_object(object: &Object, embedded_object: &Object) -> Result<(), Thrown> {
+        if object
+            .downcast_ref::<EntityObject>()
+            .is_some_and(EntityObject::is_uninitialized_lazy_object)
+        {
+            return Ok(());
+        }
+
+        embedded_object
+            .downcast_ref::<EntityObject>()
+            .map_or(Ok(()), EntityObject::initialize)
+    }
 }
 
 impl PropertyAccessor for EmbeddablePropertyAccessor {
     fn set_value(&self, object: &Object, value: Value) -> Result<(), Thrown> {
         let embedded_object = if let Value::Object(embedded) = self.parent.get_value(object)? {
+            Self::initialize_lazy_object(object, &embedded)?;
             embedded
         } else {
             let embedded = EntityObject::object(&self.embedded_class)
@@ -437,7 +462,10 @@ impl PropertyAccessor for EmbeddablePropertyAccessor {
 
     fn get_value(&self, object: &Object) -> Result<Value, Thrown> {
         match self.parent.get_value(object)? {
-            Value::Object(embedded) => self.child.get_value(&embedded),
+            Value::Object(embedded) => {
+                Self::initialize_lazy_object(object, &embedded)?;
+                self.child.get_value(&embedded)
+            }
             _ => Ok(Value::Null),
         }
     }

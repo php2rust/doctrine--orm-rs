@@ -23,6 +23,7 @@ use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, php_array};
 use php2rs_doctrine_orm::events;
+use php2rs_doctrine_orm::mapping::builder::ClassMetadataBuilder;
 use php2rs_doctrine_orm::mapping::class_metadata::{self as cm, sort_direction};
 use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
 use php2rs_doctrine_orm::query::SortDirection;
@@ -79,6 +80,15 @@ pub fn loaders() -> Vec<(String, LoadMetadataFn)> {
             reserved_word_in_table_column,
         ),
         (ns("GH10288EnumTypePerson"), gh10288_enum_type_person),
+        (ns("CustomGeneratorWithoutStrategy"), |metadata| {
+            custom_generator(metadata, None)
+        }),
+        (ns("CustomGeneratorWithAssignedStrategy"), |metadata| {
+            custom_generator(metadata, Some("NONE"))
+        }),
+        (ns("CustomGeneratorWithAutomaticStrategy"), |metadata| {
+            custom_generator(metadata, Some("AUTO"))
+        }),
         (ns("BlogPostComment"), blog_post_comment),
         (ns("UserWithStringOrderBy"), user_with_string_order_by),
         (ns("UserWithInvalidOrderBy"), user_with_invalid_order_by),
@@ -880,4 +890,22 @@ fn ddc2415_parent(metadata: &mut ClassMetadataInfo) -> Result<(), Thrown> {
 /// `DDC2415ChildEntity::loadMetadata()`.
 fn ddc2415_child(metadata: &mut ClassMetadataInfo) -> Result<(), Thrown> {
     metadata.map_field(php_array! { "fieldName" => "name", "type" => "string" })
+}
+
+/// `CustomGeneratorWithoutStrategy::loadMetadata()` and its siblings: the
+/// builder's metadata is a new one here, because the driver holds the lock
+/// of the given one.
+fn custom_generator(
+    metadata: &mut ClassMetadataInfo,
+    generated_value: Option<&str>,
+) -> Result<(), Thrown> {
+    let class = Arc::new(ClassMetadata::new(&metadata.name, None, None));
+    let builder = ClassMetadataBuilder::new(Arc::clone(&class));
+    let mut field = builder.create_field("id", "integer").make_primary_key();
+    if let Some(strategy) = generated_value {
+        field = field.generated_value(strategy);
+    }
+    field.set_custom_id_generator("stdClass").build()?;
+    *metadata = class.read().clone();
+    Ok(())
 }

@@ -10,6 +10,7 @@ use php2rs_doctrine_dbal::ParameterTypes;
 
 use crate::abstract_query::{Executed, QueryState, abstract_query_methods};
 use crate::entity_manager_interface::EntityManagerInterface;
+use crate::internal::hydration::Iterable;
 use crate::poison::IgnorePoison;
 use crate::query::ParameterTypeInferer;
 
@@ -62,6 +63,23 @@ impl NativeQuery {
     /// `getHash()`.
     fn get_hash(&self) -> Result<String, Thrown> {
         self.state.get_hash(&self.get_sql())
+    }
+
+    /// `toIterable($parameters, $hydrationMode)`: executes the query and
+    /// returns the generator over its result, which hydrates each row as
+    /// it is iterated.
+    pub async fn to_iterable(
+        &self,
+        parameters: Option<&PhpArray>,
+        hydration_mode: i64,
+    ) -> Result<Iterable, Thrown> {
+        self.set_hydration_mode(hydration_mode);
+        if let Some(parameters) = parameters.filter(|p| !p.is_empty()) {
+            self.state.set_parameters_array(parameters);
+        }
+        self.state.load_collection_parameters().await?;
+        self.get_result_set_mapping()?;
+        self.state.iterate(self.do_execute().await?)
     }
 
     /// `_doExecute()`.

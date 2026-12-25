@@ -4,8 +4,10 @@
 
 pub mod hydration;
 mod hydration_complete_handler;
+pub mod name_parser;
 mod strongly_connected_components;
 mod topological_sort;
+pub mod type_provider_locator;
 pub mod unit_of_work;
 
 pub use hydration_complete_handler::{HydrationCompleteHandler, PostLoadListenersInvoker};

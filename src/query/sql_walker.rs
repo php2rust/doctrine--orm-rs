@@ -139,6 +139,7 @@ pub struct SelectedClass {
 }
 
 /// The private state of PHP's `SqlWalker`.
+#[expect(clippy::struct_excessive_bools, reason = "upstream's properties")]
 pub struct SqlWalkerState<'a> {
     query: &'a dyn DqlQuery,
     parser_result: SharedParserResult,
@@ -149,6 +150,9 @@ pub struct SqlWalkerState<'a> {
     scalar_result_counter: i64,
     sql_param_index: i64,
     new_object_counter: i64,
+    /// Whether the selected entity fields use their raw columns, without PHP
+    /// value conversion.
+    pub(crate) use_raw_columns: bool,
     /// Map from result variable names to their SQL column alias names.
     table_alias_map: HashMap<String, String>,
     scalar_result_alias_map: HashMap<Key, ResultAlias>,
@@ -182,6 +186,7 @@ impl<'a> SqlWalkerState<'a> {
             scalar_result_counter: 1,
             sql_param_index: 0,
             new_object_counter: 0,
+            use_raw_columns: false,
             table_alias_map: HashMap::new(),
             scalar_result_alias_map: HashMap::new(),
             ordered_columns_map: HashMap::new(),
@@ -2536,13 +2541,29 @@ pub mod base {
         }
     }
 
+    /// The column of a selected entity field: converted to its PHP value,
+    /// unless the walker uses raw columns.
+    fn entity_column_sql(
+        w: &dyn SqlWalker<'_>,
+        type_name: &str,
+        column: String,
+    ) -> Result<String, Thrown> {
+        if w.walker_state().use_raw_columns {
+            return Ok(column);
+        }
+        convert_to_php_value_sql(w, type_name, &column)
+    }
+
     fn convert_to_php_value_sql(
         w: &dyn SqlWalker<'_>,
         type_name: &str,
         column: &str,
     ) -> Result<String, Thrown> {
-        let type_ =
-            php2rs_doctrine_dbal::types::get_type(type_name).map_err(|e| dbal_error(e.into()))?;
+        let type_ = w
+            .get_entity_manager()
+            .get_type_provider()
+            .get(type_name)
+            .map_err(|e| dbal_error(e.into()))?;
         let platform = w.get_entity_manager().get_database_platform();
         Ok(type_
             .convert_to_php_value_sql(column.as_bytes(), platform)
@@ -2646,7 +2667,18 @@ pub mod base {
                 let column_alias = w.get_sql_column_alias("sclr");
                 let result_alias = result_alias_or_counter(w, field_identification_variable);
 
-                let _ = write!(sql, "{} AS {column_alias}", dispatch(w, expr)?);
+                let mut expr_sql = dispatch(w, expr)?;
+
+                // the result is selected like a column of its type, e.g. a
+                // geometry returned by a spatial function
+                if !hidden
+                    && let Node::Function(function) = expr
+                    && let Some(type_name) = function.return_type_name()
+                {
+                    expr_sql = convert_to_php_value_sql(w, &type_name, &expr_sql)?;
+                }
+
+                let _ = write!(sql, "{expr_sql} AS {column_alias}");
 
                 w.walker_state_mut()
                     .scalar_result_alias_map
@@ -2810,7 +2842,7 @@ pub mod base {
                 quote_strategy.get_column_name(&field_name, &class.read(), platform);
 
             let col = format!("{sql_table_alias}.{quoted_column_name}");
-            let col = convert_to_php_value_sql(w, &mapping.r#type, &col)?;
+            let col = entity_column_sql(w, &mapping.r#type, col)?;
 
             sql_parts.push(format!("{col} AS {column_alias}"));
 
@@ -2857,7 +2889,7 @@ pub mod base {
                         quote_strategy.get_column_name(&field_name, &sub_class.read(), platform);
 
                     let col = format!("{sql_table_alias}.{quoted_column_name}");
-                    let col = convert_to_php_value_sql(w, &mapping.r#type, &col)?;
+                    let col = entity_column_sql(w, &mapping.r#type, col)?;
 
                     sql_parts.push(format!("{col} AS {column_alias}"));
 
@@ -3649,8 +3681,10 @@ pub mod base {
             && let WrapperParameterType::Name(type_name) = parameter.get_type()
         {
             let type_name = type_name.to_string_lossy().into_owned();
-            if php2rs_doctrine_dbal::types::has_type(&type_name) {
-                let type_ = php2rs_doctrine_dbal::types::get_type(&type_name)
+            let type_provider = w.get_entity_manager().get_type_provider();
+            if type_provider.has(&type_name) {
+                let type_ = type_provider
+                    .get(&type_name)
                     .map_err(|e| dbal_error(e.into()))?;
                 return Ok(type_
                     .convert_to_database_value_sql(
@@ -3851,6 +3885,7 @@ impl Clone for SqlWalkerState<'_> {
             scalar_result_counter: self.scalar_result_counter,
             sql_param_index: self.sql_param_index,
             new_object_counter: self.new_object_counter,
+            use_raw_columns: self.use_raw_columns,
             table_alias_map: self.table_alias_map.clone(),
             scalar_result_alias_map: self.scalar_result_alias_map.clone(),
             ordered_columns_map: self.ordered_columns_map.clone(),

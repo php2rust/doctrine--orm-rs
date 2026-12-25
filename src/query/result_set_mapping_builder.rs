@@ -10,10 +10,10 @@ use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
-use php2rs_doctrine_dbal::types;
 
 use super::ResultSetMapping;
 use crate::entity_manager_interface::EntityManagerInterface;
+use crate::internal::type_provider_locator;
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::quote_strategy::get_sql_result_casing;
 use crate::utility::get_type_of_column;
@@ -302,7 +302,8 @@ impl ResultSetMappingBuilder {
                 let class_field_mapping = info.get_field_mapping(field_name)?;
                 let column_sql = format!("{table_alias}.{}", class_field_mapping.column_name);
 
-                let ty = types::get_type(&class_field_mapping.r#type)
+                let ty = type_provider_locator::from_connection(self.em.get_connection())
+                    .get(&class_field_mapping.r#type)
                     .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
                 let column_sql = ty
                     .convert_to_php_value_sql(column_sql.as_bytes(), platform)

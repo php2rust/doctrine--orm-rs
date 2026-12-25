@@ -1,14 +1,14 @@
 //! The `SchemaTool` is a tool to create/drop/update database schemas based
 //! on `ClassMetadata` class descriptors.
 //!
-//! The schema comes from DBAL's (deprecated) table API, as upstream's
-//! default (`useDbalEditorApi` off) does. With `useDbalEditorApi` on, only
-//! the foreign keys of the associations are added as upstream's editor code
-//! adds them: to the table that has the name.
+//! With `useSchemaEditorApi` on, the schema comes from DBAL's schema editor
+//! API (`experimental_schema_tool.rs`). With it off, which is upstream's
+//! (deprecated) default, it comes from DBAL's deprecated table API.
+//!
 //! `getUpdateSchemaSql()` introspects the tables of the target schema that
 //! the connection's schema assets filter leaves out one by one, instead of
 //! swapping the filter (the connection's configuration cannot change). With
-//! `useDbalEditorApi` off, a table that a `postGenerateSchemaTable` listener
+//! `useSchemaEditorApi` off, a table that a `postGenerateSchemaTable` listener
 //! replaced does not get the foreign keys, as in PHP: upstream adds them to
 //! the old table object. `dropSchema()` drops the tables of the classes
 //! without introspecting the database first (the statements that fail
@@ -23,14 +23,15 @@ use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::ParameterTypes;
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
 use php2rs_doctrine_dbal::schema::{
-    AbstractSchemaManager as _, ComparatorConfig, ForeignKeyConstraint, Index, IndexType, Schema,
-    SchemaConfig, SchemaManager, Sequence, Table,
+    AbstractSchemaManager as _, ComparatorConfig, Index, IndexType, Schema, SchemaConfig,
+    SchemaManager, Sequence, Table,
 };
 
+use super::experimental_schema_tool::ExperimentalSchemaTool;
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::mapping::{
-    AssociationMapping, ClassMetadata, ClassMetadataInfo, FieldMapping, JoinColumnMapping,
-    QuoteStrategy,
+    AssociationMapping, ClassMetadata, ClassMetadataInfo, DiscriminatorColumnMapping, FieldMapping,
+    JoinColumnMapping, QuoteStrategy,
 };
 use crate::tools::event::{GenerateSchemaEventArgs, GenerateSchemaTableEventArgs};
 use crate::tools::tool_events;
@@ -40,20 +41,41 @@ use crate::{event, exception};
 const KNOWN_COLUMN_OPTIONS: [&str; 5] = ["comment", "unsigned", "fixed", "default", "values"];
 
 /// A foreign key to add once all tables exist.
-struct AddedFk {
-    composite_name: String,
-    table: String,
-    foreign_table_name: String,
-    foreign_columns: Vec<String>,
-    local_columns: Vec<String>,
-    fk_options: PhpArray,
-    name: Option<String>,
+pub(super) struct AddedFk {
+    pub(super) composite_name: String,
+    pub(super) table: String,
+    pub(super) foreign_table_name: String,
+    pub(super) foreign_columns: Vec<String>,
+    pub(super) local_columns: Vec<String>,
+    pub(super) fk_options: PhpArray,
+    pub(super) name: Option<String>,
+}
+
+impl AddedFk {
+    /// Whether a foreign key to these columns targets the same table and
+    /// columns as this one.
+    pub(super) fn has_same_target(
+        &self,
+        foreign_table_name: &str,
+        foreign_columns: &[String],
+    ) -> bool {
+        self.foreign_table_name == foreign_table_name
+            && foreign_columns
+                .iter()
+                .all(|column| self.foreign_columns.contains(column))
+            && self
+                .foreign_columns
+                .iter()
+                .all(|column| foreign_columns.contains(column))
+    }
 }
 
 /// `Doctrine\ORM\Tools\SchemaTool`.
 pub struct SchemaTool {
-    em: Arc<dyn EntityManagerInterface>,
-    quote_strategy: Arc<dyn QuoteStrategy>,
+    pub(super) em: Arc<dyn EntityManagerInterface>,
+    pub(super) quote_strategy: Arc<dyn QuoteStrategy>,
+    /// `$experimentalSchemaTool !== null`.
+    use_schema_editor_api: bool,
 }
 
 impl std::fmt::Debug for SchemaTool {
@@ -62,11 +84,11 @@ impl std::fmt::Debug for SchemaTool {
     }
 }
 
-fn dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
+pub(super) fn dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
     exception::from_dbal(e)
 }
 
-fn missing_column(column: &str, source: &str, target: &str) -> Thrown {
+pub(super) fn missing_column(column: &str, source: &str, target: &str) -> Thrown {
     Thrown::new(
         "Doctrine\\ORM\\Tools\\Exception\\MissingColumnException",
         format!(
@@ -80,13 +102,24 @@ impl SchemaTool {
     /// Initializes a new `SchemaTool` instance that uses the connection of
     /// the provided `EntityManager`.
     pub fn new(em: &Arc<dyn EntityManagerInterface>) -> Self {
+        let configuration = em.get_configuration();
+        let use_schema_editor_api = configuration.get_use_schema_editor_api();
+
+        if !use_schema_editor_api {
+            crate::deprecations::trigger("https://github.com/doctrine/orm/pull/12780", || {
+                "Not using the schema editor API is deprecated and will be impossible in Doctrine ORM 4.0. Call Doctrine\\ORM\\Configuration::setUseSchemaEditorApi(true) to enable it."
+                    .to_owned()
+            });
+        }
+
         Self {
             em: em.clone(),
-            quote_strategy: em.get_configuration().get_quote_strategy(),
+            quote_strategy: configuration.get_quote_strategy(),
+            use_schema_editor_api,
         }
     }
 
-    fn platform(&self) -> &dyn AbstractPlatform {
+    pub(super) fn platform(&self) -> &dyn AbstractPlatform {
         self.em.get_platform()
     }
 
@@ -317,7 +350,11 @@ impl SchemaTool {
         Schema::new(tables, sequences, Some(schema_config), &[]).map_err(|e| dbal(&e))
     }
 
-    fn processing_not_required(&self, class: &ClassMetadataInfo, processed: &[String]) -> bool {
+    pub(super) fn processing_not_required(
+        &self,
+        class: &ClassMetadataInfo,
+        processed: &[String],
+    ) -> bool {
         processed.contains(&class.name)
             || class.is_mapped_superclass
             || class.is_embedded_class
@@ -329,8 +366,23 @@ impl SchemaTool {
                 .contains(&class.name)
     }
 
+    /// `MappingException::invalidIndexConfiguration((string) $class, $indexData['name'] ?? 'unnamed')`.
+    pub(super) fn invalid_index_configuration(
+        class: &ClassMetadataInfo,
+        index_data: &PhpArray,
+    ) -> Thrown {
+        let name = index_data
+            .get(&"name".into())
+            .filter(|name| !name.is_null())
+            .map_or_else(|| "unnamed".to_owned(), to_text);
+        crate::mapping::mapping_exception::invalid_index_configuration(
+            &format!("{}@", class.name),
+            &name,
+        )
+    }
+
     /// Resolves fields in index mapping to column names
-    fn get_index_columns(
+    pub(super) fn get_index_columns(
         &self,
         class: &ClassMetadataInfo,
         index_data: &PhpArray,
@@ -338,15 +390,7 @@ impl SchemaTool {
         let columns_value = index_data.get(&"columns".into()).filter(|v| !v.is_null());
         let fields_value = index_data.get(&"fields".into()).filter(|v| !v.is_null());
         if columns_value.is_some() == fields_value.is_some() {
-            let name = index_data
-                .get(&"name".into())
-                .map_or_else(|| "unnamed".to_owned(), to_text);
-            return Err(
-                crate::mapping::mapping_exception::invalid_index_configuration(
-                    &format!("{}@", class.name),
-                    &name,
-                ),
-            );
+            return Err(Self::invalid_index_configuration(class, index_data));
         }
         let mut columns = Vec::new();
         if let Some(Value::Array(list)) = columns_value {
@@ -372,6 +416,26 @@ impl SchemaTool {
             }
         }
         Ok(columns)
+    }
+
+    /// The quoted names of the identifier columns of a class.
+    pub(super) fn primary_key_column_names(&self, class: &ClassMetadataInfo) -> Vec<String> {
+        let mut pk_columns = Vec::new();
+        for identifier_field in &class.identifier {
+            if class.field_mappings.contains_key(identifier_field) {
+                pk_columns.push(self.quote_strategy.get_column_name(
+                    identifier_field,
+                    class,
+                    self.platform(),
+                ));
+            } else if let Some(assoc) = class.association_mappings.get(identifier_field) {
+                pk_columns.extend(assoc.join_columns.iter().map(|join_column| {
+                    self.quote_strategy
+                        .get_join_column_name(join_column, class, self.platform())
+                }));
+            }
+        }
+        pk_columns
     }
 
     /// Creates a Schema instance from a given set of metadata classes.
@@ -421,6 +485,11 @@ impl SchemaTool {
         classes: &[Arc<ClassMetadata>],
         metadata_schema_config: SchemaConfig,
     ) -> Result<Schema, Thrown> {
+        if self.use_schema_editor_api {
+            return ExperimentalSchemaTool { tool: self }
+                .get_schema_from_metadata(classes, &metadata_schema_config);
+        }
+
         let mut processed: Vec<String> = Vec::new();
         let mut schema = Schema::new(Vec::new(), Vec::new(), Some(metadata_schema_config), &[])
             .map_err(|e| dbal(&e))?;
@@ -429,7 +498,6 @@ impl SchemaTool {
 
         let event_manager = self.em.get_event_manager();
         let mut detached_tables: Vec<String> = Vec::new();
-        let use_dbal_editor_api = self.em.get_configuration().get_use_dbal_editor_api();
 
         for class_metadata in classes {
             let class = class_metadata.read().clone();
@@ -485,24 +553,7 @@ impl SchemaTool {
                 )?;
             }
 
-            let mut pk_columns = Vec::new();
-            for identifier_field in &class.identifier {
-                if class.field_mappings.contains_key(identifier_field) {
-                    pk_columns.push(self.quote_strategy.get_column_name(
-                        identifier_field,
-                        &class,
-                        self.platform(),
-                    ));
-                } else if let Some(assoc) = class.association_mappings.get(identifier_field) {
-                    for join_column in &assoc.join_columns {
-                        pk_columns.push(self.quote_strategy.get_join_column_name(
-                            join_column,
-                            &class,
-                            self.platform(),
-                        ));
-                    }
-                }
-            }
+            let pk_columns = self.primary_key_column_names(&class);
 
             let table = schema.get_table_mut(&table_name).map_err(|e| dbal(&e))?;
             if !table.has_index("primary") {
@@ -615,16 +666,12 @@ impl SchemaTool {
                     self.quote_strategy
                         .get_sequence_name(&seq_def, &class, self.platform());
                 if !schema.has_sequence(&quoted_name) {
-                    let int = |key: &str| {
-                        // `(int) $seqDef[$key]`
-                        seq_def
-                            .get(&key.into())
-                            .and_then(Value::to_php_string)
-                            .and_then(|s| s.to_string_lossy().trim().parse().ok())
-                            .unwrap_or(0)
-                    };
                     schema
-                        .create_sequence(&quoted_name, int("allocationSize"), int("initialValue"))
+                        .create_sequence(
+                            &quoted_name,
+                            sequence_option(&seq_def, "allocationSize"),
+                            sequence_option(&seq_def, "initialValue"),
+                        )
                         .map_err(|e| dbal(&e))?;
                 }
             }
@@ -663,29 +710,6 @@ impl SchemaTool {
         for fk in added_fks {
             // Skip if this composite key was blacklisted due to conflicts
             if blacklisted_fks.contains(&fk.composite_name) {
-                continue;
-            }
-            if use_dbal_editor_api {
-                // the table might have been dropped by a listener, so we ignore this error
-                let Ok(table_name) = schema.get_table(&fk.table).and_then(Table::get_object_name)
-                else {
-                    continue;
-                };
-                let constraint = ForeignKeyConstraint::new(
-                    fk.local_columns,
-                    &fk.foreign_table_name,
-                    fk.foreign_columns,
-                    fk.name.as_deref().unwrap_or_default(),
-                    fk.fk_options,
-                )
-                .map_err(|e| dbal(&e))?;
-                schema = schema
-                    .edit()
-                    .modify_table(&table_name, |table| {
-                        table.add_foreign_key_constraint(constraint)
-                    })
-                    .create()
-                    .map_err(|e| dbal(&e))?;
                 continue;
             }
             // Upstream adds the constraint to its table object, which is not
@@ -779,24 +803,9 @@ impl SchemaTool {
                 .get(identifier_field)
                 .filter(|m| m.inherited.is_some())
             {
-                let target_entity = classes
-                    .iter()
-                    .find(|c| c.read().name == id_mapping.target_entity)
-                    .map(|c| c.read().clone());
-                for join_column in &id_mapping.join_columns {
-                    if target_entity.as_ref().is_some_and(|t| {
-                        t.field_mappings
-                            .contains_key(&join_column.referenced_column_name)
-                    }) {
-                        let column_name = self.quote_strategy.get_join_column_name(
-                            join_column,
-                            class,
-                            self.platform(),
-                        );
-                        pk_columns.push(column_name.clone());
-                        inherited_key_columns.push(column_name);
-                    }
-                }
+                let column_names = self.inherited_join_column_names(class, classes, id_mapping);
+                pk_columns.extend_from_slice(&column_names);
+                inherited_key_columns.extend(column_names);
             }
         }
 
@@ -833,6 +842,36 @@ impl SchemaTool {
         Ok(())
     }
 
+    /// The columns of an inherited identifier association that reference a
+    /// field of the target entity.
+    pub(super) fn inherited_join_column_names(
+        &self,
+        class: &ClassMetadataInfo,
+        classes: &[Arc<ClassMetadata>],
+        id_mapping: &AssociationMapping,
+    ) -> Vec<String> {
+        let Some(target_entity) = classes
+            .iter()
+            .find(|class| class.read().name == id_mapping.target_entity)
+        else {
+            return Vec::new();
+        };
+        let target_entity = target_entity.read();
+        id_mapping
+            .join_columns
+            .iter()
+            .filter(|join_column| {
+                target_entity
+                    .field_mappings
+                    .contains_key(&join_column.referenced_column_name)
+            })
+            .map(|join_column| {
+                self.quote_strategy
+                    .get_join_column_name(join_column, class, self.platform())
+            })
+            .collect()
+    }
+
     /// Gets a portable column definition as required by the DBAL for the
     /// discriminator column of a class.
     fn add_discriminator_column_definition(
@@ -841,6 +880,21 @@ impl SchemaTool {
         schema: &mut Schema,
         table_name: &str,
     ) -> Result<(), Thrown> {
+        let (discr_column, options) = self.discriminator_column_options(class)?;
+        schema
+            .get_table_mut(table_name)
+            .map_err(|e| dbal(&e))?
+            .add_column(&discr_column.name, &discr_column.r#type, &options)
+            .map_err(|e| dbal(&e))?;
+        Ok(())
+    }
+
+    /// The discriminator column of a class with its type and length, and its
+    /// column options.
+    pub(super) fn discriminator_column_options(
+        &self,
+        class: &ClassMetadataInfo,
+    ) -> Result<(DiscriminatorColumnMapping, PhpArray), Thrown> {
         let mut discr_column = class.get_discriminator_column()?.clone();
         if discr_column.r#type.eq_ignore_ascii_case("string") && discr_column.length.is_none() {
             "string".clone_into(&mut discr_column.r#type);
@@ -864,12 +918,7 @@ impl SchemaTool {
             discr_column.enum_type.as_deref(),
         );
         gathered.union(&options);
-        schema
-            .get_table_mut(table_name)
-            .map_err(|e| dbal(&e))?
-            .add_column(&discr_column.name, &discr_column.r#type, &gathered)
-            .map_err(|e| dbal(&e))?;
-        Ok(())
+        Ok((discr_column, gathered))
     }
 
     /// Gathers the column definitions as required by the DBAL of all field
@@ -958,6 +1007,38 @@ impl SchemaTool {
         let column_name =
             self.quote_strategy
                 .get_column_name(&mapping.field_name, class, self.platform());
+        let options = self.field_column_options(class, mapping);
+
+        if table.has_column(&column_name) {
+            // required in some inheritance scenarios
+            table
+                .modify_column(&column_name, &options)
+                .map_err(|e| dbal(&e))?;
+        } else {
+            table
+                .add_column(&column_name, &mapping.r#type, &options)
+                .map_err(|e| dbal(&e))?;
+        }
+
+        if mapping.unique == Some(true) {
+            table
+                .add_unique_index([column_name.clone()], None, PhpArray::new())
+                .map_err(|e| dbal(&e))?;
+        }
+        if mapping.index == Some(true) {
+            table
+                .add_index([column_name], None, Vec::new(), PhpArray::new())
+                .map_err(|e| dbal(&e))?;
+        }
+        Ok(())
+    }
+
+    /// The options of the column of a field mapping.
+    pub(super) fn field_column_options(
+        &self,
+        class: &ClassMetadataInfo,
+        mapping: &FieldMapping,
+    ) -> PhpArray {
         let column_type = mapping.r#type.clone();
 
         let mut options = PhpArray::new();
@@ -1015,28 +1096,7 @@ impl SchemaTool {
             options.insert("autoincrement", Value::Bool(false));
         }
 
-        if table.has_column(&column_name) {
-            // required in some inheritance scenarios
-            table
-                .modify_column(&column_name, &options)
-                .map_err(|e| dbal(&e))?;
-        } else {
-            table
-                .add_column(&column_name, &column_type, &options)
-                .map_err(|e| dbal(&e))?;
-        }
-
-        if mapping.unique == Some(true) {
-            table
-                .add_unique_index([column_name.clone()], None, PhpArray::new())
-                .map_err(|e| dbal(&e))?;
-        }
-        if mapping.index == Some(true) {
-            table
-                .add_index([column_name], None, Vec::new(), PhpArray::new())
-                .map_err(|e| dbal(&e))?;
-        }
-        Ok(())
+        options
     }
 
     /// Gathers the SQL for properly setting up the relations of the given
@@ -1131,7 +1191,7 @@ impl SchemaTool {
     /// column name in the given class. With the advent of inheritance
     /// this is not possible anymore (the class may be a subclass whose
     /// columns are in the parent).
-    fn get_defining_class(
+    pub(super) fn get_defining_class(
         &self,
         class: &ClassMetadataInfo,
         referenced_column_name: &str,
@@ -1279,24 +1339,7 @@ impl SchemaTool {
             }
         }
 
-        let foreign_key_names: Vec<&String> = join_columns
-            .iter()
-            .filter_map(|jc| jc.foreign_key_name.as_ref())
-            .collect();
-        let extracted_foreign_key_name = match foreign_key_names.len() {
-            0 => None,
-            1 => Some(foreign_key_names[0].clone()),
-            n => {
-                return Err(Thrown::new(
-                    "RuntimeException",
-                    format!(
-                        "Only one JoinColumn in a composite foreign key may specify foreignKeyName. {}::${} has {n} join columns with foreignKeyName specified.",
-                        mapping.source_entity, mapping.field_name
-                    ),
-                    0,
-                ));
-            }
-        };
+        let extracted_foreign_key_name = extract_foreign_key_name(join_columns, mapping)?;
         let final_foreign_key_name = foreign_key_name
             .map(str::to_owned)
             .or(extracted_foreign_key_name);
@@ -1306,15 +1349,7 @@ impl SchemaTool {
             .iter()
             .find(|fk| fk.composite_name == composite_name)
         {
-            let is_foreign_table_identical = foreign_table_name == existing_fk.foreign_table_name;
-            let are_foreign_columns_identical = foreign_columns
-                .iter()
-                .all(|c| existing_fk.foreign_columns.contains(c))
-                && existing_fk
-                    .foreign_columns
-                    .iter()
-                    .all(|c| foreign_columns.contains(c));
-            if is_foreign_table_identical && are_foreign_columns_identical {
+            if existing_fk.has_same_target(&foreign_table_name, &foreign_columns) {
                 return Ok(());
             }
             if !blacklisted_fks.contains(&composite_name) {
@@ -1340,9 +1375,45 @@ impl SchemaTool {
     }
 }
 
+/// Extracts and validates the foreign key name from the join columns.
+pub(super) fn extract_foreign_key_name(
+    join_columns: &[JoinColumnMapping],
+    mapping: &AssociationMapping,
+) -> Result<Option<String>, Thrown> {
+    let mut foreign_key_names = join_columns
+        .iter()
+        .filter_map(|join_column| join_column.foreign_key_name.as_ref());
+    let foreign_key_name = foreign_key_names.next();
+    match foreign_key_names.count() {
+        0 => Ok(foreign_key_name.cloned()),
+        others => Err(Thrown::new(
+            "RuntimeException",
+            format!(
+                "Only one JoinColumn in a composite foreign key may specify foreignKeyName. {}::${} has {} join columns with foreignKeyName specified.",
+                mapping.source_entity,
+                mapping.field_name,
+                others + 1
+            ),
+            0,
+        )),
+    }
+}
+
+/// `(int) $seqDef[$key]`.
+pub(super) fn sequence_option(definition: &PhpArray, key: &str) -> i64 {
+    definition
+        .get(&key.into())
+        .and_then(Value::to_php_string)
+        .and_then(|value| value.to_string_lossy().trim().parse().ok())
+        .unwrap_or(0)
+}
+
 /// `gatherColumnOptions()`: the known column options of a mapping, the
 /// others as platform options.
-fn gather_column_options(mapping_options: Option<&PhpArray>, enum_type: Option<&str>) -> PhpArray {
+pub(super) fn gather_column_options(
+    mapping_options: Option<&PhpArray>,
+    enum_type: Option<&str>,
+) -> PhpArray {
     let mut mapping_options = mapping_options.cloned().unwrap_or_default();
     if let Some(enum_type) = enum_type {
         mapping_options.insert("enumType", Value::from(enum_type));
@@ -1372,7 +1443,10 @@ fn gather_column_options(mapping_options: Option<&PhpArray>, enum_type: Option<&
 /// `isIndexRedundantForUniqueConstraint()`: unique constraints can replace
 /// ordinary indexes on the same columns, but not platform-specific indexes
 /// such as fulltext or spatial whose flags they do not fulfill.
-fn is_index_redundant_for_unique_constraint(existing_index: &Index, unique_index: &Index) -> bool {
+pub(super) fn is_index_redundant_for_unique_constraint(
+    existing_index: &Index,
+    unique_index: &Index,
+) -> bool {
     existing_index.is_fulfilled_by(unique_index) && index_flags_are_compatible(existing_index)
 }
 

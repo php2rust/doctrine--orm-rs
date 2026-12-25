@@ -118,12 +118,9 @@ Event listeners for default entity manager
 #[test]
 fn testExecuteWithMissingEvent() {
     let test = set_up();
-    assert_eq!(
-        r#"
- [INFO] No listeners are configured for the "preRemove" event.                                                          
-
-"#,
-        test.execute(&[("event", Value::from("preRemove"))])
+    console::assert_unwrapped_display_contains_string(
+        r#"[INFO] No listeners are configured for the "preRemove" event."#,
+        &test.execute(&[("event", Value::from("preRemove"))]),
     );
 }
 

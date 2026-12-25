@@ -1,4 +1,4 @@
-//! Ticket/DDC2984Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Ticket/DDC2984Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (its own models; `DDC2984UserIdCustomDbalType` and `DDC2984DomainUserId` are
 //! Rust types. DBAL 4 has no `ConversionException::conversionFailed()`: PHP's
 //! call of it throws an `Error`, which the type returns).

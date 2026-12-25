@@ -5,12 +5,13 @@
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Thrown, Value};
-use php2rs_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType, types};
+use php2rs_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
 use php2rs_doctrine_persistence::php_reflection::class_exists;
 
 use super::identifier_flattener::backed_value;
 use super::to_text;
 use crate::entity_manager_interface::EntityManagerInterface;
+use crate::internal::type_provider_locator;
 use crate::mapping::ClassMetadataInfo;
 
 /// A parameter type: a DBAL type name, or a binding type.
@@ -156,17 +157,23 @@ pub fn infer_parameter_types(
         }
     }
     if matches!(value, Value::Array(_)) {
-        return types.into_iter().map(array_binding_type).collect();
+        return types
+            .into_iter()
+            .map(|ty| array_binding_type(ty, em))
+            .collect();
     }
     Ok(types)
 }
 
-fn array_binding_type(ty: ParamType) -> Result<ParamType, Thrown> {
+fn array_binding_type(ty: ParamType, em: &dyn EntityManagerInterface) -> Result<ParamType, Thrown> {
     let binding = match ty {
         WrapperParameterType::Parameter(p) => p,
-        WrapperParameterType::Name(name) => types::get_type(&name.to_string_lossy())
-            .map_err(|e| Thrown::new(e.class(), e.message(), 0))?
-            .get_binding_type(),
+        WrapperParameterType::Name(name) => {
+            type_provider_locator::from_connection(em.get_connection())
+                .get(&name.to_string_lossy())
+                .map_err(|e| Thrown::new(e.class(), e.message(), 0))?
+                .get_binding_type()
+        }
         WrapperParameterType::Type(t) => t.get_binding_type(),
         other @ WrapperParameterType::Array(_) => return Ok(other),
     };

@@ -32,7 +32,10 @@ async fn testClearAllRegion() {
     let mut application = set_up().await;
     let display = console::run(&mut application, NAME, &[("--all", Value::from(true))]);
 
-    assert!(display.contains(" // Clearing all second-level cache query regions"));
+    console::assert_unwrapped_display_contains_string(
+        "Clearing all second-level cache query regions",
+        &display,
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -40,9 +43,9 @@ async fn testClearDefaultRegionName() {
     let mut application = set_up().await;
     let display = console::run(&mut application, NAME, &[("region-name", Value::Null)]);
 
-    assert!(
-        display
-            .contains(" // Clearing second-level cache query region named \"query_cache_region\"")
+    console::assert_unwrapped_display_contains_string(
+        "Clearing second-level cache query region named \"query_cache_region\"",
+        &display,
     );
 }
 
@@ -55,7 +58,10 @@ async fn testClearByRegionName() {
         &[("region-name", Value::from("my_region"))],
     );
 
-    assert!(display.contains(" // Clearing second-level cache query region named \"my_region\""));
+    console::assert_unwrapped_display_contains_string(
+        "Clearing second-level cache query region named \"my_region\"",
+        &display,
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -70,7 +76,8 @@ async fn testFlushRegionName() {
         ],
     );
 
-    assert!(display.contains(
-        " // Flushing cache provider configured for second-level cache query region named \"my_region\""
-    ));
+    console::assert_unwrapped_display_contains_string(
+        "Flushing cache provider configured for second-level cache query region named \"my_region\"",
+        &display,
+    );
 }

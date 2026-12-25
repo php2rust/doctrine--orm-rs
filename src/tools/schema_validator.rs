@@ -10,11 +10,12 @@ use std::sync::Arc;
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
-use php2rs_doctrine_dbal::types;
+use php2rs_doctrine_dbal::types::TypeProvider;
 use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use php2rs_doctrine_persistence::php_reflection;
 
 use crate::entity_manager_interface::EntityManagerInterface;
+use crate::internal::type_provider_locator;
 use crate::mapping::typed_field_mapper::enum_backing_type;
 use crate::mapping::{ClassMetadata, ClassMetadataInfo, FieldMapping};
 use crate::tools::SchemaTool;
@@ -110,9 +111,10 @@ impl SchemaValidator {
         let class = class.read().clone();
         let mut ce = Vec::new();
         let name = &class.name;
+        let type_provider = type_provider_locator::from_connection(self.em.get_connection());
 
         for (field_name, mapping) in class.field_mappings.iter() {
-            if !types::has_type(&mapping.r#type) {
+            if !type_provider.has(&mapping.r#type) {
                 ce.push(format!(
                     "The field '{name}#{field_name}' uses a non-existent type '{}'.",
                     mapping.r#type
@@ -121,7 +123,7 @@ impl SchemaValidator {
         }
 
         if self.validate_property_types {
-            ce.extend(validate_properties_types(&class));
+            ce.extend(validate_properties_types(&class, type_provider.as_ref()));
         }
 
         for (field_name, assoc) in class.association_mappings.iter() {
@@ -382,11 +384,16 @@ impl SchemaValidator {
 }
 
 /// `validatePropertiesTypes()`: the found issues.
-fn validate_properties_types(class: &ClassMetadataInfo) -> Vec<String> {
+fn validate_properties_types(
+    class: &ClassMetadataInfo,
+    type_provider: &dyn TypeProvider,
+) -> Vec<String> {
     class
         .field_mappings
         .iter()
-        .filter_map(|(_, field_mapping)| validate_property_type(class, field_mapping))
+        .filter_map(|(_, field_mapping)| {
+            validate_property_type(class, field_mapping, type_provider)
+        })
         .collect()
 }
 
@@ -397,6 +404,7 @@ fn validate_properties_types(class: &ClassMetadataInfo) -> Vec<String> {
 fn validate_property_type(
     class: &ClassMetadataInfo,
     field_mapping: &FieldMapping,
+    type_provider: &dyn TypeProvider,
 ) -> Option<String> {
     let name = &class.name;
     let field_name = &field_mapping.field_name;
@@ -408,7 +416,7 @@ fn validate_property_type(
         .map(|ty| ty.get_name().to_owned());
 
     // If the field type is not a built-in type, we cannot check it
-    if !types::has_type(&field_mapping.r#type) {
+    if !type_provider.has(&field_mapping.r#type) {
         return None;
     }
 
@@ -417,7 +425,7 @@ fn validate_property_type(
         property_type.filter(|ty| !ty.contains('|') && !ty.contains('&') && ty != "mixed")?;
 
     // If the metadata field type is not a mapped built-in type, we cannot check it
-    let metadata_field_type = find_built_in_type(&field_mapping.r#type)?;
+    let metadata_field_type = find_built_in_type(&field_mapping.r#type, type_provider)?;
 
     // If the property type is the same as the metadata field type, we are ok
     if metadata_field_type.contains(&property_type.as_str()) {
@@ -477,8 +485,11 @@ fn validate_property_type(
 /// `findBuiltInType()`: the exact DBAL type must be used (no subclasses),
 /// since consumers of doctrine/orm may have their own customization around
 /// field types.
-fn find_built_in_type(type_name: &str) -> Option<&'static [&'static str]> {
-    let ty = types::get_type(type_name).ok()?;
+fn find_built_in_type(
+    type_name: &str,
+    type_provider: &dyn TypeProvider,
+) -> Option<&'static [&'static str]> {
+    let ty = type_provider.get(type_name).ok()?;
     let class = ty.class();
     BUILTIN_TYPES_MAP
         .iter()

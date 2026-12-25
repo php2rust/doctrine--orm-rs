@@ -1,4 +1,4 @@
-//! ExtraLazyCollectionTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa.
+//! ExtraLazyCollectionTest.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61.
 //! `setUp()` changes the loaded metadata of `CmsUser` and `CmsGroup`
 //! (fetch mode and `indexBy`) as upstream does; the entity manager of a
 //! test is its own, so `tearDown()` has nothing to undo.

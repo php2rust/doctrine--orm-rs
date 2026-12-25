@@ -218,6 +218,64 @@ fn testMappedSuperclassIndex() {
     assert!(has_key("indexes", "IDX_MAPPED2_INDEX"));
 }
 
+/// Ensure unnamed indexes are inherited from the mapped superclass
+/// even when the entity declares unnamed indexes of its own.
+#[test]
+fn testMappedSuperclassUnnamedIndexes() {
+    let cmf = set_up();
+    let class = cmf
+        .get_metadata_for(&ns("EntityUnnamedIndexSubClass"))
+        .unwrap();
+    let class = class.read();
+
+    assert_eq!(
+        Some(&Value::Array(php_array![
+            php_array! { "columns" => php_array!["name"] },
+            php_array! { "columns" => php_array!["mapped1"] },
+        ])),
+        class.table.get(&"uniqueConstraints".into())
+    );
+
+    // The indexes on mapped3 and mapped4 are declared by both classes: they
+    // must not be duplicated
+    assert_eq!(
+        Some(&Value::Array(php_array![
+            php_array! { "columns" => php_array!["code"] },
+            php_array! { "columns" => php_array!["mapped3"] },
+            php_array! { "fields" => php_array!["mapped4"] },
+            php_array! { "columns" => php_array!["mapped2"] },
+        ])),
+        class.table.get(&"indexes".into())
+    );
+}
+
+/// Ensure a named index of the entity replaces an unnamed index of the
+/// mapped superclass on the same columns instead of duplicating it.
+#[test]
+fn testMappedSuperclassUnnamedIndexOverriddenByNamedIndex() {
+    let cmf = set_up();
+    let class = cmf
+        .get_metadata_for(&ns("EntityNamedIndexSubClass"))
+        .unwrap();
+    let class = class.read();
+
+    assert_eq!(
+        Some(&Value::Array(php_array![
+            php_array! { "columns" => php_array!["mapped1"] },
+        ])),
+        class.table.get(&"uniqueConstraints".into())
+    );
+
+    assert_eq!(
+        Some(&Value::Array(php_array! {
+            "IDX_MAPPED2" => php_array! { "columns" => php_array!["mapped2"] },
+            0 => php_array! { "columns" => php_array!["mapped3"] },
+            1 => php_array! { "fields" => php_array!["mapped4"] },
+        })),
+        class.table.get(&"indexes".into())
+    );
+}
+
 /// `invalidHierarchyDeclarationClasses()`.
 const INVALID_HIERARCHY_DECLARATION_CLASSES: [(&str, &str, &str); 5] = [
     (

@@ -16,15 +16,23 @@
 
 use std::sync::{Arc, Mutex};
 
+use extended_hydrator::{
+    HydratorDouble, LEGACY_OVERRIDE, expect_deprecation, php_hydrate_all_with, upper,
+};
+use orm::{CMS_ARTICLE, CMS_PHONENUMBER, CMS_USER};
 use php_test::*;
-use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::{php_array, value as php_value};
 use php2rs_doctrine_orm::abstract_query::HYDRATE_OBJECT;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::internal::hydration::RowMethod;
+use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
 use php2rs_doctrine_orm::proxy::{ProxyFactory, ProxyFactoryOverrides};
 use php2rs_doctrine_orm::query::ResultSetMapping;
+use php2rs_doctrine_orm::utility::to_text;
 
-use crate::{orm, php_test};
+use crate::poison::IgnorePoison;
+use crate::{company, extended_hydrator, orm, php_test};
 
 /// `new class ($em) extends ProxyFactory` whose `getProxy()` asserts its
 /// arguments and returns `parent::getProxy()`: the arguments of each call.
@@ -3200,6 +3208,7 @@ async fn testMissingMetaMappingException() {
 #[tokio::test]
 async fn testMissingDiscriminatorColumnException() {
     let em = entity_manager().await;
+    company::register_listeners();
     let mut rsm = ResultSetMapping::new();
     rsm_call(
         &mut rsm,
@@ -3370,4 +3379,200 @@ async fn testFetchJoinCollectionValuedAssociationWithDefaultArrayValue() {
             &Value::Int(0),
         ),
     );
+}
+
+#[tokio::test]
+async fn testLegacyHydrateRowDataOverrideGetsResultAfterEachRow() {
+    let em = entity_manager().await;
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("u", "u__name", "name", None);
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__name" => "romanb" },
+        php_array! { "u__id" => "2", "u__name" => "jwage" }
+    ]);
+    // LegacyHydrateRowDataObjectHydrator
+    let result_count_after_row = Arc::new(Mutex::new(Vec::new()));
+    let counts = result_count_after_row.clone();
+    let hydrator = HydratorDouble::new(HYDRATE_OBJECT)
+        .overriding(&[RowMethod::HydrateRowData])
+        .on_hydrated_row(move |result| {
+            counts.lock().ignore_poison().push(result.len());
+            Ok(())
+        });
+
+    let result = expect_deprecation(LEGACY_OVERRIDE, async || {
+        php_hydrate_all_with(hydrator, &em, &result_set, &rsm).await
+    })
+    .await
+    .unwrap();
+    let users = orm::list(&result);
+    assert_eq!(2, users.len());
+    assert_eq!(s("romanb"), orm::get(&orm::obj(&users[0]), "name"));
+    assert_eq!(s("jwage"), orm::get(&orm::obj(&users[1]), "name"));
+    assert_eq!([1, 2], result_count_after_row.lock().ignore_poison()[..]);
+}
+
+#[tokio::test]
+async fn testGatherRowOverrideChangesHydratedEntities() {
+    let em = entity_manager().await;
+    let result_set = create_user_phonenumber_result_set();
+    let rsm = create_user_phonenumber_result_set_mapping();
+    // GatherRowObjectHydrator
+    let hydrator = HydratorDouble::new(HYDRATE_OBJECT)
+        .overriding(&[RowMethod::GatherRow])
+        .on_gathered_row(|row_data| upper(row_data.entity_data_mut("u").unwrap(), "name"));
+
+    let result = php_hydrate_all_with(hydrator, &em, &result_set, &rsm)
+        .await
+        .unwrap();
+    let users = orm::list(&result);
+    assert_eq!(1, users.len());
+    let user = orm::obj(&users[0]);
+    assert_eq!(s("ROMANB"), orm::get(&user, "name"));
+    assert_eq!(2, orm::count_of(&user, "phonenumbers").await);
+}
+
+#[tokio::test]
+async fn testLegacyGatherRowDataOverrideChangesHydratedEntities() {
+    let em = entity_manager().await;
+    let result_set = create_user_phonenumber_result_set();
+    let rsm = create_user_phonenumber_result_set_mapping();
+    // LegacyGatherRowDataObjectHydrator
+    let hydrator = HydratorDouble::new(HYDRATE_OBJECT)
+        .overriding(&[RowMethod::GatherRowData])
+        .on_gathered_row(|row_data| upper(row_data.entity_data_mut("u").unwrap(), "name"));
+
+    let result = expect_deprecation(LEGACY_OVERRIDE, async || {
+        php_hydrate_all_with(hydrator, &em, &result_set, &rsm).await
+    })
+    .await
+    .unwrap();
+    let users = orm::list(&result);
+    assert_eq!(1, users.len());
+    let user = orm::obj(&users[0]);
+    assert_eq!(s("ROMANB"), orm::get(&user, "name"));
+    assert_eq!(2, orm::count_of(&user, "phonenumbers").await);
+}
+
+/// `createUserPhonenumberResultSet()`.
+fn create_user_phonenumber_result_set() -> Value {
+    Value::from(php_array![
+        php_array! { "u__id" => "1", "u__name" => "romanb", "p__phonenumber" => "42" },
+        php_array! { "u__id" => "1", "u__name" => "romanb", "p__phonenumber" => "43" }
+    ])
+}
+
+/// `createUserPhonenumberResultSetMapping()`.
+fn create_user_phonenumber_result_set_mapping() -> ResultSetMapping {
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_PHONENUMBER, "p", "u", "phonenumbers", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("u", "u__name", "name", None);
+    rsm.add_field_result("p", "p__phonenumber", "phonenumber", None);
+
+    rsm
+}
+
+#[tokio::test]
+async fn testFetchJoinSameCollectionTwiceAddsEachElementOnce() {
+    let em = entity_manager().await;
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_PHONENUMBER, "p1", "u", "phonenumbers", false);
+    rsm.add_joined_entity_result(CMS_PHONENUMBER, "p2", "u", "phonenumbers", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("p1", "p1__phonenumber", "phonenumber", None);
+    rsm.add_field_result("p2", "p2__phonenumber", "phonenumber", None);
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "p1__phonenumber" => "42", "p2__phonenumber" => "42" },
+        php_array! { "u__id" => "1", "p1__phonenumber" => "43", "p2__phonenumber" => "42" },
+        php_array! { "u__id" => "1", "p1__phonenumber" => "43", "p2__phonenumber" => "44" }
+    ]);
+    let result = php_hydrate_all(&em, HYDRATE_OBJECT, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    let users = orm::list(&result);
+    assert_eq!(1, users.len());
+    let numbers: Vec<_> = orm::elements(&orm::obj(&users[0]), "phonenumbers")
+        .await
+        .iter()
+        .map(|phonenumber| to_text(&orm::get(phonenumber, "phonenumber")))
+        .collect();
+    assert_eq!(["42", "43", "44"], numbers[..]);
+}
+
+#[tokio::test]
+async fn testFetchJoinKeepsElementsOfManagedEntityCollection() {
+    let em = entity_manager().await;
+    let phonenumber = orm::cms_phonenumber("42");
+    let user = orm::cms_user();
+    orm::set(&user, "id", 1);
+    orm::add_phonenumber(&user, &phonenumber);
+
+    let unit_of_work = em.get_unit_of_work();
+    let id = php_array! { "id" => 1 };
+    unit_of_work
+        .register_managed(&user, id.clone(), id)
+        .unwrap();
+    let id = php_array! { "phonenumber" => "42" };
+    unit_of_work
+        .register_managed(&phonenumber, id.clone(), id)
+        .unwrap();
+
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_PHONENUMBER, "p", "u", "phonenumbers", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("p", "p__phonenumber", "phonenumber", None);
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "p__phonenumber" => "43" },
+        php_array! { "u__id" => "1", "p__phonenumber" => "42" }
+    ]);
+    let result = php_hydrate_all(&em, HYDRATE_OBJECT, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    let users = orm::list(&result);
+    assert_eq!(1, users.len());
+    assert!(orm::same(&user, &orm::obj(&users[0])));
+    assert!(PersistentCollection::from_value(&orm::get(&user, "phonenumbers")).is_some());
+    let phonenumbers = orm::elements(&user, "phonenumbers").await;
+    assert_eq!(2, phonenumbers.len());
+    assert!(orm::same(&phonenumber, &phonenumbers[0]));
+    assert_eq!(s("43"), orm::get(&phonenumbers[1], "phonenumber"));
+}
+
+#[tokio::test]
+async fn testHydratorInstanceCanBeReusedWithDifferentResultSetMapping() {
+    let em = entity_manager().await;
+    let mut user_rsm = ResultSetMapping::new();
+    user_rsm.add_entity_result(CMS_USER, "u", None);
+    user_rsm.add_field_result("u", "u__id", "id", None);
+    user_rsm.add_field_result("u", "u__name", "name", None);
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__name" => "romanb" }
+    ]);
+    let users = php_hydrate_all(&em, HYDRATE_OBJECT, &result_set, &user_rsm, &Value::Null)
+        .await
+        .unwrap();
+
+    let mut article_rsm = ResultSetMapping::new();
+    article_rsm.add_entity_result(CMS_ARTICLE, "a", None);
+    article_rsm.add_field_result("a", "a__id", "id", None);
+    article_rsm.add_field_result("a", "a__topic", "topic", None);
+    let result_set = Value::from(php_array![
+        php_array! { "a__id" => "1", "a__topic" => "Cool things." }
+    ]);
+    let articles = php_hydrate_all(&em, HYDRATE_OBJECT, &result_set, &article_rsm, &Value::Null)
+        .await
+        .unwrap();
+
+    let user = orm::obj(&orm::list(&users)[0]);
+    assert_eq!(CMS_USER, user.class());
+    assert_eq!(s("romanb"), orm::get(&user, "name"));
+    let article = orm::obj(&orm::list(&articles)[0]);
+    assert_eq!(CMS_ARTICLE, article.class());
+    assert_eq!(s("Cool things."), orm::get(&article, "topic"));
 }

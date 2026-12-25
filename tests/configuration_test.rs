@@ -403,3 +403,14 @@ fn switches_that_cannot_be_disabled() {
         orm::message(&error)
     );
 }
+
+#[test]
+fn testDisablingSchemaEditorApiIsDeprecated() {
+    const IDENTIFIER: &str = "https://github.com/doctrine/orm/pull/12780";
+    let configuration = set_up();
+    deprecations::enable_tracking_deprecations();
+
+    configuration.set_use_schema_editor_api(false);
+
+    assert_eq!(1, deprecations::count(IDENTIFIER));
+}

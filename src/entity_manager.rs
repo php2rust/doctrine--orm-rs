@@ -611,7 +611,9 @@ impl EntityManager {
         if let Some(ghost) = downcast::<EntityObject>(&proxy) {
             ghost.set_lazy(true);
             for field in &info.identifier {
-                ghost.skip_lazy_property(field);
+                // An embedded identifier is held by the entity's own property.
+                let property = field.split_once('.').map_or(field.as_str(), |(own, _)| own);
+                ghost.skip_lazy_property(property);
             }
             // The proxy factory's initializer: the entity manager loads
             // the ghost where code reads it (PLAN.md, D1).

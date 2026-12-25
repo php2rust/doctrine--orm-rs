@@ -94,8 +94,8 @@ fn testShowSpecificFuzzySingle() {
         .execute(&[("entityName", Value::from("AttractionInfo"))])
         .unwrap();
 
-    assert!(display.contains(ATTRACTION_INFO));
-    assert!(display.contains("Root entity name"));
+    console::assert_unwrapped_display_contains_string(ATTRACTION_INFO, &display);
+    console::assert_unwrapped_display_contains_string("Root entity name", &display);
 }
 
 #[test]
@@ -186,9 +186,9 @@ fn testShowEntityWithEntityListeners() {
         .execute(&[("entityName", Value::from(orm::CMS_ADDRESS))])
         .unwrap();
 
-    assert!(display.contains(orm::CMS_ADDRESS));
-    assert!(display.contains("Entity listeners"));
-    assert!(display.contains("CmsAddressListener"));
-    assert!(display.contains("postPersist"));
-    assert!(display.contains("prePersist"));
+    console::assert_unwrapped_display_contains_string(orm::CMS_ADDRESS, &display);
+    console::assert_unwrapped_display_contains_string("Entity listeners", &display);
+    console::assert_unwrapped_display_contains_string("CmsAddressListener", &display);
+    console::assert_unwrapped_display_contains_string("postPersist", &display);
+    console::assert_unwrapped_display_contains_string("prePersist", &display);
 }

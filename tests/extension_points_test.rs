@@ -129,8 +129,9 @@ impl AbstractHydrator for ExtendedObjectHydrator {
         Ok(())
     }
 
-    fn cleanup(&mut self, _context: &mut HydrationContext<'_, '_>) {
+    fn cleanup(&mut self, _context: &mut HydrationContext<'_, '_>) -> Result<(), Thrown> {
         self.0.lock().ignore_poison().push("cleanup");
+        Ok(())
     }
 
     fn hydrate_all_data(

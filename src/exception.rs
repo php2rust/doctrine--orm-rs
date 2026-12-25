@@ -652,6 +652,16 @@ pub fn not_supported_for_dbal3(context: &str) -> Thrown {
     )
 }
 
+/// `Doctrine\ORM\Exception\NotSupported::createForDbal5($context)`.
+pub fn not_supported_for_dbal5(context: &str) -> Thrown {
+    new(
+        NOT_SUPPORTED,
+        format!(
+            "Context: {context}\nProblem: Feature was deprecated in doctrine/dbal 4.x and is not supported by installed doctrine/dbal:5.x\nSolution: See the doctrine/deprecations logs for new alternative approaches."
+        ),
+    )
+}
+
 /// `Doctrine\\ORM\\Exception\\NotSupported::createForPersistence3($context)`.
 pub fn not_supported_for_persistence3(context: &str) -> Thrown {
     new(

@@ -1,4 +1,4 @@
-//! Ticket/GH7829Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Ticket/GH7829Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (the cms models), with a logging connection (`tests/common/query_log.rs`).
 //!
 //! Upstream: doctrine/orm tests/Tests/ORM/Functional/Ticket/GH7829Test.php
@@ -42,6 +42,9 @@ async fn testPaginatorWithLimitSubquery() {
     OffsetPaginator::new(true, Some(false))
         .paginate_window((&query).into(), Window::new(0, 1).unwrap())
         .await
+        .unwrap()
+        .get_total_count()
+        .await
         .unwrap();
 
     assert_eq!(3, log.queries().len());
@@ -56,6 +59,9 @@ async fn testPaginatorWithLimitSubquerySkipped() {
 
     OffsetPaginator::new(false, Some(false))
         .paginate_window((&query).into(), Window::new(0, 1).unwrap())
+        .await
+        .unwrap()
+        .get_total_count()
         .await
         .unwrap();
 

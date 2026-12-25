@@ -509,7 +509,7 @@ WHERE
 }
 
 #[tokio::test]
-async fn testCascadedEntitiesNotLoadedInPostLoadDuringIteration() {
+async fn testFetchJoinedToOneIsLoadedInPostLoadDuringIteration() {
     let em = set_up_test().await;
     let (_c, e1, e2) = cascaded_entities(&em).await;
     ENTITY_POST_LOAD_INVOKED.store(false); // Reset the tracking of the postLoad invocation
@@ -537,7 +537,7 @@ WHERE
     if let Some(entity) = iterable_result.values().next() {
         assert!(ENTITY_POST_LOAD_INVOKED.load());
         assert_eq!(
-            Value::Bool(false),
+            Value::Bool(true),
             get(&obj(entity), "postLoadCascaderNotNull")
         );
     }

@@ -1,4 +1,4 @@
-//! Ticket/GH8061Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Ticket/GH8061Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (its own models; upstream's `OrmTestCase` with `getTestEntityManager()`).
 //! `GH8061Type` is a Rust type; the regular expression is matched by hand.
 //!

@@ -27,9 +27,7 @@ use php2rs_doctrine_dbal::cache::{CacheItemPool, PoolValue, QueryCacheProfile};
 
 use crate::collection_object::ArrayCollectionObject;
 use crate::entity_manager_interface::EntityManagerInterface;
-use crate::internal::hydration::{
-    self, AbstractHydrator, ExtendedHydrator, HydrationHints, Iterable,
-};
+use crate::internal::hydration::{self, HydrationHints, Iterable};
 use crate::lazy_criteria_collection::LazyCriteriaCollection;
 use crate::persistent_collection::PersistentCollection;
 use crate::poison::IgnorePoison;
@@ -934,25 +932,22 @@ impl QueryState {
             .get_result_set_mapping()
             .ok_or_else(|| Thrown::new("LogicException", "Uninitialized result set mapping.", 0))?;
         let mode = self.get_hydration_mode();
-        let mut hydrator = self.em.new_hydrator(&mode.to_string())?;
-        let Some(built_in) = hydrator.built_in_mode() else {
-            let hints = self.hints_array();
-            return hydration::hydrate_fetched(&mut *hydrator, &self.em, rows, &rsm, hints);
-        };
+        let hydrator = self.em.new_hydrator(&mode.to_string())?;
         let (mut hints, extra) = self.hydration_hints();
-        let _extended = (built_in != mode)
-            .then(|| self.prepare_extended(hydrator, &rsm))
-            .transpose()?;
-        hydration::hydrate(&self.em, built_in, rows, &rsm, &mut hints, extra).await
-    }
-
-    fn prepare_extended(
-        &self,
-        hydrator: Box<dyn AbstractHydrator>,
-        rsm: &ResultSetMapping,
-    ) -> Result<ExtendedHydrator, Thrown> {
-        let em = self.em.clone();
-        ExtendedHydrator::prepare(hydrator, em, rsm.clone(), self.hints_array())
+        if hydrator.built_in_mode() == Some(mode) {
+            return hydration::hydrate(&self.em, mode, rows, &rsm, &mut hints, extra).await;
+        }
+        let hints_array = self.hints_array();
+        hydration::hydrate_with(
+            hydrator,
+            &self.em,
+            rows,
+            &rsm,
+            hints_array,
+            &mut hints,
+            extra,
+        )
+        .await
     }
 
     /// `$this->em->newHydrator($this->hydrationMode)->toIterable($stmt,
@@ -966,18 +961,25 @@ impl QueryState {
         let mode = self.get_hydration_mode();
         let hydrator = self.em.new_hydrator(&mode.to_string())?;
         let em = self.em.clone();
-        match hydrator.built_in_mode() {
-            Some(built_in) if built_in != mode => {
-                let hints_array = self.hints_array();
-                let prepare = {
-                    let (em, rsm) = (em.clone(), rsm.clone());
-                    move || ExtendedHydrator::prepare(hydrator, em, rsm, hints_array)
-                };
-                Ok(Iterable::extended(
-                    prepare, em, built_in, rows, rsm, hints, extra,
-                ))
-            }
-            _ => Ok(Iterable::new(em, mode, rows, rsm, hints, extra)),
+        if hydrator.built_in_mode() == Some(mode) {
+            return Ok(Iterable::new(em, mode, rows, rsm, hints, extra));
+        }
+        Ok(Iterable::with_hydrator(
+            hydrator,
+            em,
+            rows,
+            rsm,
+            self.hints_array(),
+            hints,
+            extra,
+        ))
+    }
+
+    /// The iterable of an executed query in `toIterable()`.
+    pub(crate) fn iterate(&self, executed: Executed) -> Result<Iterable, Thrown> {
+        match executed {
+            Executed::Rows(rows) => self.hydrate_iterable(rows),
+            Executed::Count(count) => Ok(Iterable::of(vec![(Key::Int(0), Value::Int(count))])),
         }
     }
 

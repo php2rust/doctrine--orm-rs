@@ -40,3 +40,36 @@ fn testCustomIdGeneratorCanBeSet() {
         &Value::Array(metadata.custom_generator_definition.clone().unwrap()),
     ));
 }
+
+#[test]
+fn testCustomIdGeneratorStrategy() {
+    models::register();
+    for (strategy, expected_strategy) in [
+        (None, cm::GENERATOR_TYPE_CUSTOM),
+        (Some("NONE"), cm::GENERATOR_TYPE_NONE),
+        (Some("AUTO"), cm::GENERATOR_TYPE_AUTO),
+        (Some("SEQUENCE"), cm::GENERATOR_TYPE_SEQUENCE),
+        (Some("IDENTITY"), cm::GENERATOR_TYPE_IDENTITY),
+        (Some("CUSTOM"), cm::GENERATOR_TYPE_CUSTOM),
+    ] {
+        let builder = ClassMetadataBuilder::new(Arc::new(ClassMetadata::new(
+            "Doctrine\\Tests\\Models\\CMS\\CmsUser",
+            None,
+            None,
+        )));
+        let mut field = builder.create_field("id", "integer").make_primary_key();
+
+        if let Some(strategy) = strategy {
+            field = field.generated_value(strategy);
+        }
+
+        field.set_custom_id_generator("stdClass").build().unwrap();
+
+        let metadata = builder.get_class_metadata().read();
+        assert_eq!(expected_strategy, metadata.generator_type);
+        assert_eq!(
+            Some(php_array! { "class" => "stdClass" }),
+            metadata.custom_generator_definition
+        );
+    }
+}

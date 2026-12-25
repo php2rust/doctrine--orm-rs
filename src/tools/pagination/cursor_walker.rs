@@ -52,10 +52,17 @@ impl OrderDirection {
         }
     }
 
-    pub fn operator(self) -> &'static str {
+    pub fn exclusive_operator(self) -> &'static str {
         match self {
             Self::Ascending => ">",
             Self::Descending => "<",
+        }
+    }
+
+    pub fn inclusive_operator(self) -> &'static str {
+        match self {
+            Self::Ascending => ">=",
+            Self::Descending => "<=",
         }
     }
 
@@ -86,7 +93,12 @@ pub struct CursorOrderByItem {
     pub expression: CursorOrderByExpression,
     pub direction: OrderDirection,
     pub param_key: String,
+    /// The metadata of the alias the expression is on.
     pub metadata: Option<Arc<ClassMetadata>>,
+    /// The single-valued associations to follow from the root entity to the
+    /// alias the expression is on, or `None` if that alias cannot be reached
+    /// that way.
+    pub association_path: Option<Vec<String>>,
 }
 
 impl CursorOrderByItem {
@@ -180,6 +192,64 @@ fn expression(terms: Vec<Node>) -> Node {
 }
 
 impl CursorWalker<'_> {
+    fn parameter_name(index: usize) -> String {
+        format!("{}{index}", CursorWalker::CURSOR_PARAMETER_PREFIX)
+    }
+
+    /// ANDs a redundant bound on the first ORDER BY column in front of the
+    /// cursor condition:
+    /// col1 >= :val1 AND ((col1 > :val1) OR (col1 = :val1 AND col2 > :val2) OR ...)
+    ///
+    /// It does not change which rows match, since every row matching the OR
+    /// chain already satisfies it. Some platforms (PostgreSQL among them)
+    /// cannot derive an index range from the OR chain and filter rows one by
+    /// one instead, so a page's cost grows with its depth; the bound gives them
+    /// a range to seek to.
+    ///
+    /// See <https://use-the-index-luke.com/sql/partial-results/fetch-next-page#sb-equivalent-logic>.
+    fn prepend_leading_bound(
+        (expression_node, order_by_item): &(Node, CursorOrderByItem),
+        condition: Node,
+    ) -> Result<Node, Thrown> {
+        let bound = Node::ComparisonExpression(Box::new(ComparisonExpression {
+            left_expression: expression_node.clone(),
+            operator: order_by_item.direction.inclusive_operator().to_owned(),
+            right_expression: Node::InputParameter(Box::new(InputParameter::new(&format!(
+                ":{}",
+                Self::parameter_name(0)
+            ))?)),
+        }));
+
+        Ok(expression(vec![term(vec![
+            primary(Some(bound), None),
+            primary(None, Some(condition)),
+        ])]))
+    }
+
+    /// Returns the single-valued associations to follow from the root alias to
+    /// the given alias, or `None` if the given alias cannot be reached that way
+    /// (e.g. it is joined through a collection, or not joined from the root
+    /// alias).
+    fn get_association_path(&self, dql_alias: &str, root_alias: &str) -> Option<Vec<String>> {
+        let mut association_path = Vec::new();
+        let mut dql_alias = dql_alias;
+
+        while dql_alias != root_alias {
+            let query_component = self.adapter.get_query_components().get(dql_alias)?;
+            let parent = query_component.parent.as_deref()?;
+            let relation = query_component
+                .relation
+                .as_ref()
+                .filter(|relation| relation.is_to_one())?;
+
+            association_path.push(relation.field_name.clone());
+            dql_alias = parent;
+        }
+
+        association_path.reverse();
+        Some(association_path)
+    }
+
     /// Recursively builds a cursor condition:
     /// (col1 > :val1) OR (col1 = :val1 AND col2 > :val2) OR ...
     fn build_cursor_condition(
@@ -194,9 +264,9 @@ impl CursorWalker<'_> {
         let direction = order_by_item.direction;
         let param_key = &order_by_item.param_key;
 
-        let operator = direction.operator();
+        let operator = direction.exclusive_operator();
 
-        let param_name = format!("{}{index}", CursorWalker::CURSOR_PARAMETER_PREFIX);
+        let param_name = Self::parameter_name(index);
         // `$cursorParameters[$paramKey] ?? null`.
         let param_value = match cursor_parameters {
             Value::Array(parameters) => parameters
@@ -279,6 +349,7 @@ impl<'a> TreeWalker<'a> for CursorWalker<'a> {
         self.adapter.get_query_components()
     }
 
+    #[expect(clippy::too_many_lines, reason = "walkSelectStatement(), in its order")]
     fn walk_select_statement(
         &mut self,
         select_statement: &mut SelectStatement,
@@ -295,6 +366,13 @@ impl<'a> TreeWalker<'a> for CursorWalker<'a> {
             ));
         };
 
+        let root_alias = select_statement
+            .from_clause
+            .identification_variable_declarations
+            .first()
+            .and_then(|from| from.range_variable_declaration.as_ref())
+            .map_or_default(|range| range.alias_identification_variable.clone());
+
         let mut order_by_items = Vec::new();
         let mut new_order_by_items = Vec::new();
 
@@ -302,7 +380,7 @@ impl<'a> TreeWalker<'a> for CursorWalker<'a> {
             let direction = OrderDirection::from_order_by_item(order_by_item, should_reverse);
 
             let expression = Self::get_parameter_key(&order_by_item.expression)?;
-            let (param_key, metadata) = match &expression {
+            let (param_key, metadata, association_path) = match &expression {
                 CursorOrderByExpression::PathExpression {
                     identification_variable,
                     field,
@@ -315,8 +393,9 @@ impl<'a> TreeWalker<'a> for CursorWalker<'a> {
                         self.adapter
                             .get_metadata_for_dql_alias(identification_variable)?,
                     ),
+                    self.get_association_path(identification_variable, &root_alias),
                 ),
-                CursorOrderByExpression::String(s) => (s.clone(), None),
+                CursorOrderByExpression::String(s) => (s.clone(), None, Some(Vec::new())),
             };
 
             order_by_items.push((
@@ -326,6 +405,7 @@ impl<'a> TreeWalker<'a> for CursorWalker<'a> {
                     direction,
                     param_key,
                     metadata,
+                    association_path,
                 },
             ));
 
@@ -361,6 +441,11 @@ impl<'a> TreeWalker<'a> for CursorWalker<'a> {
             self.build_cursor_condition(&order_by_items, &cursor_parameters, 0)?
         else {
             return Ok(());
+        };
+
+        let condition = match order_by_items.as_slice() {
+            [leading, _, ..] => Self::prepend_leading_bound(leading, condition)?,
+            _ => condition,
         };
 
         let conditional_primary = primary(None, Some(condition));

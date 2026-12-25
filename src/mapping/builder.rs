@@ -512,6 +512,7 @@ impl<'a> FieldBuilder<'a> {
     /// Finalizes this field and attach it to the `ClassMetadata`.
     pub fn build(mut self) -> Result<&'a ClassMetadataBuilder, Thrown> {
         let mut cm = self.builder.get_class_metadata().write();
+        let without_generated_value = self.generated_value.is_none();
 
         if let Some(generated_value) = self.generated_value.filter(|value| !value.is_empty()) {
             let name = format!("GENERATOR_TYPE_{generated_value}");
@@ -539,6 +540,9 @@ impl<'a> FieldBuilder<'a> {
         {
             let mut definition = PhpArray::new();
             definition.insert("class", Value::from(custom_id_generator));
+            if without_generated_value {
+                cm.set_id_generator_type(cm::GENERATOR_TYPE_CUSTOM);
+            }
             cm.set_custom_generator_definition(definition);
         }
 

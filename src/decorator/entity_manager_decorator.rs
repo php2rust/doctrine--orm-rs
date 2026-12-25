@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::TypeProvider;
 use php2rs_doctrine_dbal::{Connection, LockMode};
 use php2rs_doctrine_event_manager::EventManagerInterface;
 
@@ -23,6 +24,7 @@ use crate::entity_manager_interface::{
     BoxFuture, EntityManagerInterface, TransactionFunc, TransactionValue,
 };
 use crate::entity_repository::EntityRepository;
+use crate::internal::type_provider_locator;
 use crate::mapping::association_mapping::AssociationMapping;
 use crate::mapping::quote_strategy::QuoteStrategy;
 use crate::mapping::{ClassMetadata, ClassMetadataFactory};
@@ -560,6 +562,10 @@ impl<T: EntityManagerDecorator> QueryContext for Decorated<T> {
 
     fn get_database_platform(&self) -> &dyn AbstractPlatform {
         self.0.get_platform()
+    }
+
+    fn get_type_provider(&self) -> Arc<dyn TypeProvider> {
+        type_provider_locator::from_connection(self.0.get_connection())
     }
 
     fn quote(&self, value: &str) -> Result<String, Thrown> {

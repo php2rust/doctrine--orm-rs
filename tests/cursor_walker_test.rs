@@ -1,4 +1,4 @@
-//! CursorWalkerTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! CursorWalkerTest.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on a `Query` of the functional test entity manager (`tests/common/orm.rs`,
 //! `SQLite`) with the DQL test models, as upstream's `createQuery()` gives
 //! one.
@@ -13,9 +13,9 @@
 #![allow(non_snake_case)]
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
-use php2rs_doctrine_orm::query::Query;
 use php2rs_doctrine_orm::query::context::{HINT_CUSTOM_TREE_WALKERS, Hint};
 use php2rs_doctrine_orm::query::exec::SqlStatements;
+use php2rs_doctrine_orm::query::{Parser, Query};
 use php2rs_doctrine_orm::tools::pagination::CursorWalker;
 
 use crate::{models, orm};
@@ -174,7 +174,7 @@ fn testCursorConditionMultipleColumnsDesc() {
         &[("p.title", Value::from("Test")), ("p.id", Value::Int(10))],
     );
     assert_eq!(
-        "SELECT m0_.id AS id_0, m0_.title AS title_1, m0_.author_id AS author_id_2, m0_.category_id AS category_id_3 FROM MyBlogPost m0_ WHERE (m0_.title < ? OR (m0_.title = ? AND (m0_.id < ?))) ORDER BY m0_.title DESC, m0_.id DESC",
+        "SELECT m0_.id AS id_0, m0_.title AS title_1, m0_.author_id AS author_id_2, m0_.category_id AS category_id_3 FROM MyBlogPost m0_ WHERE (m0_.title <= ? AND (m0_.title < ? OR (m0_.title = ? AND (m0_.id < ?)))) ORDER BY m0_.title DESC, m0_.id DESC",
         sql(&query)
     );
 }
@@ -190,7 +190,7 @@ fn testCursorConditionMultipleColumnsAsc() {
         &[("a.name", Value::from("John")), ("a.id", Value::Int(5))],
     );
     assert_eq!(
-        "SELECT a0_.id AS id_0, a0_.name AS name_1 FROM Author a0_ WHERE (a0_.name > ? OR (a0_.name = ? AND (a0_.id > ?))) ORDER BY a0_.name ASC, a0_.id ASC",
+        "SELECT a0_.id AS id_0, a0_.name AS name_1 FROM Author a0_ WHERE (a0_.name >= ? AND (a0_.name > ? OR (a0_.name = ? AND (a0_.id > ?)))) ORDER BY a0_.name ASC, a0_.id ASC",
         sql(&query)
     );
 }
@@ -210,7 +210,7 @@ fn testCursorConditionThreeColumnsDesc() {
         ],
     );
     assert_eq!(
-        "SELECT p0_.id AS id_0, p0_.name AS name_1, p0_.biography AS biography_2 FROM Person p0_ WHERE (p0_.biography < ? OR (p0_.biography = ? AND (p0_.name < ? OR (p0_.name = ? AND (p0_.id < ?))))) ORDER BY p0_.biography DESC, p0_.name DESC, p0_.id DESC",
+        "SELECT p0_.id AS id_0, p0_.name AS name_1, p0_.biography AS biography_2 FROM Person p0_ WHERE (p0_.biography <= ? AND (p0_.biography < ? OR (p0_.biography = ? AND (p0_.name < ? OR (p0_.name = ? AND (p0_.id < ?)))))) ORDER BY p0_.biography DESC, p0_.name DESC, p0_.id DESC",
         sql(&query)
     );
 }
@@ -241,4 +241,75 @@ fn testNoExceptionWithToOneJoinWhenQueryProducesDuplicatesIsFalse() {
     );
     let sql = sql(&query);
     assert!(sql.contains("JOIN"));
+}
+
+#[test]
+fn testCursorConditionMultipleColumnsMixedDirections() {
+    let query = create_query(
+        r"SELECT p FROM Doctrine\Tests\ORM\Tools\Pagination\MyBlogPost p ORDER BY p.title ASC, p.id DESC",
+    );
+    hints(
+        &query,
+        false,
+        &[("p.title", Value::from("Test")), ("p.id", Value::Int(10))],
+    );
+    assert_eq!(
+        "SELECT m0_.id AS id_0, m0_.title AS title_1, m0_.author_id AS author_id_2, m0_.category_id AS category_id_3 FROM MyBlogPost m0_ WHERE (m0_.title >= ? AND (m0_.title > ? OR (m0_.title = ? AND (m0_.id < ?)))) ORDER BY m0_.title ASC, m0_.id DESC",
+        sql(&query)
+    );
+}
+
+#[test]
+fn testCursorConditionMultipleColumnsReversed() {
+    let query = create_query(
+        r"SELECT p FROM Doctrine\Tests\ORM\Tools\Pagination\MyBlogPost p ORDER BY p.title DESC, p.id DESC",
+    );
+    hints(
+        &query,
+        true,
+        &[("p.title", Value::from("Test")), ("p.id", Value::Int(10))],
+    );
+    assert_eq!(
+        "SELECT m0_.id AS id_0, m0_.title AS title_1, m0_.author_id AS author_id_2, m0_.category_id AS category_id_3 FROM MyBlogPost m0_ WHERE (m0_.title >= ? AND (m0_.title > ? OR (m0_.title = ? AND (m0_.id > ?)))) ORDER BY m0_.title ASC, m0_.id ASC",
+        sql(&query)
+    );
+}
+
+#[test]
+fn testCursorConditionMultipleColumnsWithExistingWhere() {
+    let query = create_query(
+        r"SELECT p FROM Doctrine\Tests\ORM\Tools\Pagination\MyBlogPost p WHERE p.id > 5 ORDER BY p.title DESC, p.id DESC",
+    );
+    hints(
+        &query,
+        false,
+        &[("p.title", Value::from("Test")), ("p.id", Value::Int(10))],
+    );
+    assert_eq!(
+        "SELECT m0_.id AS id_0, m0_.title AS title_1, m0_.author_id AS author_id_2, m0_.category_id AS category_id_3 FROM MyBlogPost m0_ WHERE m0_.id > 5 AND (m0_.title <= ? AND (m0_.title < ? OR (m0_.title = ? AND (m0_.id < ?)))) ORDER BY m0_.title DESC, m0_.id DESC",
+        sql(&query)
+    );
+}
+
+#[test]
+fn testCursorConditionLeadingBoundReusesTheParameterOfTheFirstColumn() {
+    let query = create_query(
+        r"SELECT p FROM Doctrine\Tests\ORM\Tools\Pagination\MyBlogPost p ORDER BY p.title DESC, p.id DESC",
+    );
+    hints(
+        &query,
+        false,
+        &[("p.title", Value::from("Test")), ("p.id", Value::Int(10))],
+    );
+
+    let result = Parser::new(&query).unwrap().parse().unwrap();
+    let result = result.borrow();
+
+    // m0_.title <= ? AND (m0_.title < ? OR (m0_.title = ? AND (m0_.id < ?)))
+    let positions = |name: &str| result.get_sql_parameter_positions(&name.into()).unwrap();
+    assert_eq!(vec![0, 1, 2], positions("dctrn_cursor_0"));
+    assert_eq!(vec![3], positions("dctrn_cursor_1"));
+    let value = |name: &str| query.get_parameter(name).unwrap().get_value().clone();
+    assert_eq!(Value::from("Test"), value("dctrn_cursor_0"));
+    assert_eq!(Value::Int(10), value("dctrn_cursor_1"));
 }

@@ -28,15 +28,16 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::Result as DbalResult;
 use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 
-use super::abstract_hydrator::{Columns, HYDRATION_EXCEPTION};
+use super::abstract_hydrator::HYDRATION_EXCEPTION;
 use super::array_hydrator::ArrayHydrator;
 use super::custom_hydrator::ExtendedHydrator;
 use super::object_hydrator::ObjectHydrator;
-use super::{HydrationHints, hydrate_all};
+use super::{AbstractHydrator, HydrationHints, ScalarHydrator, SimpleObjectHydrator};
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::events;
 use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
+use crate::query::context::HINT_INTERNAL_ITERATION;
 use crate::unit_of_work::Hints;
 
 /// The generator body: runs the hydration up to its end.
@@ -99,38 +100,18 @@ impl EventListener for OnClearListener {
     }
 }
 
-/// `cleanup()`'s part that does not wait: the listener is removed (and,
-/// for the object hydrators, `hydrationComplete()` runs) also when the
-/// generator is dropped before its end.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags that mirror PHP's properties"
-)]
+/// `cleanup()`'s part that does not wait: the listener is removed, also
+/// when the generator is dropped before its end.
 struct CleanupGuard {
     em: Arc<dyn EntityManagerInterface>,
     listener: Arc<dyn EventListener>,
-    hydration_complete: bool,
-    done: bool,
-}
-
-impl CleanupGuard {
-    fn remove_listener(&self) {
-        self.em
-            .get_event_manager()
-            .remove_event_listener(&[events::ON_CLEAR], &self.listener);
-    }
 }
 
 impl Drop for CleanupGuard {
     fn drop(&mut self) {
-        if self.done {
-            return;
-        }
-        self.remove_listener();
-        if self.hydration_complete {
-            // A drop cannot report what a postLoad listener throws.
-            let _ = self.em.get_unit_of_work().hydration_complete();
-        }
+        self.em
+            .get_event_manager()
+            .remove_event_listener(&[events::ON_CLEAR], &self.listener);
     }
 }
 
@@ -257,7 +238,15 @@ impl Iterable {
     ) -> Self {
         let slot: Slot = Arc::default();
         let rows = Rows::Fetched(rows.into_iter());
-        let generator = generate(em, hydration_mode, rows, rsm, hints, extra, slot.clone());
+        let generator = generate(
+            em,
+            Hydrator::BuiltIn(hydration_mode),
+            rows,
+            rsm,
+            hints,
+            extra,
+            slot.clone(),
+        );
         Self {
             slot,
             generator: Some(Box::pin(generator)),
@@ -265,25 +254,36 @@ impl Iterable {
         }
     }
 
-    /// The iterable of a hydrator that extends the one of
-    /// `hydration_mode`. `prepare` runs before the first row.
-    pub(crate) fn extended(
-        prepare: impl FnOnce() -> Result<ExtendedHydrator, Thrown> + Send + 'static,
+    /// `$hydrator->toIterable($stmt, $rsm, $hints)` over the rows that a
+    /// query fetched, for a hydrator that
+    /// `EntityManagerInterface::newHydrator()` gave: `hints_array` are the
+    /// hints as the hydrator gets them. Its `hydrateRow()` (or that of the
+    /// built-in hydrator it extends) hydrates the rows.
+    pub fn with_hydrator(
+        hydrator: Box<dyn AbstractHydrator>,
         em: Arc<dyn EntityManagerInterface>,
-        hydration_mode: i64,
         rows: Vec<PhpArray>,
         rsm: ResultSetMapping,
+        mut hints_array: PhpArray,
         hints: Hints,
         extra: HydrationHints,
     ) -> Self {
-        let mut iterable = Self::new(em, hydration_mode, rows, rsm, hints, extra);
-        iterable.generator = iterable.generator.map(|generator| -> Generator {
-            Box::pin(async move {
-                let _extended = prepare()?;
-                generator.await
-            })
-        });
-        iterable
+        let built_in_mode = hydrator.built_in_mode();
+        hints_array.insert(HINT_INTERNAL_ITERATION, Value::Bool(true));
+        // It runs before the first row.
+        let prepare = {
+            let (em, rsm) = (em.clone(), rsm.clone());
+            move || ExtendedHydrator::prepare(hydrator, em, rsm, hints_array)
+        };
+        let slot: Slot = Arc::default();
+        let rows = Rows::Fetched(rows.into_iter());
+        let hydrator = Hydrator::Extended(Box::new(prepare), built_in_mode);
+        let generator = generate(em, hydrator, rows, rsm, hints, extra, slot.clone());
+        Self {
+            slot,
+            generator: Some(Box::pin(generator)),
+            feed: None,
+        }
     }
 
     /// `$em->newHydrator($hydrationMode)->toIterable($stmt, $rsm, $hints)`
@@ -299,7 +299,15 @@ impl Iterable {
         let slot: Slot = Arc::default();
         let feed: Arc<Mutex<Feed>> = Arc::default();
         let rows = Rows::Fed(feed.clone());
-        let generator = generate(em, hydration_mode, rows, rsm, hints, extra, slot.clone());
+        let generator = generate(
+            em,
+            Hydrator::BuiltIn(hydration_mode),
+            rows,
+            rsm,
+            hints,
+            extra,
+            slot.clone(),
+        );
         Self {
             slot,
             generator: Some(Box::pin(generator)),
@@ -418,14 +426,51 @@ impl Iterable {
     }
 }
 
-/// The generator's body.
-#[allow(
-    clippy::too_many_lines,
-    reason = "toIterable() with each hydrator's hydrateRowData()"
-)]
+/// The hydrator of an iterable.
+enum Hydrator {
+    BuiltIn(i64),
+    /// A hydrator of the application, with the mode of the built-in one that
+    /// it extends.
+    Extended(
+        Box<dyn FnOnce() -> Result<ExtendedHydrator, Thrown> + Send>,
+        Option<i64>,
+    ),
+}
+
+/// The generator's body: the loop of `toIterable()` for a hydrator. `$row`
+/// is each row, `$hydrated` its result, in a section of its own. The value
+/// is the outcome of the loop.
+macro_rules! iterate {
+    ($em:ident, $rows:ident, $yielder:ident, | $row:ident | $hydrated:expr) => {{
+        let mut outcome = Ok(());
+        loop {
+            let $row = match $rows.next().await {
+                Ok(Some(row)) => row,
+                Ok(None) => break,
+                Err(e) => {
+                    outcome = Err(e);
+                    break;
+                }
+            };
+            let section = $em.get_unit_of_work().hydration_section();
+            let hydrated: Result<PhpArray, Thrown> = $hydrated;
+            match section.leave(hydrated) {
+                Ok(result) => $yielder.yield_row(result).await,
+                Err(e) => {
+                    outcome = Err(e);
+                    break;
+                }
+            }
+        }
+        outcome
+    }};
+}
+
+/// `toIterable()`.
+#[allow(clippy::too_many_lines, reason = "toIterable() with each hydrator")]
 async fn generate(
     em: Arc<dyn EntityManagerInterface>,
-    hydration_mode: i64,
+    hydrator: Hydrator,
     mut rows: Rows,
     rsm: ResultSetMapping,
     mut hints: Hints,
@@ -441,96 +486,103 @@ async fn generate(
         index_by: !rsm.index_by_map.is_empty(),
         auto_key: 0,
     };
+    hints.internal_iteration = true;
 
     // $evm->addEventListener([Events::onClear], $this)
     let on_clear = Arc::new(OnClearListener::default());
     let listener: Arc<dyn EventListener> = on_clear.clone();
     em.get_event_manager()
         .add_event_listener(&[events::ON_CLEAR], listener.clone());
-    let mut guard = CleanupGuard {
+    let guard = CleanupGuard {
         em: em.clone(),
         listener,
-        hydration_complete: matches!(hydration_mode, HYDRATE_OBJECT | HYDRATE_SIMPLEOBJECT),
-        done: false,
     };
+    let is_cleared = || on_clear.cleared.swap(false, Ordering::SeqCst);
 
-    match hydration_mode {
-        HYDRATE_OBJECT => {
+    let (mut extended, built_in_mode) = match hydrator {
+        Hydrator::BuiltIn(mode) => (None, Some(mode)),
+        Hydrator::Extended(prepare, mode) => (Some(prepare()?), mode),
+    };
+    let force = hints.force_dbal_type_conversion;
+
+    match (built_in_mode, &mut extended) {
+        (Some(HYDRATE_OBJECT), extended) => {
             let mut hydrator = ObjectHydrator::new(
                 &em,
                 &rsm,
                 &mut hints,
                 extra.defer_eager_load,
                 extra.collection,
+                extended.as_mut(),
             );
-            if let Err(e) = hydrator.prepare() {
-                // prepare() runs before the generator's try: no cleanup.
-                guard.done = true;
-                return Err(e);
-            }
-            let mut outcome = Ok(());
-            loop {
-                let row = match rows.next().await {
-                    Ok(Some(row)) => row,
-                    Ok(None) => break,
-                    Err(e) => {
-                        outcome = Err(e);
-                        break;
-                    }
-                };
-                if on_clear.cleared.swap(false, Ordering::SeqCst) {
+            // prepare() runs before the generator's try: no cleanup.
+            hydrator.prepare()?;
+            let outcome = iterate!(em, rows, yielder, |row| {
+                if is_cleared() {
                     hydrator.on_clear();
                 }
                 let mut result = PhpArray::new();
-                if let Err(e) = hydrator.hydrate_row_data(&row, &mut result).await {
-                    outcome = Err(e);
-                    break;
-                }
-                hydrator.cleanup_after_row_iteration();
-                yielder.yield_row(result).await;
-            }
+                let hydrated = hydrator.hydrate_row(&row, &mut result).await;
+                hydrated.map(|()| {
+                    hydrator.cleanup_after_row_iteration();
+                    result
+                })
+            });
             // finally { $this->cleanup(); }
-            guard.remove_listener();
-            guard.done = true;
-            let cleanup = hydrator.cleanup().await;
-            outcome?;
-            cleanup?;
+            drop(guard);
+            let section = em.get_unit_of_work().hydration_section();
+            let cleaned = hydrator.cleanup().await;
+            section.leave(cleaned)?;
+            outcome
         }
-        HYDRATE_ARRAY => {
-            let mut hydrator = ArrayHydrator::new(&em, &rsm, hints.force_dbal_type_conversion);
-            hydrator.prepare();
-            while let Some(row) = rows.next().await? {
-                let mut result = PhpArray::new();
-                hydrator.hydrate_row_data(&row, &mut result)?;
-                yielder.yield_row(result).await;
-            }
+        (Some(HYDRATE_SIMPLEOBJECT), extended) => {
+            let mut hydrator =
+                SimpleObjectHydrator::prepare(&em, &rsm, &mut hints, None, extended.as_mut())?;
+            let outcome = iterate!(em, rows, yielder, |row| {
+                let entity = hydrator.hydrate_row(row).await;
+                entity.map(|entity| PhpArray::list([Value::Object(entity)]))
+            });
+            drop(guard);
+            let section = em.get_unit_of_work().hydration_section();
+            let cleaned = hydrator.cleanup().await;
+            section.leave(cleaned)?;
+            outcome
         }
-        HYDRATE_SCALAR => {
-            let mut columns = Columns::new(&em, &rsm, hints.force_dbal_type_conversion);
-            while let Some(row) = rows.next().await? {
-                let mut result = PhpArray::new();
-                let _ = result.push(Value::Array(columns.gather_scalar_row_data(&row)?));
-                yielder.yield_row(result).await;
-            }
-        }
-        HYDRATE_SIMPLEOBJECT => {
-            while let Some(row) = rows.next().await? {
-                let entities = hydrate_all(&em, vec![row], &rsm, &mut hints, None).await?;
-                let mut result = PhpArray::new();
-                for entity in entities {
-                    let _ = result.push(Value::Object(entity));
+        (mode, extended) => {
+            let outcome = match (mode, extended.as_mut()) {
+                (Some(HYDRATE_ARRAY), extended) => {
+                    let mut hydrator = ArrayHydrator::new(&em, &rsm, force, extended);
+                    hydrator.prepare(true);
+                    iterate!(em, rows, yielder, |row| {
+                        hydrator.hydrate_row(&row).map(|()| hydrator.take_result())
+                    })
                 }
-                yielder.yield_row(result).await;
-            }
-        }
-        _ => {
-            return Err(Thrown::new(
-                HYDRATION_EXCEPTION,
-                "hydrateRowData() not implemented by this hydrator.",
-                0,
-            ));
+                (Some(HYDRATE_SCALAR), extended) => {
+                    let mut hydrator = ScalarHydrator::new(&em, &rsm, force, extended);
+                    iterate!(em, rows, yielder, |row| {
+                        let mut result = PhpArray::new();
+                        hydrator.hydrate_row(&row, &mut result).map(|()| result)
+                    })
+                }
+                (None, Some(extended)) => iterate!(em, rows, yielder, |row| {
+                    if is_cleared() {
+                        extended.on_clear();
+                    }
+                    extended.hydrate_single_row(&row)
+                }),
+                _ => iterate!(em, rows, yielder, |_row| {
+                    Err(Thrown::new(
+                        HYDRATION_EXCEPTION,
+                        "hydrateRow() not implemented by this hydrator.",
+                        0,
+                    ))
+                }),
+            };
+            drop(guard);
+            let section = em.get_unit_of_work().hydration_section();
+            let cleaned = extended.as_mut().map_or(Ok(()), ExtendedHydrator::cleanup);
+            section.leave(cleaned)?;
+            outcome
         }
     }
-    drop(guard);
-    Ok(())
 }

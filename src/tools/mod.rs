@@ -9,6 +9,7 @@ pub mod console;
 pub mod debug;
 pub mod debug_unit_of_work_listener;
 pub mod event;
+mod experimental_schema_tool;
 pub mod pagination;
 pub mod resolve_target_entity_listener;
 pub mod schema_tool;
