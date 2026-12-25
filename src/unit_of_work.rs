@@ -23,6 +23,7 @@ use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Handle, Key, Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_collections::ArrayCollection;
 use php2rs_doctrine_dbal::LockMode;
+use php2rs_doctrine_dbal::driver::poll_now;
 use php2rs_doctrine_event_manager::EventManagerInterface;
 
 use crate::cache::{CachedCollectionPersister, CachedEntityPersister};
@@ -798,16 +799,13 @@ impl UnitOfWork {
         class: &Arc<ClassMetadata>,
         entity: &Object,
     ) -> Result<(), Thrown> {
-        let mut future = self.compute_change_set(class, entity);
-        let mut context = std::task::Context::from_waker(std::task::Waker::noop());
-        match future.as_mut().poll(&mut context) {
-            std::task::Poll::Ready(result) => result,
-            std::task::Poll::Pending => Err(Thrown::new(
+        poll_now(self.compute_change_set(class, entity)).unwrap_or_else(|| {
+            Err(Thrown::new(
                 "LogicException",
                 "computeChangeSet() has to wait on the database, which a listener's synchronous call cannot do",
                 0,
-            )),
-        }
+            ))
+        })
     }
 
     #[allow(clippy::too_many_lines, reason = "computeChangeSet(), in its order")]
