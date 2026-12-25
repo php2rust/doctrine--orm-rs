@@ -1220,27 +1220,23 @@ fn foreign_keys_of_a_replaced_table() {
         (true, false, 1),
         (true, true, 1),
     ] {
+        let em = get_test_entity_manager();
+        em.get_configuration()
+            .set_use_dbal_editor_api(use_dbal_editor_api);
+        if replace {
+            add_listener(
+                &em,
+                &[tool_events::POST_GENERATE_SCHEMA_TABLE],
+                Arc::new(SameNameTableListener),
+            );
+        }
+
+        let schema = schema_of(&em, &[CMS_USER, CMS_ADDRESS]);
+        let table = schema.get_table("cms_addresses").unwrap();
         assert_eq!(
             expected,
-            count_address_foreign_keys(use_dbal_editor_api, replace),
+            table.get_foreign_keys().len(),
             "editor API: {use_dbal_editor_api}, replaced: {replace}"
         );
     }
-}
-
-fn count_address_foreign_keys(use_dbal_editor_api: bool, replace: bool) -> usize {
-    let em = get_test_entity_manager();
-    em.get_configuration()
-        .set_use_dbal_editor_api(use_dbal_editor_api);
-    if replace {
-        add_listener(
-            &em,
-            &[tool_events::POST_GENERATE_SCHEMA_TABLE],
-            Arc::new(SameNameTableListener),
-        );
-    }
-
-    let schema = schema_of(&em, &[CMS_USER, CMS_ADDRESS]);
-    let table = schema.get_table("cms_addresses").unwrap();
-    table.get_foreign_keys().len()
 }
