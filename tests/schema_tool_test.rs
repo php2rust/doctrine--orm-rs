@@ -1185,3 +1185,62 @@ fn testOverwritingTableInListener() {
         "The original table should have been overwritten by the listener, so cms_address table should not exist.",
     );
 }
+
+/// A listener that replaces the table `cms_addresses` by one of the same
+/// name and columns.
+struct SameNameTableListener;
+
+impl EventListener for SameNameTableListener {
+    fn call(&self, _event_name: &str, event_args: &dyn EventArgs) -> Result<(), ListenerError> {
+        let any: &dyn Any = event_args;
+        let event_args = any
+            .downcast_ref::<GenerateSchemaTableEventArgs>()
+            .expect("GenerateSchemaTableEventArgs");
+        let copy = event_args.with_class_table(|table| table.clone()).unwrap();
+        if copy
+            .get_object_name()
+            .unwrap()
+            .to_string()
+            .contains("addresses")
+        {
+            event_args.set_class_table(copy);
+        }
+        Ok(())
+    }
+}
+
+/// The foreign keys of a table that a listener replaced. In PHP 8.4.27 the
+/// new table does not have them with `useDbalEditorApi` off (they go to the
+/// old object), and has them with it on.
+#[test]
+fn foreign_keys_of_a_replaced_table() {
+    for (use_dbal_editor_api, replace, expected) in [
+        (false, false, 1),
+        (false, true, 0),
+        (true, false, 1),
+        (true, true, 1),
+    ] {
+        assert_eq!(
+            expected,
+            count_address_foreign_keys(use_dbal_editor_api, replace),
+            "editor API: {use_dbal_editor_api}, replaced: {replace}"
+        );
+    }
+}
+
+fn count_address_foreign_keys(use_dbal_editor_api: bool, replace: bool) -> usize {
+    let em = get_test_entity_manager();
+    em.get_configuration()
+        .set_use_dbal_editor_api(use_dbal_editor_api);
+    if replace {
+        add_listener(
+            &em,
+            &[tool_events::POST_GENERATE_SCHEMA_TABLE],
+            Arc::new(SameNameTableListener),
+        );
+    }
+
+    let schema = schema_of(&em, &[CMS_USER, CMS_ADDRESS]);
+    let table = schema.get_table("cms_addresses").unwrap();
+    table.get_foreign_keys().len()
+}

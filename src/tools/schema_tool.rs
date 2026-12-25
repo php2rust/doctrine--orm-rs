@@ -2,14 +2,15 @@
 //! on `ClassMetadata` class descriptors.
 //!
 //! The schema comes from DBAL's (deprecated) table API, as upstream's
-//! default (`useDbalEditorApi` off) does.
+//! default (`useDbalEditorApi` off) does. With `useDbalEditorApi` on, only
+//! the foreign keys of the associations are added as upstream's editor code
+//! adds them: to the table that has the name.
 //! `getUpdateSchemaSql()` introspects the tables of the target schema that
 //! the connection's schema assets filter leaves out one by one, instead of
-//! swapping the filter (the connection's configuration cannot change). A
-//! foreign key of a table that a
-//! `postGenerateSchemaTable` listener replaced, or that the listener's new
-//! schema does not have, is not added (upstream adds it to the detached
-//! table). `dropSchema()` drops the tables of the classes
+//! swapping the filter (the connection's configuration cannot change). With
+//! `useDbalEditorApi` off, a table that a `postGenerateSchemaTable` listener
+//! replaced does not get the foreign keys, as in PHP: upstream adds them to
+//! the old table object. `dropSchema()` drops the tables of the classes
 //! without introspecting the database first (the statements that fail
 //! are ignored, as upstream ignores them).
 //!
@@ -22,8 +23,8 @@ use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::ParameterTypes;
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
 use php2rs_doctrine_dbal::schema::{
-    AbstractSchemaManager as _, ComparatorConfig, Index, IndexType, Schema, SchemaManager,
-    Sequence, Table,
+    AbstractSchemaManager as _, ComparatorConfig, ForeignKeyConstraint, Index, IndexType, Schema,
+    SchemaManager, Sequence, Table,
 };
 
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -393,6 +394,7 @@ impl SchemaTool {
 
         let event_manager = self.em.get_event_manager();
         let mut detached_tables: Vec<String> = Vec::new();
+        let use_dbal_editor_api = self.em.get_configuration().get_use_dbal_editor_api();
 
         for class_metadata in classes {
             let class = class_metadata.read().clone();
@@ -628,8 +630,31 @@ impl SchemaTool {
             if blacklisted_fks.contains(&fk.composite_name) {
                 continue;
             }
-            // The table a listener replaced, or that a new schema does not
-            // have, is no longer in the schema.
+            if use_dbal_editor_api {
+                // the table might have been dropped by a listener, so we ignore this error
+                let Ok(table_name) = schema.get_table(&fk.table).and_then(Table::get_object_name)
+                else {
+                    continue;
+                };
+                let constraint = ForeignKeyConstraint::new(
+                    fk.local_columns,
+                    &fk.foreign_table_name,
+                    fk.foreign_columns,
+                    fk.name.as_deref().unwrap_or_default(),
+                    fk.fk_options,
+                )
+                .map_err(|e| dbal(&e))?;
+                schema = schema
+                    .edit()
+                    .modify_table(&table_name, |table| {
+                        table.add_foreign_key_constraint(constraint)
+                    })
+                    .create()
+                    .map_err(|e| dbal(&e))?;
+                continue;
+            }
+            // Upstream adds the constraint to its table object, which is not
+            // in the schema when a listener replaced it.
             if detached_tables.contains(&fk.table) {
                 continue;
             }
