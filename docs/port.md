@@ -424,6 +424,15 @@ Persistence, not reproduced and so not claimed:
   $var` as the object's `properties()`: entity objects give their
   initialized properties under plain names. `dump()` prints that export. `Proxy\Autoloader::resolveFile()`
   is ported, not `register()` (no PHP class is loaded).
+- A hydrator class that extends a built-in one (`extends ObjectHydrator`)
+  gives the mode of its parent from `AbstractHydrator::built_in_mode()`.
+  A query then hydrates with that mode, between the class's `prepare()`
+  and `cleanup()`. These get a statement without rows, because the query
+  already read them.
+- `UnitOfWork::set_entity_change_set()` stands for a write through the
+  reference that `getEntityChangeSet()` returns.
+  `SqlFilter::get_entity_manager()` stands for the bound closure that
+  reads the private `$em` in a subclass.
 - `SchemaTool` turns a time-related `default` given as the platform's
   SQL (`CURRENT_TIMESTAMP`, `CURRENT_TIME`, `CURRENT_DATE`) into DBAL's
   default expression, with the ORM's deprecation; the XML driver's

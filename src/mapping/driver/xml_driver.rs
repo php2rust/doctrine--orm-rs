@@ -105,6 +105,21 @@ impl XmlElement {
             .collect()
     }
 
+    /// `$element->children($namespace)`: the child elements in the
+    /// namespace with this URI. An extension of the mapping format has its
+    /// elements in its own namespace.
+    pub fn children_in(&self, namespace: &str) -> Vec<Self> {
+        self.document
+            .children(self.node)
+            .iter()
+            .filter(|&&child| {
+                self.document.node_type(child) == NodeType::Element
+                    && self.document.namespace_uri(child) == Some(namespace)
+            })
+            .map(|&child| self.at(child))
+            .collect()
+    }
+
     /// `$element->$name`, iterated: the child elements of that name.
     pub fn children_named(&self, name: &str) -> Vec<Self> {
         self.children()

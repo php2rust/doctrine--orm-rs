@@ -80,6 +80,10 @@ pub trait AbstractHydrator: Send {
         ))
     }
 
+    /// Executes one-time cleanup tasks at the end of a hydration that was
+    /// initiated through [`hydrate_all`] or [`to_iterable`].
+    fn cleanup(&mut self, _context: &mut HydrationContext<'_, '_>) {}
+
     /// Executes one-time cleanup tasks at the end of a row iteration.
     fn cleanup_after_row_iteration(&mut self) {}
 
@@ -87,8 +91,10 @@ pub trait AbstractHydrator: Send {
     /// decrease memory consumption.
     fn on_clear(&mut self) {}
 
-    /// The hydration mode of a built-in hydrator ([`BuiltInHydrator`]):
-    /// a query hydrates its rows with `hydration::hydrate()` then.
+    /// The hydration mode of a built-in hydrator ([`BuiltInHydrator`]), or
+    /// of a class that extends one: a query hydrates its rows with
+    /// `hydration::hydrate()` then, between [`Self::prepare`] and
+    /// [`Self::cleanup`].
     fn built_in_mode(&self) -> Option<i64> {
         None
     }
@@ -214,6 +220,65 @@ pub(crate) fn hydrate_fetched(
     hydrate_all(hydrator, em, &mut stmt, result_set_mapping, hints)
 }
 
+/// A hydrator of a class that extends a built-in one, for a query that
+/// hydrates its rows with `hydration::hydrate()` or an iterable: its
+/// `prepare()`, and its `cleanup()` when this is dropped. Both get a
+/// statement that has no rows, because the query already read them.
+pub(crate) struct ExtendedHydrator {
+    hydrator: Box<dyn AbstractHydrator>,
+    em: Arc<dyn EntityManagerInterface>,
+    rsm: ResultSetMapping,
+    hints: PhpArray,
+    is_prepared: bool,
+}
+
+impl ExtendedHydrator {
+    pub(crate) fn prepare(
+        hydrator: Box<dyn AbstractHydrator>,
+        em: Arc<dyn EntityManagerInterface>,
+        rsm: ResultSetMapping,
+        hints: PhpArray,
+    ) -> Result<Self, Thrown> {
+        let mut extended = Self {
+            hydrator,
+            em,
+            rsm,
+            hints,
+            is_prepared: false,
+        };
+        extended.run(|hydrator, context| hydrator.prepare(context))?;
+        extended.is_prepared = true;
+        Ok(extended)
+    }
+
+    fn run<T>(
+        &mut self,
+        step: impl FnOnce(&mut dyn AbstractHydrator, &mut HydrationContext<'_, '_>) -> T,
+    ) -> T {
+        let connection = self.em.get_connection().clone();
+        let rows = FetchedRows {
+            rows: VecDeque::new(),
+            column_count: 0,
+        };
+        let mut stmt = DbalResult::new(Box::new(rows), &connection);
+        let mut context = HydrationContext {
+            em: self.em.clone(),
+            stmt: &mut stmt,
+            rsm: &self.rsm,
+            hints: self.hints.clone(),
+        };
+        step(&mut *self.hydrator, &mut context)
+    }
+}
+
+impl Drop for ExtendedHydrator {
+    fn drop(&mut self) {
+        if self.is_prepared {
+            self.run(|hydrator, context| hydrator.cleanup(context));
+        }
+    }
+}
+
 /// `new $class($em)` for a hydrator class.
 pub type HydratorConstructor =
     Arc<dyn Fn(&Arc<dyn EntityManagerInterface>) -> Box<dyn AbstractHydrator> + Send + Sync>;
@@ -277,7 +342,12 @@ fn add_listener(em: &dyn EntityManagerInterface) -> Arc<OnClearListener> {
 }
 
 /// `cleanup()`: frees the statement and removes the listener.
-fn cleanup(context: &mut HydrationContext<'_, '_>, listener: &Arc<OnClearListener>) {
+fn cleanup(
+    hydrator: &mut dyn AbstractHydrator,
+    context: &mut HydrationContext<'_, '_>,
+    listener: &Arc<OnClearListener>,
+) {
+    hydrator.cleanup(context);
     context.stmt.free();
     let as_listener: Arc<dyn EventListener> = listener.clone();
     context
@@ -305,7 +375,7 @@ pub fn hydrate_all(
     hydrator.prepare(&mut context)?;
 
     let result = hydrator.hydrate_all_data(&mut context);
-    cleanup(&mut context, &listener);
+    cleanup(hydrator, &mut context, &listener);
 
     result
 }
@@ -352,7 +422,7 @@ impl ToIterable<'_, '_, '_> {
         if !self.finished {
             self.finished = true;
             if let Some(listener) = &self.listener {
-                cleanup(&mut self.context, listener);
+                cleanup(self.hydrator, &mut self.context, listener);
             }
         }
     }

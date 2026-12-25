@@ -337,6 +337,12 @@ impl SqlFilter {
         php_value::serialize::serialize(&Value::Array(parameters))
     }
 
+    /// `$this->em`: the entity manager of the filter. Subclasses of
+    /// `SQLFilter` read this private property with a bound closure.
+    pub fn get_entity_manager(&self) -> Result<Arc<dyn EntityManagerInterface>, Thrown> {
+        self.em()
+    }
+
     /// Returns the database connection used by the entity manager
     /// (protected upstream).
     pub fn get_connection(&self) -> Result<Arc<Connection>, Thrown> {

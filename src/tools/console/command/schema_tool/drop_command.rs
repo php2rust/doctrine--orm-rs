@@ -86,7 +86,7 @@ impl CommandHandler for DropCommand {
                     if is_full_database_drop {
                         block_on(schema_tool.get_drop_database_sql())?.map_err(thrown)
                     } else {
-                        schema_tool.get_drop_schema_sql(metadatas).map_err(thrown)
+                        block_on(schema_tool.get_drop_schema_sql(metadatas))?.map_err(thrown)
                     }
                 };
                 let mut ui = SymfonyStyle::new(input, output)?;
