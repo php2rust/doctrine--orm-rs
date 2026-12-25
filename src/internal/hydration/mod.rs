@@ -35,7 +35,7 @@ pub use custom_hydrator::{
     AbstractHydrator, BuiltInHydrator, HydrationContext, HydratorConstructor, ToIterable,
     hydrate_all as hydrate_all_with, register_hydrator_class, to_iterable as to_iterable_with,
 };
-pub(crate) use custom_hydrator::{hydrate_fetched, new_hydrator_of_class};
+pub(crate) use custom_hydrator::{ExtendedHydrator, hydrate_fetched, new_hydrator_of_class};
 pub use iterable::Iterable;
 use object_hydrator::ObjectHydrator;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};

@@ -130,7 +130,7 @@ impl SchemaTool {
     /// was issued for all classes of the schema and some probably just
     /// don't exist.
     pub async fn drop_schema(&self, classes: &[Arc<ClassMetadata>]) -> Result<(), Thrown> {
-        let drop_schema_sql = self.get_drop_schema_sql(classes)?;
+        let drop_schema_sql = self.get_drop_schema_sql(classes).await?;
         let conn = self.em.get_connection();
         for sql in drop_schema_sql {
             let _ = conn
@@ -167,12 +167,64 @@ impl SchemaTool {
     }
 
     /// Gets SQL to drop the tables defined by the passed classes.
-    pub fn get_drop_schema_sql(
+    ///
+    /// Only the tables and the sequences that the database has are part of
+    /// it.
+    pub async fn get_drop_schema_sql(
         &self,
         classes: &[Arc<ClassMetadata>],
     ) -> Result<Vec<String>, Thrown> {
-        let schema = self.get_schema_from_metadata(classes)?;
+        let mut schema = self.get_schema_from_metadata(classes)?;
+        let conn = self.em.get_connection();
+        let schema_manager = conn.create_schema_manager().await.map_err(|e| dbal(&e))?;
+        let deployed_schema = schema_manager
+            .introspect_schema()
+            .await
+            .map_err(|e| dbal(&e))?;
+
+        let tables: Vec<_> = schema.get_tables().iter().map(|t| t.get_name()).collect();
+        for table in tables {
+            if !deployed_schema.has_table(&table) {
+                schema.drop_table(&table).map_err(|e| dbal(&e))?;
+            }
+        }
+        if self.platform().supports_sequences() {
+            Self::keep_deployed_sequences(&mut schema, &deployed_schema)?;
+        }
         schema.to_drop_sql(self.platform()).map_err(|e| dbal(&e))
+    }
+
+    /// Removes the sequences that the database does not have, and adds
+    /// those of its primary keys.
+    fn keep_deployed_sequences(
+        schema: &mut Schema,
+        deployed_schema: &Schema,
+    ) -> Result<(), Thrown> {
+        let sequences = schema.get_sequences();
+        let sequences: Vec<_> = sequences.iter().map(|s| s.get_name()).collect();
+        for sequence in sequences {
+            if !deployed_schema.has_sequence(&sequence) {
+                schema.drop_sequence(&sequence);
+            }
+        }
+
+        let mut key_sequences = Vec::new();
+        for table in schema.get_tables() {
+            let primary_key = table.get_primary_key_constraint().map_err(|e| dbal(&e))?;
+            if let Some(primary_key) = primary_key
+                && let [column] = primary_key.get_column_names()
+            {
+                key_sequences.push(format!("{}_{}_seq", table.get_name(), column));
+            }
+        }
+        for sequence in key_sequences {
+            if deployed_schema.has_sequence(&sequence) && !schema.has_sequence(&sequence) {
+                schema
+                    .create_sequence(&sequence, 1, 1)
+                    .map_err(|e| dbal(&e))?;
+            }
+        }
+        Ok(())
     }
 
     /// Updates the database schema of the given classes by comparing the

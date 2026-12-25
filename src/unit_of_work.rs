@@ -750,6 +750,12 @@ impl UnitOfWork {
             .map_or_default(Handle::get)
     }
 
+    /// Writes the changeset for an entity: PHP code does it through the
+    /// reference that `getEntityChangeSet()` returns.
+    pub fn set_entity_change_set(&self, entity: &Object, change_set: PhpArray) {
+        self.st().set_change_set(object_id(entity), change_set);
+    }
+
     /// Computes the changes that happened to a single entity.
     ///
     /// Modifies/populates the following properties:

@@ -6,6 +6,7 @@
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Thrown, Value};
 use php2rs_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType, types};
+use php2rs_doctrine_persistence::php_reflection::class_exists;
 
 use super::identifier_flattener::backed_value;
 use super::to_text;
@@ -203,7 +204,9 @@ fn convert_individual_value(
     if super::identifier_flattener::is_backed_enum(object.as_ref()) {
         return Ok(vec![backed_value(value.clone())]);
     }
-    if em.is_transient(object.class())? {
+    // The class of a value object, such as a UUID, can be a Rust type that
+    // has no description for reflection: it is not an entity.
+    if !class_exists(object.class()) || em.is_transient(object.class())? {
         return Ok(vec![value.clone()]);
     }
     let class = em.get_class_metadata(object.class())?;

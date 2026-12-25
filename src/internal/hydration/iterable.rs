@@ -30,6 +30,7 @@ use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 
 use super::abstract_hydrator::{Columns, HYDRATION_EXCEPTION};
 use super::array_hydrator::ArrayHydrator;
+use super::custom_hydrator::ExtendedHydrator;
 use super::object_hydrator::ObjectHydrator;
 use super::{HydrationHints, hydrate_all};
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -262,6 +263,27 @@ impl Iterable {
             generator: Some(Box::pin(generator)),
             feed: None,
         }
+    }
+
+    /// The iterable of a hydrator that extends the one of
+    /// `hydration_mode`. `prepare` runs before the first row.
+    pub(crate) fn extended(
+        prepare: impl FnOnce() -> Result<ExtendedHydrator, Thrown> + Send + 'static,
+        em: Arc<dyn EntityManagerInterface>,
+        hydration_mode: i64,
+        rows: Vec<PhpArray>,
+        rsm: ResultSetMapping,
+        hints: Hints,
+        extra: HydrationHints,
+    ) -> Self {
+        let mut iterable = Self::new(em, hydration_mode, rows, rsm, hints, extra);
+        iterable.generator = iterable.generator.map(|generator| -> Generator {
+            Box::pin(async move {
+                let _extended = prepare()?;
+                generator.await
+            })
+        });
+        iterable
     }
 
     /// `$em->newHydrator($hydrationMode)->toIterable($stmt, $rsm, $hints)`

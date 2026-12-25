@@ -355,6 +355,7 @@ mod enum_property_accessor_test;
 mod enum_test;
 mod exception_classes_test;
 mod expr_test;
+mod extension_points_test;
 mod extra_lazy_collection_test;
 mod field_builder_test;
 mod field_mapping_test;
