@@ -9,7 +9,7 @@
 )]
 #![allow(non_snake_case)]
 
-use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_compatibility_tools::value::{Object, Value};
 use php2rs_doctrine_orm::mapping::property_accessors::create_property_accessor;
 use php2rs_doctrine_orm::object::EntityObject;
 
@@ -43,48 +43,56 @@ fn testSetNullWithoutDefault() {
     assert_eq!(Value::Null, accessor.get_value(&object).unwrap());
 }
 
-/// Not in the upstream test: PHP 8.4.27 runs the initializer of a lazy
-/// ghost in `getValue()` and in `setValue(null)`, and not for a property
-/// that has a value.
-#[test]
-fn lazy_ghost_is_initialized() {
+/// The ghost of the test, and whether it is an uninitialized lazy object.
+fn lazy_ghost() -> Object {
     models::register();
-    let accessor = create_property_accessor(TYPED_CLASS, "property").unwrap();
-    let ghost = || {
-        EntityObject::new_lazy_ghost(TYPED_CLASS, |object| {
-            let entity = object.downcast_ref::<EntityObject>().unwrap();
-            entity.set("property", Value::Int(7));
-            Ok(())
-        })
-        .unwrap()
-    };
-    let is_lazy = |object: &Object| {
+    EntityObject::new_lazy_ghost(TYPED_CLASS, |object| {
         let entity = object.downcast_ref::<EntityObject>().unwrap();
-        entity.is_uninitialized_lazy_object()
-    };
+        entity.set("property", Value::Int(42));
+        Ok(())
+    })
+    .unwrap()
+}
 
-    let object = ghost();
-    assert_eq!(Value::Int(7), accessor.get_value(&object).unwrap());
-    assert!(!is_lazy(&object));
+fn is_lazy(object: &Object) -> bool {
+    let entity = object.downcast_ref::<EntityObject>().unwrap();
+    entity.is_uninitialized_lazy_object()
+}
 
-    let object = ghost();
-    accessor.set_value(&object, Value::Null).unwrap();
-    assert!(!is_lazy(&object));
+#[test]
+fn testGetValueDoesNotInitializeALazyObject() {
+    let object = lazy_ghost();
+
+    let accessor = create_property_accessor(TYPED_CLASS, "property").unwrap();
+
+    assert!(is_lazy(&object));
     assert_eq!(Value::Null, accessor.get_value(&object).unwrap());
+    assert!(is_lazy(&object), "getValue() initialized the lazy object");
+}
 
-    let object = ghost();
+#[test]
+fn testSetNullDoesNotInitializeALazyObject() {
+    let object = lazy_ghost();
+
+    let accessor = create_property_accessor(TYPED_CLASS, "property").unwrap();
+
+    assert!(is_lazy(&object));
+    accessor.set_value(&object, Value::Null).unwrap();
+    assert!(
+        is_lazy(&object),
+        "setValue(null) initialized the lazy object"
+    );
+}
+
+/// Not in the upstream test: a value makes the property not lazy.
+#[test]
+fn set_value_completes_a_lazy_object() {
+    let object = lazy_ghost();
+    let accessor = create_property_accessor(TYPED_CLASS, "property").unwrap();
+
     accessor.set_value(&object, Value::Int(5)).unwrap();
+
     // The class has no other lazy property, so the object is complete.
     assert!(!is_lazy(&object));
     assert_eq!(Value::Int(5), accessor.get_value(&object).unwrap());
-
-    let failing: Object = EntityObject::new_lazy_ghost(TYPED_CLASS, |_| {
-        Err(Thrown::new("RuntimeException", "x", 0))
-    })
-    .unwrap();
-    assert_eq!(
-        "RuntimeException",
-        accessor.get_value(&failing).unwrap_err().class
-    );
-    assert!(is_lazy(&failing));
 }

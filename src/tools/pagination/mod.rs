@@ -37,7 +37,7 @@ pub use root_type_walker::RootTypeWalker;
 pub use row_number_over_function::RowNumberOverFunction;
 pub use where_in_walker::WhereInWalker;
 pub use window::Window;
-pub use window_page::{Page, WindowPage};
+pub use window_page::{Page, TotalCount, WindowPage};
 
 use crate::query::ast::IdentificationVariableDeclaration;
 

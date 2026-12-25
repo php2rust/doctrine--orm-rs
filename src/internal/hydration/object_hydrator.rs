@@ -12,10 +12,12 @@ use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_collections::ArrayCollection;
 
 use super::abstract_hydrator::{
-    Columns, RowData, empty_discriminator_value, invalid_discriminator_value,
+    Columns, RowData, RowIds, empty_discriminator_value, invalid_discriminator_value,
     missing_discriminator_column, missing_discriminator_meta_mapping_column,
-    parent_object_of_relation_not_found, value_key,
+    parent_object_of_relation_not_found, row_key,
 };
+use super::array_hydrator::root_element;
+use super::custom_hydrator::ExtendedHydrator;
 use crate::collection_object::ArrayCollectionObject;
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::object_id;
@@ -25,9 +27,49 @@ use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Hints, UnitOfWork};
 use crate::utility::to_text;
 
+/// The initialized collections, in the order of their keys in PHP's array.
+#[derive(Default)]
+struct InitializedCollections {
+    positions: HashMap<String, usize>,
+    /// Each collection with the object ids of its elements
+    /// (`$initializedCollectionElements`), to find already added elements
+    /// without searching the collection.
+    collections: Vec<(Arc<PersistentCollection>, HashSet<usize>)>,
+}
+
+impl InitializedCollections {
+    fn insert(&mut self, key: String, collection: Arc<PersistentCollection>, ids: HashSet<usize>) {
+        if let Some(position) = self.positions.get(&key) {
+            self.collections[*position] = (collection, ids);
+        } else {
+            self.positions.insert(key, self.collections.len());
+            self.collections.push((collection, ids));
+        }
+    }
+
+    fn get(&self, key: &str) -> Option<&Arc<PersistentCollection>> {
+        self.positions
+            .get(key)
+            .map(|position| &self.collections[*position].0)
+    }
+
+    /// Notes an element of a collection; whether it is a new one.
+    fn add_element(&mut self, key: &str, element: &Object) -> bool {
+        self.positions
+            .get(key)
+            .is_some_and(|position| self.collections[*position].1.insert(object_id(element)))
+    }
+
+    fn clear(&mut self) {
+        self.positions.clear();
+        self.collections.clear();
+    }
+}
+
 /// `ObjectHydrator`.
 pub(crate) struct ObjectHydrator<'a> {
     columns: Columns<'a>,
+    extended: Option<&'a mut ExtendedHydrator>,
     hints: &'a mut Hints,
     /// `$hints['collection']`: the collection the root entities go to.
     collection: Option<Arc<PersistentCollection>>,
@@ -35,13 +77,12 @@ pub(crate) struct ObjectHydrator<'a> {
     trigger_eager_loads: bool,
     root_identifier_map: HashMap<String, HashMap<String, Key>>,
     identifier_map: HashMap<String, HashMap<String, HashMap<String, Key>>>,
-    result_pointers: HashMap<String, Value>,
     id_template: HashMap<String, String>,
     result_counter: i64,
     root_aliases: HashSet<String>,
-    initialized_collections: Vec<(String, Arc<PersistentCollection>)>,
+    initialized_collections: InitializedCollections,
     uninitialized_collections: Vec<(String, Arc<PersistentCollection>)>,
-    existing_collections: HashSet<String>,
+    existing_collections: HashMap<String, Arc<PersistentCollection>>,
 }
 
 fn rsm_get<'r>(map: &'r crate::mapping::ordered_map::OrderedMap<String>, key: &str) -> &'r str {
@@ -58,6 +99,7 @@ impl<'a> ObjectHydrator<'a> {
         hints: &'a mut Hints,
         defer_eager_load_hint: Option<bool>,
         collection: Option<Arc<PersistentCollection>>,
+        extended: Option<&'a mut ExtendedHydrator>,
     ) -> Self {
         // prepare(): an unset HINT_DEFEREAGERLOAD becomes true
         hints.defer_eager_load = defer_eager_load_hint.is_none_or(|_| hints.defer_eager_load);
@@ -65,18 +107,18 @@ impl<'a> ObjectHydrator<'a> {
         let force = hints.force_dbal_type_conversion;
         Self {
             columns: Columns::new(em, rsm, force),
+            extended,
             hints,
             collection,
             trigger_eager_loads,
             root_identifier_map: HashMap::new(),
             identifier_map: HashMap::new(),
-            result_pointers: HashMap::new(),
             id_template: HashMap::new(),
             result_counter: 0,
             root_aliases: HashSet::new(),
-            initialized_collections: Vec::new(),
+            initialized_collections: InitializedCollections::default(),
             uninitialized_collections: Vec::new(),
-            existing_collections: HashSet::new(),
+            existing_collections: HashMap::new(),
         }
     }
 
@@ -174,6 +216,9 @@ impl<'a> ObjectHydrator<'a> {
 
     /// `cleanup()`.
     pub async fn cleanup(&mut self) -> Result<(), Thrown> {
+        if let Some(extended) = self.extended.as_deref_mut() {
+            extended.cleanup()?;
+        }
         self.cleanup_after_row_iteration();
         if self.trigger_eager_loads {
             self.uow().trigger_eager_loads().await?;
@@ -186,6 +231,9 @@ impl<'a> ObjectHydrator<'a> {
         for ids in self.identifier_map.values_mut() {
             ids.clear();
         }
+        if let Some(extended) = self.extended.as_deref_mut() {
+            extended.on_clear();
+        }
     }
 
     /// `cleanupAfterRowIteration()`.
@@ -195,14 +243,13 @@ impl<'a> ObjectHydrator<'a> {
         self.initialized_collections.clear();
         self.uninitialized_collections.clear();
         self.existing_collections.clear();
-        self.result_pointers.clear();
     }
 
     /// `hydrateAllData()`.
     pub async fn hydrate_all_data(&mut self, rows: Vec<PhpArray>) -> Result<PhpArray, Thrown> {
         let mut result = PhpArray::new();
         for row in rows {
-            self.hydrate_row_data(&row, &mut result).await?;
+            self.hydrate_row(&row, &mut result).await?;
         }
         self.finish_collections();
         Ok(result)
@@ -210,7 +257,7 @@ impl<'a> ObjectHydrator<'a> {
 
     /// Take snapshots from all newly initialized collections.
     pub fn finish_collections(&self) {
-        for (_, coll) in &self.initialized_collections {
+        for (coll, _) in &self.initialized_collections.collections {
             coll.take_snapshot();
         }
         for (_, coll) in &self.uninitialized_collections {
@@ -247,11 +294,12 @@ impl<'a> ObjectHydrator<'a> {
                 pc.set_dirty(false);
                 pc.set_initialized(true);
                 pc.with_unwrapped(ArrayCollection::clear);
-                self.initialized_collections.push((key, pc.clone()));
+                self.initialized_collections
+                    .insert(key, pc.clone(), HashSet::new());
             } else {
                 // Is already PersistentCollection, and DON'T REFRESH or
                 // FETCH-JOIN!
-                self.existing_collections.insert(key);
+                self.existing_collections.insert(key, pc.clone());
             }
             return Ok(pc);
         }
@@ -264,6 +312,11 @@ impl<'a> ObjectHydrator<'a> {
                 None => PhpArray::list([other.clone()]),
             },
         };
+        let element_ids = elements
+            .values()
+            .filter_map(Value::as_object)
+            .map(object_id)
+            .collect();
         let target_class = self.columns.get_class_metadata(&relation.target_entity)?;
         let pc = PersistentCollection::new(
             Some(self.em()),
@@ -276,7 +329,8 @@ impl<'a> ObjectHydrator<'a> {
             .set_field_value(entity, field_name, pc.value())?;
         self.uow()
             .set_original_entity_property(oid, field_name, pc.value());
-        self.initialized_collections.push((key, pc.clone()));
+        self.initialized_collections
+            .insert(key, pc.clone(), element_ids);
         Ok(pc)
     }
 
@@ -380,29 +434,44 @@ impl<'a> ObjectHydrator<'a> {
             .try_get_by_id_hash(&id_hash, &info.root_entity_name))
     }
 
-    /// `hydrateRowData($row, &$result)`.
-    #[allow(clippy::too_many_lines, reason = "hydrateRowData(), in its order")]
-    pub async fn hydrate_row_data(
+    /// The entity of the row's data for an alias, gathered now when it is
+    /// not yet.
+    async fn get_row_entity(
         &mut self,
         row: &PhpArray,
-        result: &mut PhpArray,
-    ) -> Result<(), Thrown> {
-        let rsm = self.rsm();
-        // Initialize
-        let mut id = self.id_template.clone(); // initialize the id-memory
-        let mut nonempty_components = HashSet::new();
-        // Split the row data into chunks of class data.
-        let (row_data, pending) =
+        data: Option<PhpArray>,
+        dql_alias: &str,
+    ) -> Result<Object, Thrown> {
+        let data = match data {
+            Some(data) => data,
+            None => self.columns.gather_entity_row_data(row, dql_alias)?,
+        };
+        self.get_entity(data, dql_alias).await
+    }
+
+    /// `gatherRowWithLazyEntityData($row)`, with `hydrateNestedEntity()`.
+    async fn gather_row(&mut self, row: &PhpArray) -> Result<(RowData, RowIds), Thrown> {
+        let is_eager = self
+            .extended
+            .as_ref()
+            .is_some_and(|extended| extended.has_custom_gather_row());
+        // Split the row data into chunks of class data, the entity data is
+        // gathered on demand.
+        let (mut row_data, pending, ids) =
             self.columns
-                .gather_row_data_parts(row, &mut id, &mut nonempty_components)?;
+                .gather_row_parts(row, &self.id_template, !is_eager)?;
         // hydrateNestedEntity(): the entities that are NEW arguments.
         let mut nested_entities = Vec::new();
         for dql_alias in self.columns.nested_entity_aliases(&row_data, &pending) {
-            let Some((_, data)) = row_data.data.iter().find(|(a, _)| *a == dql_alias) else {
+            let Some((_, data)) = row_data.data.iter_mut().find(|(a, _)| *a == dql_alias) else {
                 continue;
             };
-            let data = data.clone();
-            let entity = if rsm
+            let data = match data.take() {
+                Some(data) => data,
+                None => self.columns.gather_entity_row_data(row, &dql_alias)?,
+            };
+            let entity = if self
+                .rsm()
                 .nested_entities
                 .contains_key(&Key::from(dql_alias.as_str()))
             {
@@ -412,12 +481,45 @@ impl<'a> ObjectHydrator<'a> {
             };
             nested_entities.push((dql_alias, entity));
         }
-        let row_data: RowData =
-            self.columns
-                .finish_row_data(row_data, pending, &nested_entities)?;
+        let mut row_data = self
+            .columns
+            .finish_row_data(row_data, pending, &nested_entities)?;
+        if let Some(extended) = self.extended.as_deref_mut() {
+            extended.gathered_row(row, &mut row_data)?;
+        }
+        Ok((row_data, ids))
+    }
+
+    /// `hydrateRow($row)`, with the rest of that method (or of the
+    /// deprecated `hydrateRowData()`) of a class that overrides it.
+    pub async fn hydrate_row(
+        &mut self,
+        row: &PhpArray,
+        result: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        self.do_hydrate_row(row, result).await?;
+        match self.extended.as_deref_mut() {
+            Some(extended) => extended.hydrated_row(row, result),
+            None => Ok(()),
+        }
+    }
+
+    /// `hydrateRow($row)`.
+    #[allow(clippy::too_many_lines, reason = "hydrateRow(), in its order")]
+    async fn do_hydrate_row(
+        &mut self,
+        row: &PhpArray,
+        result: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        let rsm = self.rsm();
+        let (row_data, ids) = self.gather_row(row).await?;
+        let RowIds {
+            id,
+            nonempty_components,
+        } = ids;
 
         // reset result pointers for each data row
-        self.result_pointers.clear();
+        let mut result_pointers: HashMap<String, Value> = HashMap::new();
 
         let mut result_key: Option<Key> = None;
 
@@ -429,11 +531,6 @@ impl<'a> ObjectHydrator<'a> {
             if let Some(parent_alias) = rsm.parent_alias_map.get(dql_alias) {
                 // It's a joined result
 
-                // we need the $path to save into the identifier map which
-                // entities were already seen for this parent-child
-                // relationship
-                let path = format!("{parent_alias}.{dql_alias}");
-
                 // We have a RIGHT JOIN result here. Doctrine cannot
                 // hydrate RIGHT JOIN Object-Graphs
                 if !nonempty_components.contains(parent_alias) {
@@ -442,36 +539,26 @@ impl<'a> ObjectHydrator<'a> {
                     continue;
                 }
 
-                let parent_class = self
-                    .columns
-                    .get_class_metadata(rsm_get(&rsm.alias_map, parent_alias))?;
                 let relation_field = rsm_get(&rsm.relation_map, dql_alias).to_owned();
-                let relation = parent_class
-                    .read()
-                    .association_mappings
-                    .get(&relation_field)
-                    .cloned()
-                    .ok_or_else(|| undefined_key(&relation_field))?;
 
                 // Get a reference to the parent object to which the joined
                 // element belongs.
                 let parent_object = if rsm.is_mixed && self.root_aliases.contains(parent_alias) {
-                    match self.result_pointers.get(parent_alias) {
+                    match result_pointers.get(parent_alias) {
                         Some(Value::Array(object_class)) => object_class.values().next().cloned(),
                         other => other.cloned(),
                     }
                 } else {
-                    self.result_pointers.get(parent_alias).cloned()
+                    result_pointers.get(parent_alias).cloned()
                 };
                 let Some(Value::Object(parent_object)) = parent_object else {
                     // Parent object of relation not found, mark as
                     // not-fetched again
                     if nonempty_components.contains(dql_alias) {
-                        let element = self.get_entity(data, dql_alias).await?;
+                        let element = self.get_row_entity(row, data, dql_alias).await?;
                         // Update result pointer and provide initial fetch
                         // data for parent
-                        self.result_pointers
-                            .insert(dql_alias.to_owned(), Value::Object(element));
+                        result_pointers.insert(dql_alias.to_owned(), Value::Object(element));
                     }
                     // Mark as not-fetched again
                     self.hints
@@ -479,6 +566,16 @@ impl<'a> ObjectHydrator<'a> {
                         .retain(|(a, f)| !(a == parent_alias && *f == relation_field));
                     continue;
                 };
+
+                let parent_class = self
+                    .columns
+                    .get_class_metadata(rsm_get(&rsm.alias_map, parent_alias))?;
+                let relation = parent_class
+                    .read()
+                    .association_mappings
+                    .get(&relation_field)
+                    .cloned()
+                    .ok_or_else(|| undefined_key(&relation_field))?;
 
                 let oid = object_id(&parent_object);
                 let parent_id = id.get(parent_alias).cloned().unwrap_or_default();
@@ -488,32 +585,27 @@ impl<'a> ObjectHydrator<'a> {
                 #[allow(clippy::if_not_else, reason = "hydrateRowData()'s order")]
                 if !relation.is_to_one() {
                     // PATH A: Collection-valued association
-                    let refl_field_value = parent_class
-                        .read()
-                        .get_field_value(&parent_object, &relation_field)?;
-
                     if nonempty_components.contains(dql_alias) {
                         let coll_key = format!("{oid}{relation_field}");
-                        let coll = if let Some((_, coll)) = self
+                        let coll = if let Some(coll) = self
                             .initialized_collections
-                            .iter()
-                            .find(|(k, _)| *k == coll_key)
+                            .get(&coll_key)
+                            .or_else(|| self.existing_collections.get(&coll_key))
                         {
-                            Some(coll.clone())
-                        } else if self.existing_collections.contains(&coll_key) {
-                            PersistentCollection::from_value(&refl_field_value)
+                            coll.clone()
                         } else {
-                            Some(self.init_related_collection(
+                            self.init_related_collection(
                                 &parent_object,
                                 &parent_class,
                                 &relation_field,
                                 parent_alias,
-                            )?)
-                        };
-                        let Some(coll) = coll else {
-                            continue;
+                            )?
                         };
 
+                        // we need the $path to save into the identifier map
+                        // which entities were already seen for this
+                        // parent-child relationship
+                        let path = format!("{parent_alias}.{dql_alias}");
                         let index = self
                             .identifier_map
                             .get(&path)
@@ -528,39 +620,39 @@ impl<'a> ObjectHydrator<'a> {
                             // Update result pointer
                             let index = index.unwrap_or(Key::Int(0));
                             let element = coll.with_unwrapped(|c| c.get(&index));
-                            self.result_pointers.insert(dql_alias.to_owned(), element);
-                        } else if self.existing_collections.contains(&coll_key) {
+                            result_pointers.insert(dql_alias.to_owned(), element);
+                        } else if self.existing_collections.contains_key(&coll_key) {
                             // Collection exists, only look for the element
                             // in the identity map.
+                            let data = match data {
+                                Some(data) => data,
+                                None => self.columns.gather_entity_row_data(row, dql_alias)?,
+                            };
                             match self.get_entity_from_identity_map(&entity_name, &data)? {
                                 Some(element) => {
-                                    self.result_pointers
+                                    result_pointers
                                         .insert(dql_alias.to_owned(), Value::Object(element));
                                 }
                                 None => {
-                                    self.result_pointers.remove(dql_alias);
+                                    result_pointers.remove(dql_alias);
                                 }
                             }
                         } else {
-                            let element = Value::Object(self.get_entity(data, dql_alias).await?);
+                            let entity = self.get_row_entity(row, data, dql_alias).await?;
+                            let is_new =
+                                self.initialized_collections.add_element(&coll_key, &entity);
+                            let element = Value::Object(entity);
                             let index_value =
                                 if let Some(index_by) = rsm.index_by_map.get(dql_alias) {
-                                    let index_value = value_key(
-                                        &row.get(&Key::from(index_by.as_str()))
-                                            .cloned()
-                                            .unwrap_or(Value::Null),
-                                    );
+                                    let index_value = row_key(row, index_by);
                                     coll.hydrate_set(index_value.clone(), element.clone())?;
                                     index_value
                                 } else {
-                                    if !coll.with_unwrapped(|c| c.contains(&element)) {
+                                    if is_new {
                                         coll.hydrate_add(element.clone())?;
+                                        coll.with_unwrapped(ArrayCollection::last);
                                     }
-                                    coll.with_unwrapped(|c| {
-                                        c.last();
-                                        c.key()
-                                    })
-                                    .unwrap_or(Key::Int(0))
+                                    coll.with_unwrapped(|c| c.key()).unwrap_or(Key::Int(0))
                                 };
                             self.identifier_map
                                 .entry(path.clone())
@@ -569,24 +661,30 @@ impl<'a> ObjectHydrator<'a> {
                                 .or_default()
                                 .insert(own_id.clone(), index_value);
                             // Update result pointer
-                            self.result_pointers.insert(dql_alias.to_owned(), element);
+                            result_pointers.insert(dql_alias.to_owned(), element);
                         }
-                    } else if !refl_field_value.is_truthy() {
-                        self.init_related_collection(
-                            &parent_object,
-                            &parent_class,
-                            &relation_field,
-                            parent_alias,
-                        )?;
-                    } else if let Some(pc) = PersistentCollection::from_value(&refl_field_value) {
-                        let key = format!("{oid}{relation_field}");
-                        if !pc.is_initialized()
-                            && !self
-                                .uninitialized_collections
-                                .iter()
-                                .any(|(k, _)| *k == key)
+                    } else {
+                        let refl_field_value = parent_class
+                            .read()
+                            .get_field_value(&parent_object, &relation_field)?;
+                        if !refl_field_value.is_truthy() {
+                            self.init_related_collection(
+                                &parent_object,
+                                &parent_class,
+                                &relation_field,
+                                parent_alias,
+                            )?;
+                        } else if let Some(pc) = PersistentCollection::from_value(&refl_field_value)
                         {
-                            self.uninitialized_collections.push((key, pc));
+                            let key = format!("{oid}{relation_field}");
+                            if !pc.is_initialized()
+                                && !self
+                                    .uninitialized_collections
+                                    .iter()
+                                    .any(|(k, _)| *k == key)
+                            {
+                                self.uninitialized_collections.push((key, pc));
+                            }
                         }
                     }
                 } else {
@@ -603,7 +701,7 @@ impl<'a> ObjectHydrator<'a> {
                         // null, we refresh the entity or its an
                         // uninitialized proxy.
                         if nonempty_components.contains(dql_alias) {
-                            let element = self.get_entity(data, dql_alias).await?;
+                            let element = self.get_row_entity(row, data, dql_alias).await?;
                             parent_class.read().set_field_value(
                                 &parent_object,
                                 &relation_field,
@@ -657,8 +755,7 @@ impl<'a> ObjectHydrator<'a> {
                             }
 
                             // Update result pointer
-                            self.result_pointers
-                                .insert(dql_alias.to_owned(), Value::Object(element));
+                            result_pointers.insert(dql_alias.to_owned(), Value::Object(element));
                         } else {
                             self.uow().set_original_entity_property(
                                 oid,
@@ -675,31 +772,16 @@ impl<'a> ObjectHydrator<'a> {
                         // associations
                     } else {
                         // Update result pointer
-                        self.result_pointers
-                            .insert(dql_alias.to_owned(), refl_field_value);
+                        result_pointers.insert(dql_alias.to_owned(), refl_field_value);
                     }
                 }
             } else {
                 // PATH C: Its a root result element
                 self.root_aliases.insert(dql_alias.to_owned()); // Mark as root alias
-                let entity_key = match rsm.entity_mappings.get(dql_alias) {
-                    Some(Some(key)) if !key.is_empty() && key != "0" => {
-                        Key::from_bytes(key.as_bytes())
-                    }
-                    _ => Key::Int(0),
-                };
-
                 // if this row has a NULL value for the root result id then
                 // make it a null result.
                 if !nonempty_components.contains(dql_alias) {
-                    let element = if rsm.is_mixed {
-                        let mut element = PhpArray::new();
-                        element.insert(entity_key, Value::Null);
-                        Value::Array(element)
-                    } else {
-                        Value::Null
-                    };
-                    push(result, element)?;
+                    push(result, root_element(rsm, dql_alias, Value::Null))?;
                     result_key = Some(Key::Int(self.result_counter));
                     self.result_counter += 1;
                     continue;
@@ -715,24 +797,14 @@ impl<'a> ObjectHydrator<'a> {
                 if let Some(index) = existing {
                     // Update result pointer
                     let element = result.get(&index).cloned().unwrap_or(Value::Null);
-                    self.result_pointers.insert(dql_alias.to_owned(), element);
+                    result_pointers.insert(dql_alias.to_owned(), element);
                     result_key = Some(index);
                 } else {
-                    let entity = self.get_entity(data, dql_alias).await?;
-                    let element = if rsm.is_mixed {
-                        let mut element = PhpArray::new();
-                        element.insert(entity_key, Value::Object(entity));
-                        Value::Array(element)
-                    } else {
-                        Value::Object(entity)
-                    };
+                    let entity = self.get_row_entity(row, data, dql_alias).await?;
+                    let element = root_element(rsm, dql_alias, Value::Object(entity));
 
                     let key = if let Some(index_by) = rsm.index_by_map.get(dql_alias) {
-                        let key = value_key(
-                            &row.get(&Key::from(index_by.as_str()))
-                                .cloned()
-                                .unwrap_or(Value::Null),
-                        );
+                        let key = row_key(row, index_by);
                         if let Some(collection) = &self.collection {
                             collection.hydrate_set(key.clone(), element.clone())?;
                         }
@@ -754,12 +826,8 @@ impl<'a> ObjectHydrator<'a> {
                     result_key = Some(key);
 
                     // Update result pointer
-                    self.result_pointers.insert(dql_alias.to_owned(), element);
+                    result_pointers.insert(dql_alias.to_owned(), element);
                 }
-            }
-
-            if self.hints.internal_iteration {
-                self.uow().hydration_complete()?;
             }
         }
 
@@ -773,11 +841,7 @@ impl<'a> ObjectHydrator<'a> {
             let key = match &result_key {
                 Some(key) => key.clone(),
                 None => match rsm.index_by_map.get("scalars") {
-                    Some(column) => value_key(
-                        &row.get(&Key::from(column.as_str()))
-                            .cloned()
-                            .unwrap_or(Value::Null),
-                    ),
+                    Some(column) => row_key(row, column),
                     None => Key::Int(self.result_counter - 1),
                 },
             };

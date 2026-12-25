@@ -2,10 +2,15 @@
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/OffsetPaginator.php src/Tools/Pagination/PaginatorInterface.php
 
+use std::sync::Arc;
+
 use php2rs_compatibility_tools::value::{Thrown, Value};
 
 use super::paginator_query::{PaginatorQuery, QueryOrBuilder, sum_of_first_columns};
+use super::window_page::TotalCount;
 use super::{Window, WindowPage};
+use crate::entity_manager_interface::BoxFuture;
+use crate::query::Query;
 
 /// Paginates a DQL query for a given pagination position.
 ///
@@ -36,7 +41,8 @@ pub trait PaginatorInterface {
 /// configuration: a single instance can be shared as a service and reused for
 /// any query and any page. This avoids the implicit offset handling and the
 /// stateful API of the legacy Paginator, which this class is intended to
-/// replace.
+/// replace. When only the total is needed, get_total_count() runs the COUNT
+/// query without fetching any row.
 #[derive(Debug, Clone, Copy)]
 pub struct OffsetPaginator {
     fetch_join_collection: bool,
@@ -73,11 +79,27 @@ impl OffsetPaginator {
     }
 
     /// `getCountQuery($query)` (private upstream).
-    pub fn get_count_query(
-        self,
-        query: &crate::query::Query,
-    ) -> Result<crate::query::Query, Thrown> {
+    pub fn get_count_query(self, query: &Query) -> Result<Query, Thrown> {
         self.shared.get_count_query(query)
+    }
+
+    /// Executes the COUNT query only and returns the total number of matching
+    /// root entities, without fetching any row.
+    ///
+    /// This is the same COUNT query as the one `WindowPage::get_total_count()`
+    /// runs, for when the total is needed on its own: before choosing the
+    /// window to fetch, or without any listing at all.
+    pub async fn get_total_count(self, query: QueryOrBuilder<'_>) -> Result<i64, Thrown> {
+        let query = PaginatorQuery::resolve_query(query)?;
+        self.count_resolved_query(&query).await
+    }
+
+    async fn count_resolved_query(self, query: &Query) -> Result<i64, Thrown> {
+        match self.get_count_query(query)?.get_scalar_result().await {
+            Ok(rows) => Ok(sum_of_first_columns(&rows)),
+            Err(e) if e.class == "Doctrine\\ORM\\NoResultException" => Ok(0),
+            Err(e) => Err(e),
+        }
     }
 
     /// `paginate($query, $window)` with a [`Window`].
@@ -95,6 +117,10 @@ impl PaginatorInterface for OffsetPaginator {
 
     /// Executes the query for the given window and returns an immutable page
     /// (an `InvalidArgumentException` if the position is not a Window).
+    ///
+    /// As in CursorPaginator, the COUNT query is deferred: it only runs when
+    /// `WindowPage::get_total_count()`, or one of the methods relying on it, is
+    /// called.
     async fn paginate(
         &self,
         query: QueryOrBuilder<'_>,
@@ -118,7 +144,7 @@ impl PaginatorInterface for OffsetPaginator {
 
         let query = PaginatorQuery::resolve_query(query)?;
 
-        let items: Vec<Value> = self
+        let items = self
             .shared
             .get_result_for_offset(
                 &query,
@@ -126,22 +152,19 @@ impl PaginatorInterface for OffsetPaginator {
                 Some(position.get_max_results()),
                 self.fetch_join_collection,
             )
-            .await?
-            .values()
-            .cloned()
-            .collect();
+            .await?;
 
-        let total_count = match self
-            .shared
-            .get_count_query(&query)?
-            .get_scalar_result()
-            .await
-        {
-            Ok(rows) => sum_of_first_columns(&rows),
-            Err(e) if e.class == "Doctrine\\ORM\\NoResultException" => 0,
-            Err(e) => return Err(e),
+        let paginator = *self;
+        let query = Arc::new(PaginatorQuery::clone_query(&query));
+        let total_count = move || -> BoxFuture<'static, Result<i64, Thrown>> {
+            let query = Arc::clone(&query);
+            Box::pin(async move { paginator.count_resolved_query(&query).await })
         };
 
-        Ok(WindowPage::new(items, total_count, position))
+        Ok(WindowPage::new(
+            items,
+            TotalCount::provider(total_count),
+            position,
+        ))
     }
 }

@@ -137,7 +137,6 @@ impl DefaultQueryCache {
             .await
     }
 
-    #[allow(clippy::too_many_lines, reason = "get(), in its order")]
     async fn do_get(
         &self,
         key: &QueryCacheKey,
@@ -155,12 +154,24 @@ impl DefaultQueryCache {
         }
 
         let em = em_of(&self.em)?;
-        let uow = em.get_unit_of_work();
+        let section = em.get_unit_of_work().hydration_section();
+        let result = self.hydrate_cache_entry(&em, &cache_entry, rsm).await;
+        section.leave(result)
+    }
+
+    /// `hydrateCacheEntry()`.
+    #[allow(clippy::too_many_lines, reason = "hydrateCacheEntry(), in its order")]
+    async fn hydrate_cache_entry(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+        cache_entry: &QueryCacheEntry,
+        rsm: &ResultSetMapping,
+    ) -> Result<Option<PhpArray>, Thrown> {
         let logger = self.cache_logger.as_deref();
         let mut result = PhpArray::new();
         let entity_name = rsm.alias_map.values().next().cloned().unwrap_or_default();
         let has_relation = !rsm.relation_map.is_empty();
-        let persister = Self::persister(&*em, &entity_name)?;
+        let persister = Self::persister(em.as_ref(), &entity_name)?;
         let region = persister.get_cache_region();
         let region_name = region.get_name();
 
@@ -204,7 +215,7 @@ impl DefaultQueryCache {
             }
 
             if !has_relation {
-                let entity = Self::create(&*em, entity_entry, None).await?;
+                let entity = Self::create(em.as_ref(), entity_entry, None).await?;
                 result.insert(index.clone(), Value::Object(entity));
                 continue;
             }
@@ -215,7 +226,7 @@ impl DefaultQueryCache {
             for (name, assoc) in &as_array(&field(&entry, "associations")) {
                 let assoc = as_array(assoc);
                 let target_entity = crate::utility::to_text(&field(&assoc, "targetEntity"));
-                let assoc_persister = Self::persister(&*em, &target_entity)?;
+                let assoc_persister = Self::persister(em.as_ref(), &target_entity)?;
                 let assoc_region = assoc_persister.get_cache_region();
                 let assoc_root = em
                     .get_class_metadata(&target_entity)?
@@ -238,10 +249,9 @@ impl DefaultQueryCache {
                         if let Some(logger) = logger {
                             logger.entity_cache_miss(&assoc_region.get_name(), &assoc_key);
                         }
-                        uow.hydration_complete()?;
                         return Ok(None);
                     };
-                    let element = Self::create(&*em, &assoc_entry, None).await?;
+                    let element = Self::create(em.as_ref(), &assoc_entry, None).await?;
                     data.insert(name.clone(), Value::Object(element));
                     if let Some(logger) = logger {
                         logger.entity_cache_hit(&assoc_region.get_name(), &assoc_key);
@@ -256,7 +266,7 @@ impl DefaultQueryCache {
 
                 let assoc_metadata = em.get_class_metadata(&target_entity)?;
                 let collection = PersistentCollection::new(
-                    Some(&em),
+                    Some(em),
                     Some(assoc_metadata),
                     ArrayCollection::new(PhpArray::new()),
                 );
@@ -284,10 +294,9 @@ impl DefaultQueryCache {
                         if let Some(logger) = logger {
                             logger.entity_cache_miss(&assoc_region.get_name(), assoc_key);
                         }
-                        uow.hydration_complete()?;
                         return Ok(None);
                     };
-                    let element = Self::create(&*em, assoc_entry, None).await?;
+                    let element = Self::create(em.as_ref(), assoc_entry, None).await?;
                     collection.hydrate_set(assoc_index.clone(), Value::Object(element))?;
                     if let Some(logger) = logger {
                         logger.entity_cache_hit(&assoc_region.get_name(), assoc_key);
@@ -314,11 +323,10 @@ impl DefaultQueryCache {
                 }
             }
 
-            let entity = Self::create(&*em, entity_entry, Some(data)).await?;
+            let entity = Self::create(em.as_ref(), entity_entry, Some(data)).await?;
             result.insert(index.clone(), Value::Object(entity));
         }
 
-        uow.hydration_complete()?;
         Ok(Some(result))
     }
 

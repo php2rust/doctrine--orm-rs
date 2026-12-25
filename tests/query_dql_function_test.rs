@@ -1,4 +1,4 @@
-//! QueryDqlFunctionTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa.
+//! QueryDqlFunctionTest.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61.
 //! The DQL functions and operators on the `CompanyManager`s of the
 //! `company` model set, on `SQLite`. A data provider's rows run in one
 //! test, labelled. `testInArithmeticExpression2` adds its custom function

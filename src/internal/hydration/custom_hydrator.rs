@@ -26,22 +26,64 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::Result as DbalResult;
 use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
 
-use super::abstract_hydrator::hydration_exception;
+use super::abstract_hydrator::{RowData, RowIds, hydration_exception};
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::events;
 use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
+use crate::query::context::HINT_INTERNAL_ITERATION;
+
+/// The state of `AbstractHydrator` that a hydrator fills row by row. The
+/// cleanup at the end of a hydration resets it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RowState {
+    /// `$hydrationResult`: the result that `hydrateRow()` fills.
+    pub hydration_result: PhpArray,
+    /// `$rowIdTemplate`: the initial identifier hashes per DQL alias.
+    pub row_id_template: HashMap<String, String>,
+    /// `$gatheredRowId` and `$gatheredNonemptyComponents`.
+    pub gathered: RowIds,
+}
 
 /// What a hydrator works on while it hydrates: `$this->em`,
-/// `$this->statement()`, `$this->resultSetMapping()` and `$this->hints`.
+/// `$this->statement()`, `$this->resultSetMapping()`, `$this->hints` and
+/// the state of the rows.
 pub struct HydrationContext<'s, 'c> {
     pub em: Arc<dyn EntityManagerInterface>,
     stmt: &'s mut DbalResult<'c>,
     rsm: &'s ResultSetMapping,
     pub hints: PhpArray,
+    pub state: RowState,
 }
 
-impl<'c> HydrationContext<'_, 'c> {
+impl<'s, 'c> HydrationContext<'s, 'c> {
+    /// The arguments of `hydrateAll()` and `toIterable()`.
+    pub fn new(
+        em: &Arc<dyn EntityManagerInterface>,
+        stmt: &'s mut DbalResult<'c>,
+        result_set_mapping: &'s ResultSetMapping,
+        hints: PhpArray,
+    ) -> Self {
+        Self {
+            em: em.clone(),
+            stmt,
+            rsm: result_set_mapping,
+            hints,
+            state: RowState::default(),
+        }
+    }
+
+    /// `takeResult()`: the hydrated `$hydrationResult`, which is reset.
+    pub fn take_result(&mut self) -> PhpArray {
+        std::mem::take(&mut self.state.hydration_result)
+    }
+
+    fn fetch_associative(&mut self) -> Result<Option<PhpArray>, Thrown> {
+        self.stmt
+            .fetch_associative()
+            .map_err(|e| crate::exception::from_dbal(&e))
+    }
+
     /// `statement()`.
     pub fn statement(&mut self) -> &mut DbalResult<'c> {
         self.stmt
@@ -50,6 +92,49 @@ impl<'c> HydrationContext<'_, 'c> {
     /// `resultSetMapping()`.
     pub fn result_set_mapping(&self) -> &ResultSetMapping {
         self.rsm
+    }
+}
+
+/// A row method that a hydrator overrides, for
+/// [`AbstractHydrator::overrides`]: PHP finds them by reflection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RowMethod {
+    /// `gatherRow()` of a built-in hydrator
+    /// ([`AbstractHydrator::gathered_row`]).
+    GatherRow,
+    /// The deprecated `hydrateRowData()`
+    /// ([`AbstractHydrator::hydrate_row_data`], or
+    /// [`AbstractHydrator::hydrated_row_data`] of a built-in hydrator).
+    HydrateRowData,
+    /// The deprecated `gatherRowData()` of a built-in hydrator
+    /// ([`AbstractHydrator::gathered_row`]).
+    GatherRowData,
+    /// The deprecated `gatherScalarRowData()`
+    /// ([`AbstractHydrator::gathered_scalar_row`] of a built-in hydrator).
+    GatherScalarRowData,
+}
+
+/// `detectLegacyOverrides()`: reports the deprecated row methods that the
+/// hydrator overrides.
+fn detect_legacy_overrides(hydrator: &dyn AbstractHydrator) {
+    let overrides = hydrator.overrides();
+    for (method, name, replacement) in [
+        (RowMethod::HydrateRowData, "hydrateRowData", "hydrateRow"),
+        (RowMethod::GatherRowData, "gatherRowData", "gatherRow"),
+        (
+            RowMethod::GatherScalarRowData,
+            "gatherScalarRowData",
+            "gatherScalarRow",
+        ),
+    ] {
+        if overrides.contains(&method) {
+            crate::deprecations::trigger("https://github.com/doctrine/orm/pull/12728", || {
+                format!(
+                    "Overriding Doctrine\\ORM\\Internal\\Hydration\\AbstractHydrator::{name}() in {} is deprecated, override {replacement}() instead.",
+                    hydrator.class()
+                )
+            });
+        }
     }
 }
 
@@ -68,21 +153,105 @@ pub trait AbstractHydrator: Send {
     fn hydrate_all_data(&mut self, context: &mut HydrationContext<'_, '_>)
     -> Result<Value, Thrown>;
 
-    /// Hydrates a single row from the current statement instance.
+    /// The row methods that this hydrator overrides, besides
+    /// [`Self::hydrate_row`] and [`Self::hydrated_row`].
+    fn overrides(&self) -> &[RowMethod] {
+        &[]
+    }
+
+    /// `hydrateRow($row)`: hydrates a single row from the current statement
+    /// instance into `context.state.hydration_result`.
+    fn hydrate_row(
+        &mut self,
+        _context: &mut HydrationContext<'_, '_>,
+        _row: &PhpArray,
+    ) -> Result<(), Thrown> {
+        Err(hydration_exception(
+            "hydrateRow() not implemented by this hydrator.".to_owned(),
+        ))
+    }
+
+    /// `hydrateRowData($row, &$result)`: hydrates a single row from the
+    /// current statement instance.
+    ///
+    /// Deprecated in PHP: implement [`Self::hydrate_row`] instead. A
+    /// hydrator that implements this one names it in [`Self::overrides`].
     fn hydrate_row_data(
+        &mut self,
+        context: &mut HydrationContext<'_, '_>,
+        row: &PhpArray,
+        result: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        context.state.hydration_result = std::mem::take(result);
+        let hydrated = self.hydrate_row(context, row);
+        *result = context.take_result();
+        hydrated
+    }
+
+    /// `hydrateAllRows()`: hydrates all remaining rows of the current
+    /// statement instance into `context.state.hydration_result`.
+    fn hydrate_all_rows(&mut self, context: &mut HydrationContext<'_, '_>) -> Result<(), Thrown> {
+        if !self.overrides().contains(&RowMethod::HydrateRowData) {
+            while let Some(row) = context.fetch_associative()? {
+                self.hydrate_row(context, &row)?;
+            }
+            return Ok(());
+        }
+
+        let mut result = context.take_result();
+        while let Some(row) = context.fetch_associative()? {
+            self.hydrate_row_data(context, &row, &mut result)?;
+        }
+        context.state.hydration_result = result;
+        Ok(())
+    }
+
+    /// What `gatherRow()` (or the deprecated `gatherRowData()`) of a class
+    /// that extends a built-in hydrator does with the result of
+    /// `parent::gatherRow($data)`. [`Self::overrides`] names it.
+    fn gathered_row(&mut self, _data: &PhpArray, _row_data: &mut RowData) -> Result<(), Thrown> {
+        Ok(())
+    }
+
+    /// What `gatherScalarRow()` (or the deprecated `gatherScalarRowData()`)
+    /// of a class that extends a built-in hydrator does with the result of
+    /// `parent::gatherScalarRow($data)`.
+    fn gathered_scalar_row(
+        &mut self,
+        _data: &PhpArray,
+        _row_data: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        Ok(())
+    }
+
+    /// What `hydrateRow()` of a class that extends a built-in hydrator does
+    /// after `parent::hydrateRow($row)`.
+    fn hydrated_row(
+        &mut self,
+        _context: &mut HydrationContext<'_, '_>,
+        _row: &PhpArray,
+    ) -> Result<(), Thrown> {
+        Ok(())
+    }
+
+    /// What the deprecated `hydrateRowData()` of a class that extends a
+    /// built-in hydrator does after `parent::hydrateRowData($row,
+    /// $result)`. [`Self::overrides`] names it.
+    fn hydrated_row_data(
         &mut self,
         _context: &mut HydrationContext<'_, '_>,
         _row: &PhpArray,
         _result: &mut PhpArray,
     ) -> Result<(), Thrown> {
-        Err(hydration_exception(
-            "hydrateRowData() not implemented by this hydrator.".to_owned(),
-        ))
+        Ok(())
     }
 
     /// Executes one-time cleanup tasks at the end of a hydration that was
-    /// initiated through [`hydrate_all`] or [`to_iterable`].
-    fn cleanup(&mut self, _context: &mut HydrationContext<'_, '_>) {}
+    /// initiated through [`hydrate_all`] or [`to_iterable`], before the
+    /// cleanup of the class it extends.
+    fn cleanup(&mut self, _context: &mut HydrationContext<'_, '_>) -> Result<(), Thrown> {
+        Ok(())
+    }
 
     /// Executes one-time cleanup tasks at the end of a row iteration.
     fn cleanup_after_row_iteration(&mut self) {}
@@ -220,15 +389,17 @@ pub(crate) fn hydrate_fetched(
     hydrate_all(hydrator, em, &mut stmt, result_set_mapping, hints)
 }
 
-/// A hydrator of a class that extends a built-in one, for a query that
-/// hydrates its rows with `hydration::hydrate()` or an iterable: its
-/// `prepare()`, and its `cleanup()` when this is dropped. Both get a
-/// statement that has no rows, because the query already read them.
+/// A hydrator of the application for a query that hydrates its rows with
+/// `hydration::hydrate()` or an iterable: a class that extends a built-in
+/// hydrator, or for an iterable any class. Its methods get a statement
+/// that has no rows, because the query already read them. Its `cleanup()`
+/// runs also when this is dropped before the end.
 pub(crate) struct ExtendedHydrator {
     hydrator: Box<dyn AbstractHydrator>,
     em: Arc<dyn EntityManagerInterface>,
     rsm: ResultSetMapping,
     hints: PhpArray,
+    state: RowState,
     is_prepared: bool,
 }
 
@@ -239,11 +410,13 @@ impl ExtendedHydrator {
         rsm: ResultSetMapping,
         hints: PhpArray,
     ) -> Result<Self, Thrown> {
+        detect_legacy_overrides(&*hydrator);
         let mut extended = Self {
             hydrator,
             em,
             rsm,
             hints,
+            state: RowState::default(),
             is_prepared: false,
         };
         extended.run(|hydrator, context| hydrator.prepare(context))?;
@@ -265,17 +438,82 @@ impl ExtendedHydrator {
             em: self.em.clone(),
             stmt: &mut stmt,
             rsm: &self.rsm,
-            hints: self.hints.clone(),
+            hints: std::mem::take(&mut self.hints),
+            state: std::mem::take(&mut self.state),
         };
-        step(&mut *self.hydrator, &mut context)
+        let outcome = step(&mut *self.hydrator, &mut context);
+        self.hints = context.hints;
+        self.state = context.state;
+        outcome
+    }
+
+    pub(crate) fn overrides(&self, method: RowMethod) -> bool {
+        self.hydrator.overrides().contains(&method)
+    }
+
+    /// Whether the data of the entities is gathered before
+    /// [`Self::gathered_row`] (`$customGatherRow`).
+    pub(crate) fn has_custom_gather_row(&self) -> bool {
+        self.overrides(RowMethod::GatherRow) || self.overrides(RowMethod::GatherRowData)
+    }
+
+    pub(crate) fn gathered_row(
+        &mut self,
+        row: &PhpArray,
+        row_data: &mut RowData,
+    ) -> Result<(), Thrown> {
+        if self.has_custom_gather_row() {
+            self.hydrator.gathered_row(row, row_data)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn gathered_scalar_row(
+        &mut self,
+        row: &PhpArray,
+        row_data: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        self.hydrator.gathered_scalar_row(row, row_data)
+    }
+
+    /// The end of `hydrateRow()`, or of the deprecated `hydrateRowData()`.
+    pub(crate) fn hydrated_row(
+        &mut self,
+        row: &PhpArray,
+        result: &mut PhpArray,
+    ) -> Result<(), Thrown> {
+        if self.overrides(RowMethod::HydrateRowData) {
+            self.run(|hydrator, context| hydrator.hydrated_row_data(context, row, result))
+        } else {
+            self.run(|hydrator, context| hydrator.hydrated_row(context, row))
+        }
+    }
+
+    /// The row's result of a class that does not extend a built-in hydrator,
+    /// in `toIterable()`.
+    pub(crate) fn hydrate_single_row(&mut self, row: &PhpArray) -> Result<PhpArray, Thrown> {
+        self.run(|hydrator, context| hydrate_single_row(hydrator, context, row))
+    }
+
+    pub(crate) fn on_clear(&mut self) {
+        self.hydrator.on_clear();
+    }
+
+    /// `cleanup()`, once.
+    pub(crate) fn cleanup(&mut self) -> Result<(), Thrown> {
+        if !std::mem::take(&mut self.is_prepared) {
+            return Ok(());
+        }
+        let cleaned = self.run(|hydrator, context| hydrator.cleanup(context));
+        self.state = RowState::default();
+        cleaned
     }
 }
 
 impl Drop for ExtendedHydrator {
     fn drop(&mut self) {
-        if self.is_prepared {
-            self.run(|hydrator, context| hydrator.cleanup(context));
-        }
+        // A drop cannot report an error.
+        let _ = self.cleanup();
     }
 }
 
@@ -341,19 +579,22 @@ fn add_listener(em: &dyn EntityManagerInterface) -> Arc<OnClearListener> {
     listener
 }
 
-/// `cleanup()`: frees the statement and removes the listener.
+/// `cleanup()`: frees the statement, resets the state and removes the
+/// listener.
 fn cleanup(
     hydrator: &mut dyn AbstractHydrator,
     context: &mut HydrationContext<'_, '_>,
     listener: &Arc<OnClearListener>,
-) {
-    hydrator.cleanup(context);
+) -> Result<(), Thrown> {
+    let cleaned = hydrator.cleanup(context);
     context.stmt.free();
+    context.state = RowState::default();
     let as_listener: Arc<dyn EventListener> = listener.clone();
     context
         .em
         .get_event_manager()
         .remove_event_listener(&[events::ON_CLEAR], &as_listener);
+    cleaned
 }
 
 /// `$hydrator->hydrateAll($stmt, $resultSetMapping, $hints)`: hydrates
@@ -365,19 +606,49 @@ pub fn hydrate_all(
     result_set_mapping: &ResultSetMapping,
     hints: PhpArray,
 ) -> Result<Value, Thrown> {
+    let mut context = HydrationContext::new(em, stmt, result_set_mapping, hints);
+    hydrate_all_in(hydrator, &mut context)
+}
+
+/// [`hydrate_all`] in a context of the caller.
+pub fn hydrate_all_in(
+    hydrator: &mut dyn AbstractHydrator,
+    context: &mut HydrationContext<'_, '_>,
+) -> Result<Value, Thrown> {
+    detect_legacy_overrides(hydrator);
+    let em = context.em.clone();
     let listener = add_listener(em.as_ref());
-    let mut context = HydrationContext {
-        em: em.clone(),
-        stmt,
-        rsm: result_set_mapping,
-        hints,
+    hydrator.prepare(context)?;
+
+    let section = em.get_unit_of_work().hydration_section();
+    let result = hydrator.hydrate_all_data(context);
+    let cleaned = cleanup(hydrator, context, &listener);
+
+    section.leave(cleaned.and(result))
+}
+
+/// One row of `toIterable()`: its `$result`.
+fn hydrate_single_row(
+    hydrator: &mut dyn AbstractHydrator,
+    context: &mut HydrationContext<'_, '_>,
+    row: &PhpArray,
+) -> Result<PhpArray, Thrown> {
+    let em = context.em.clone();
+    let section = em.get_unit_of_work().hydration_section();
+    let hydrated = if hydrator.overrides().contains(&RowMethod::HydrateRowData) {
+        let mut result = PhpArray::new();
+        hydrator
+            .hydrate_row_data(context, row, &mut result)
+            .map(|()| result)
+    } else {
+        hydrator
+            .hydrate_row(context, row)
+            .map(|()| context.take_result())
     };
-    hydrator.prepare(&mut context)?;
-
-    let result = hydrator.hydrate_all_data(&mut context);
-    cleanup(hydrator, &mut context, &listener);
-
-    result
+    if hydrated.is_ok() {
+        hydrator.cleanup_after_row_iteration();
+    }
+    section.leave(hydrated)
 }
 
 /// `$hydrator->toIterable($stmt, $resultSetMapping, $hints)`: initiates a
@@ -394,12 +665,7 @@ pub fn to_iterable<'h, 's, 'c>(
 ) -> ToIterable<'h, 's, 'c> {
     ToIterable {
         hydrator,
-        context: HydrationContext {
-            em: em.clone(),
-            stmt,
-            rsm: result_set_mapping,
-            hints,
-        },
+        context: HydrationContext::new(em, stmt, result_set_mapping, hints),
         listener: None,
         finished: false,
         pending: VecDeque::new(),
@@ -418,17 +684,29 @@ pub struct ToIterable<'h, 's, 'c> {
 }
 
 impl ToIterable<'_, '_, '_> {
-    fn finish(&mut self) {
-        if !self.finished {
-            self.finished = true;
-            if let Some(listener) = &self.listener {
-                cleanup(self.hydrator, &mut self.context, listener);
-            }
+    /// The state of the hydrator between two values.
+    pub fn state(&self) -> &RowState {
+        &self.context.state
+    }
+
+    fn finish(&mut self) -> Result<(), Thrown> {
+        if std::mem::replace(&mut self.finished, true) {
+            return Ok(());
         }
+        let Some(listener) = &self.listener else {
+            return Ok(());
+        };
+        let em = self.context.em.clone();
+        let section = em.get_unit_of_work().hydration_section();
+        section.leave(cleanup(self.hydrator, &mut self.context, listener))
     }
 
     fn step(&mut self) -> Result<Option<Value>, Thrown> {
         if self.listener.is_none() {
+            detect_legacy_overrides(self.hydrator);
+            self.context
+                .hints
+                .insert(HINT_INTERNAL_ITERATION, Value::Bool(true));
             self.listener = Some(add_listener(&*self.context.em));
             // prepare() runs before the generator's try: no cleanup
             if let Err(e) = self.hydrator.prepare(&mut self.context) {
@@ -445,22 +723,12 @@ impl ToIterable<'_, '_, '_> {
             if let Some(value) = self.pending.pop_front() {
                 return Ok(Some(value));
             }
-            let row = self
-                .context
-                .stmt
-                .fetch_associative()
-                .map_err(|e| crate::exception::from_dbal(&e))?;
-
-            let Some(row) = row else {
+            let Some(row) = self.context.fetch_associative()? else {
                 return Ok(None);
             };
 
-            let mut result = PhpArray::new();
+            let result = hydrate_single_row(self.hydrator, &mut self.context, &row)?;
 
-            self.hydrator
-                .hydrate_row_data(&mut self.context, &row, &mut result)?;
-
-            self.hydrator.cleanup_after_row_iteration();
             if result.len() == 1 {
                 if self.context.rsm.index_by_map.is_empty() {
                     // yield end($result)
@@ -505,20 +773,15 @@ impl Iterator for ToIterable<'_, '_, '_> {
         }
         match self.step() {
             Ok(Some(value)) => Some(Ok(value)),
-            Ok(None) => {
-                self.finish();
-                None
-            }
-            Err(e) => {
-                self.finish();
-                Some(Err(e))
-            }
+            Ok(None) => self.finish().err().map(Err),
+            Err(e) => Some(Err(self.finish().err().unwrap_or(e))),
         }
     }
 }
 
 impl Drop for ToIterable<'_, '_, '_> {
     fn drop(&mut self) {
-        self.finish();
+        // A drop cannot report an error.
+        let _ = self.finish();
     }
 }

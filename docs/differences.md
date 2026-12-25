@@ -1,7 +1,7 @@
 # Differences from PHP
 
 This is the complete list of the known differences between `php2rs-doctrine-orm` and
-`doctrine/orm` 3.7.5. Each one has its reason, and the test that fixes the behaviour
+`doctrine/orm` 3.8.0. Each one has its reason, and the test that fixes the behaviour
 of the port. "Types" in the last column means that the compiler enforces it.
 
 Review: tests and source compared with the PHP source on 2026-12-24
@@ -36,10 +36,10 @@ Review: tests and source compared with the PHP source on 2026-12-24
 | 25 | A query shares its parameter objects with the builder | `getQuery()` copies them | Parameters are values here | `query_builder_test.rs` |
 | 26 | A result is read from the database row by row | The rows are fetched first; `toIterable()` then makes each object when it is asked for | The drivers of the DBAL port give all rows | `query_iterable_test.rs` |
 | 27 | `toIterable()` that is left early runs its cleanup | The same, without the deferred eager loads | Rust cannot wait for the database when a value is dropped | `query_iterable_test.rs` |
-| 28 | `CursorPage` implements `Page` | It has the same methods but does not implement the trait: the total count and the cursors are `async` | They run queries | `cursor_paginator_test.rs` |
 | 29 | `ORMSetup` picks APCu, Memcached or Redis outside dev mode | With the `apcu` feature a table in the memory of the process, else a memory pool. Pass another pool to use one | The port has no client for these servers | `orm_setup_test.rs` |
 | 30 | A second-level cache entry goes through `serialize()` | The pool in memory keeps a copy. A lock's name comes from a counter in place of `uniqid()` | The entries are Rust values | `default_region_test.rs`, `file_lock_region_test.rs` |
 | 31 | `SchemaTool` changes the schema filter of the connection for a moment to see its own tables | It reads the tables that the filter leaves out one by one; the SQL is the same | The configuration of the connection is shared and stays as it is | `gh7875_test.rs` |
-| 32 | A `postGenerateSchemaTable` listener that calls `setSchema()` with a clone loses the foreign keys (`useDbalEditorApi` off): they go to the old table objects | The foreign keys are added to the table of that name | Rust values have no object identity, so the port cannot tell a clone from the same tables | No test |
+| 32 | A `postGenerateSchemaTable` listener that calls `setSchema()` with a clone loses the foreign keys (`useSchemaEditorApi` off): they go to the old table objects | The foreign keys are added to the table of that name | Rust values have no object identity, so the port cannot tell a clone from the same tables | No test |
 | 33 | `Debug::dump()` numbers objects by their handle, and `strip_tags()` knows PHP blocks | The objects are numbered from 1 in the order of the dump; only plain tags are removed | Rust has no object handles | `debug_test.rs` |
 | 34 | The console commands are always there | They need the `console` feature, and a Tokio runtime with more than one thread | They bring in the console port, which a web program does not need | `console_runner_test.rs` |
+| 35 | `setSecondLevelCacheEnabled(true)` gives a `LogicException` when the package `doctrine/orm-plugin-second-level-cache` is not installed | The second-level cache is always there | The crate contains the cache; there is no package to install | `configuration_test.rs` |

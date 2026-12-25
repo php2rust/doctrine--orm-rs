@@ -10,7 +10,6 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php2rs_compatibility_tools::regex as php_regex;
 use php2rs_compatibility_tools::value::Value;
 use php2rs_doctrine_orm::tools::console::command::clear_cache::EntityRegionCommand;
 use symfony_console::application::Application;
@@ -33,7 +32,10 @@ async fn testClearAllRegion() {
     let mut application = set_up().await;
     let display = console::run(&mut application, NAME, &[("--all", Value::from(true))]);
 
-    assert!(display.contains(" // Clearing all second-level cache entity regions"));
+    console::assert_unwrapped_display_contains_string(
+        "Clearing all second-level cache entity regions",
+        &display,
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -45,9 +47,10 @@ async fn testClearByEntityClassName() {
         &[("entity-class", Value::from(slc::COUNTRY))],
     );
 
-    assert!(display.contains(
-        " // Clearing second-level cache for entity \"Doctrine\\Tests\\Models\\Cache\\Country\""
-    ));
+    console::assert_unwrapped_display_contains_string(
+        "Clearing second-level cache for entity \"Doctrine\\Tests\\Models\\Cache\\Country\"",
+        &display,
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -62,14 +65,9 @@ async fn testClearCacheEntryName() {
         ],
     );
 
-    // trim(preg_replace('#\s+//\s#', ' ', $tester->getDisplay()))
-    let normalized = php_regex::Pcre::new(br"#\s+//\s#")
-        .unwrap()
-        .replace(display.as_bytes(), b" ")
-        .unwrap();
-    assert_eq!(
+    console::assert_unwrapped_display_contains_string(
         "Clearing second-level cache entry for entity \"Doctrine\\Tests\\Models\\Cache\\Country\" identified by \"1\"",
-        String::from_utf8(normalized).unwrap().trim()
+        &display,
     );
 }
 
@@ -85,7 +83,8 @@ async fn testFlushRegionName() {
         ],
     );
 
-    assert!(display.contains(
-        " // Flushing cache provider configured for entity named \"Doctrine\\Tests\\Models\\Cache\\Country\""
-    ));
+    console::assert_unwrapped_display_contains_string(
+        "Flushing cache provider configured for entity named \"Doctrine\\Tests\\Models\\Cache\\Country\"",
+        &display,
+    );
 }

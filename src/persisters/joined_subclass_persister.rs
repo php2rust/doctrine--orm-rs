@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
-use php2rs_doctrine_dbal::{LockMode, Statement, types};
+use php2rs_doctrine_dbal::{LockMode, Statement};
 
 use super::basic_entity_persister::{
     BasicEntityPersister, PersisterCriteria, append_filter_sql, dbal, execute_insert, types_of,
@@ -22,6 +22,7 @@ use super::basic_entity_persister::{
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
 use crate::id::IdGenerator;
+use crate::internal::type_provider_locator;
 use crate::mapping::ClassMetadata;
 use crate::mapping::quote_strategy::get_sql_result_casing;
 use crate::utility::{ParamType, flatten_identifier, get_type_of_column, key_text, to_text};
@@ -710,7 +711,9 @@ impl BasicEntityPersister {
                 .field_mappings
                 .get(&field)
                 .map_or_default(|m| m.r#type.clone());
-            let ty = types::get_type(&ty).map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
+            let ty = type_provider_locator::from_connection(em.get_connection())
+                .get(&ty)
+                .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
             let value = ty
                 .convert_to_php_value(&value, platform)
                 .map_err(|e| exception::from_conversion(&e))?;

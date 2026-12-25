@@ -24,7 +24,7 @@ use abstract_hydrator::Columns;
 pub(crate) use abstract_hydrator::register_classes;
 pub use abstract_hydrator::{
     HYDRATION_EXCEPTION, MULTIPLE_SELECTORS_FOUND, NewObjectArgsConstructor, NewObjectConstructor,
-    build_enum, empty_discriminator_value, invalid_discriminator_value,
+    RowData, RowIds, build_enum, empty_discriminator_value, invalid_discriminator_value,
     missing_discriminator_column, missing_discriminator_meta_mapping_column,
     multiple_selectors_found, non_unique_result, parent_object_of_relation_not_found,
     partial_object_hydration_disallowed, register_new_object_class,
@@ -32,8 +32,9 @@ pub use abstract_hydrator::{
 };
 use array_hydrator::ArrayHydrator;
 pub use custom_hydrator::{
-    AbstractHydrator, BuiltInHydrator, HydrationContext, HydratorConstructor, ToIterable,
-    hydrate_all as hydrate_all_with, register_hydrator_class, to_iterable as to_iterable_with,
+    AbstractHydrator, BuiltInHydrator, HydrationContext, HydratorConstructor, RowMethod, RowState,
+    ToIterable, hydrate_all as hydrate_all_with, hydrate_all_in, register_hydrator_class,
+    to_iterable as to_iterable_with,
 };
 pub(crate) use custom_hydrator::{ExtendedHydrator, hydrate_fetched, new_hydrator_of_class};
 pub use iterable::Iterable;
@@ -41,10 +42,11 @@ use object_hydrator::ObjectHydrator;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 
 use crate::entity_manager_interface::EntityManagerInterface;
+use crate::mapping::ClassMetadata;
 use crate::persistent_collection::PersistentCollection;
 use crate::query::ResultSetMapping;
 use crate::unit_of_work::{Fut, Hints};
-use crate::utility::{key_text, to_text};
+use crate::utility::{flatten_identifier, key_text, to_text};
 
 /// Where the hydrated entities go besides the result: the collection
 /// being loaded (the `collection` hint), indexed by a field.
@@ -61,46 +63,115 @@ pub fn hydrate_all<'a>(
     hints: &'a mut Hints,
     collection: Option<CollectionTarget<'a>>,
 ) -> Fut<'a, Vec<Object>> {
-    Box::pin(do_hydrate_all(em, rows, rsm, hints, collection))
+    Box::pin(hydrate_all_extended(em, rows, rsm, hints, collection, None))
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "prepare() and hydrateRowData(), in their order"
-)]
-async fn do_hydrate_all(
+async fn hydrate_all_extended(
     em: &Arc<dyn EntityManagerInterface>,
     rows: Vec<PhpArray>,
     rsm: &ResultSetMapping,
     hints: &mut Hints,
     collection: Option<CollectionTarget<'_>>,
+    extended: Option<&mut ExtendedHydrator>,
 ) -> Result<Vec<Object>, Thrown> {
-    // prepare()
-    if rsm.alias_map.len() != 1 {
-        return Err(Thrown::new(
-            "RuntimeException",
-            "Cannot use SimpleObjectHydrator with a ResultSetMapping that contains more than one object result.",
-            0,
-        ));
-    }
-    if !rsm.scalar_mappings.is_empty() {
-        return Err(Thrown::new(
-            "RuntimeException",
-            "Cannot use SimpleObjectHydrator with a ResultSetMapping that contains scalar mappings.",
-            0,
-        ));
-    }
-    let class_name = rsm.alias_map.values().next().cloned().unwrap_or_default();
-    let dql_alias = rsm.alias_map.keys().next().unwrap_or_default().to_owned();
-    let mut columns = Columns::new(em, rsm, false);
-    let class = columns.get_class_metadata(&class_name)?;
-    let uow = em.get_unit_of_work();
-    let platform = em.get_platform();
-    hints.is_partial = !rsm.partial_aliases.is_empty();
+    let mut hydrator = SimpleObjectHydrator::prepare(em, rsm, hints, collection, extended)?;
+    let section = em.get_unit_of_work().hydration_section();
+    let result = hydrator.hydrate_all_data(rows).await;
+    let cleaned = hydrator.cleanup().await;
+    section.leave(cleaned.and(result))
+}
 
-    let mut result = Vec::new();
-    for mut row in rows {
-        // hydrateRowData()
+/// `SimpleObjectHydrator`.
+struct SimpleObjectHydrator<'a> {
+    em: &'a Arc<dyn EntityManagerInterface>,
+    rsm: &'a ResultSetMapping,
+    columns: Columns<'a>,
+    class: Arc<ClassMetadata>,
+    class_name: String,
+    dql_alias: String,
+    hints: &'a mut Hints,
+    collection: Option<CollectionTarget<'a>>,
+    extended: Option<&'a mut ExtendedHydrator>,
+}
+
+impl<'a> SimpleObjectHydrator<'a> {
+    /// `prepare()`.
+    fn prepare(
+        em: &'a Arc<dyn EntityManagerInterface>,
+        rsm: &'a ResultSetMapping,
+        hints: &'a mut Hints,
+        collection: Option<CollectionTarget<'a>>,
+        extended: Option<&'a mut ExtendedHydrator>,
+    ) -> Result<Self, Thrown> {
+        if rsm.alias_map.len() != 1 {
+            return Err(Thrown::new(
+                "RuntimeException",
+                "Cannot use SimpleObjectHydrator with a ResultSetMapping that contains more than one object result.",
+                0,
+            ));
+        }
+        if !rsm.scalar_mappings.is_empty() {
+            return Err(Thrown::new(
+                "RuntimeException",
+                "Cannot use SimpleObjectHydrator with a ResultSetMapping that contains scalar mappings.",
+                0,
+            ));
+        }
+        let class_name = rsm.alias_map.values().next().cloned().unwrap_or_default();
+        let dql_alias = rsm.alias_map.keys().next().unwrap_or_default().to_owned();
+        let mut columns = Columns::new(em, rsm, false);
+        let class = columns.get_class_metadata(&class_name)?;
+        hints.is_partial = !rsm.partial_aliases.is_empty();
+        Ok(Self {
+            em,
+            rsm,
+            columns,
+            class,
+            class_name,
+            dql_alias,
+            hints,
+            collection,
+            extended,
+        })
+    }
+
+    /// `hydrateAllData()`.
+    async fn hydrate_all_data(&mut self, rows: Vec<PhpArray>) -> Result<Vec<Object>, Thrown> {
+        let mut result = Vec::new();
+        for row in rows {
+            result.push(self.hydrate_row(row).await?);
+        }
+        self.trigger_eager_loads().await?;
+        Ok(result)
+    }
+
+    #[expect(
+        clippy::needless_pass_by_ref_mut,
+        reason = "a hydrator is not Sync: with &self the future would not be Send"
+    )]
+    async fn trigger_eager_loads(&mut self) -> Result<(), Thrown> {
+        if self.hints.defer_eager_load || self.collection.is_none() {
+            self.em.get_unit_of_work().trigger_eager_loads().await?;
+        }
+        Ok(())
+    }
+
+    /// `cleanup()`.
+    async fn cleanup(&mut self) -> Result<(), Thrown> {
+        if let Some(extended) = self.extended.as_deref_mut() {
+            extended.cleanup()?;
+        }
+        self.trigger_eager_loads().await?;
+        self.em.get_unit_of_work().hydration_complete()
+    }
+
+    /// `hydrateRow($row)`: the entity it adds to the result.
+    #[allow(clippy::too_many_lines, reason = "hydrateRow(), in its order")]
+    async fn hydrate_row(&mut self, mut row: PhpArray) -> Result<Object, Thrown> {
+        let (rsm, class) = (self.rsm, self.class.clone());
+        let (em, uow, platform) = (self.em, self.em.get_unit_of_work(), self.em.get_platform());
+        let hydrated_row = self.extended.is_some().then(|| row.clone());
+
         let (mut entity_name, inheritance_type) = {
             let info = class.read();
             (info.name.clone(), info.inheritance_type)
@@ -136,13 +207,13 @@ async fn do_hydrate_all(
                     return Err(missing_discriminator_column(
                         &entity_name,
                         &discr_column_name,
-                        &dql_alias,
+                        &self.dql_alias,
                     ));
                 }
                 Some(value) => value.clone(),
             };
             if matches!(&discr_value, Value::String(s) if s.is_empty()) {
-                return Err(empty_discriminator_value(&dql_alias));
+                return Err(empty_discriminator_value(&self.dql_alias));
             }
             let discr_text = to_text(&discr_value);
             let Some(sub_class) = discr_map.get(&Key::from_bytes(discr_text.as_bytes())) else {
@@ -166,7 +237,7 @@ async fn do_hydrate_all(
                 ));
             }
 
-            let Some(cache_key_info) = columns.hydrate_column_info(&column)? else {
+            let Some(cache_key_info) = self.columns.hydrate_column_info(&column)? else {
                 continue;
             };
 
@@ -227,13 +298,13 @@ async fn do_hydrate_all(
             }
         }
 
-        if let Some(entity) = hints.refresh_entity.clone() {
-            register_managed(em.as_ref(), &class_name, &entity, &data)?;
+        if let Some(entity) = self.hints.refresh_entity.clone() {
+            register_managed(em.as_ref(), &self.class_name, &entity, &data)?;
         }
 
-        let entity = uow.create_entity(&entity_name, data, hints).await?;
+        let entity = uow.create_entity(&entity_name, data, self.hints).await?;
 
-        if let Some(target) = &collection {
+        if let Some(target) = &self.collection {
             match &target.index_by {
                 Some(index_by) => {
                     let key = index_by_value(em.as_ref(), &entity, index_by)?;
@@ -248,17 +319,15 @@ async fn do_hydrate_all(
                     .hydrate_add(Value::Object(entity.clone()))?,
             }
         }
-        result.push(entity);
-    }
 
-    if hints.defer_eager_load || collection.is_none() {
-        uow.trigger_eager_loads().await?;
+        if let (Some(extended), Some(row)) = (self.extended.as_deref_mut(), hydrated_row) {
+            let mut result = PhpArray::list([Value::Object(entity.clone())]);
+            extended.hydrated_row(&row, &mut result)?;
+        }
+        Ok(entity)
     }
-    uow.hydration_complete()?;
-    Ok(result)
 }
 
-/// `AbstractHydrator::registerManaged()`.
 /// `$row[$rsm->indexByMap[$alias]]` for an entity loaded into an indexed
 /// collection: the value of the `indexBy` field, or, for the column of an
 /// association (`addIndexBy()` finds its meta mapping), the referenced
@@ -313,6 +382,7 @@ pub(crate) fn index_by_value(
     Ok(value)
 }
 
+/// `AbstractHydrator::registerManaged()`.
 pub(crate) fn register_managed(
     em: &dyn EntityManagerInterface,
     class_name: &str,
@@ -320,31 +390,7 @@ pub(crate) fn register_managed(
     data: &PhpArray,
 ) -> Result<(), Thrown> {
     let class = em.get_class_metadata(class_name)?;
-    let id = {
-        let info = class.read();
-        let mut id = PhpArray::new();
-        let fields: Vec<String> = if info.is_identifier_composite {
-            info.identifier.clone()
-        } else {
-            info.identifier.first().cloned().into_iter().collect()
-        };
-        for field_name in fields {
-            let key = match info.association_mappings.get(&field_name) {
-                Some(assoc) if assoc.is_to_one_owning_side() => assoc
-                    .join_columns
-                    .first()
-                    .map_or_default(|jc| jc.name.clone()),
-                _ => field_name.clone(),
-            };
-            id.insert(
-                field_name.as_str(),
-                data.get(&key.as_str().into())
-                    .cloned()
-                    .unwrap_or(Value::Null),
-            );
-        }
-        id
-    };
+    let id = flatten_identifier(em, &class.read(), data)?;
     em.get_unit_of_work()
         .register_managed(entity, id, data.clone())
 }
@@ -367,35 +413,103 @@ pub async fn hydrate(
     hints: &mut Hints,
     extra: HydrationHints,
 ) -> Result<Value, Thrown> {
-    use crate::query::context::{
-        HYDRATE_ARRAY, HYDRATE_OBJECT, HYDRATE_SCALAR, HYDRATE_SCALAR_COLUMN, HYDRATE_SIMPLEOBJECT,
-        HYDRATE_SINGLE_SCALAR,
+    hydrate_extended(em, hydration_mode, rows, rsm, hints, extra, None).await
+}
+
+/// `$hydrator->hydrateAll($stmt, $rsm, $hints)` over the rows that a query
+/// fetched, for a hydrator that `EntityManagerInterface::newHydrator()`
+/// gave: `hints_array` are the hints as the hydrator gets them.
+pub async fn hydrate_with(
+    mut hydrator: Box<dyn AbstractHydrator>,
+    em: &Arc<dyn EntityManagerInterface>,
+    rows: Vec<PhpArray>,
+    rsm: &ResultSetMapping,
+    hints_array: PhpArray,
+    hints: &mut Hints,
+    extra: HydrationHints,
+) -> Result<Value, Thrown> {
+    let Some(mode) = hydrator.built_in_mode() else {
+        return hydrate_fetched(&mut *hydrator, em, rows, rsm, hints_array);
     };
+    let mut extended = ExtendedHydrator::prepare(hydrator, em.clone(), rsm.clone(), hints_array)?;
+    hydrate_extended(em, mode, rows, rsm, hints, extra, Some(&mut extended)).await
+}
+
+/// [`hydrate`] with the hydrator of a class that extends the built-in one.
+async fn hydrate_extended(
+    em: &Arc<dyn EntityManagerInterface>,
+    hydration_mode: i64,
+    rows: Vec<PhpArray>,
+    rsm: &ResultSetMapping,
+    hints: &mut Hints,
+    extra: HydrationHints,
+    mut extended: Option<&mut ExtendedHydrator>,
+) -> Result<Value, Thrown> {
+    use crate::query::context::{HYDRATE_ARRAY, HYDRATE_OBJECT, HYDRATE_SIMPLEOBJECT};
+    let uow = em.get_unit_of_work();
     match hydration_mode {
         HYDRATE_OBJECT => {
-            let mut hydrator =
-                ObjectHydrator::new(em, rsm, hints, extra.defer_eager_load, extra.collection);
-            let result = match hydrator.prepare() {
-                Ok(()) => hydrator.hydrate_all_data(rows).await,
-                Err(e) => Err(e),
+            let mut hydrator = ObjectHydrator::new(
+                em,
+                rsm,
+                hints,
+                extra.defer_eager_load,
+                extra.collection,
+                extended,
+            );
+            hydrator.prepare()?;
+            let section = uow.hydration_section();
+            let result = hydrator.hydrate_all_data(rows).await;
+            let cleaned = hydrator.cleanup().await;
+            section.leave(cleaned.and(result)).map(Value::Array)
+        }
+        HYDRATE_SIMPLEOBJECT => {
+            let entities = hydrate_all_extended(em, rows, rsm, hints, None, extended).await?;
+            Ok(Value::Array(PhpArray::list(
+                entities.into_iter().map(Value::Object),
+            )))
+        }
+        _ => {
+            let section = uow.hydration_section();
+            let force = hints.force_dbal_type_conversion;
+            let result = if hydration_mode == HYDRATE_ARRAY {
+                let mut hydrator = ArrayHydrator::new(em, rsm, force, extended.as_deref_mut());
+                hydrator.prepare(false);
+                hydrator.hydrate_all_data(&rows).map(Value::Array)
+            } else {
+                hydrate_scalars(
+                    em,
+                    hydration_mode,
+                    rows,
+                    rsm,
+                    force,
+                    extended.as_deref_mut(),
+                )
             };
-            let cleanup = hydrator.cleanup().await;
-            let result = result?;
-            cleanup?;
-            Ok(Value::Array(result))
+            let cleaned = extended.map_or(Ok(()), ExtendedHydrator::cleanup);
+            section.leave(cleaned.and(result))
         }
-        HYDRATE_ARRAY => {
-            let mut hydrator = ArrayHydrator::new(em, rsm, hints.force_dbal_type_conversion);
-            hydrator.prepare();
-            Ok(Value::Array(hydrator.hydrate_all_data(&rows)?))
-        }
+    }
+}
+
+/// `hydrateAllData()` of the hydrators that give no entities.
+fn hydrate_scalars(
+    em: &Arc<dyn EntityManagerInterface>,
+    hydration_mode: i64,
+    rows: Vec<PhpArray>,
+    rsm: &ResultSetMapping,
+    force_dbal_type_conversion: bool,
+    extended: Option<&mut ExtendedHydrator>,
+) -> Result<Value, Thrown> {
+    use crate::query::context::{HYDRATE_SCALAR, HYDRATE_SCALAR_COLUMN, HYDRATE_SINGLE_SCALAR};
+    match hydration_mode {
         HYDRATE_SCALAR => {
-            let mut columns = Columns::new(em, rsm, hints.force_dbal_type_conversion);
-            let mut result = Vec::new();
+            let mut hydrator = ScalarHydrator::new(em, rsm, force_dbal_type_conversion, extended);
+            let mut result = PhpArray::new();
             for row in &rows {
-                result.push(Value::Array(columns.gather_scalar_row_data(row)?));
+                hydrator.hydrate_row(row, &mut result)?;
             }
-            Ok(Value::Array(PhpArray::list(result)))
+            Ok(Value::Array(result))
         }
         HYDRATE_SINGLE_SCALAR => {
             let num_rows = rows.len();
@@ -407,20 +521,14 @@ pub async fn hydrate(
                     "The query returned multiple rows. Change the query or use a different result function like getScalarResult().",
                 )));
             }
-            let mut columns = Columns::new(em, rsm, hints.force_dbal_type_conversion);
-            let result = columns.gather_scalar_row_data(&rows[0])?;
+            let result = ScalarHydrator::new(em, rsm, force_dbal_type_conversion, extended)
+                .gather_scalar_row(&rows[0])?;
             if result.len() > 1 {
                 return Err(crate::abstract_query::non_unique_result(Some(
                     "The query returned a row containing multiple columns. Change the query or use a different result function like getScalarResult().",
                 )));
             }
             Ok(result.values().next().cloned().unwrap_or(Value::Null))
-        }
-        HYDRATE_SIMPLEOBJECT => {
-            let entities = hydrate_all(em, rows, rsm, hints, None).await?;
-            Ok(Value::Array(PhpArray::list(
-                entities.into_iter().map(Value::Object),
-            )))
         }
         HYDRATE_SCALAR_COLUMN => {
             if rsm.field_mappings.len() > 1 {
@@ -432,6 +540,45 @@ pub async fn hydrate(
             }))))
         }
         other => Err(crate::exception::invalid_hydration_mode(&other.to_string())),
+    }
+}
+
+/// `ScalarHydrator`.
+struct ScalarHydrator<'a> {
+    columns: Columns<'a>,
+    extended: Option<&'a mut ExtendedHydrator>,
+}
+
+impl<'a> ScalarHydrator<'a> {
+    fn new(
+        em: &'a Arc<dyn EntityManagerInterface>,
+        rsm: &'a ResultSetMapping,
+        force_dbal_type_conversion: bool,
+        extended: Option<&'a mut ExtendedHydrator>,
+    ) -> Self {
+        Self {
+            columns: Columns::new(em, rsm, force_dbal_type_conversion),
+            extended,
+        }
+    }
+
+    /// `gatherScalarRow($row)`.
+    fn gather_scalar_row(&mut self, row: &PhpArray) -> Result<PhpArray, Thrown> {
+        let mut row_data = self.columns.gather_scalar_row(row)?;
+        if let Some(extended) = self.extended.as_deref_mut() {
+            extended.gathered_scalar_row(row, &mut row_data)?;
+        }
+        Ok(row_data)
+    }
+
+    /// `hydrateRow($row)`.
+    fn hydrate_row(&mut self, row: &PhpArray, result: &mut PhpArray) -> Result<(), Thrown> {
+        let row_data = self.gather_scalar_row(row)?;
+        object_hydrator::push(result, Value::Array(row_data))?;
+        match self.extended.as_deref_mut() {
+            Some(extended) => extended.hydrated_row(row, result),
+            None => Ok(()),
+        }
     }
 }
 

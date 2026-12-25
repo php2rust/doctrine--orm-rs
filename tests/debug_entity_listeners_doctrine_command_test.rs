@@ -130,15 +130,12 @@ Entity listeners for Doctrine\Tests\ORM\Tools\Console\Command\Debug\DebugEntityL
 #[test]
 fn testExecuteWithMissingEvent() {
     let test = set_up();
-    assert_eq!(
-        r#"
- [INFO] No listeners are configured for the "preRemove" event.                                                          
-
-"#,
-        test.execute(&[
+    console::assert_unwrapped_display_contains_string(
+        r#"[INFO] No listeners are configured for the "preRemove" event."#,
+        &test.execute(&[
             ("entity", Value::from(SELF_CLASS)),
             ("event", Value::from("preRemove")),
-        ])
+        ]),
     );
 }
 

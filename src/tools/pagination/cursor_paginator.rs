@@ -1,8 +1,7 @@
 //! `CursorPaginator`: cursor-based pagination of a DQL query.
 //!
 //! The page's closures hold a clone of the paginated query (PHP's
-//! closures hold the query itself). There is no query cache, so
-//! `expireQueryCache()` has nothing to expire.
+//! closures hold the query itself).
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/CursorPaginator.php
 
@@ -11,8 +10,9 @@
     reason = "the page query is shared by the total-count and cursor callbacks the page keeps, and by their futures"
 )]
 use std::rc::Rc;
+use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 
 use super::cursor_page::LocalBoxFuture;
@@ -22,7 +22,9 @@ use super::{
     Cursor, CursorPage, CursorWalker, InvalidCursor, LimitSubqueryOutputWalker,
     LimitSubqueryWalker, PaginatorInterface, WhereInWalker,
 };
+use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception::from_dbal;
+use crate::mapping::ClassMetadata;
 use crate::query::Query;
 use crate::query::context::{HINT_CUSTOM_OUTPUT_WALKER, HYDRATE_OBJECT, Hint};
 use crate::utility::get_type_of_field;
@@ -153,14 +155,29 @@ impl CursorPaginator {
             let field_name = field.as_deref().unwrap_or_default();
             let order_metadata = order_by_item.metadata.clone().or_else(|| metadata.clone());
             let mut value = match &metadata {
-                Some(metadata) => metadata.read().get_field_value(object, field_name)?,
-                None => Value::Null,
+                Some(metadata)
+                    if order_by_item
+                        .association_path
+                        .as_ref()
+                        .is_none_or(|path| !path.is_empty()) =>
+                {
+                    Self::get_joined_field_value(em, object, metadata, order_by_item, field_name)
+                        .await?
+                }
+                metadata => {
+                    let value = match metadata {
+                        Some(metadata) => metadata.read().get_field_value(object, field_name)?,
+                        None => Value::Null,
+                    };
+                    if value.is_null() {
+                        object
+                            .property(field_name.as_bytes())
+                            .unwrap_or(Value::Null)
+                    } else {
+                        value
+                    }
+                }
             };
-            if value.is_null() {
-                value = object
-                    .property(field_name.as_bytes())
-                    .unwrap_or(Value::Null);
-            }
 
             let target_entity = order_metadata.as_ref().and_then(|order_metadata| {
                 order_metadata
@@ -213,6 +230,54 @@ impl CursorPaginator {
 
         Ok(result)
     }
+
+    /// Reads the value of an ORDER BY item that is on a joined alias, by
+    /// following the single-valued associations leading from the root entity to
+    /// that alias (a `LogicException` if the alias cannot be reached from the
+    /// root entity).
+    async fn get_joined_field_value(
+        em: &Arc<dyn EntityManagerInterface>,
+        item: &Object,
+        metadata: &Arc<ClassMetadata>,
+        order_by_item: &CursorOrderByItem,
+        field_name: &str,
+    ) -> Result<Value, Thrown> {
+        let (Some(association_path), Some(order_metadata)) =
+            (&order_by_item.association_path, &order_by_item.metadata)
+        else {
+            return Err(Thrown::new(
+                "LogicException",
+                format!(
+                    "Cannot build a cursor for the ORDER BY item \"{}\": its alias must be the root alias, or be joined from it through single-valued associations only.",
+                    order_by_item.param_key
+                ),
+                0,
+            ));
+        };
+
+        let mut item = item.clone();
+        let mut metadata = Arc::clone(metadata);
+        for association_name in association_path {
+            let associated = metadata.read().get_field_value(&item, association_name)?;
+            let Value::Object(associated) = associated else {
+                return Ok(Value::Null);
+            };
+            item = associated;
+
+            // the joined entity is an uninitialized proxy when its alias is not
+            // selected
+            em.initialize_object(&item).await?;
+
+            let target_entity = metadata
+                .read()
+                .association_mappings
+                .get(association_name)
+                .map_or_default(|assoc| assoc.target_entity.clone());
+            metadata = em.get_class_metadata(&target_entity)?;
+        }
+
+        order_metadata.read().get_field_value(&item, field_name)
+    }
 }
 
 impl PaginatorInterface for CursorPaginator {
@@ -242,6 +307,12 @@ impl PaginatorInterface for CursorPaginator {
         let should_reverse = cursor.as_ref().is_some_and(Cursor::is_previous);
 
         let sub_query = PaginatorQuery::clone_query(&query);
+        // Cursor values live in HINT_CURSOR_PARAMETERS, which is part of the
+        // query-cache id, so every cursor would write its own entry. A cached
+        // ParserResult would also skip CursorWalker: a repeated cursor would
+        // leave dctrn_cursor_* unbound, and a repeated first page would build
+        // the next cursor from an unset order-by hint.
+        sub_query.use_query_cache(false);
 
         PaginatorQuery::append_tree_walker(&sub_query, CursorWalker::CLASS)?;
         sub_query.set_hint(
@@ -257,6 +328,7 @@ impl PaginatorInterface for CursorPaginator {
                 );
             } else {
                 PaginatorQuery::append_tree_walker(&sub_query, LimitSubqueryWalker::CLASS)?;
+                PaginatorQuery::unbind_unused_query_params(&sub_query)?;
             }
         }
 
@@ -335,7 +407,7 @@ impl PaginatorInterface for CursorPaginator {
         };
 
         let shared = self.shared;
-        let page_query = Rc::new(query.clone_query());
+        let page_query = Rc::new(PaginatorQuery::clone_query(&query));
         let count_query = Rc::clone(&page_query);
         let order_by_items = Rc::new(order_by_items);
 

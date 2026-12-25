@@ -1,4 +1,4 @@
-//! Functional/PaginationTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Functional/PaginationTest.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (`tests/common/orm.rs`). A data provider's rows run in one
 //! test, labelled.
 //! `testDifferentResultLengthsDoNotRequireExtraQueryCacheEntries` sets the
@@ -24,7 +24,7 @@ use std::sync::Arc;
 use custom_types::custom_id_object;
 use orm::{CMS_ARTICLE, CMS_GROUP, CMS_MODELS, cms_email, cms_group, cms_user_with, get, s, set};
 use php2rs_compatibility_tools::value as php_value;
-use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::query::ast::{
@@ -38,9 +38,12 @@ use php2rs_doctrine_orm::query::context::{
 use php2rs_doctrine_orm::query::{
     Query, SharedParserResult, SqlOutputWalker, TreeWalker, TreeWalkerAdapter,
 };
-use php2rs_doctrine_orm::tools::pagination::{OffsetPaginator, Page, Window, WindowPage};
+use php2rs_doctrine_orm::tools::pagination::{
+    Cursor, CursorPage, CursorPaginator, OffsetPaginator, PaginatorInterface, Window, WindowPage,
+};
+use php2rs_doctrine_orm::utility::to_text;
 
-use crate::{company, custom_types, orm};
+use crate::{company, custom_types, dtos, orm};
 
 const COMPANY: &str = "Doctrine\\Tests\\Models\\Pagination\\Company";
 const DEPARTMENT: &str = "Doctrine\\Tests\\Models\\Pagination\\Department";
@@ -182,7 +185,11 @@ async fn testCountSimpleWithoutJoin() {
         )
         .await
         .unwrap();
-        assert_eq!(9, page.get_total_count(), "{use_output_walkers}");
+        assert_eq!(
+            9,
+            page.get_total_count().await.unwrap(),
+            "{use_output_walkers}"
+        );
     }
 }
 
@@ -200,7 +207,11 @@ async fn testCountWithFetchJoin() {
         )
         .await
         .unwrap();
-        assert_eq!(9, page.get_total_count(), "{use_output_walkers}");
+        assert_eq!(
+            9,
+            page.get_total_count().await.unwrap(),
+            "{use_output_walkers}"
+        );
     }
 }
 
@@ -215,14 +226,14 @@ async fn testOffsetPaginatorReturnsFirstPage() {
         .unwrap();
 
     assert_eq!(4, page.count());
-    assert_eq!(9, page.get_total_count());
+    assert_eq!(9, page.get_total_count().await.unwrap());
     assert!(!page.has_previous_page());
-    assert!(page.has_next_page());
-    assert!(page.has_to_paginate());
+    assert!(page.has_next_page().await.unwrap());
+    assert!(page.has_to_paginate().await.unwrap());
     assert_eq!(1, page.get_page_number());
-    assert_eq!(3, page.get_page_count());
-    assert_eq!(4, page.get_next_window().unwrap().get_first_result());
-    assert_eq!(8, page.get_last_window().unwrap().get_first_result());
+    assert_eq!(3, page.get_page_count().await.unwrap());
+    assert_eq!(4, page.get_next_window().await.unwrap().get_first_result());
+    assert_eq!(8, page.get_last_window().await.unwrap().get_first_result());
 }
 
 #[tokio::test]
@@ -236,11 +247,11 @@ async fn testOffsetPaginatorReturnsLastPage() {
         .unwrap();
 
     assert_eq!(1, page.count());
-    assert_eq!(9, page.get_total_count());
+    assert_eq!(9, page.get_total_count().await.unwrap());
     assert!(page.has_previous_page());
-    assert!(!page.has_next_page());
+    assert!(!page.has_next_page().await.unwrap());
     assert_eq!(4, page.get_previous_window().unwrap().get_first_result());
-    assert_eq!(8, page.get_last_window().unwrap().get_first_result());
+    assert_eq!(8, page.get_last_window().await.unwrap().get_first_result());
 }
 
 #[tokio::test]
@@ -260,7 +271,7 @@ async fn testOffsetPaginatorWithFromPageNumberAndSize() {
     assert_eq!(4, page.count());
     assert_eq!(2, page.get_page_number());
     assert!(page.has_previous_page());
-    assert!(page.has_next_page());
+    assert!(page.has_next_page().await.unwrap());
 }
 
 #[tokio::test]
@@ -274,7 +285,7 @@ async fn testOffsetPaginatorWithFetchJoin() {
         .unwrap();
 
     assert_eq!(4, page.count());
-    assert_eq!(9, page.get_total_count());
+    assert_eq!(9, page.get_total_count().await.unwrap());
 }
 
 #[tokio::test]
@@ -290,9 +301,13 @@ async fn testOffsetPaginatorIsReusableAcrossQueriesAndPages() {
     let first_page = paginate(paginator, &users, window(0, 4)).await.unwrap();
     assert_eq!(4, first_page.count());
 
-    let second_page = paginate(paginator, &users, first_page.get_next_window().unwrap())
-        .await
-        .unwrap();
+    let second_page = paginate(
+        paginator,
+        &users,
+        first_page.get_next_window().await.unwrap(),
+    )
+    .await
+    .unwrap();
     assert_eq!(4, second_page.count());
     assert_eq!(2, second_page.get_page_number());
 
@@ -305,6 +320,8 @@ async fn testOffsetPaginatorIsReusableAcrossQueriesAndPages() {
             .await
             .unwrap()
             .get_total_count()
+            .await
+            .unwrap()
     );
     assert_eq!(
         3,
@@ -312,13 +329,72 @@ async fn testOffsetPaginatorIsReusableAcrossQueriesAndPages() {
             .await
             .unwrap()
             .get_total_count()
+            .await
+            .unwrap()
+    );
+}
+
+#[tokio::test]
+async fn testGetTotalCountWithoutPaginating() {
+    for (use_output_walkers, fetch_join_collection) in USE_OUTPUT_WALKERS_AND_FETCH_JOIN_COLLECTION
+    {
+        let em = set_up().await;
+        let dql = "SELECT u, g FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u JOIN u.groups g WHERE u.id > :min";
+        let query = em.create_query(dql);
+        query.set_parameter("min", 0, None);
+
+        let paginator = OffsetPaginator::new(fetch_join_collection, Some(use_output_walkers));
+
+        let total_count = paginator.get_total_count((&query).into()).await.unwrap();
+        assert_eq!(9, total_count);
+        assert_eq!(
+            paginate(paginator, &query, window(0, 4))
+                .await
+                .unwrap()
+                .get_total_count()
+                .await
+                .unwrap(),
+            total_count
+        );
+    }
+}
+
+#[tokio::test]
+async fn testGetTotalCountAcceptsAQueryBuilder() {
+    let em = set_up().await;
+    let mut query_builder = em.create_query_builder();
+    query_builder
+        .select(vec![s("g")])
+        .unwrap()
+        .from(CMS_GROUP, "g", None)
+        .unwrap();
+
+    assert_eq!(
+        3,
+        OffsetPaginator::default()
+            .get_total_count((&query_builder).into())
+            .await
+            .unwrap()
+    );
+}
+
+#[tokio::test]
+async fn testGetTotalCountReturnsZeroForAnEmptyResultSet() {
+    let em = set_up().await;
+    let dql = "SELECT u FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u WHERE u.id < 0";
+    let query = em.create_query(dql);
+
+    assert_eq!(
+        0,
+        OffsetPaginator::default()
+            .get_total_count((&query).into())
+            .await
+            .unwrap()
     );
 }
 
 #[tokio::test]
 async fn testOffsetPaginatorRejectsANonWindowPosition() {
-    use php2rs_doctrine_orm::tools::pagination::PaginatorInterface;
-
     let em = set_up().await;
     let dql = "SELECT u FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u ORDER BY u.id ASC";
     let query = em.create_query(dql);
@@ -331,17 +407,32 @@ async fn testOffsetPaginatorRejectsANonWindowPosition() {
 }
 
 #[tokio::test]
-async fn testPageItemsAreAListEvenForIndexByQueries() {
-    let em = set_up().await;
-    let dql = "SELECT u FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u INDEX BY u.id";
-    let query = em.create_query(dql);
+async fn testOffsetPaginatorPreservesIndexByKeys() {
+    for fetch_join_collection in FETCH_JOIN_COLLECTION {
+        let em = set_up().await;
+        let dql =
+            "SELECT u FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u INDEX BY u.id ORDER BY u.id";
+        let query = em.create_query(dql);
 
-    let page = paginate(OffsetPaginator::new(false, None), &query, window(0, 3))
+        let page = paginate(
+            OffsetPaginator::new(fetch_join_collection, None),
+            &query,
+            window(0, 3),
+        )
         .await
         .unwrap();
 
-    // `array_keys($page->getItems())`: the items are a list.
-    assert_eq!(3, page.get_items().len());
+        let items = page.get_items();
+        let ids: Vec<Value> = items
+            .values()
+            .map(|user| get(&orm::obj(user), "id"))
+            .collect();
+
+        let keys = |keys: Vec<&Key>| keys.into_iter().map(Key::to_value).collect::<Vec<_>>();
+        assert_eq!(3, ids.len());
+        assert_eq!(ids, keys(items.keys().collect()));
+        assert_eq!(ids, keys(page.get_iterator().map(|(key, _)| key).collect()));
+    }
 }
 
 #[tokio::test]
@@ -357,7 +448,7 @@ async fn testCountComplexWithOutputWalker() {
     )
     .await
     .unwrap();
-    assert_eq!(3, page.get_total_count());
+    assert_eq!(3, page.get_total_count().await.unwrap());
 }
 
 #[tokio::test]
@@ -366,13 +457,15 @@ async fn testCountComplexWithoutOutputWalker() {
     let dql = "SELECT g, COUNT(u.id) AS userCount FROM Doctrine\\Tests\\Models\\CMS\\CmsGroup g LEFT JOIN g.users u GROUP BY g HAVING COUNT(u.id) > 0";
     let query = em.create_query(dql);
 
-    let e = paginate(
+    let page = paginate(
         OffsetPaginator::new(false, Some(false)),
         &query,
         window(0, WHOLE_RESULT_SET),
     )
     .await
-    .unwrap_err();
+    .unwrap();
+
+    let e = page.get_total_count().await.unwrap_err();
     assert_eq!("RuntimeException", e.class);
     assert_eq!(
         "Cannot count query that uses a HAVING clause. Use the output walkers for pagination",
@@ -397,7 +490,11 @@ async fn testCountWithComplexScalarOrderBy() {
         )
         .await
         .unwrap();
-        assert_eq!(9, page.get_total_count(), "{use_output_walkers}");
+        assert_eq!(
+            9,
+            page.get_total_count().await.unwrap(),
+            "{use_output_walkers}"
+        );
     }
 }
 
@@ -512,7 +609,14 @@ async fn iterate_with_order(
 
     let label = format!("{dql} ({use_output_walkers}, {fetch_join_collection})");
     assert_eq!(order.expected_count(), page.count(), "{label}");
-    let first = page.get_items()[0].as_object().expect("an entity").clone();
+    let first = page
+        .get_items()
+        .values()
+        .next()
+        .unwrap()
+        .as_object()
+        .expect("an entity")
+        .clone();
     assert!(
         php_value::compare::loose_equals(
             &get(&first, check_field),
@@ -946,7 +1050,7 @@ async fn testCountWithCountSubqueryInWhereClauseWithOutputWalker() {
     )
     .await
     .unwrap();
-    assert_eq!(9, page.get_total_count());
+    assert_eq!(9, page.get_total_count().await.unwrap());
 }
 
 #[tokio::test]
@@ -965,7 +1069,7 @@ async fn testIterateWithCountSubqueryInWhereClause() {
     let users = page.get_items();
 
     assert_eq!(9, users.len());
-    for (i, user) in users.iter().enumerate() {
+    for (i, user) in users.values().enumerate() {
         let user = user.as_object().expect("a CmsUser");
         assert!(php_value::compare::loose_equals(
             &get(user, "username"),
@@ -988,13 +1092,15 @@ async fn testDetectOutputWalker() {
         Hint::OutputWalker(SqlOutputWalker::CLASS),
     );
 
-    let e = paginate(
+    let page = paginate(
         OffsetPaginator::new(false, None),
         &query,
         window(0, WHOLE_RESULT_SET),
     )
     .await
-    .unwrap_err();
+    .unwrap();
+
+    let e = page.get_total_count().await.unwrap_err();
     assert_eq!("RuntimeException", e.class);
     assert_eq!(
         "Cannot count query that uses a HAVING clause. Use the output walkers for pagination",
@@ -1055,7 +1161,7 @@ async fn testQueryWalkerIsKept() {
     .await
     .unwrap();
     assert_eq!(1, page.count());
-    assert_eq!(1, page.get_total_count());
+    assert_eq!(1, page.get_total_count().await.unwrap());
 }
 
 /// GH-7890
@@ -1082,7 +1188,12 @@ async fn testCustomIdTypeWithoutOutputWalker() {
     let matched_items = page.get_items();
 
     assert_eq!(1, matched_items.len());
-    let item = matched_items[0].as_object().expect("an entity");
+    let item = matched_items
+        .values()
+        .next()
+        .unwrap()
+        .as_object()
+        .expect("an entity");
     assert_eq!(CUSTOM_ID_OBJECT_TYPE_PARENT, item.class());
     // `(string) $matchedItems[0]->id`: `CustomIdObject::__toString()`
     // gives its `id`.
@@ -1123,6 +1234,8 @@ async fn testCountQueryStripsParametersInSelect() {
             .await
             .unwrap()
             .get_total_count()
+            .await
+            .unwrap()
     );
 
     query.set_hint(
@@ -1146,6 +1259,8 @@ async fn testCountQueryStripsParametersInSelect() {
             .await
             .unwrap()
             .get_total_count()
+            .await
+            .unwrap()
     );
 }
 
@@ -1267,7 +1382,9 @@ async fn testDifferentResultLengthsDoNotRequireExtraQueryCacheEntries() {
         .await
         .unwrap()
         .get_items()
-        .to_vec(); // exercise the paginator
+        .values()
+        .cloned()
+        .collect::<Vec<Value>>(); // exercise the paginator
     assert_eq!(9, initial_result.len());
 
     let initial_query_count = query_cache.get_values().len();
@@ -1284,4 +1401,184 @@ async fn testDifferentResultLengthsDoNotRequireExtraQueryCacheEntries() {
     let new_count = query_cache.get_values().len();
 
     assert_eq!(initial_query_count, new_count);
+}
+
+/// `array_map(static fn (CmsArticle $article): string => $article->topic, $page->getItems())`.
+fn topics(page: &CursorPage) -> Vec<String> {
+    page.get_items()
+        .iter()
+        .map(|article| to_text(&get(&orm::obj(article), "topic")))
+        .collect()
+}
+
+async fn cursor_page(
+    paginator: CursorPaginator,
+    query: &Query,
+    cursor: Option<Cursor>,
+) -> CursorPage {
+    let position = cursor.map_or(Value::Null, |cursor| Value::from(cursor.encode_to_string()));
+    paginator.paginate(query.into(), &position).await.unwrap()
+}
+
+#[tokio::test]
+async fn testCursorPaginatorOrderedByFieldOfJoinedEntity() {
+    for query_produces_duplicates in FETCH_JOIN_COLLECTION {
+        let em = set_up().await;
+        let query = em.create_query(
+            "SELECT a, u
+            FROM Doctrine\\Tests\\Models\\CMS\\CmsArticle a
+            JOIN a.user u
+            ORDER BY u.username ASC, a.id ASC",
+        );
+
+        let paginator = CursorPaginator::new(4, query_produces_duplicates, None);
+
+        let first_page = cursor_page(paginator, &query, None).await;
+        assert_eq!(
+            ["topic00", "topic10", "topic11", "topic20"],
+            *topics(&first_page)
+        );
+
+        let next = first_page.get_next_cursor().await.unwrap();
+        let second_page = cursor_page(paginator, &query, Some(next)).await;
+        assert_eq!(
+            ["topic21", "topic22", "topic30", "topic31"],
+            *topics(&second_page)
+        );
+
+        let previous = second_page.get_previous_cursor().await.unwrap();
+        let previous_page = cursor_page(paginator, &query, Some(previous)).await;
+        assert_eq!(
+            ["topic00", "topic10", "topic11", "topic20"],
+            *topics(&previous_page)
+        );
+    }
+}
+
+#[tokio::test]
+async fn testCursorPaginatorOrderedByFieldOfJoinedEntityThatIsNotSelected() {
+    for query_produces_duplicates in FETCH_JOIN_COLLECTION {
+        let em = set_up().await;
+        // the authors are not loaded: the results only reference them through uninitialized proxies
+        em.clear().unwrap();
+
+        let query = em.create_query(
+            "SELECT a
+            FROM Doctrine\\Tests\\Models\\CMS\\CmsArticle a
+            JOIN a.user u
+            ORDER BY u.username ASC, a.id ASC",
+        );
+
+        let paginator = CursorPaginator::new(4, query_produces_duplicates, None);
+
+        let first_page = cursor_page(paginator, &query, None).await;
+        let next = first_page.get_next_cursor().await.unwrap();
+        let second_page = cursor_page(paginator, &query, Some(next)).await;
+        assert_eq!(
+            ["topic21", "topic22", "topic30", "topic31"],
+            *topics(&second_page)
+        );
+    }
+}
+
+#[tokio::test]
+async fn testCursorPaginatorOrderedByFieldOfJoinedEntityWithNonEntityResults() {
+    dtos::register_dtos();
+    let em = set_up().await;
+    let query = em.create_query(
+        "SELECT NEW Doctrine\\Tests\\Models\\CMS\\CmsUserDTO(u.name, e.email)
+            FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u
+            JOIN u.email e
+            ORDER BY e.email ASC, u.name ASC",
+    );
+
+    let paginator = CursorPaginator::new(4, false, None);
+
+    let first_page = cursor_page(paginator, &query, None).await;
+    let next = first_page.get_next_cursor().await.unwrap();
+    let second_page = cursor_page(paginator, &query, Some(next)).await;
+    let names: Vec<String> = second_page
+        .get_items()
+        .iter()
+        .map(|user| to_text(&user.as_object().unwrap().property(b"name").unwrap()))
+        .collect();
+    assert_eq!(["Name4", "Name5", "Name6", "Name7"], *names);
+}
+
+#[tokio::test]
+async fn testCursorPaginatorCannotBuildCursorFromFieldOfJoinedCollection() {
+    let em = set_up().await;
+    let query = em.create_query(
+        "SELECT u, a
+            FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u
+            JOIN u.articles a
+            ORDER BY a.topic ASC, u.id ASC",
+    );
+
+    let page = cursor_page(CursorPaginator::new(4, true, None), &query, None).await;
+
+    let e = page.get_next_cursor().await.unwrap_err();
+    assert_eq!("LogicException", e.class);
+    assert!(
+        message(&e).contains("Cannot build a cursor for the ORDER BY item \"a.topic\""),
+        "{}",
+        message(&e)
+    );
+}
+
+#[tokio::test]
+async fn testCursorPaginatorOrderedByFieldOfNestedJoinedEntity() {
+    for query_produces_duplicates in FETCH_JOIN_COLLECTION {
+        let em = set_up().await;
+        let query = em.create_query(
+            "SELECT a
+            FROM Doctrine\\Tests\\Models\\CMS\\CmsArticle a
+            JOIN a.user u
+            JOIN u.email e
+            ORDER BY e.email ASC, a.id ASC",
+        );
+
+        let paginator = CursorPaginator::new(4, query_produces_duplicates, None);
+
+        let first_page = cursor_page(paginator, &query, None).await;
+        assert_eq!(
+            ["topic00", "topic10", "topic11", "topic20"],
+            *topics(&first_page)
+        );
+
+        let next = first_page.get_next_cursor().await.unwrap();
+        let second_page = cursor_page(paginator, &query, Some(next)).await;
+        assert_eq!(
+            ["topic21", "topic22", "topic30", "topic31"],
+            *topics(&second_page)
+        );
+    }
+}
+
+#[tokio::test]
+async fn testCursorPaginatorWithFetchJoinStripsParametersOnlyUsedInSelect() {
+    for use_output_walkers in USE_OUTPUT_WALKERS {
+        let em = set_up().await;
+        let query = em.create_query(
+            "SELECT u, a, (CASE WHEN u.id < :vipMaxId THEN 1 ELSE 0 END) AS HIDDEN promotedFirst
+            FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u
+            LEFT JOIN u.articles a
+            ORDER BY u.id",
+        );
+        query.set_parameter("vipMaxId", 10, None);
+
+        let paginator = CursorPaginator::new(4, true, Some(use_output_walkers));
+        let first_username =
+            |page: &CursorPage| to_text(&get(&orm::obj(&page.get_items()[0]), "username"));
+
+        let first_page = cursor_page(paginator, &query, None).await;
+        assert_eq!(4, first_page.count());
+        assert_eq!("username0", first_username(&first_page));
+
+        // the id query of the next page also binds the cursor parameters
+        let next = first_page.get_next_cursor().await.unwrap();
+        let second_page = cursor_page(paginator, &query, Some(next)).await;
+        assert_eq!(4, second_page.count());
+        assert_eq!("username4", first_username(&second_page));
+    }
 }

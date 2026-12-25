@@ -36,7 +36,7 @@ use crate::id::IdGenerator;
 use crate::internal::unit_of_work::InsertBatch;
 use crate::internal::{
     HydrationCompleteHandler, PostLoadListenersInvoker, StronglyConnectedComponents,
-    TopologicalSort, object_id,
+    TopologicalSort, object_id, type_provider_locator,
 };
 use crate::mapping::{AssociationMapping, ClassMetadata};
 use crate::object::EntityObject;
@@ -277,9 +277,6 @@ struct State {
             Ordered<String, Arc<PersistentCollection>>,
         ),
     >,
-    /// The `HydrationCompleteHandler` and its deferred postLoad
-    /// invocations.
-    hydration_complete_handler: HydrationCompleteHandler<Arc<ClassMetadata>>,
 }
 
 impl State {
@@ -293,6 +290,31 @@ impl State {
             None => {
                 self.entity_change_sets.insert(oid, Handle::new(change_set));
             }
+        }
+    }
+}
+
+/// A section between `enterHydration()` and `leaveHydration()`.
+pub(crate) struct HydrationSection<'a> {
+    uow: &'a UnitOfWork,
+    is_open: bool,
+}
+
+impl HydrationSection<'_> {
+    /// `finally { $this->uow->leaveHydration(); }`: what a listener throws
+    /// replaces the outcome of the section.
+    pub(crate) fn leave<T>(mut self, outcome: Result<T, Thrown>) -> Result<T, Thrown> {
+        self.is_open = false;
+        self.uow.leave_hydration()?;
+        outcome
+    }
+}
+
+impl Drop for HydrationSection<'_> {
+    fn drop(&mut self) {
+        if self.is_open {
+            // A drop cannot report what a postLoad listener throws.
+            let _ = self.uow.leave_hydration();
         }
     }
 }
@@ -383,6 +405,8 @@ pub struct UnitOfWork {
     /// `$collectionPersisters`, by role, with the cached ones.
     collection_persisters: Mutex<CollectionPersisters>,
     listeners_invoker: ListenersInvoker,
+    /// The deferred postLoad invocations.
+    hydration_complete_handler: HydrationCompleteHandler<Arc<ClassMetadata>>,
     /// The state of each class's `SequenceGenerator` (its allocated bag of
     /// values), which upstream keeps on the class metadata's generator.
     sequence_generators: Mutex<HashMap<String, Arc<crate::id::SequenceGenerator>>>,
@@ -441,6 +465,7 @@ impl UnitOfWork {
             cached_persisters: Mutex::new(HashMap::new()),
             collection_persisters: Mutex::default(),
             listeners_invoker: ListenersInvoker::new(resolver),
+            hydration_complete_handler: HydrationCompleteHandler::new(),
             sequence_generators: Mutex::default(),
         }
     }
@@ -461,9 +486,7 @@ impl UnitOfWork {
     pub(crate) fn reset(&self) {
         {
             let mut st = self.st();
-            let handler = std::mem::take(&mut st.hydration_complete_handler);
             *st = State::default();
-            st.hydration_complete_handler = handler;
         }
         self.set_overrides(None);
     }
@@ -1008,6 +1031,15 @@ impl UnitOfWork {
 
                     let assoc = class.read().association_mappings.get(&prop_name).cloned();
                     let Some(assoc) = assoc else {
+                        if self.is_same_converted_database_value(
+                            &class,
+                            &prop_name,
+                            &org_value,
+                            actual_value,
+                        )? {
+                            continue;
+                        }
+
                         change_set.insert(prop_key.clone(), pair(org_value, actual_value.clone()));
                         continue;
                     };
@@ -1488,9 +1520,20 @@ impl UnitOfWork {
                     other => crate::utility::identifier_flattener_backed(other),
                 };
             }
-            if !org_value.identical(actual_value) {
-                change_set.insert(prop_key.clone(), pair(org_value, actual_value.clone()));
+            if org_value.identical(actual_value) {
+                continue;
             }
+
+            if self.is_same_converted_database_value(
+                &class,
+                &crate::utility::key_text(prop_key),
+                &org_value,
+                actual_value,
+            )? {
+                continue;
+            }
+
+            change_set.insert(prop_key.clone(), pair(org_value, actual_value.clone()));
         }
 
         if !change_set.is_empty() {
@@ -2676,9 +2719,7 @@ impl UnitOfWork {
         }
         {
             let mut st = self.st();
-            let handler = std::mem::take(&mut st.hydration_complete_handler);
             *st = State::default();
-            st.hydration_complete_handler = handler;
         }
         let em = self.em()?;
         self.dispatch(&em, events::ON_CLEAR, event::ON_CLEAR_EVENT_ARGS)
@@ -3233,25 +3274,57 @@ impl UnitOfWork {
     /// `HydrationCompleteHandler::deferPostLoadInvoking()`.
     fn defer_post_load_invoking(&self, class: &Arc<ClassMetadata>, entity: &Object) {
         let Ok(em) = self.em() else { return };
-        let invoker = UowListenersInvoker {
+        self.hydration_complete_handler.defer_post_load_invoking(
+            &self.uow_listeners_invoker(&em),
+            class.clone(),
+            entity.clone(),
+        );
+    }
+
+    fn uow_listeners_invoker(
+        &self,
+        em: &Arc<dyn EntityManagerInterface>,
+    ) -> UowListenersInvoker<'_> {
+        UowListenersInvoker {
             listeners_invoker: &self.listeners_invoker,
             event_manager: em.get_event_manager(),
-        };
-        self.st()
-            .hydration_complete_handler
-            .defer_post_load_invoking(&invoker, class.clone(), entity.clone());
+        }
     }
 
     /// INTERNAL: To be called by the hydrators when hydration is complete
     /// (`HydrationCompleteHandler::hydrationComplete()`).
     pub fn hydration_complete(&self) -> Result<(), Thrown> {
-        let mut handler = std::mem::take(&mut self.st().hydration_complete_handler);
         let em = self.em()?;
-        let invoker = UowListenersInvoker {
-            listeners_invoker: &self.listeners_invoker,
-            event_manager: em.get_event_manager(),
-        };
-        handler.hydration_complete(&invoker, &em)
+        self.hydration_complete_handler
+            .hydration_complete(&self.uow_listeners_invoker(&em), &em)
+    }
+
+    /// Marks the start of a section in which entities are being hydrated.
+    /// Until the outermost section has been left,
+    /// [`Self::hydration_complete`] does not fire deferred events.
+    ///
+    /// INTERNAL: should be called internally from object hydrators.
+    pub fn enter_hydration(&self) {
+        self.hydration_complete_handler.enter_hydration();
+    }
+
+    /// Marks the end of a section started with [`Self::enter_hydration`].
+    /// Leaving the outermost section fires deferred events.
+    ///
+    /// INTERNAL: should be called internally from object hydrators.
+    pub fn leave_hydration(&self) -> Result<(), Thrown> {
+        self.hydration_complete_handler.end_section();
+        self.hydration_complete()
+    }
+
+    /// [`Self::enter_hydration`], left with [`HydrationSection::leave`], or
+    /// when the section is dropped (a cancelled load).
+    pub(crate) fn hydration_section(&self) -> HydrationSection<'_> {
+        self.enter_hydration();
+        HydrationSection {
+            uow: self,
+            is_open: true,
+        }
     }
 
     /// Triggers the deferred eager loads.
@@ -4043,6 +4116,52 @@ impl UnitOfWork {
         Ok(())
     }
 
+    /// Tells whether two object values share the same database
+    /// representation.
+    ///
+    /// Object values are not comparable by identity when they represent the
+    /// same database value, for instance when the time of a date mapped as
+    /// "date" changes, or when a value object is replaced by an equal one.
+    /// Comparing the database representation avoids a useless update.
+    ///
+    /// Only object values are compared, scalars are already compared by
+    /// value. Associations and embedded objects have no field mapping of
+    /// their own.
+    fn is_same_converted_database_value(
+        &self,
+        class: &ClassMetadata,
+        prop_name: &str,
+        org_value: &Value,
+        actual_value: &Value,
+    ) -> Result<bool, Thrown> {
+        if !matches!(
+            (org_value, actual_value),
+            (Value::Object(_), Value::Object(_))
+        ) {
+            return Ok(false);
+        }
+        let Some(ty) = class
+            .read()
+            .field_mappings
+            .get(prop_name)
+            .map(|mapping| mapping.r#type.clone())
+        else {
+            return Ok(false);
+        };
+
+        let em = self.em()?;
+        let field_type = type_provider_locator::from_connection(em.get_connection())
+            .get(&ty)
+            .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
+        let convert = |value: &Value| {
+            field_type
+                .convert_to_database_value(value, em.get_platform())
+                .map_err(|e| crate::exception::from_conversion(&e))
+        };
+
+        Ok(convert(org_value)?.identical(&convert(actual_value)?))
+    }
+
     /// `convertSingleFieldIdentifierToPHPValue()`.
     fn convert_single_field_identifier_to_php_value(
         &self,
@@ -4058,7 +4177,8 @@ impl UnitOfWork {
         let Some(ty) = ty else {
             return Ok(identifier_value.clone());
         };
-        let ty = php2rs_doctrine_dbal::types::get_type(&ty)
+        let ty = type_provider_locator::from_connection(em.get_connection())
+            .get(&ty)
             .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
         ty.convert_to_php_value(identifier_value, em.get_platform())
             .map_err(|e| crate::exception::from_conversion(&e))

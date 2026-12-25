@@ -1,4 +1,4 @@
-//! CursorPaginatorTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! CursorPaginatorTest.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on a driver connection that gives the rows queued for each query
 //! (`tests/common/recording_connection.rs`). Upstream stubs the hydrator
 //! with `stdClass` items (`(object) ['id' => 1]`): here the real object
@@ -25,6 +25,7 @@ use hydrator_mock::list;
 use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use php2rs_doctrine_orm::QueryBuilder;
+use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::query::context::Hint;
 use php2rs_doctrine_orm::query::{Query, SortDirection};
@@ -540,4 +541,38 @@ async fn testGetNextCursorUnwrapsManyToOneAssociationToIdentifier() {
         Some(&Value::Int(42)),
         cursor.get_parameters().get(&"b.author".into())
     );
+}
+
+#[tokio::test]
+async fn testPaginateDoesNotWriteQueryCacheEntryPerCursor() {
+    let t = hydrator_mock::set_up();
+    let item = std_object(1);
+    t.hydrator.will_return(list([item.clone()]));
+
+    let query_cache = Arc::new(ArrayAdapter::new());
+    t.em.get_configuration()
+        .set_query_cache(query_cache.clone());
+
+    let query = Query::new(&t.em);
+    query.set_dql(BLOG_POST_DQL);
+
+    let paginator = without_duplicates(10);
+
+    let page = paginate(paginator, &query, &Value::Null).await.unwrap();
+    for id in [10, 50] {
+        let position = Value::from(cursor("p.id", id, true).encode_to_string());
+        paginate(paginator, &query, &position).await.unwrap();
+    }
+
+    assert_eq!(1, page.get_items().len());
+    assert!(item.identical(&page.get_items()[0]));
+    assert_eq!(0, query_cache.get_values().len());
+
+    let position = Value::from(cursor("p.id", 50, false).encode_to_string());
+    paginate(paginator, &query, &position).await.unwrap();
+
+    assert_eq!(0, query_cache.get_values().len());
+
+    query.get_sql().unwrap();
+    assert_eq!(1, query_cache.get_values().len());
 }

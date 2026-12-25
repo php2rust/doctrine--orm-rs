@@ -14,12 +14,22 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
+use std::sync::{Arc, Mutex};
+
+use extended_hydrator::{
+    HydratorDouble, LEGACY_OVERRIDE, expect_deprecation, php_hydrate_all_with,
+    php_to_iterable_with, upper,
+};
+use orm::{CMS_ADDRESS, CMS_ARTICLE, CMS_COMMENT, CMS_PHONENUMBER, CMS_USER};
 use php_test::*;
-use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::php_array;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_doctrine_orm::abstract_query::HYDRATE_ARRAY;
+use php2rs_doctrine_orm::internal::hydration::RowMethod;
 use php2rs_doctrine_orm::query::ResultSetMapping;
 
-use crate::{orm, php_test};
+use crate::poison::IgnorePoison;
+use crate::{extended_hydrator, orm, php_test};
 
 fn entity_manager()
 -> std::sync::Arc<dyn php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface> {
@@ -2063,4 +2073,308 @@ async fn testIndexByAndMixedResult() {
             ),
         );
     }
+}
+
+/// `createUserArticleCommentResultSetMapping()`.
+fn create_user_article_comment_result_set_mapping() -> ResultSetMapping {
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_ARTICLE, "a", "u", "articles", false);
+    rsm.add_joined_entity_result(CMS_COMMENT, "c", "a", "comments", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("u", "u__status", "status", None);
+    rsm.add_field_result("a", "a__id", "id", None);
+    rsm.add_field_result("a", "a__topic", "topic", None);
+    rsm.add_field_result("c", "c__id", "id", None);
+    rsm.add_field_result("c", "c__topic", "topic", None);
+
+    rsm
+}
+
+#[tokio::test]
+async fn testDeepFetchJoinAttachesToElementsOfEarlierRows() {
+    let em = entity_manager();
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "1", "c__topic" => "C1" },
+        php_array! { "u__id" => "2", "u__status" => "admin", "a__id" => "2", "a__topic" => "A2", "c__id" => "2", "c__topic" => "C2" },
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "3", "c__topic" => "C3" },
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "3", "a__topic" => "A3", "c__id" => Value::Null, "c__topic" => Value::Null }
+    ]);
+    let rsm = create_user_article_comment_result_set_mapping();
+    let result = php_hydrate_all(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(
+        &Value::from(php_array![
+            php_array! { "id" => 1, "status" => "developer", "articles" => php_array![php_array! { "id" => 1, "topic" => "A1", "comments" => php_array![php_array! { "id" => 1, "topic" => "C1" }, php_array! { "id" => 3, "topic" => "C3" }] }, php_array! { "id" => 3, "topic" => "A3", "comments" => PhpArray::new() }] },
+            php_array! { "id" => 2, "status" => "admin", "articles" => php_array![php_array! { "id" => 2, "topic" => "A2", "comments" => php_array![php_array! { "id" => 2, "topic" => "C2" }] }] }
+        ]),
+        &result,
+    );
+}
+
+#[tokio::test]
+async fn testLegacyHydrateRowDataOverrideGetsNestedResultAfterEachRow() {
+    let em = entity_manager();
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "1", "c__topic" => "C1" },
+        php_array! { "u__id" => "2", "u__status" => "admin", "a__id" => "2", "a__topic" => "A2", "c__id" => "2", "c__topic" => "C2" },
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "3", "c__topic" => "C3" },
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "3", "a__topic" => "A3", "c__id" => Value::Null, "c__topic" => Value::Null }
+    ]);
+    let rsm = create_user_article_comment_result_set_mapping();
+    let expected = php_hydrate_all(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    let results = Arc::new(Mutex::new(Vec::new()));
+    let hydrator = legacy_hydrate_row_data_array_hydrator(&results);
+
+    let result = expect_deprecation(LEGACY_OVERRIDE, async || {
+        php_hydrate_all_with(hydrator, &em, &result_set, &rsm).await
+    })
+    .await
+    .unwrap();
+    assert_same(&expected, &result);
+    let results = results.lock().ignore_poison();
+    assert_eq!(4, results.len());
+    assert_same(&expected, &results[3]);
+    assert_same(
+        &Value::from(php_array![
+            php_array! { "id" => 1, "topic" => "C1" },
+            php_array! { "id" => 3, "topic" => "C3" }
+        ]),
+        &idx(
+            &idx(
+                &idx(&idx(&results[2], &Value::Int(0)), &s("articles")),
+                &Value::Int(0),
+            ),
+            &s("comments"),
+        ),
+    );
+}
+
+#[tokio::test]
+async fn testLegacyHydrateRowDataOverrideIsUsedByToIterable() {
+    let em = entity_manager();
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "1", "c__topic" => "C1" },
+        php_array! { "u__id" => "2", "u__status" => "admin", "a__id" => "2", "a__topic" => "A2", "c__id" => "2", "c__topic" => "C2" }
+    ]);
+    let rsm = create_user_article_comment_result_set_mapping();
+    let results = Arc::new(Mutex::new(Vec::new()));
+    let hydrator = legacy_hydrate_row_data_array_hydrator(&results);
+
+    let rows = expect_deprecation(LEGACY_OVERRIDE, async || {
+        php_to_iterable_with(hydrator, &em, &result_set, &rsm).await
+    })
+    .await
+    .unwrap();
+    assert_same(
+        &Value::from(php_array![
+            php_array! { "id" => 1, "status" => "developer", "articles" => php_array![php_array! { "id" => 1, "topic" => "A1", "comments" => php_array![php_array! { "id" => 1, "topic" => "C1" }] }] },
+            php_array! { "id" => 2, "status" => "admin", "articles" => php_array![php_array! { "id" => 2, "topic" => "A2", "comments" => php_array![php_array! { "id" => 2, "topic" => "C2" }] }] }
+        ]),
+        &rows,
+    );
+    assert_eq!(2, results.lock().ignore_poison().len());
+}
+
+#[tokio::test]
+async fn testLegacyGatherRowDataOverrideIsUsedByHydrateRow() {
+    let em = entity_manager();
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "1", "c__topic" => "C1" },
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "2", "c__topic" => "C2" }
+    ]);
+    let rsm = create_user_article_comment_result_set_mapping();
+    // LegacyGatherRowDataArrayHydrator
+    let hydrator = HydratorDouble::new(HYDRATE_ARRAY)
+        .overriding(&[RowMethod::GatherRowData])
+        .on_gathered_row(|row_data| upper(row_data.entity_data_mut("u").unwrap(), "status"));
+
+    let result = expect_deprecation(LEGACY_OVERRIDE, async || {
+        php_hydrate_all_with(hydrator, &em, &result_set, &rsm).await
+    })
+    .await
+    .unwrap();
+    assert_same(
+        &Value::from(php_array![
+            php_array! { "id" => 1, "status" => "DEVELOPER", "articles" => php_array![php_array! { "id" => 1, "topic" => "A1", "comments" => php_array![php_array! { "id" => 1, "topic" => "C1" }, php_array! { "id" => 2, "topic" => "C2" }] }] }
+        ]),
+        &result,
+    );
+}
+
+#[tokio::test]
+async fn testResultIterationWithFetchJoinHydratesEachRowOnItsOwn() {
+    let em = entity_manager();
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "1", "c__topic" => "C1" },
+        php_array! { "u__id" => "1", "u__status" => "developer", "a__id" => "1", "a__topic" => "A1", "c__id" => "2", "c__topic" => "C2" }
+    ]);
+    let rsm = create_user_article_comment_result_set_mapping();
+    let rows = php_to_iterable(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(
+        &Value::from(php_array![
+            php_array! { "id" => 1, "status" => "developer", "articles" => php_array![php_array! { "id" => 1, "topic" => "A1", "comments" => php_array![php_array! { "id" => 1, "topic" => "C1" }] }] },
+            php_array! { "id" => 1, "status" => "developer", "articles" => php_array![php_array! { "id" => 1, "topic" => "A1", "comments" => php_array![php_array! { "id" => 2, "topic" => "C2" }] }] }
+        ]),
+        &rows,
+    );
+}
+
+#[tokio::test]
+async fn testResultIterationWithFetchJoinAndScalar() {
+    let em = entity_manager();
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_PHONENUMBER, "p", "u", "phonenumbers", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("u", "u__status", "status", None);
+    rsm.add_scalar_result("sclr0", "nameUpper", "string");
+    rsm.add_field_result("p", "p__phonenumber", "phonenumber", None);
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__status" => "developer", "sclr0" => "ROMANB", "p__phonenumber" => "42" },
+        php_array! { "u__id" => "1", "u__status" => "developer", "sclr0" => "ROMANB", "p__phonenumber" => "43" },
+        php_array! { "u__id" => "2", "u__status" => "developer", "sclr0" => "JWAGE", "p__phonenumber" => Value::Null }
+    ]);
+    let rows = php_to_iterable(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(
+        &Value::from(php_array![
+            php_array! { 0 => php_array! { "id" => 1, "status" => "developer", "phonenumbers" => php_array![php_array! { "phonenumber" => "42" }] }, "nameUpper" => "ROMANB" },
+            php_array! { 0 => php_array! { "id" => 1, "status" => "developer", "phonenumbers" => php_array![php_array! { "phonenumber" => "43" }] }, "nameUpper" => "ROMANB" },
+            php_array! { 0 => php_array! { "id" => 2, "status" => "developer", "phonenumbers" => PhpArray::new() }, "nameUpper" => "JWAGE" }
+        ]),
+        &rows,
+    );
+}
+
+#[tokio::test]
+async fn testResultIterationWithToOneAndIndexedFetchJoin() {
+    let em = entity_manager();
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_ADDRESS, "ad", "u", "address", false);
+    rsm.add_joined_entity_result(CMS_ARTICLE, "a", "u", "articles", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("u", "u__status", "status", None);
+    rsm.add_field_result("ad", "ad__id", "id", None);
+    rsm.add_field_result("ad", "ad__city", "city", None);
+    rsm.add_field_result("a", "a__id", "id", None);
+    rsm.add_field_result("a", "a__topic", "topic", None);
+    rsm.add_index_by("a", "id");
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__status" => "developer", "ad__id" => "1", "ad__city" => "Berlin", "a__id" => "7", "a__topic" => "A7" },
+        php_array! { "u__id" => "2", "u__status" => "developer", "ad__id" => Value::Null, "ad__city" => Value::Null, "a__id" => "9", "a__topic" => "A9" },
+        php_array! { "u__id" => "3", "u__status" => "developer", "ad__id" => Value::Null, "ad__city" => Value::Null, "a__id" => Value::Null, "a__topic" => Value::Null }
+    ]);
+    let rows = php_to_iterable(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(
+        &Value::from(php_array![
+            php_array! { "id" => 1, "status" => "developer", "address" => php_array! { "id" => 1, "city" => "Berlin" }, "articles" => php_array! { 7 => php_array! { "id" => 7, "topic" => "A7" } } },
+            php_array! { "id" => 2, "status" => "developer", "address" => Value::Null, "articles" => php_array! { 9 => php_array! { "id" => 9, "topic" => "A9" } } },
+            php_array! { "id" => 3, "status" => "developer", "address" => Value::Null, "articles" => PhpArray::new() }
+        ]),
+        &rows,
+    );
+}
+
+#[tokio::test]
+async fn testFetchJoinWithRepeatedRootIndexByValue() {
+    let em = entity_manager();
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_PHONENUMBER, "p", "u", "phonenumbers", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("u", "u__name", "name", None);
+    rsm.add_field_result("p", "p__phonenumber", "phonenumber", None);
+    rsm.add_index_by("u", "name");
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "u__name" => "A", "p__phonenumber" => "1" },
+        php_array! { "u__id" => "2", "u__name" => "B", "p__phonenumber" => "2" },
+        php_array! { "u__id" => "3", "u__name" => "A", "p__phonenumber" => "3" }
+    ]);
+    let result = php_hydrate_all(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(
+        &Value::from(
+            php_array! { "A" => php_array! { "id" => 3, "name" => "A", "phonenumbers" => php_array![php_array! { "phonenumber" => "3" }] }, "B" => php_array! { "id" => 2, "name" => "B", "phonenumbers" => php_array![php_array! { "phonenumber" => "2" }] } },
+        ),
+        &result,
+    );
+}
+
+#[tokio::test]
+async fn testFetchJoinOfSameCollectionThroughTwoAliases() {
+    let em = entity_manager();
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_ARTICLE, "a1", "u", "articles", false);
+    rsm.add_joined_entity_result(CMS_COMMENT, "c", "a1", "comments", false);
+    rsm.add_joined_entity_result(CMS_ARTICLE, "a2", "u", "articles", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("a1", "a1__id", "id", None);
+    rsm.add_field_result("c", "c__id", "id", None);
+    rsm.add_field_result("a2", "a2__id", "id", None);
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "a1__id" => "1", "c__id" => "1", "a2__id" => "2" }
+    ]);
+    let result = php_hydrate_all(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(
+        &Value::from(php_array![
+            php_array! { "id" => 1, "articles" => php_array![php_array! { "id" => 1, "comments" => php_array![php_array! { "id" => 1 }] }, php_array! { "id" => 2 }] }
+        ]),
+        &result,
+    );
+}
+
+#[tokio::test]
+async fn testResultIterationWithSameToOneThroughTwoAliases() {
+    let em = entity_manager();
+    let mut rsm = ResultSetMapping::new();
+    rsm.add_entity_result(CMS_USER, "u", None);
+    rsm.add_joined_entity_result(CMS_ADDRESS, "ad1", "u", "address", false);
+    rsm.add_joined_entity_result(CMS_ADDRESS, "ad2", "u", "address", false);
+    rsm.add_field_result("u", "u__id", "id", None);
+    rsm.add_field_result("ad1", "ad1__id", "id", None);
+    rsm.add_field_result("ad2", "ad2__id", "id", None);
+    rsm.add_field_result("ad2", "ad2__city", "city", None);
+    let result_set = Value::from(php_array![
+        php_array! { "u__id" => "1", "ad1__id" => "5", "ad2__id" => "5", "ad2__city" => "Berlin" }
+    ]);
+    let expected = Value::from(php_array![
+        php_array! { "id" => 1, "address" => php_array! { "id" => 5 } }
+    ]);
+    let rows = php_to_iterable(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(&expected, &rows);
+    let result = php_hydrate_all(&em, HYDRATE_ARRAY, &result_set, &rsm, &Value::Null)
+        .await
+        .unwrap();
+    assert_same(&expected, &result);
+}
+
+/// `LegacyHydrateRowDataArrayHydrator`: `results` gets the result after
+/// each row.
+fn legacy_hydrate_row_data_array_hydrator(results: &Arc<Mutex<Vec<Value>>>) -> HydratorDouble {
+    let results = results.clone();
+    HydratorDouble::new(HYDRATE_ARRAY)
+        .overriding(&[RowMethod::HydrateRowData])
+        .on_hydrated_row(move |result| {
+            results
+                .lock()
+                .ignore_poison()
+                .push(Value::Array(result.clone()));
+            Ok(())
+        })
 }

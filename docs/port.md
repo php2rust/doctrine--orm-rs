@@ -1,6 +1,6 @@
 # Doctrine ORM
 
-A port of `doctrine/orm` 3.7.5 (`00c2fd70`), in
+A port of `doctrine/orm` 3.8.0 (`243f2515`), in
 progress. MIT; Doctrine source and tests copyright the Doctrine Project.
 Unofficial, not affiliated with or endorsed by Doctrine.
 
@@ -62,7 +62,7 @@ Every known difference from PHP is in [differences.md](differences.md).
 | `LazyCriteriaCollection`: the cached count, `isEmpty()` and `contains()` without loading, `matching()` in memory after one load | `LazyCriteriaCollection.php` | LazyCriteriaCollectionTest (7), EntityRepositoryCriteriaTest |
 | The event manager of an entity manager is an object others share (`Arc<dyn EventManagerInterface>`: `EntityManager::create()` takes it, `getEventManager()` gives it): entity managers of one connection call the same listeners, and a listener added or removed through one is for all | `EntityManager.php`, `EntityManagerInterface.php` | shared_event_manager_test (2) |
 | Lifecycle events: `ListenersInvoker` (callbacks, entity listeners, event manager), the event args classes, `PreUpdateEventArgs`; `DefaultEntityListenerResolver` (`Configuration::setEntityListenerResolver()`, the instances outlive `UnitOfWork::clear()`) | `Event/*.php`, `Mapping/EntityListenerResolver.php`, `Mapping/DefaultEntityListenerResolver.php` | LifecycleCallbackTest, EntityListenersTest (10), PostLoadEventTest (9 of 10), EntityListenerResolverTest (4) |
-| `SchemaTool::createSchema()`/`dropSchema()`/`getSchemaFromMetadata()`/`updateSchema()`/`getUpdateSchemaSql()` for no, single table and joined (class table) inheritance (columns, join columns and tables, indexes, unique constraints replacing the indexes they fulfill but fulltext and spatial ones, foreign keys, the child tables' primary keys and `ON DELETE CASCADE` foreign keys to the root table); the `ToolEvents` (`postGenerateSchemaTable`, `postGenerateSchema`) and their event args (`setSchema()`, `setClassTable()`) | `Tools/SchemaTool.php`, `Tools/ToolEvents.php`, `Tools/Event/*.php` | the functional tests' schemas, CompanySchemaTest (2), Tools/SchemaToolTest (33), SchemaTool/DBAL483Test (1), CustomForeignKeyNameTest (6) |
+| `SchemaTool::createSchema()`/`dropSchema()`/`getSchemaFromMetadata()`/`updateSchema()`/`getUpdateSchemaSql()` for no, single table and joined (class table) inheritance (columns, join columns and tables, indexes, unique constraints replacing the indexes they fulfill but fulltext and spatial ones, foreign keys, the child tables' primary keys and `ON DELETE CASCADE` foreign keys to the root table); the `ToolEvents` (`postGenerateSchemaTable`, `postGenerateSchema`) and their event args (`setSchema()`, `setClassTable()`). Two ways to build the schema, chosen by `Configuration::setUseSchemaEditorApi()`: DBAL's schema editor API, or the deprecated table API | `Tools/SchemaTool.php`, `Tools/ExperimentalSchemaTool.php`, `Tools/ToolEvents.php`, `Tools/Event/*.php` | the functional tests' schemas, CompanySchemaTest (2), Tools/SchemaToolTest (40), SchemaTool/DBAL483Test (1), CustomForeignKeyNameTest (6) |
 | `SchemaValidator::validateMapping()`/`validateClass()`: the association checks (unknown targets, mapped superclasses, mappedBy/inversedBy consistency, join columns against the identifiers, ordering fields, discriminator maps) and the property type checks against the built-in DBAL types and enums | `Tools/SchemaValidator.php` | Tools/SchemaValidatorTest (17) |
 | `ResultSetMapping` | `Query/ResultSetMapping.php` | ResultSetMappingTest (3); the persister's mappings; the SQL walker's result mappings |
 | `ResultSetMappingBuilder`: root and joined entities from class metadata (the column renaming modes, single table inheritance checks, column conflicts), `generateSelectClause()` with table aliases and custom types' `convertToPHPValueSQL()`, `__toString()` | `Query/ResultSetMappingBuilder.php` | NativeQueryTest, EntityRepositoryTest |
@@ -79,7 +79,7 @@ Every known difference from PHP is in [differences.md](differences.md).
 | `Tools\DebugUnitOfWorkListener`: `onFlush()` (as an event listener of `onFlush` only) and `dumpIdentityMap()` to `php://output`, `php://stderr` or a new file (`fopen($file, 'xb+')`), with the port's object ids (addresses) | `Tools/DebugUnitOfWorkListener.php` | debug_unit_of_work_listener_test (2; no upstream test uses it) |
 | `orm:run-dql` (`RunDqlCommand`): the DQL argument, `--hydrate`, `--first-result`, `--max-result`, `--depth`, `--show-sql`, with upstream's messages; `Debug::dump()` (`var_dump()` of the export through `html_entity_decode()` and a `strip_tags()` of plain tags; object handles count from 1); `LoadClassMetadataEventArgs` mapped to the event module | `Tools/Console/Command/RunDqlCommand.php`, `Tools/Debug.php`, `Event/LoadClassMetadataEventArgs.php` | run_dql_command_test (3) |
 | `orm:debug:event-manager` and `orm:debug:entity-listeners` (`Debug\AbstractCommand` on a persistence `ManagerRegistry`; a manager that is not an ORM entity manager is an `AssertionError`): the listeners by event (`ksort()`), the event filter, `--em`, completion, with upstream's messages; a listener's class and `__invoke()` come from event-manager's `EventListener::class()` and `is_invokable()`. `orm:debug:entity-listeners` asks for the entity when none is given | `Tools/Console/Command/Debug/AbstractCommand.php`, `Tools/Console/Command/Debug/DebugEventManagerDoctrineCommand.php`, `Tools/Console/Command/Debug/DebugEntityListenersDoctrineCommand.php` | debug_event_manager_doctrine_command_test (4), debug_entity_listeners_doctrine_command_test (4) |
-| `ConsoleRunner::createApplication()` and `addCommands()` (the ORM commands and DBAL's `dbal:run-sql`, version 3.7.5.0); `run()` gives the exit code. `ConnectionFromManagerProvider` | `Tools/Console/ConsoleRunner.php`, `Tools/Console/EntityManagerProvider/ConnectionFromManagerProvider.php` | console_runner_test (2) |
+| `ConsoleRunner::createApplication()` and `addCommands()` (the ORM commands and DBAL's `dbal:run-sql`, version 3.8.0.0); `run()` gives the exit code. `ConnectionFromManagerProvider` | `Tools/Console/ConsoleRunner.php`, `Tools/Console/EntityManagerProvider/ConnectionFromManagerProvider.php` | console_runner_test (2) |
 
 `Lexer::new()` returns doctrine/lexer's `PcreError`, which the DQL
 patterns never cause.
@@ -456,8 +456,10 @@ Persistence, not reproduced and so not claimed:
 - SchemaToolTest's schemas are read through DBAL's editor API where
   upstream reads it when it exists. A `postGenerateSchemaTable` listener
   reaches the schema and the table through closures (`with_schema()`,
-  `with_class_table()`); the foreign keys of a replaced table are not
-  added to the schema (upstream adds them to the detached table). A
+  `with_class_table()`). The foreign keys of a replaced table are added
+  to the schema with the schema editor API, and not without it (upstream
+  then adds them to the detached table). The test entity managers use the
+  schema editor API, as upstream's do. A
   configuration change after `create()` is made before it, or on a second
   entity manager. The `StaticPHPDriver` call of a class's static
   `loadMetadata()` is the test's Rust function.

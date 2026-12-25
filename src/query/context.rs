@@ -14,7 +14,9 @@ use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Thrown, Value};
 use php2rs_doctrine_dbal::LockMode;
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::TypeProvider;
 
+use crate::internal::type_provider_locator;
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::{AssociationMapping, ClassMetadata, ClassMetadataInfo, QuoteStrategy};
 use crate::poison::IgnorePoison;
@@ -188,6 +190,11 @@ pub trait QueryContext {
 
     /// `getConnection()->getDatabasePlatform()`.
     fn get_database_platform(&self) -> &dyn AbstractPlatform;
+
+    /// `TypeProviderLocator::fromConnection(getConnection())`.
+    fn get_type_provider(&self) -> Arc<dyn TypeProvider> {
+        php2rs_doctrine_dbal::Configuration::new().get_type_provider()
+    }
 
     /// `getConnection()->quote($value)`.
     fn quote(&self, value: &str) -> Result<String, Thrown>;
@@ -421,6 +428,10 @@ impl QueryContext for crate::entity_manager::EntityManager {
 
     fn get_database_platform(&self) -> &dyn AbstractPlatform {
         self.get_platform()
+    }
+
+    fn get_type_provider(&self) -> Arc<dyn TypeProvider> {
+        type_provider_locator::from_connection(self.get_connection())
     }
 
     fn quote(&self, value: &str) -> Result<String, Thrown> {

@@ -1,4 +1,4 @@
-//! The expressions recorded from PHP 8.4.27 and doctrine/orm 3.7.5's
+//! The expressions recorded from PHP 8.4.27 and doctrine/orm 3.8.0's
 //! `Expr` classes (`oracle/recorders/orm_query_expr.php`,
 //! `tests/data/query_expr.json`): each spec is built with the Rust API and
 //! its `(string)` (or the exception, without PHP's ", called in ... on

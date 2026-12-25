@@ -1,4 +1,4 @@
-//! ClassTableInheritanceSecondTest.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa.
+//! ClassTableInheritanceSecondTest.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61.
 //! Functional tests for the Class Table Inheritance mapping strategy, on
 //! the models the test file declares.
 //!

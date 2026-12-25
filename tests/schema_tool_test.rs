@@ -1,6 +1,6 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Tools/SchemaToolTest.php
 //!
-//! `getTestEntityManager()` is an entity manager on an in-memory `SQLite`
+//! `getTestEntityManager()` uses the schema editor API and is an entity manager on an in-memory `SQLite`
 //! connection. The tables come from DBAL's table API; the index and
 //! foreign key helpers read DBAL's editor API (`getIndexedColumns()`,
 //! `getType()`, `getReferencedTableName()`), as upstream does when it
@@ -26,8 +26,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use orm::CMS_USER;
 use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 use php2rs_doctrine_dbal::deprecations as dbal_deprecations;
+use php2rs_doctrine_dbal::driver::PlatformBox;
+use php2rs_doctrine_dbal::platforms::{MySQLPlatform, SQLServerPlatform};
+use php2rs_doctrine_dbal::schema::name::{Identifier, UnquotedIdentifierFolding};
 use php2rs_doctrine_dbal::schema::{Index, IndexType, ReferentialAction, Schema, Table};
 use php2rs_doctrine_event_manager::{EventArgs, EventListener, ListenerError};
+use php2rs_doctrine_orm::deprecations;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::mapping::class_metadata::{
     ClassMetadataInfo, INHERITANCE_TYPE_SINGLE_TABLE,
@@ -40,6 +44,7 @@ use php2rs_doctrine_orm::tools::tool_events;
 use php2rs_doctrine_persistence::mapping::RuntimeReflectionService;
 
 use crate::orm;
+use crate::stub_connection::stub_connection_on;
 
 const CMS_ADDRESS: &str = "Doctrine\\Tests\\Models\\CMS\\CmsAddress";
 const CMS_ARTICLE: &str = "Doctrine\\Tests\\Models\\CMS\\CmsArticle";
@@ -198,6 +203,17 @@ const CMS_CLASSES: [&str; 7] = [
     CMS_USER,
 ];
 
+/// `expectSchemaEditorApiDeprecation()`: the schema editor API deprecates
+/// custom platform options.
+fn expect_custom_platform_option_deprecation<T>(call: impl FnOnce() -> T) -> T {
+    const IDENTIFIER: &str = "https://github.com/doctrine/orm/pull/12733";
+    deprecations::enable_tracking_deprecations();
+    let before = deprecations::count(IDENTIFIER);
+    let result = call();
+    assert!(deprecations::count(IDENTIFIER) > before);
+    result
+}
+
 #[test]
 fn testAddUniqueIndexForUniqueFieldAttribute() {
     let em = get_test_entity_manager();
@@ -216,7 +232,9 @@ fn testAddUniqueIndexForUniqueFieldAttribute() {
 #[test]
 fn testAttributeOptionsArgument() {
     let em = get_test_entity_manager();
-    let schema = schema_of(&em, &[tools!("TestEntityWithAttributeOptionsArgument")]);
+    let schema = expect_custom_platform_option_deprecation(|| {
+        schema_of(&em, &[tools!("TestEntityWithAttributeOptionsArgument")])
+    });
     let table = schema
         .get_table("TestEntityWithAttributeOptionsArgument")
         .unwrap();
@@ -264,7 +282,9 @@ fn testPassColumnDefinitionToJoinColumn() {
 #[test]
 fn testPassColumnOptionsToJoinColumn() {
     let em = get_test_entity_manager();
-    let schema = schema_of(&em, &[tools!("GH6830Category"), tools!("GH6830Board")]);
+    let schema = expect_custom_platform_option_deprecation(|| {
+        schema_of(&em, &[tools!("GH6830Category"), tools!("GH6830Board")])
+    });
 
     assert!(schema.has_table("GH6830Category"));
     assert!(schema.has_table("GH6830Board"));
@@ -441,6 +461,21 @@ fn set_discriminator_column(em: &Arc<dyn EntityManagerInterface>, column: PhpArr
         .set_inheritance_type(INHERITANCE_TYPE_SINGLE_TABLE)
         .unwrap();
     metadata.set_discriminator_column(Some(column)).unwrap();
+}
+
+#[test]
+fn testScalarUniqueIdentifierProducesOnlyPrimaryKey() {
+    let em = get_test_entity_manager();
+    let schema = schema_of(&em, &[tools!("UniqueScalarIdEntity")]);
+
+    let table = schema.get_table("unique_scalar_id").unwrap();
+
+    assert_eq!(
+        1,
+        table.get_indexes().len(),
+        "there should be only one index"
+    );
+    assert!(table.has_index("primary"));
 }
 
 #[test]
@@ -957,6 +992,38 @@ fn testLoadUniqueConstraintWithoutName() {
     );
 }
 
+/// `platformsProvider()`: `MySQL` (backticks), SQL Server (square brackets).
+#[test]
+fn testQuotedIdentifiersOnPlatform() {
+    let platforms: [fn() -> PlatformBox; 2] = [
+        || Box::new(MySQLPlatform::new()),
+        || Box::new(SQLServerPlatform::new()),
+    ];
+    for platform in platforms {
+        let em = orm::entity_manager(stub_connection_on(platform), None);
+        let schema = schema_of(&em, &[tools!("QuotedEntity")]);
+
+        assert_quoted_table(schema.get_table("quoted-table").unwrap());
+    }
+}
+
+/// The quoted names of the table of `QuotedEntity` and of its identifier.
+fn assert_quoted_table(table: &Table) {
+    let object_name = table.get_object_name().unwrap();
+    assert!(object_name.get_unqualified_name().is_quoted());
+    assert_eq!(
+        "quoted-table",
+        object_name.get_unqualified_name().get_value()
+    );
+
+    let primary_key = table.get_primary_key_constraint().unwrap().unwrap();
+    assert_eq!(1, primary_key.get_column_names().len());
+
+    let pk_column = &primary_key.get_column_names()[0];
+    assert!(pk_column.get_identifier().is_quoted());
+    assert_eq!("quoted-id", pk_column.get_identifier().get_value());
+}
+
 #[test]
 fn testQuotedIdentifiers() {
     let em = get_test_entity_manager();
@@ -969,23 +1036,18 @@ fn testQuotedIdentifiers() {
 
     let table = schema.get_table("quoted-table").unwrap();
 
-    assert!(table.has_index("IDX_AA2790FB50D14D90"));
+    let quoted_name = Identifier::quoted("quoted-name").unwrap();
+    let has_index = table.get_indexes().values().any(|index| {
+        index.get_indexed_columns().unwrap().iter().any(|column| {
+            column
+                .get_column_name()
+                .get_identifier()
+                .equals(&quoted_name, UnquotedIdentifierFolding::None)
+        })
+    });
+    assert!(has_index, "Index on quoted-name should exist.");
 
-    let object_name = table.get_object_name().unwrap();
-    assert!(object_name.get_unqualified_name().is_quoted());
-    assert_eq!(
-        "quoted-table",
-        object_name.get_unqualified_name().get_value()
-    );
-
-    let primary_key = table.get_primary_key_constraint().unwrap();
-    assert!(primary_key.is_some());
-    let primary_key = primary_key.unwrap();
-    assert_eq!(1, primary_key.get_column_names().len());
-
-    let pk_column = &primary_key.get_column_names()[0];
-    assert!(pk_column.get_identifier().is_quoted());
-    assert_eq!("quoted-id", pk_column.get_identifier().get_value());
+    assert_quoted_table(table);
 }
 
 #[test]
@@ -1127,6 +1189,24 @@ fn testUnflaggedIndexCoveredByUniqueConstraintIsDeduplicated() {
 }
 
 #[test]
+fn testIndexFlagsAreApplied() {
+    let table = get_schema_table_for_entity(tools!("GH5593FlaggedIndexes"));
+
+    let fulltext = table.get_index("fulltext_title").unwrap();
+    let spatial = table.get_index("spatial_title").unwrap();
+    let clustered = table.get_index("clustered_title").unwrap();
+
+    assert_index_is_fulltext(fulltext);
+    assert_eq!(
+        IndexType::Spatial,
+        spatial.get_type().unwrap(),
+        "Index should be spatial."
+    );
+    assert!(clustered.is_clustered(), "Index should be clustered.");
+    assert!(!fulltext.is_clustered(), "Index should not be clustered.");
+}
+
+#[test]
 fn testPartialIndexOptionsStillPreventDeduplication() {
     let table = get_schema_table_for_entity(tools!("GH5593PartialIndexWithUniqueConstraint"));
 
@@ -1162,6 +1242,66 @@ impl EventListener for TableOverwritingListener {
             .expect("GenerateSchemaTableEventArgs");
         event_args.set_class_table(Table::new("just_address").unwrap());
         Ok(())
+    }
+}
+
+/// `getSchemaFromMetadata()` of one class throws an
+/// `InvalidArgumentException` with the message.
+fn assert_invalid_index(
+    em: &Arc<dyn EntityManagerInterface>,
+    metadata: &Arc<ClassMetadata>,
+    message: &str,
+) {
+    let error = SchemaTool::new(em)
+        .get_schema_from_metadata(std::slice::from_ref(metadata))
+        .unwrap_err();
+    assert_eq!("InvalidArgumentException", error.class);
+    assert_eq!(message, orm::message(&error));
+}
+
+#[test]
+fn testConflictingIndexTypeFlagsThrow() {
+    let em = get_test_entity_manager();
+    let metadata = em
+        .get_class_metadata(tools!("FulltextSpatialFlagIndex"))
+        .unwrap();
+
+    assert_invalid_index(
+        &em,
+        &metadata,
+        "An index cannot be both fulltext and spatial.",
+    );
+}
+
+/// `provideNonUniqueIndexFlags()`: fulltext, spatial.
+#[test]
+fn testUniqueConstraintWithIncompatibleFlagThrows() {
+    for flag in ["fulltext", "spatial"] {
+        let em = get_test_entity_manager();
+        let metadata = em
+            .get_class_metadata(tools!("FulltextSpatialFlagIndex"))
+            .unwrap();
+
+        let unique_constraint = array(&[
+            ("columns", Value::Array(php_array!["title"])),
+            ("flags", Value::Array(php_array![flag])),
+        ]);
+        {
+            let mut metadata = metadata.write();
+            metadata
+                .table
+                .insert("indexes", Value::Array(PhpArray::new()));
+            metadata.table.insert(
+                "uniqueConstraints",
+                Value::Array(array(&[("uniq_title", Value::Array(unique_constraint))])),
+            );
+        }
+
+        assert_invalid_index(
+            &em,
+            &metadata,
+            "A unique index cannot be fulltext or spatial.",
+        );
     }
 }
 
@@ -1209,12 +1349,42 @@ impl EventListener for SameNameTableListener {
     }
 }
 
+const NO_SCHEMA_EDITOR_API: &str = "https://github.com/doctrine/orm/pull/12780";
+
+#[test]
+fn testNotUsingSchemaEditorApiIsDeprecated() {
+    let em = get_test_entity_manager();
+    em.get_configuration().set_use_schema_editor_api(false);
+
+    // Count after disabling the API, so that this only verifies the
+    // deprecation triggered when the SchemaTool is instantiated.
+    deprecations::enable_tracking_deprecations();
+    let before = deprecations::count(NO_SCHEMA_EDITOR_API);
+
+    let _ = SchemaTool::new(&em);
+
+    assert!(deprecations::count(NO_SCHEMA_EDITOR_API) > before);
+}
+
+#[test]
+fn testUsingSchemaEditorApiIsNotDeprecated() {
+    let em = get_test_entity_manager();
+    em.get_configuration().set_use_schema_editor_api(true);
+
+    deprecations::enable_tracking_deprecations();
+    let before = deprecations::count(NO_SCHEMA_EDITOR_API);
+
+    let _ = SchemaTool::new(&em);
+
+    assert_eq!(before, deprecations::count(NO_SCHEMA_EDITOR_API));
+}
+
 /// The foreign keys of a table that a listener replaced. In PHP 8.4.27 the
-/// new table does not have them with `useDbalEditorApi` off (they go to the
+/// new table does not have them with `useSchemaEditorApi` off (they go to the
 /// old object), and has them with it on.
 #[test]
 fn foreign_keys_of_a_replaced_table() {
-    for (use_dbal_editor_api, replace, expected) in [
+    for (use_schema_editor_api, replace, expected) in [
         (false, false, 1),
         (false, true, 0),
         (true, false, 1),
@@ -1222,7 +1392,7 @@ fn foreign_keys_of_a_replaced_table() {
     ] {
         let em = get_test_entity_manager();
         em.get_configuration()
-            .set_use_dbal_editor_api(use_dbal_editor_api);
+            .set_use_schema_editor_api(use_schema_editor_api);
         if replace {
             add_listener(
                 &em,
@@ -1236,7 +1406,7 @@ fn foreign_keys_of_a_replaced_table() {
         assert_eq!(
             expected,
             table.get_foreign_keys().len(),
-            "editor API: {use_dbal_editor_api}, replaced: {replace}"
+            "editor API: {use_schema_editor_api}, replaced: {replace}"
         );
     }
 }

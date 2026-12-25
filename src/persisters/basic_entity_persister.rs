@@ -24,7 +24,7 @@ use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_collections::Criteria;
 use php2rs_doctrine_collections::expr::{Comparison, ExpressionVisitor};
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
-use php2rs_doctrine_dbal::{LockMode, ParameterTypes, Statement, types};
+use php2rs_doctrine_dbal::{LockMode, ParameterTypes, Statement};
 
 use super::sql_expression_visitor::SqlExpressionVisitor;
 use super::sql_value_visitor::SqlValueVisitor;
@@ -32,7 +32,7 @@ use crate::entity_manager_interface::EntityManagerInterface;
 use crate::exception;
 use crate::id::IdGenerator;
 use crate::internal::hydration::{self, CollectionTarget};
-use crate::internal::object_id;
+use crate::internal::{object_id, type_provider_locator};
 use crate::mapping::{
     AssociationMapping, ClassMetadata, JoinColumnMapping, QuoteStrategy, class_metadata,
 };
@@ -435,7 +435,9 @@ impl BasicEntityPersister {
                 .field_mappings
                 .get(&field)
                 .map_or_default(|m| m.r#type.clone());
-            let ty = types::get_type(&ty).map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
+            let ty = type_provider_locator::from_connection(em.get_connection())
+                .get(&ty)
+                .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
             let value = ty
                 .convert_to_php_value(&value, platform)
                 .map_err(|e| exception::from_conversion(&e))?;
@@ -603,7 +605,8 @@ impl BasicEntityPersister {
                         .get_column_name(field_name, &info, platform);
                     if info.field_mappings.contains_key(field_name) {
                         let ty = column_types.get(&column_name).cloned().unwrap_or_default();
-                        let ty = types::get_type(&ty)
+                        let ty = type_provider_locator::from_connection(em.get_connection())
+                            .get(&ty)
                             .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
                         placeholder = ty
                             .convert_to_database_value_sql(b"?", platform)
@@ -2192,7 +2195,9 @@ impl BasicEntityPersister {
                 && let Some(ty) = column_types.get(field)
                 && info.field_mappings.contains_key(field)
             {
-                let ty = types::get_type(ty).map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
+                let ty = type_provider_locator::from_connection(em.get_connection())
+                    .get(ty)
+                    .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
                 ty.convert_to_database_value_sql(b"?", platform)
                     .to_string_lossy()
                     .into_owned()
@@ -2317,7 +2322,9 @@ impl BasicEntityPersister {
                 st.ctx().rsm.add_enum_result(&column_alias, &enum_type);
             }
         }
-        let ty = types::get_type(&ty).map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
+        let ty = type_provider_locator::from_connection(em.get_connection())
+            .get(&ty)
+            .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
         let sql = ty.convert_to_php_value_sql(sql.as_bytes(), platform);
         Ok(format!("{} AS {column_alias}", sql.to_string_lossy()))
     }
@@ -2380,7 +2387,8 @@ impl BasicEntityPersister {
         for column in columns {
             let mut placeholder = "?".to_owned();
             if let Some(mapping) = self.class.read().field_mappings.get(field) {
-                let ty = types::get_type(&mapping.r#type)
+                let ty = type_provider_locator::from_connection(em.get_connection())
+                    .get(&mapping.r#type)
                     .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
                 placeholder = ty
                     .convert_to_database_value_sql(placeholder.as_bytes(), platform)

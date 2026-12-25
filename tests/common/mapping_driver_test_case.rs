@@ -1333,3 +1333,25 @@ pub async fn testMappedSuperclassWithRepository() {
         Value::Bool(true)
     );
 }
+
+pub fn testCustomGeneratorStrategy() {
+    for (entity_class, expected_strategy) in [
+        ("CustomGeneratorWithoutStrategy", cm::GENERATOR_TYPE_CUSTOM),
+        (
+            "CustomGeneratorWithAssignedStrategy",
+            cm::GENERATOR_TYPE_NONE,
+        ),
+        (
+            "CustomGeneratorWithAutomaticStrategy",
+            cm::GENERATOR_TYPE_AUTO,
+        ),
+    ] {
+        let class = create_class_metadata(&ns(entity_class));
+
+        assert_eq!(expected_strategy, class.generator_type);
+        assert_eq!(
+            Some(php_array! { "class" => "stdClass" }),
+            class.custom_generator_definition
+        );
+    }
+}

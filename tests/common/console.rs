@@ -3,6 +3,7 @@
 //! upstream's phpunit.xml.dist environment (`COLUMNS=120`).
 //!
 //! Upstream: doctrine/orm src/Tools/Console/ApplicationCompatibility.php
+//! Upstream: doctrine/orm tests/Tests/ORM/Tools/Console/CommandTesterAssertions.php
 
 #![allow(dead_code, reason = "each test binary uses a part of the helpers")]
 #![allow(
@@ -88,4 +89,36 @@ pub fn run_default(application: &mut Application, name: &str, items: &[(&str, Va
         ExecuteOptions::default(),
     )
     .1
+}
+
+/// `CommandTesterAssertions::assertUnwrappedDisplayContainsString()`.
+///
+/// We don't care how the output is formatted, but we do care that our
+/// `sprintf()`-style placeholders are replaced with the correct values.
+/// Symfony may also wrap the output depending on the terminal width.
+#[track_caller]
+pub fn assert_unwrapped_display_contains_string(expected: &str, display: &str) {
+    assert!(
+        unwrap_display(display).contains(&unwrap_display(expected)),
+        "{expected:?} is not in {display}"
+    );
+}
+
+/// `CommandTesterAssertions::unwrapDisplay()`: without the `//` or `!`
+/// decoration of the lines, and without white space.
+fn unwrap_display(display: &str) -> String {
+    display
+        .lines()
+        .flat_map(|line| {
+            let line = line.trim_start();
+            ["//", "!"]
+                .iter()
+                .find_map(|decoration| {
+                    line.strip_prefix(decoration)
+                        .filter(|rest| rest.is_empty() || rest.starts_with(char::is_whitespace))
+                })
+                .unwrap_or(line)
+                .split_whitespace()
+        })
+        .collect()
 }

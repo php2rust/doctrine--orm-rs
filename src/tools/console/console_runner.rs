@@ -26,8 +26,8 @@ use super::connection_from_manager_provider::ConnectionFromManagerProvider;
 use super::entity_manager_provider::EntityManagerProvider;
 
 /// `InstalledVersions::getVersion('doctrine/orm')`: the ported release
-/// (3.7.5), normalized.
-pub const VERSION: &str = "3.7.5.0";
+/// (3.8.0), normalized.
+pub const VERSION: &str = "3.8.0.0";
 
 /// `ConsoleRunner::run($entityManagerProvider, $commands)`: runs the
 /// console with the process's arguments, and gives the exit code that

@@ -1,4 +1,4 @@
-//! SchemaTool/DDC214Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! SchemaTool/DDC214Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `MySQL` and `PostgreSQL` (`server.rs`): upstream skips it on
 //! `SQLite` ("SQLite does not support ALTER TABLE statements.").
 //!

@@ -16,15 +16,20 @@ use php2rs_compatibility_tools::value::{Object, PhpArray, Value};
 use php2rs_doctrine_collections::Criteria;
 use php2rs_doctrine_dbal::LockMode;
 use php2rs_doctrine_orm::collection_object::{self as coll, ArrayCollectionObject};
+use php2rs_doctrine_orm::deprecations;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::exception::{
     INVALID_FIND_BY_CALL, INVALID_MAGIC_METHOD_CALL, INVALID_ORIENTATION,
     OPTIMISTIC_LOCK_EXCEPTION, TRANSACTION_REQUIRED_EXCEPTION, UNRECOGNIZED_FIELD,
     UNRECOGNIZED_IDENTIFIER_FIELDS,
 };
+use php2rs_doctrine_orm::mapping::class_metadata::sort_direction;
+use php2rs_doctrine_orm::query::SortDirection;
 use php2rs_doctrine_persistence::php_reflection;
 
 use crate::{orm, query_log};
+
+const STRING_ORDER_BY_DEPRECATION: &str = "https://github.com/doctrine/orm/issues/11313";
 
 fn array<const N: usize>(pairs: [(&str, Value); N]) -> PhpArray {
     let mut array = PhpArray::new();
@@ -400,6 +405,7 @@ async fn testFindOneByAssociationKey() {
 #[tokio::test]
 async fn testFindOneByOrderBy() {
     let em = set_up(&CMS_MODELS).await;
+    deprecations::enable_tracking_deprecations();
     load_fixture(&*em).await;
 
     let repos = em.get_repository(CMS_USER).unwrap();
@@ -410,6 +416,39 @@ async fn testFindOneByOrderBy() {
         .unwrap();
     let user_desc = repos
         .find_one_by(&PhpArray::new(), Some(&array([("username", s("DESC"))])))
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert!(!same(&user_asc, &user_desc));
+    assert_eq!(0, deprecations::count(STRING_ORDER_BY_DEPRECATION));
+}
+
+#[tokio::test]
+async fn testFindOneByOrderBySortDirection() {
+    let em = set_up(&CMS_MODELS).await;
+    load_fixture(&*em).await;
+
+    let repos = em.get_repository(CMS_USER).unwrap();
+    let user_asc = repos
+        .find_one_by(
+            &PhpArray::new(),
+            Some(&array([(
+                "username",
+                sort_direction(SortDirection::Ascending),
+            )])),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let user_desc = repos
+        .find_one_by(
+            &PhpArray::new(),
+            Some(&array([(
+                "username",
+                sort_direction(SortDirection::Descending),
+            )])),
+        )
         .await
         .unwrap()
         .unwrap();
@@ -491,6 +530,7 @@ async fn testFindByLimitOffset() {
 #[tokio::test]
 async fn testFindByOrderBy() {
     let em = set_up(&CMS_MODELS).await;
+    deprecations::enable_tracking_deprecations();
     load_fixture(&*em).await;
     let repos = em.get_repository(CMS_USER).unwrap();
     let users_asc = repos
@@ -506,6 +546,51 @@ async fn testFindByOrderBy() {
         .find_by(
             &PhpArray::new(),
             Some(&array([("username", s("DESC"))])),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        users_asc.len(),
+        4,
+        "Pre-condition: only four users in fixture"
+    );
+    assert_eq!(
+        users_desc.len(),
+        4,
+        "Pre-condition: only four users in fixture"
+    );
+    assert!(same(&users_asc[0], &users_desc[3]));
+    assert!(same(&users_asc[3], &users_desc[0]));
+    assert_eq!(0, deprecations::count(STRING_ORDER_BY_DEPRECATION));
+}
+
+#[tokio::test]
+async fn testFindByOrderBySortDirection() {
+    let em = set_up(&CMS_MODELS).await;
+    load_fixture(&*em).await;
+    let repos = em.get_repository(CMS_USER).unwrap();
+    let users_asc = repos
+        .find_by(
+            &PhpArray::new(),
+            Some(&array([(
+                "username",
+                sort_direction(SortDirection::Ascending),
+            )])),
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    let users_desc = repos
+        .find_by(
+            &PhpArray::new(),
+            Some(&array([(
+                "username",
+                sort_direction(SortDirection::Descending),
+            )])),
             None,
             None,
         )

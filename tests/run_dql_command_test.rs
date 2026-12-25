@@ -73,7 +73,7 @@ async fn testWillRunQuery() {
         Value::from(format!("SELECT e FROM {DATE_TIME_MODEL} e")),
     )]);
     assert_eq!(code, 0);
-    assert!(display.contains(DATE_TIME_MODEL), "{display}");
+    console::assert_unwrapped_display_contains_string(DATE_TIME_MODEL, &display);
 }
 
 #[tokio::test(flavor = "multi_thread")]

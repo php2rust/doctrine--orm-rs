@@ -535,12 +535,15 @@ impl TempTable {
         let mut column_definitions = Vec::new();
         for id_column_name in &self.id_column_names {
             let type_name = utility::get_type_of_column(id_column_name, &self.root_class, em)?;
-            let type_ = php2rs_doctrine_dbal::types::get_type(&type_name)
+            let type_ = em
+                .get_type_provider()
+                .get(&type_name)
                 .map_err(|e| dbal_error(e.into()))?;
             let mut column = PhpArray::new();
             column.insert("name", Value::from(id_column_name.as_str()));
             column.insert("notnull", Value::Bool(true));
             column.insert("type", TypeObject::value(type_));
+            column.insert("typeName", Value::from(type_name.as_str()));
             column_definitions.push(column);
         }
         let create = format!(

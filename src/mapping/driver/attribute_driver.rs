@@ -545,9 +545,8 @@ impl AttributeDriver {
         if let Some(column) = column {
             let mut mapping = column_to_array(property.get_name(), &column)?;
             id(&mut mapping)?;
-            if let Some(generated) =
-                reader.get_property_attribute::<attr::GeneratedValue>(property)?
-            {
+            let generated = reader.get_property_attribute::<attr::GeneratedValue>(property)?;
+            if let Some(generated) = &generated {
                 metadata.set_id_generator_type(class_metadata_constant(&format!(
                     "GENERATOR_TYPE_{}",
                     generated.strategy
@@ -575,6 +574,9 @@ impl AttributeDriver {
             } else if let Some(custom) = custom {
                 let mut definition = PhpArray::new();
                 definition.insert("class", pv::from_opt_string(custom.class.as_ref()));
+                if generated.is_none() {
+                    metadata.set_id_generator_type(cm::GENERATOR_TYPE_CUSTOM);
+                }
                 metadata.set_custom_generator_definition(definition);
             }
         } else if let Some(one_to_one) = one_to_one {

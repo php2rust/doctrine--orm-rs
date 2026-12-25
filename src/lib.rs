@@ -1,4 +1,4 @@
-//! Port of doctrine/orm 3.7.5. See docs/port.md for the contract.
+//! Port of doctrine/orm 3.8.0. See docs/port.md for the contract.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!

@@ -24,7 +24,7 @@ use std::fmt::{self, Write as _};
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use php2rs_compatibility_tools::value as php_value;
-use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
 use php2rs_doctrine_persistence::mapping::driver::MappingDriver;
 use php2rs_doctrine_persistence::mapping::{
@@ -1195,6 +1195,17 @@ fn add_inherited_indexes(sub_class: &mut ClassMetadataInfo, parent_class: &Class
             _ => PhpArray::new(),
         };
         for (index_name, index) in parent_indexes.iter() {
+            if matches!(index_name, Key::Int(_)) {
+                // Unnamed indices only have a positional key, so identify
+                // them by their columns: the inheriting table overrides such
+                // an index by declaring one on the same columns
+                if !has_index_on_same_columns(&indexes, index) {
+                    let _ = indexes.push(index.clone());
+                }
+
+                continue;
+            }
+
             if indexes.get(index_name).is_some() {
                 continue; // Let the inheriting table override indices
             }
@@ -1202,6 +1213,20 @@ fn add_inherited_indexes(sub_class: &mut ClassMetadataInfo, parent_class: &Class
         }
         sub_class.table.insert(index_type, Value::Array(indexes));
     }
+}
+
+/// `hasIndexOnSameColumns()`.
+fn has_index_on_same_columns(indexes: &PhpArray, index: &Value) -> bool {
+    let entry = |index: &Value, key: &str| match index {
+        Value::Array(index) => pv::get(index, key).cloned().unwrap_or(Value::Null),
+        _ => Value::Null,
+    };
+
+    indexes.values().any(|existing| {
+        ["columns", "fields"]
+            .into_iter()
+            .all(|key| entry(existing, key).identical(&entry(index, key)))
+    })
 }
 
 /// `inheritIdGeneratorMapping()`.

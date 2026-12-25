@@ -36,12 +36,15 @@ mod concurrent_region_mock;
 #[path = "common/console.rs"]
 mod console;
 mod console_runner_test;
+mod custom_id_generator_test;
 #[path = "common/custom_tree_walker_join.rs"]
 mod custom_tree_walker_join;
 #[path = "common/custom_types.rs"]
 mod custom_types;
 #[path = "common/database_driver_test_case.rs"]
 mod database_driver_test_case;
+mod database_value_comparison_test;
+mod ddc12272_test;
 #[cfg(feature = "console")]
 #[path = "common/debug_command.rs"]
 mod debug_command;
@@ -51,6 +54,15 @@ mod dql;
 mod dtos;
 #[path = "common/entity_persister_test_case.rs"]
 mod entity_persister_test_case;
+#[path = "common/extended_hydrator.rs"]
+mod extended_hydrator;
+mod gh10852_test;
+mod gh12674_partial_collection_test;
+mod gh12674_test;
+mod gh12697_test;
+mod gh12706_test;
+mod gh5839_test;
+mod gh7039_test;
 #[path = "common/hydration.rs"]
 mod hydration;
 #[path = "common/hydrator_mock.rs"]
@@ -65,18 +77,21 @@ mod load_metadata;
 mod model_methods;
 #[path = "common/models.rs"]
 mod models;
+mod name_parser_test;
 #[path = "common/naming.rs"]
 mod naming;
 #[path = "common/no_op.rs"]
 mod no_op;
 #[path = "common/orm.rs"]
 mod orm;
+mod paginator_regression_test;
 #[path = "common/php_test.rs"]
 mod php_test;
 #[path = "common/platform.rs"]
 mod platform;
 #[path = "common/poison.rs"]
 mod poison;
+mod post_load_nested_hydration_test;
 #[path = "common/query_log.rs"]
 mod query_log;
 #[path = "common/quote.rs"]

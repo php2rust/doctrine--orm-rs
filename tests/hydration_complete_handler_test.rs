@@ -122,7 +122,7 @@ fn invocation_flag_provider() -> [i32; 6] {
 async fn testDefersPostLoadOfEntity() {
     for listeners_flag in invocation_flag_provider() {
         let entity_manager = entity_manager();
-        let mut handler = HydrationCompleteHandler::new();
+        let handler = HydrationCompleteHandler::new();
         let metadata = metadata();
         let entity = std_class();
 
@@ -150,7 +150,7 @@ async fn testDefersPostLoadOfEntity() {
 async fn testDefersPostLoadOfEntityOnlyOnce() {
     for listeners_flag in invocation_flag_provider() {
         let entity_manager = entity_manager();
-        let mut handler = HydrationCompleteHandler::new();
+        let handler = HydrationCompleteHandler::new();
         let metadata = metadata();
         let entity = std_class();
 
@@ -173,7 +173,7 @@ async fn testDefersPostLoadOfEntityOnlyOnce() {
 async fn testDefersMultiplePostLoadOfEntity() {
     for listeners_flag in invocation_flag_provider() {
         let entity_manager = entity_manager();
-        let mut handler = HydrationCompleteHandler::new();
+        let handler = HydrationCompleteHandler::new();
         let metadata1 = metadata();
         let metadata2 = metadata();
         let entity1 = std_class();
@@ -205,7 +205,7 @@ async fn testDefersMultiplePostLoadOfEntity() {
 #[tokio::test]
 async fn testSkipsDeferredPostLoadOfMetadataWithNoInvokedListeners() {
     let entity_manager = entity_manager();
-    let mut handler = HydrationCompleteHandler::new();
+    let handler = HydrationCompleteHandler::new();
     let metadata = metadata();
     let entity = std_class();
 
@@ -218,4 +218,127 @@ async fn testSkipsDeferredPostLoadOfMetadataWithNoInvokedListeners() {
         .unwrap();
 
     assert!(listeners_invoker.invocations().is_empty());
+}
+
+/// `deferPostLoad()`: the handler with a deferred postLoad.
+fn defer_post_load() -> (
+    HydrationCompleteHandler<Arc<ClassMetadata>>,
+    MockListenersInvoker,
+) {
+    let metadata = metadata();
+    let listeners_invoker =
+        MockListenersInvoker::new(&[&metadata], ListenersInvoker::INVOKE_LISTENERS);
+    let handler = HydrationCompleteHandler::new();
+    handler.defer_post_load_invoking(&listeners_invoker, metadata, std_class());
+    (handler, listeners_invoker)
+}
+
+#[tokio::test]
+async fn testDoesNotFirePostLoadWhileHydrationIsInProgress() {
+    let entity_manager = entity_manager();
+    let (handler, listeners_invoker) = defer_post_load();
+
+    handler.enter_hydration();
+    handler
+        .hydration_complete(&listeners_invoker, &entity_manager)
+        .unwrap();
+
+    assert!(listeners_invoker.invocations().is_empty());
+}
+
+#[tokio::test]
+async fn testFiresPostLoadOnlyWhenOutermostHydrationIsLeft() {
+    let entity_manager = entity_manager();
+    let (handler, listeners_invoker) = defer_post_load();
+
+    handler.enter_hydration();
+    handler.enter_hydration();
+    handler
+        .hydration_complete(&listeners_invoker, &entity_manager)
+        .unwrap();
+    handler
+        .leave_hydration(&listeners_invoker, &entity_manager)
+        .unwrap();
+    handler
+        .hydration_complete(&listeners_invoker, &entity_manager)
+        .unwrap();
+
+    assert_eq!(0, listeners_invoker.invocations().len());
+
+    handler
+        .leave_hydration(&listeners_invoker, &entity_manager)
+        .unwrap();
+
+    assert_eq!(1, listeners_invoker.invocations().len());
+}
+
+/// The invoker whose `invoke()` starts a hydration for the outer entity.
+struct NestedHydrationInvoker {
+    handler: HydrationCompleteHandler<Arc<ClassMetadata>>,
+    metadata: Arc<ClassMetadata>,
+    outer: Object,
+    inner: Object,
+    fired: Mutex<Vec<Object>>,
+}
+
+impl NestedHydrationInvoker {
+    fn assert_fired(&self) {
+        let fired = self.fired.lock().unwrap();
+        assert_eq!(2, fired.len());
+        assert!(orm::same(&self.outer, &fired[0]));
+        assert!(orm::same(&self.inner, &fired[1]));
+    }
+}
+
+impl PostLoadListenersInvoker<Arc<ClassMetadata>> for NestedHydrationInvoker {
+    fn get_subscribed_systems(&self, _class: &Arc<ClassMetadata>, _event_name: &str) -> i32 {
+        ListenersInvoker::INVOKE_LISTENERS
+    }
+
+    fn invoke(
+        &self,
+        _class: &Arc<ClassMetadata>,
+        _event_name: &str,
+        entity: &Object,
+        event: &LifecycleEventArgs,
+        _invoke: i32,
+    ) -> Result<(), Thrown> {
+        self.fired.lock().unwrap().push(entity.clone());
+
+        if !orm::same(entity, &self.outer) {
+            return Ok(());
+        }
+
+        self.handler.enter_hydration();
+        self.handler
+            .defer_post_load_invoking(self, self.metadata.clone(), self.inner.clone());
+        self.handler
+            .leave_hydration(self, event.get_object_manager())?;
+
+        self.assert_fired();
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn testHydrationStartedByPostLoadListenerFiresItsOwnPostLoad() {
+    let invoker = NestedHydrationInvoker {
+        handler: HydrationCompleteHandler::new(),
+        metadata: metadata(),
+        outer: std_class(),
+        inner: std_class(),
+        fired: Mutex::default(),
+    };
+
+    invoker.handler.defer_post_load_invoking(
+        &invoker,
+        invoker.metadata.clone(),
+        invoker.outer.clone(),
+    );
+    invoker
+        .handler
+        .hydration_complete(&invoker, &entity_manager())
+        .unwrap();
+
+    invoker.assert_fired();
 }

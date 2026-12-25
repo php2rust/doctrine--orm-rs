@@ -16,15 +16,17 @@ use std::sync::Arc;
 use orm::{new_object, s, set, set_obj};
 use php2rs_compatibility_tools::value::{Object, Value, php_array};
 use php2rs_doctrine_collections::Criteria;
-use php2rs_doctrine_dbal::WrapperParameterType;
+use php2rs_doctrine_dbal::{ArrayParameterType, WrapperParameterType};
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::persisters::BasicEntityPersister;
 
-use crate::orm;
+use crate::{orm, ticket};
 
 const COUNTRY: &str = "Doctrine\\Tests\\Models\\GeoNames\\Country";
 const ADMIN1: &str = "Doctrine\\Tests\\Models\\GeoNames\\Admin1";
 const ADMIN1_ALTERNATE_NAME: &str = "Doctrine\\Tests\\Models\\GeoNames\\Admin1AlternateName";
+
+const SUIT: &str = "Doctrine\\Tests\\Models\\Enums\\Suit";
 
 struct Test {
     persister: BasicEntityPersister,
@@ -54,12 +56,16 @@ fn set_up() -> Test {
 
 /// `new Country('IT', 'Italy')` and `new Admin1(10, 'Rome', $country)`.
 fn admin1() -> Object {
+    admin1_of(10, "Rome", "IT", "Italy")
+}
+
+fn admin1_of(id: i64, name: &str, country_id: &str, country_name: &str) -> Object {
     let country = new_object(COUNTRY);
-    set(&country, "id", s("IT"));
-    set(&country, "name", s("Italy"));
+    set(&country, "id", s(country_id));
+    set(&country, "name", s(country_name));
     let admin1 = new_object(ADMIN1);
-    set(&admin1, "id", Value::Int(10));
-    set(&admin1, "name", s("Rome"));
+    set(&admin1, "id", Value::Int(id));
+    set(&admin1, "name", s(name));
     set_obj(&admin1, "country", &country);
     admin1
 }
@@ -106,4 +112,119 @@ fn testExpandCriteriaParametersWillExpandCompositeEntityKeys() {
 
     assert_eq!(types, expected_types());
     assert_eq!(values, vec![Value::Int(10), s("IT")]);
+}
+
+fn suit(case: &str) -> Value {
+    ticket::case(SUIT, case)
+}
+
+/// `'string'` and `'integer'` types.
+fn types_of(names: &[&str]) -> Vec<WrapperParameterType> {
+    names
+        .iter()
+        .map(|name| WrapperParameterType::Name((*name).into()))
+        .collect()
+}
+
+#[test]
+fn testExpandParametersPreservesCompositeIdentifierAndCriteriaOrder() {
+    let t = set_up();
+    let rome = Value::Object(admin1());
+    let paris = Value::Object(admin1_of(20, "Paris", "FR", "France"));
+
+    let (values, types) = t
+        .persister
+        .expand_parameters(
+            &*t.entity_manager,
+            &php_array![
+                "name" => php_array![
+                    "first" => "Rome",
+                    7 => Value::Null,
+                    "nested" => php_array!["enum" => suit("Hearts"), "city" => "Paris"],
+                    "last" => "Rome",
+                ],
+                "admin1" => php_array![
+                    9 => rome.clone(),
+                    "skip" => Value::Null,
+                    2 => paris,
+                    "duplicate" => rome,
+                ],
+                "id" => "suffix",
+            ],
+        )
+        .unwrap();
+
+    assert_eq!(
+        values,
+        vec![
+            s("Rome"),
+            Value::Array(php_array![s("H"), s("Paris")]),
+            s("Rome"),
+            Value::Int(10),
+            s("IT"),
+            Value::Int(20),
+            s("FR"),
+            Value::Int(10),
+            s("IT"),
+            s("suffix"),
+        ]
+    );
+    let mut expected = types_of(&[
+        "string", "string", "string", "integer", "string", "integer", "string", "integer",
+        "string", "string",
+    ]);
+    expected[1] = WrapperParameterType::Array(ArrayParameterType::String);
+    assert_eq!(types, expected);
+}
+
+#[test]
+fn testExpandCriteriaParametersPreservesValueAndTypeOrder() {
+    let t = set_up();
+    let rome = Value::Object(admin1());
+    let paris = Value::Object(admin1_of(20, "Paris", "FR", "France"));
+
+    let expr = Criteria::expr();
+    let mut criteria = Criteria::create();
+    criteria.r#where(expr.r#in(
+        "name",
+        php_array!["first" => suit("Hearts"), 9 => Value::Null, "duplicate" => suit("Hearts")],
+    ));
+    for expression in [
+        expr.not_in(
+            "admin1",
+            php_array![7 => rome.clone(), "null" => Value::Null, 2 => paris, "duplicate" => rome],
+        ),
+        expr.eq("id", suit("Spades")),
+        expr.eq("name", Value::Null),
+        expr.neq("id", Value::Null),
+    ] {
+        criteria.and_where(expression).unwrap();
+    }
+
+    let (values, types) = t
+        .persister
+        .expand_criteria_parameters(&*t.entity_manager, &criteria)
+        .unwrap();
+
+    assert_eq!(
+        values,
+        vec![
+            s("H"),
+            s("H"),
+            Value::Int(10),
+            s("IT"),
+            Value::Int(20),
+            s("FR"),
+            Value::Int(10),
+            s("IT"),
+            s("S"),
+        ]
+    );
+    assert_eq!(
+        types,
+        types_of(&[
+            "string", "string", "integer", "string", "integer", "string", "integer", "string",
+            "string",
+        ])
+    );
 }

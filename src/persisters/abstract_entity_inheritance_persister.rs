@@ -10,10 +10,10 @@
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
-use php2rs_doctrine_dbal::types;
 
 use super::basic_entity_persister::{BasicEntityPersister, PersisterKind};
 use crate::entity_manager_interface::EntityManagerInterface;
+use crate::internal::type_provider_locator;
 use crate::mapping::ClassMetadata;
 
 impl BasicEntityPersister {
@@ -122,7 +122,9 @@ impl BasicEntityPersister {
             .rsm
             .add_field_result(alias, &column_alias, field, Some(&class_name));
 
-        let ty = types::get_type(&ty).map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
+        let ty = type_provider_locator::from_connection(em.get_connection())
+            .get(&ty)
+            .map_err(|e| Thrown::new(e.class(), e.message(), 0))?;
         let sql = ty.convert_to_php_value_sql(sql.as_bytes(), platform);
         Ok(format!("{} AS {column_alias}", sql.to_string_lossy()))
     }

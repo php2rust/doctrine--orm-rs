@@ -1,4 +1,4 @@
-//! Ticket/DDC3785Test.php at doctrine/orm 00c2fd70da291cca1ec75f4dae5344fe3df588fa,
+//! Ticket/DDC3785Test.php at doctrine/orm 243f25157055d553da52d7c4bbe73c4623dadc61,
 //! on `SQLite` (its own models; `DDC3785AssetIdType` and the `DDC3785AssetId` value are Rust
 //! types).
 //!
@@ -95,7 +95,7 @@ fn attribute(name: &str, value: &str) -> Object {
 #[tokio::test]
 async fn testOwningValueObjectIdIsCorrectlyTransformedWhenRemovingOrphanedChildEntities() {
     ticket::add_type("ddc3785_asset_id", Arc::new(DDC3785AssetIdType));
-    let em = ticket::set_up(&["DDC3785Asset", "DDC3785AssetId", "DDC3785Attribute"]).await;
+    let em = ticket::set_up(&["DDC3785Asset", "DDC3785Attribute"]).await;
 
     let id = asset_id("919609ba-57d9-4a13-be1d-d202521e858a");
 

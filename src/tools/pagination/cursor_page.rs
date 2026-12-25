@@ -2,8 +2,7 @@
 //!
 //! The COUNT query and the cursor of an item need the database (the DBAL
 //! is async), so `getTotalCount()`, the cursor getters and
-//! `getItemsWithCursors()` are `async`, and the page does not implement
-//! the synchronous [`super::Page`] trait; it has the same methods.
+//! `getItemsWithCursors()` are `async`.
 //!
 //! Upstream: doctrine/orm src/Tools/Pagination/CursorPage.php
 
@@ -11,9 +10,9 @@ use std::cell::Cell;
 use std::future::Future;
 use std::pin::Pin;
 
-use php2rs_compatibility_tools::value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 
-use super::{Cursor, CursorItem};
+use super::{Cursor, CursorItem, Page};
 
 /// A boxed future the page's closures give.
 pub type LocalBoxFuture<T> = Pin<Box<dyn Future<Output = Result<T, Thrown>>>>;
@@ -165,5 +164,31 @@ impl CursorPage {
             ));
         }
         Ok(items)
+    }
+}
+
+impl Page for CursorPage {
+    fn get_items(&self) -> PhpArray {
+        PhpArray::list(self.items.iter().cloned())
+    }
+
+    fn count(&self) -> usize {
+        Self::count(self)
+    }
+
+    async fn get_total_count(&self) -> Result<i64, Thrown> {
+        Self::get_total_count(self).await
+    }
+
+    fn has_previous_page(&self) -> bool {
+        Self::has_previous_page(self)
+    }
+
+    fn has_next_page(&self) -> impl Future<Output = Result<bool, Thrown>> {
+        std::future::ready(Ok(Self::has_next_page(self)))
+    }
+
+    fn has_to_paginate(&self) -> impl Future<Output = Result<bool, Thrown>> {
+        std::future::ready(Ok(Self::has_to_paginate(self)))
     }
 }

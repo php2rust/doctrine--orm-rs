@@ -19,9 +19,10 @@ use std::sync::{Arc, OnceLock, RwLock};
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
-use php2rs_doctrine_dbal::types::{self, Type};
+use php2rs_doctrine_dbal::types::Type;
 
 use crate::entity_manager_interface::EntityManagerInterface;
+use crate::internal::type_provider_locator;
 use crate::mapping::ClassMetadata;
 use crate::poison::IgnorePoison;
 use crate::query::ResultSetMapping;
@@ -241,7 +242,6 @@ pub(crate) enum ColumnKind {
 }
 
 /// The cached information of a result column.
-#[derive(Clone)]
 pub(crate) struct ColumnInfo {
     pub kind: ColumnKind,
     pub field_name: Key,
@@ -252,22 +252,59 @@ pub(crate) struct ColumnInfo {
     pub obj_index: Option<Key>,
     /// The discriminator column of the owner and the discriminator values
     /// of the declaring class and its subclasses.
-    pub discriminator: Option<(String, Vec<String>)>,
+    pub discriminator: Option<(String, HashSet<String>)>,
     /// `$this->rsm->enumMappings[$key] ?? null`.
     pub enum_type: Option<String>,
 }
 
+impl ColumnInfo {
+    /// Whether the row's discriminator value belongs to another class than
+    /// the one that declares the column.
+    fn is_of_another_class(&self, row: &PhpArray) -> bool {
+        self.discriminator
+            .as_ref()
+            .is_some_and(|(discr_column, values)| {
+                row.get(&Key::from(discr_column.as_str()))
+                    .is_some_and(|discr| !discr.is_null() && !values.contains(&to_text(discr)))
+            })
+    }
+}
+
+/// The columns of a DQL alias with their row keys.
+type KeyedColumns = Vec<(Key, Arc<ColumnInfo>)>;
+
+/// Columns of a result grouped by how they are hydrated, computed once from
+/// the first row (`buildRowMapping()`).
+#[derive(Default)]
+struct RowMapping {
+    identifiers: KeyedColumns,
+    entities: Vec<(String, KeyedColumns)>,
+    scalars: KeyedColumns,
+    new_objects: KeyedColumns,
+}
+
+/// The identifier hashes of a row.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RowIds {
+    /// `$gatheredRowId`: Dql-Alias => ID-Hash.
+    pub id: HashMap<String, String>,
+    /// `$gatheredNonemptyComponents`: DQL aliases with at least one non NULL
+    /// identifier value.
+    pub nonempty_components: HashSet<String>,
+}
+
 /// A row split into the data of each alias, the scalars and the new
-/// objects (`gatherRowData()`).
+/// objects (`gatherRow()`).
 #[derive(Debug, Default)]
-pub(crate) struct RowData {
-    /// The data of each DQL alias, in the order the row names them.
-    pub data: Vec<(String, PhpArray)>,
+pub struct RowData {
+    /// The data of each DQL alias, in the order the row names them; `None`
+    /// when it is to be gathered on demand.
+    pub(crate) data: Vec<(String, Option<PhpArray>)>,
     /// `$rowData['scalars']`.
-    pub scalars: Option<PhpArray>,
+    pub(crate) scalars: Option<PhpArray>,
     /// `$rowData['newObjects']`: the objects and the count of their
     /// arguments.
-    pub new_objects: Vec<(Key, Value, usize)>,
+    pub(crate) new_objects: Vec<(Key, Value, usize)>,
 }
 
 /// The classes and the arguments of a row's new objects, by object index,
@@ -278,20 +315,45 @@ pub(crate) struct PendingNewObjects {
     args: Vec<(Key, PhpArray)>,
 }
 
-impl RowData {
-    pub fn data_mut(&mut self, alias: &str) -> &mut PhpArray {
-        let position = if let Some(position) = self.data.iter().position(|(a, _)| a == alias) {
-            position
+impl PendingNewObjects {
+    fn class_name(&self, obj_index: &Key) -> &str {
+        self.classes
+            .iter()
+            .find(|(k, _)| k == obj_index)
+            .map_or("", |(_, class_name)| class_name)
+    }
+
+    /// `$rowData['newObjects'][$objIndex]['args'][$argIndex] = $value`.
+    fn set_argument(&mut self, obj_index: Key, arg_index: Key, value: Value) {
+        if let Some((_, args)) = self.args.iter_mut().find(|(k, _)| *k == obj_index) {
+            args.insert(arg_index, value);
         } else {
-            self.data.push((alias.to_owned(), PhpArray::new()));
-            self.data.len() - 1
-        };
-        &mut self.data[position].1
+            let mut args = PhpArray::new();
+            args.insert(arg_index, value);
+            self.args.push((obj_index, args));
+        }
     }
 }
 
-fn get_type(name: &str) -> Result<Arc<dyn Type>, Thrown> {
-    types::get_type(name).map_err(|e| Thrown::new(e.class(), e.message(), 0))
+impl RowData {
+    /// `$rowData['data'][$dqlAlias]`.
+    pub fn entity_data_mut(&mut self, dql_alias: &str) -> Option<&mut PhpArray> {
+        self.data
+            .iter_mut()
+            .find(|(alias, _)| alias == dql_alias)
+            .and_then(|(_, data)| data.as_mut())
+    }
+
+    /// `$rowData['scalars']`.
+    pub fn scalars_mut(&mut self) -> Option<&mut PhpArray> {
+        self.scalars.as_mut()
+    }
+}
+
+fn get_type(em: &dyn EntityManagerInterface, name: &str) -> Result<Arc<dyn Type>, Thrown> {
+    type_provider_locator::from_connection(em.get_connection())
+        .get(name)
+        .map_err(|e| Thrown::new(e.class(), e.message(), 0))
 }
 
 /// The state every hydrator keeps: the entity manager, the result set
@@ -304,7 +366,8 @@ pub(crate) struct Columns<'a> {
     pub em: &'a Arc<dyn EntityManagerInterface>,
     pub rsm: &'a ResultSetMapping,
     force_dbal_type_conversion: bool,
-    cache: HashMap<String, Option<ColumnInfo>>,
+    cache: HashMap<String, Option<Arc<ColumnInfo>>>,
+    row_mapping: Option<Arc<RowMapping>>,
     metadata_cache: HashMap<String, Arc<ClassMetadata>>,
     /// Whether the fields of the entities are built into enum cases (the
     /// array hydrator; the object hydrators' property accessors build
@@ -323,6 +386,7 @@ impl<'a> Columns<'a> {
             rsm,
             force_dbal_type_conversion,
             cache: HashMap::new(),
+            row_mapping: None,
             metadata_cache: HashMap::new(),
             build_field_enums: false,
         }
@@ -364,19 +428,23 @@ impl<'a> Columns<'a> {
     }
 
     /// `hydrateColumnInfo($key)`.
-    pub fn hydrate_column_info(&mut self, key: &str) -> Result<Option<ColumnInfo>, Thrown> {
+    pub fn hydrate_column_info(&mut self, key: &str) -> Result<Option<Arc<ColumnInfo>>, Thrown> {
         if let Some(info) = self.cache.get(key) {
             return Ok(info.clone());
         }
-        let info = self.column_info(key)?;
+        let info = self.column_info(key)?.map(Arc::new);
         self.cache.insert(key.to_owned(), info.clone());
         Ok(info)
     }
 
     fn column_info(&mut self, key: &str) -> Result<Option<ColumnInfo>, Thrown> {
         let rsm = self.rsm;
+        let em = self.em.as_ref();
         let type_of = |key: &str| -> Result<Option<Arc<dyn Type>>, Thrown> {
-            rsm.type_mappings.get(key).map(|t| get_type(t)).transpose()
+            rsm.type_mappings
+                .get(key)
+                .map(|t| get_type(em, t))
+                .transpose()
         };
         // NOTE: Most of the times it's a field mapping, so keep it first!!!
         if let Some(field_name) = rsm.field_mappings.get(key) {
@@ -399,7 +467,7 @@ impl<'a> Columns<'a> {
             let mut column = ColumnInfo {
                 kind: ColumnKind::Field,
                 field_name: Key::from(field_name.as_str()),
-                ty: Some(get_type(&type_name)?),
+                ty: Some(get_type(em, &type_name)?),
                 dql_alias: owner.clone(),
                 is_identifier,
                 arg_index: None,
@@ -411,12 +479,11 @@ impl<'a> Columns<'a> {
             // disambiguate fields hydration, should there be field name
             // collisions
             if has_parents && let Some(discr_column) = rsm.discriminator_columns.get(&owner) {
-                let mut values = Vec::new();
+                let mut values = HashSet::from([discriminator_value]);
                 for sub_class in sub_classes {
                     let sub = self.get_class_metadata(&sub_class)?;
-                    values.push(to_text(&sub.read().discriminator_value));
+                    values.insert(to_text(&sub.read().discriminator_value));
                 }
-                values.push(discriminator_value);
                 column.discriminator = Some((discr_column.clone(), values));
             }
             return Ok(Some(column));
@@ -488,34 +555,139 @@ impl<'a> Columns<'a> {
         Ok(None)
     }
 
-    /// `gatherRowData($data, &$id, &$nonemptyComponents)` of a hydrator
-    /// whose `hydrateNestedEntity()` gives the data itself.
-    pub fn gather_row_data(
+    /// `gatherRow($data)` of a hydrator whose `hydrateNestedEntity()` gives
+    /// the data itself.
+    pub fn gather_row(
         &mut self,
         row: &PhpArray,
-        id: &mut HashMap<String, String>,
-        nonempty_components: &mut HashSet<String>,
-    ) -> Result<RowData, Thrown> {
-        let (row_data, pending) = self.gather_row_data_parts(row, id, nonempty_components)?;
-        self.finish_row_data(row_data, pending, &[])
+        id_template: &HashMap<String, String>,
+    ) -> Result<(RowData, RowIds), Thrown> {
+        let (row_data, pending, ids) = self.gather_row_parts(row, id_template, false)?;
+        Ok((self.finish_row_data(row_data, pending, &[])?, ids))
     }
 
-    /// The first part of `gatherRowData()`: the row split into the data
-    /// of each alias and the scalars, and the arguments of the new
-    /// objects ([`Self::finish_row_data`] builds the objects; the object
-    /// hydrator hydrates the nested entities in between, asynchronously).
-    #[allow(clippy::too_many_lines, reason = "gatherRowData(), in its order")]
-    pub(crate) fn gather_row_data_parts(
+    /// `buildRowMapping($data)`: groups the columns of a result row by how
+    /// they are hydrated, so that the column information is looked up once
+    /// per result instead of once per row.
+    fn row_mapping(&mut self, row: &PhpArray) -> Result<Arc<RowMapping>, Thrown> {
+        if let Some(mapping) = &self.row_mapping {
+            return Ok(mapping.clone());
+        }
+        let mut mapping = RowMapping::default();
+        for column in row.keys() {
+            let Some(info) = self.hydrate_column_info(&key_text(column))? else {
+                continue;
+            };
+            match info.kind {
+                ColumnKind::NewObjectParameter => mapping.new_objects.push((column.clone(), info)),
+                ColumnKind::Scalar => mapping.scalars.push((column.clone(), info)),
+                ColumnKind::Field | ColumnKind::MetaColumn | ColumnKind::ForcedScalar => {
+                    if info.is_identifier {
+                        mapping.identifiers.push((column.clone(), info.clone()));
+                    }
+                    let entry = (column.clone(), info);
+                    match mapping
+                        .entities
+                        .iter_mut()
+                        .find(|(alias, _)| *alias == entry.1.dql_alias)
+                    {
+                        Some((_, columns)) => columns.push(entry),
+                        None => mapping
+                            .entities
+                            .push((entry.1.dql_alias.clone(), vec![entry])),
+                    }
+                }
+            }
+        }
+        Ok(self.row_mapping.insert(Arc::new(mapping)).clone())
+    }
+
+    /// `gatherRowIdentifiers($data)`.
+    fn gather_row_identifiers(
+        mapping: &RowMapping,
+        row: &PhpArray,
+        id_template: &HashMap<String, String>,
+    ) -> RowIds {
+        let mut ids = RowIds {
+            id: id_template.clone(),
+            nonempty_components: HashSet::new(),
+        };
+        for (column, info) in &mapping.identifiers {
+            let Some(value) = row.get(column).filter(|value| !value.is_null()) else {
+                continue;
+            };
+            if info.is_of_another_class(row) {
+                continue;
+            }
+            let id = ids.id.entry(info.dql_alias.clone()).or_default();
+            id.push('|');
+            id.push_str(&to_text(value));
+            ids.nonempty_components.insert(info.dql_alias.clone());
+        }
+        ids
+    }
+
+    /// `gatherEntityRowData($data, $dqlAlias)`: gathers the fields (name =>
+    /// value) of the given DQL alias from a row of the result set.
+    pub fn gather_entity_row_data(
         &mut self,
         row: &PhpArray,
-        id: &mut HashMap<String, String>,
-        nonempty_components: &mut HashSet<String>,
-    ) -> Result<(RowData, PendingNewObjects), Thrown> {
+        dql_alias: &str,
+    ) -> Result<PhpArray, Thrown> {
+        let mapping = self.row_mapping(row)?;
+        let mut entity_data = PhpArray::new();
+        let columns = mapping
+            .entities
+            .iter()
+            .find(|(alias, _)| alias == dql_alias)
+            .map_or(&[][..], |(_, columns)| columns);
+        for (column, info) in columns {
+            // If there are field name collisions in the child class, then
+            // we need to only hydrate if we are looking at the correct
+            // discriminator value
+            if info.is_of_another_class(row) {
+                continue;
+            }
+
+            // in an inheritance hierarchy the same field could be defined
+            // several times. We overwrite this value so long we don't have
+            // a non-null value, that value we keep. Per definition it
+            // cannot be that a field is defined several times and has
+            // several values.
+            if entity_data
+                .get(&info.field_name)
+                .is_some_and(|v| !v.is_null())
+            {
+                continue;
+            }
+
+            let value = row.get(column).unwrap_or(&Value::Null);
+            let mut value = self.convert(info.ty.as_ref(), value)?;
+            if self.build_field_enums || info.kind == ColumnKind::ForcedScalar {
+                value = Self::enum_value(info, value)?;
+            }
+            entity_data.insert(info.field_name.clone(), value);
+        }
+        Ok(entity_data)
+    }
+
+    /// The first part of `doGatherRow()`: the row split into the data of
+    /// each alias (`None` for each with `lazy_entity_data`) and the scalars,
+    /// and the arguments of the new objects ([`Self::finish_row_data`]
+    /// builds the objects; the object hydrator hydrates the nested entities
+    /// in between, asynchronously).
+    pub(crate) fn gather_row_parts(
+        &mut self,
+        row: &PhpArray,
+        id_template: &HashMap<String, String>,
+        lazy_entity_data: bool,
+    ) -> Result<(RowData, PendingNewObjects, RowIds), Thrown> {
+        let mapping = self.row_mapping(row)?;
         let rsm = self.rsm;
         let mut row_data = RowData::default();
 
         // The classes of the new objects, by object index.
-        let mut new_object_classes: Vec<(Key, String)> = rsm
+        let mut classes: Vec<(Key, String)> = rsm
             .new_object
             .iter()
             .map(|(k, v)| (k.clone(), to_text(v)))
@@ -525,93 +697,49 @@ impl<'a> Columns<'a> {
                 && let Some(obj_index) = mapping
                     .get(&Key::from("objIndex"))
                     .and_then(Key::from_value)
-                && !new_object_classes.iter().any(|(k, _)| *k == obj_index)
+                && !classes.iter().any(|(k, _)| *k == obj_index)
             {
                 let class_name = mapping.get(&Key::from("className")).map_or_default(to_text);
-                new_object_classes.push((obj_index, class_name));
+                classes.push((obj_index, class_name));
             }
         }
-        let mut new_object_args: Vec<(Key, PhpArray)> = new_object_classes
-            .iter()
-            .map(|(k, _)| (k.clone(), PhpArray::new()))
-            .collect();
+        let mut pending = PendingNewObjects {
+            args: classes
+                .iter()
+                .map(|(k, _)| (k.clone(), PhpArray::new()))
+                .collect(),
+            classes,
+        };
 
-        for (key, value) in row.iter() {
-            let key = key_text(key);
-            let Some(info) = self.hydrate_column_info(&key)? else {
-                continue;
+        let ids = Self::gather_row_identifiers(&mapping, row, id_template);
+
+        for (column, info) in &mapping.new_objects {
+            let value = row.get(column).unwrap_or(&Value::Null);
+            let value = Self::enum_value(info, self.convert(info.ty.as_ref(), value)?)?;
+            let obj_index = info.obj_index.clone().unwrap_or(Key::Int(0));
+            let arg_index = info.arg_index.clone().unwrap_or(Key::Int(0));
+            pending.set_argument(obj_index, arg_index, value);
+        }
+
+        for (column, info) in &mapping.scalars {
+            let value = row.get(column).unwrap_or(&Value::Null);
+            let value = Self::enum_value(info, self.convert(info.ty.as_ref(), value)?)?;
+            row_data
+                .scalars
+                .get_or_insert_with(PhpArray::new)
+                .insert(info.field_name.clone(), value);
+        }
+
+        for (dql_alias, _) in &mapping.entities {
+            let data = if lazy_entity_data {
+                None
+            } else {
+                Some(self.gather_entity_row_data(row, dql_alias)?)
             };
-
-            match info.kind {
-                ColumnKind::NewObjectParameter => {
-                    let value = Self::enum_value(&info, self.convert(info.ty.as_ref(), value)?)?;
-                    let obj_index = info.obj_index.clone().unwrap_or(Key::Int(0));
-                    let arg_index = info.arg_index.unwrap_or(Key::Int(0));
-                    if let Some((_, args)) =
-                        new_object_args.iter_mut().find(|(k, _)| *k == obj_index)
-                    {
-                        args.insert(arg_index, value);
-                    } else {
-                        let mut args = PhpArray::new();
-                        args.insert(arg_index, value);
-                        new_object_args.push((obj_index, args));
-                    }
-                }
-                ColumnKind::Scalar => {
-                    let value = Self::enum_value(&info, self.convert(info.ty.as_ref(), value)?)?;
-                    row_data
-                        .scalars
-                        .get_or_insert_with(PhpArray::new)
-                        .insert(info.field_name, value);
-                }
-                ColumnKind::Field | ColumnKind::MetaColumn | ColumnKind::ForcedScalar => {
-                    let dql_alias = info.dql_alias.clone();
-
-                    // If there are field name collisions in the child
-                    // class, then we need to only hydrate if we are
-                    // looking at the correct discriminator value
-                    if let Some((discr_column, values)) = &info.discriminator
-                        && let Some(discr) = row.get(&Key::from(discr_column.as_str()))
-                        && !discr.is_null()
-                        && !values.contains(&to_text(discr))
-                    {
-                        continue;
-                    }
-
-                    // in an inheritance hierarchy the same field could be
-                    // defined several times. We overwrite this value so
-                    // long we don't have a non-null value, that value we
-                    // keep. Per definition it cannot be that a field is
-                    // defined several times and has several values.
-                    let data = row_data.data_mut(&dql_alias);
-                    if data.get(&info.field_name).is_some_and(|v| !v.is_null()) {
-                        continue;
-                    }
-                    let mut converted = self.convert(info.ty.as_ref(), value)?;
-                    if self.build_field_enums || info.kind == ColumnKind::ForcedScalar {
-                        converted = Self::enum_value(&info, converted)?;
-                    }
-                    row_data
-                        .data_mut(&dql_alias)
-                        .insert(info.field_name.clone(), converted);
-
-                    if info.is_identifier && !value.is_null() {
-                        let entry = id.entry(dql_alias.clone()).or_default();
-                        entry.push('|');
-                        entry.push_str(&to_text(value));
-                        nonempty_components.insert(dql_alias);
-                    }
-                }
-            }
+            row_data.data.push((dql_alias.clone(), data));
         }
 
-        Ok((
-            row_data,
-            PendingNewObjects {
-                classes: new_object_classes,
-                args: new_object_args,
-            },
-        ))
+        Ok((row_data, pending, ids))
     }
 
     /// The DQL aliases of the entities that are arguments of a `NEW`
@@ -640,7 +768,7 @@ impl<'a> Columns<'a> {
         aliases
     }
 
-    /// The rest of `gatherRowData()`: the nested new objects and entities
+    /// The rest of `doGatherRow()`: the nested new objects and entities
     /// of the `NEW` arguments, then the new objects. `nested_entities`
     /// holds what `hydrateNestedEntity()` gave for each DQL alias
     /// [`Self::nested_entity_aliases`] names (the data itself when it is
@@ -648,14 +776,10 @@ impl<'a> Columns<'a> {
     pub(crate) fn finish_row_data(
         &self,
         mut row_data: RowData,
-        pending: PendingNewObjects,
+        mut pending: PendingNewObjects,
         nested_entities: &[(String, Value)],
     ) -> Result<RowData, Thrown> {
         let rsm = self.rsm;
-        let PendingNewObjects {
-            classes: new_object_classes,
-            args: mut new_object_args,
-        } = pending;
 
         // The nested new objects and entities of the `NEW` arguments.
         let mut nested_entity_aliases: Vec<String> = Vec::new();
@@ -674,17 +798,12 @@ impl<'a> Columns<'a> {
             let arg_alias = to_text(&field("argAlias"));
             let arg_alias_key = Key::from_bytes(arg_alias.as_bytes());
 
-            let nested_value = if let Some(position) = new_object_args
-                .iter()
-                .position(|(k, _)| *k == arg_alias_key)
+            let nested_value = if let Some(position) =
+                pending.args.iter().position(|(k, _)| *k == arg_alias_key)
             {
-                let (_, mut args) = new_object_args.remove(position);
-                let class_name = new_object_classes
-                    .iter()
-                    .find(|(k, _)| *k == arg_alias_key)
-                    .map_or_default(|(_, c)| c.clone());
+                let (_, mut args) = pending.args.remove(position);
                 args.ksort();
-                new_instance_args(&class_name, &args)?
+                new_instance_args(pending.class_name(&arg_alias_key), &args)?
             } else if let Some(position) = row_data.data.iter().position(|(a, _)| *a == arg_alias) {
                 if !nested_entity_aliases.contains(&arg_alias) {
                     nested_entity_aliases.push(arg_alias.clone());
@@ -693,7 +812,7 @@ impl<'a> Columns<'a> {
                     .iter()
                     .find(|(alias, _)| *alias == arg_alias)
                     .map_or_else(
-                        || Value::Array(row_data.data[position].1.clone()),
+                        || Value::Array(row_data.data[position].1.clone().unwrap_or_default()),
                         |(_, entity)| entity.clone(),
                     )
             } else {
@@ -703,34 +822,24 @@ impl<'a> Columns<'a> {
                     0,
                 ));
             };
-            if let Some((_, args)) = new_object_args.iter_mut().find(|(k, _)| *k == owner_index) {
-                args.insert(arg_index, nested_value);
-            } else {
-                let mut args = PhpArray::new();
-                args.insert(arg_index, nested_value);
-                new_object_args.push((owner_index, args));
-            }
+            pending.set_argument(owner_index, arg_index, nested_value);
         }
         row_data
             .data
             .retain(|(alias, _)| !nested_entity_aliases.contains(alias));
 
-        for (obj_index, mut args) in new_object_args {
+        for (obj_index, mut args) in std::mem::take(&mut pending.args) {
             args.ksort();
             let count = args.len();
-            let class_name = new_object_classes
-                .iter()
-                .find(|(k, _)| *k == obj_index)
-                .map_or_default(|(_, c)| c.clone());
-            let obj = new_instance_args(&class_name, &args)?;
+            let obj = new_instance_args(pending.class_name(&obj_index), &args)?;
             row_data.new_objects.push((obj_index, obj, count));
         }
 
         Ok(row_data)
     }
 
-    /// `gatherScalarRowData(&$data)`.
-    pub fn gather_scalar_row_data(&mut self, row: &PhpArray) -> Result<PhpArray, Thrown> {
+    /// `gatherScalarRow($data)`.
+    pub fn gather_scalar_row(&mut self, row: &PhpArray) -> Result<PhpArray, Thrown> {
         let mut row_data = PhpArray::new();
         for (key, value) in row.iter() {
             let key = key_text(key);
@@ -757,9 +866,14 @@ impl<'a> Columns<'a> {
     }
 }
 
+/// `$row[$column]` as an array key.
+pub(crate) fn row_key(row: &PhpArray, column: &str) -> Key {
+    value_key(row.get(&Key::from(column)).unwrap_or(&Value::Null))
+}
+
 /// A result value as an array key (PHP's key coercion of
 /// `$result[$value]`).
-pub(crate) fn value_key(value: &Value) -> Key {
+fn value_key(value: &Value) -> Key {
     match value {
         Value::Int(i) => Key::Int(*i),
         Value::Bool(b) => Key::Int(i64::from(*b)),
