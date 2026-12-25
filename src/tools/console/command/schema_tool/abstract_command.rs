@@ -18,7 +18,7 @@ use symfony_console::style::symfony_style::SymfonyStyle;
 use crate::mapping::ClassMetadata;
 use crate::tools::SchemaTool;
 use crate::tools::console::command::abstract_entity_manager_command::{
-    AbstractEntityManagerCommand, thrown,
+    AbstractEntityManagerCommand, connect, thrown,
 };
 
 /// `execute($input, $output)`: the metadata of every class, and
@@ -35,6 +35,7 @@ pub fn execute(
     ) -> Result<i64>,
 ) -> Result<i64> {
     let em = command.get_entity_manager(input)?;
+    connect(&*em)?;
 
     let metadatas = em
         .get_metadata_factory()

@@ -32,6 +32,7 @@ use php2rs_doctrine_persistence::php_reflection::{
 use php2rs_doctrine_persistence::proxy::Proxy;
 
 use crate::poison::IgnorePoison;
+use crate::run_now::describe_pending;
 
 /// The proxy state of an object whose class implements
 /// `Doctrine\ORM\Proxy\InternalProxy`.
@@ -286,7 +287,14 @@ impl EntityObject {
     pub(crate) fn initialize_for(&self, name: &str) -> Result<(), Thrown> {
         let lazy = self.lazy.read().ignore_poison().is_lazy(name);
         if lazy {
-            self.initialize()?;
+            self.initialize().map_err(|error| {
+                describe_pending(error, || {
+                    format!(
+                        "The property {}::${name} is not loaded, and the connection is asynchronous. Await EntityManagerInterface::initialize_object() on its object before you use the property.",
+                        self.class()
+                    )
+                })
+            })?;
         }
         Ok(())
     }

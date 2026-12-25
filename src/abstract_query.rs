@@ -292,8 +292,10 @@ impl QueryState {
     /// Loads the lazy collections that are parameters of the query, so that
     /// [`Self::process_parameter_value`] finds them loaded with every
     /// driver. The value of a parameter with a type is not processed, so
-    /// its collection is not loaded.
+    /// its collection is not loaded. Opens an async connection first, which
+    /// the SQL of the query needs.
     pub async fn load_collection_parameters(&self) -> Result<(), Thrown> {
+        self.em.connect().await?;
         for parameter in self.get_parameters() {
             if parameter.type_was_specified() {
                 continue;

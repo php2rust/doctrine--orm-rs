@@ -64,6 +64,10 @@ struct LazyPlatformInner {
     platform: std::sync::OnceLock<SharedPlatform>,
 }
 
+/// The error of a synchronous method that needs the platform of an async
+/// connection before [`LazyPlatform::connect`].
+const NOT_CONNECTED: &str = "A synchronous call needs the database platform, but the connection is asynchronous. Await EntityManagerInterface::connect() first, or give the connection the parameter \"serverVersion\".";
+
 /// The platform of [`LazyPlatform::get_or_sqlite`] when the connection
 /// cannot give its own.
 static SQLITE_PLATFORM: std::sync::LazyLock<SQLitePlatform> =
@@ -88,8 +92,56 @@ impl LazyPlatform {
         }))
     }
 
+    /// Whether the connection has the parameter `async`, so that a
+    /// synchronous caller cannot wait for the server.
+    pub(crate) fn is_async(&self) -> bool {
+        self.0.conn.as_ref().is_some_and(|conn| {
+            conn.get_params()
+                .get(&"async".into())
+                .is_some_and(Value::is_truthy)
+        })
+    }
+
+    /// Opens an async connection and gets its platform, so that the
+    /// synchronous methods of the ORM have both. A blocking connection
+    /// opens when it is first used, as in PHP.
+    ///
+    /// # Errors
+    ///
+    /// What the connection throws.
+    pub(crate) async fn connect(&self) -> Result<(), Thrown> {
+        let Some(conn) = self.0.conn.as_ref().filter(|_| self.is_async()) else {
+            return Ok(());
+        };
+        if self.0.platform.get().is_some() && conn.is_connected() {
+            return Ok(());
+        }
+        conn.connect()
+            .await
+            .map_err(|e| crate::exception::from_dbal(&e))?;
+        let platform = conn
+            .get_shared_database_platform()
+            .await
+            .map_err(|e| crate::exception::from_dbal(&e))?;
+        self.0.platform.get_or_init(|| platform);
+        Ok(())
+    }
+
+    /// Fails when an async connection has no platform yet, for the
+    /// synchronous methods that use [`Self::get_or_sqlite`].
+    ///
+    /// # Errors
+    ///
+    /// What [`Self::get`] throws then.
+    pub(crate) fn check(&self) -> Result<(), Thrown> {
+        if self.is_async() {
+            self.get()?;
+        }
+        Ok(())
+    }
+
     /// `getDatabasePlatform()`: a driver that needs the server version
-    /// connects here (synchronous drivers finish at once, PLAN.md D1).
+    /// connects here (PLAN.md D1).
     ///
     /// # Errors
     ///
@@ -105,7 +157,8 @@ impl LazyPlatform {
             conn.get_shared_database_platform()
                 .await
                 .map_err(|e| crate::exception::from_dbal(&e))
-        })?;
+        })
+        .map_err(|error| crate::run_now::describe_pending(error, || NOT_CONNECTED.to_owned()))?;
         Ok(self.0.platform.get_or_init(|| platform).clone())
     }
 

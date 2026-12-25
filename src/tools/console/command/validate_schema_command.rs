@@ -14,7 +14,9 @@ use symfony_console::input::input_option::{Shortcut, VALUE_NONE, VALUE_REQUIRED}
 use symfony_console::output::output::{OutputInterface, VERBOSITY_VERBOSE};
 use symfony_console::style::symfony_style::SymfonyStyle;
 
-use super::abstract_entity_manager_command::{AbstractEntityManagerCommand, block_on, thrown};
+use super::abstract_entity_manager_command::{
+    AbstractEntityManagerCommand, block_on, connect, thrown,
+};
 use crate::tools::console::entity_manager_provider::EntityManagerProvider;
 use crate::tools::schema_validator::SchemaValidator;
 
@@ -92,6 +94,7 @@ impl CommandHandler for ValidateSchemaCommand {
     ) -> Result<i64> {
         let verbosity = output.get_verbosity();
         let em = self.0.get_entity_manager(input)?;
+        connect(&*em)?;
         let validator =
             SchemaValidator::new(&em, !input.get_option("skip-property-types")?.is_truthy());
         let skip_mapping = input.get_option("skip-mapping")?.is_truthy();

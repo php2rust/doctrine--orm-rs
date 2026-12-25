@@ -104,6 +104,8 @@ mod type_registry;
 mod unit_of_work_mock;
 #[path = "common/vct.rs"]
 mod vct;
+#[path = "common/waiting_connection.rs"]
+mod waiting_connection;
 
 mod abstract_fetch_eager_test;
 mod abstract_hydrator_test;
@@ -114,6 +116,7 @@ mod ansi_quote_strategy_test;
 mod array_hydrator_test;
 mod assigned_generator_test;
 mod association_mapping_test;
+mod async_connection_test;
 mod attach_entity_listeners_listener_test;
 mod attribute_driver_test;
 mod attribute_reader_test;

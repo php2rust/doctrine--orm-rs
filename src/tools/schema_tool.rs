@@ -24,7 +24,7 @@ use php2rs_doctrine_dbal::ParameterTypes;
 use php2rs_doctrine_dbal::platforms::AbstractPlatform;
 use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager as _, ComparatorConfig, ForeignKeyConstraint, Index, IndexType, Schema,
-    SchemaManager, Sequence, Table,
+    SchemaConfig, SchemaManager, Sequence, Table,
 };
 
 use crate::entity_manager_interface::EntityManagerInterface;
@@ -93,7 +93,7 @@ impl SchemaTool {
     /// Creates the database schema for the given array of `ClassMetadata`
     /// instances.
     pub async fn create_schema(&self, classes: &[Arc<ClassMetadata>]) -> Result<(), Thrown> {
-        let create_schema_sql = self.get_create_schema_sql(classes)?;
+        let create_schema_sql = self.get_create_schema_sql_async(classes).await?;
         let conn = self.em.get_connection();
         for sql in create_schema_sql {
             if let Err(e) = conn
@@ -122,6 +122,15 @@ impl SchemaTool {
         classes: &[Arc<ClassMetadata>],
     ) -> Result<Vec<String>, Thrown> {
         let schema = self.get_schema_from_metadata(classes)?;
+        schema.to_sql(self.platform()).map_err(|e| dbal(&e))
+    }
+
+    /// [`Self::get_create_schema_sql`] that can wait for the database.
+    pub async fn get_create_schema_sql_async(
+        &self,
+        classes: &[Arc<ClassMetadata>],
+    ) -> Result<Vec<String>, Thrown> {
+        let schema = self.get_schema_from_metadata_async(classes).await?;
         schema.to_sql(self.platform()).map_err(|e| dbal(&e))
     }
 
@@ -157,6 +166,7 @@ impl SchemaTool {
     /// `getDropDatabaseSQL()`: the SQL needed to drop the database schema
     /// for the connection's database.
     pub async fn get_drop_database_sql(&self) -> Result<Vec<String>, Thrown> {
+        self.em.connect().await?;
         let conn = self.em.get_connection();
         let schema_manager = conn.create_schema_manager().await.map_err(|e| dbal(&e))?;
         schema_manager
@@ -248,7 +258,7 @@ impl SchemaTool {
         &self,
         classes: &[Arc<ClassMetadata>],
     ) -> Result<Vec<String>, Thrown> {
-        let to_schema = self.get_schema_from_metadata(classes)?;
+        let to_schema = self.get_schema_from_metadata_async(classes).await?;
         let conn = self.em.get_connection();
         let schema_manager = conn.create_schema_manager().await.map_err(|e| dbal(&e))?;
         let from_schema = Self::create_schema_for_comparison(&schema_manager, &to_schema).await?;
@@ -365,28 +375,53 @@ impl SchemaTool {
     }
 
     /// Creates a Schema instance from a given set of metadata classes.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "getSchemaFromMetadata(), in its order"
-    )]
+    ///
+    /// It reads the default table options of the database, so on a
+    /// connection with the parameter `async` it fails: use
+    /// [`Self::get_schema_from_metadata_async`].
     pub fn get_schema_from_metadata(
         &self,
         classes: &[Arc<ClassMetadata>],
     ) -> Result<Schema, Thrown> {
+        self.em.shared_platform().check()?;
+        self.schema_from_metadata(classes, crate::run_now::run_now(self.schema_config())?)
+    }
+
+    /// [`Self::get_schema_from_metadata`] that can wait for the database.
+    pub async fn get_schema_from_metadata_async(
+        &self,
+        classes: &[Arc<ClassMetadata>],
+    ) -> Result<Schema, Thrown> {
+        self.em.connect().await?;
+        self.schema_from_metadata(classes, self.schema_config().await?)
+    }
+
+    /// `$this->schemaManager->createSchemaConfig()`: the connection's
+    /// default table options (charset, collation, engine) and the current
+    /// schema name.
+    async fn schema_config(&self) -> Result<SchemaConfig, Thrown> {
+        self.em
+            .get_connection()
+            .create_schema_manager()
+            .await
+            .map_err(|e| dbal(&e))?
+            .create_schema_config()
+            .await
+            .map_err(|e| dbal(&e))
+    }
+
+    /// [`Self::get_schema_from_metadata`] with the schema configuration of
+    /// the connection.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "getSchemaFromMetadata(), in its order"
+    )]
+    fn schema_from_metadata(
+        &self,
+        classes: &[Arc<ClassMetadata>],
+        metadata_schema_config: SchemaConfig,
+    ) -> Result<Schema, Thrown> {
         let mut processed: Vec<String> = Vec::new();
-        // `$this->schemaManager->createSchemaConfig()`: the connection's
-        // default table options (charset, collation, engine) and the
-        // current schema name; synchronous drivers answer at once
-        // (PLAN.md D1).
-        let conn = self.em.get_connection();
-        let metadata_schema_config = crate::run_now::run_now(async {
-            conn.create_schema_manager()
-                .await
-                .map_err(|e| dbal(&e))?
-                .create_schema_config()
-                .await
-                .map_err(|e| dbal(&e))
-        })?;
         let mut schema = Schema::new(Vec::new(), Vec::new(), Some(metadata_schema_config), &[])
             .map_err(|e| dbal(&e))?;
         let mut added_fks: Vec<AddedFk> = Vec::new();

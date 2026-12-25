@@ -12,11 +12,12 @@
 //! Upstream: doctrine/orm src/Tools/Console/Command/AbstractEntityManagerCommand.php
 
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use php2rs_compatibility_tools::value::{Thrown, Value};
 use symfony_console::exception::ConsoleError;
 use symfony_console::input::input::Input;
+use tokio::runtime::{Builder, Runtime};
 
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::tools::console::entity_manager_provider::EntityManagerProvider;
@@ -80,9 +81,16 @@ pub fn to_string(value: &Value) -> String {
         .map_or_default(|s| s.to_string_lossy().into_owned())
 }
 
-/// Runs one of the ORM's async calls from a command: on the current
+/// The runtime of the commands that run outside a Tokio runtime.
+static RUNTIME: LazyLock<std::io::Result<Runtime>> =
+    LazyLock::new(|| Builder::new_current_thread().enable_all().build());
+
+/// Runs one of the ORM's async calls from a command.
+///
+/// It runs on the current
 /// Tokio runtime when there is one (it must be a multi-threaded runtime),
-/// else on a new current-thread runtime.
+/// else on the runtime of the commands. An async connection must stay on
+/// the runtime that opened it, so all commands use the same one.
 pub fn block_on<F: Future>(future: F) -> Result<F::Output, ConsoleError> {
     if let Ok(handle) = tokio::runtime::Handle::try_current() {
         if handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::CurrentThread {
@@ -93,9 +101,17 @@ pub fn block_on<F: Future>(future: F) -> Result<F::Output, ConsoleError> {
         }
         return Ok(tokio::task::block_in_place(|| handle.block_on(future)));
     }
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| exception("RuntimeException", e.to_string()))?;
-    Ok(runtime.block_on(future))
+    match &*RUNTIME {
+        Ok(runtime) => Ok(runtime.block_on(future)),
+        Err(e) => Err(exception("RuntimeException", e.to_string())),
+    }
+}
+
+/// Opens the connection of `em` when it has the parameter `async`: the
+/// commands read the metadata in synchronous code, which can need it.
+pub fn connect(em: &dyn EntityManagerInterface) -> Result<(), ConsoleError> {
+    if em.shared_platform().is_async() {
+        block_on(em.connect())?.map_err(thrown)?;
+    }
+    Ok(())
 }

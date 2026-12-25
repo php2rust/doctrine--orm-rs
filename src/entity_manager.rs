@@ -337,6 +337,7 @@ impl EntityManager {
     /// the database.
     pub async fn flush(&self) -> Result<(), Thrown> {
         self.try_initialize_lazy()?;
+        self.platform.connect().await?;
         self.error_if_closed()?;
         self.unit_of_work.commit().await
     }
@@ -361,6 +362,7 @@ impl EntityManager {
         lock_version: Option<Value>,
     ) -> Result<Option<Object>, Thrown> {
         self.try_initialize_lazy()?;
+        self.platform.connect().await?;
         let lock_mode = Self::lock_mode_or_none(lock_mode.into(), "find");
         let class = self
             .metadata_factory
@@ -525,6 +527,7 @@ impl EntityManager {
         id: Value,
     ) -> Result<Option<Object>, Thrown> {
         self.try_initialize_lazy()?;
+        self.platform.connect().await?;
         let class = self
             .metadata_factory
             .get_metadata_for(entity_name.trim_start_matches('\\'))?;
@@ -719,9 +722,18 @@ impl EntityManager {
         self.unit_of_work.persist(object)
     }
 
+    /// [`Self::persist`] that can wait for the next value of a sequence.
+    pub async fn persist_async(&self, object: &Object) -> Result<(), Thrown> {
+        self.try_initialize_lazy()?;
+        self.platform.connect().await?;
+        self.error_if_closed()?;
+        self.unit_of_work.persist_async(object).await
+    }
+
     /// Removes an entity instance.
     pub async fn remove(&self, object: &Object) -> Result<(), Thrown> {
         self.try_initialize_lazy()?;
+        self.platform.connect().await?;
         self.error_if_closed()?;
         self.unit_of_work.remove(object).await
     }
@@ -740,6 +752,7 @@ impl EntityManager {
         lock_mode: impl Into<Option<LockMode>>,
     ) -> Result<(), Thrown> {
         self.try_initialize_lazy()?;
+        self.platform.connect().await?;
         let lock_mode = Self::lock_mode_or_none(lock_mode.into(), "refresh");
 
         self.error_if_closed()?;
@@ -815,6 +828,7 @@ impl EntityManager {
     /// collection.
     pub async fn initialize_object(&self, obj: &Object) -> Result<(), Thrown> {
         self.try_initialize_lazy()?;
+        self.platform.connect().await?;
         self.unit_of_work.initialize_object(obj).await
     }
 
@@ -1014,6 +1028,10 @@ impl EntityManagerInterface for EntityManager {
 
     fn persist(&self, object: &Object) -> Result<(), Thrown> {
         Self::persist(self, object)
+    }
+
+    fn persist_async<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
+        Box::pin(Self::persist_async(self, object))
     }
 
     fn remove<'a>(&'a self, object: &'a Object) -> BoxFuture<'a, Result<(), Thrown>> {
