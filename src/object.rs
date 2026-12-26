@@ -165,6 +165,86 @@ impl EntityObject {
         Some(ghost as Object)
     }
 
+    /// `(new ReflectionClass($this))->resetAsLazyGhost($this, $initializer)`:
+    /// the object loses its state and becomes an uninitialized lazy ghost
+    /// again, whose first access to a property runs `initializer`.
+    ///
+    /// The initialized `readonly` properties of a `final` class keep their
+    /// values and are not lazy, as in PHP. While the initializer runs, the
+    /// other properties have their defaults; when it fails, the object is
+    /// an uninitialized lazy ghost again.
+    ///
+    /// # Errors
+    ///
+    /// PHP's `ReflectionException` for an uninitialized lazy object, or its
+    /// `Error` for an object that is being initialized.
+    pub fn reset_as_lazy_ghost(
+        &self,
+        initializer: impl Fn(&Object) -> Result<(), Thrown> + Send + Sync + 'static,
+    ) -> Result<(), Thrown> {
+        if self.initializing.load(Ordering::Acquire) {
+            return Err(Thrown::new(
+                "Error",
+                "Can not reset an object while it is being initialized",
+                0,
+            ));
+        }
+        if self.is_uninitialized_lazy_object() {
+            return Err(Thrown::new(
+                "ReflectionException",
+                "Object is already lazy",
+                0,
+            ));
+        }
+
+        let is_final =
+            php_reflection::class_info(&self.class).is_some_and(|class| class.is_final());
+        let mut kept = Vec::new();
+        for (name, value) in self.properties.write().ignore_poison().iter_mut() {
+            if is_final && value.is_some() && self.is_readonly(name) {
+                kept.push(name.clone());
+            } else {
+                *value = None;
+            }
+        }
+
+        let this = self.this.clone();
+        self.set_initializer(Arc::new(move || {
+            let Some(object) = this.upgrade() else {
+                return Ok(());
+            };
+            let uninitialized = object.properties.read().ignore_poison().clone();
+            object.restore_defaults();
+            initializer(&(Arc::clone(&object) as Object)).inspect_err(|_| {
+                *object.properties.write().ignore_poison() = uninitialized;
+            })
+        }));
+        self.set_lazy(true);
+        for name in kept {
+            self.skip_lazy_property(&name);
+        }
+        Ok(())
+    }
+
+    /// Gives each uninitialized property its default value.
+    fn restore_defaults(&self) {
+        let Some(new) = Self::instantiate(&self.class) else {
+            return;
+        };
+        let defaults = new.properties.read().ignore_poison();
+        for ((_, value), (_, default)) in self
+            .properties
+            .write()
+            .ignore_poison()
+            .iter_mut()
+            .zip(defaults.iter())
+        {
+            if value.is_none() {
+                value.clone_from(default);
+            }
+        }
+    }
+
     /// As a `php_value::Object`.
     pub fn object(class: &str) -> Option<Object> {
         Self::instantiate(class).map(|object| object as Object)
