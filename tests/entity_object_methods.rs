@@ -127,6 +127,79 @@ fn a_lazy_ghost_loads_as_a_php_object() {
     assert_eq!(entity.get("name"), Some(Value::from("loaded")));
 }
 
+/// PHP 8.4.27's results of `ReflectionClass::resetAsLazyGhost()`.
+#[test]
+fn an_object_becomes_a_lazy_ghost_again() {
+    register_class(
+        ClassInfo::class("EntityReset")
+            .property(PropertyInfo::new("id").default_value(Value::Int(5)))
+            .property(PropertyInfo::new("name").default_value(Value::from("default"))),
+    );
+    let entity = new_entity("EntityReset");
+    entity.set("id", Value::Int(7));
+    entity.set("name", Value::from("changed"));
+
+    entity
+        .reset_as_lazy_ghost(|_| Err(Thrown::new("Exception", "no", 0)))
+        .unwrap();
+    assert!(entity.is_uninitialized_lazy_object());
+    assert_eq!(entity.get("id"), None);
+    let error = entity.reset_as_lazy_ghost(|_| Ok(())).unwrap_err();
+    assert_eq!(error.class, "ReflectionException");
+    assert_eq!(error.message.to_string_lossy(), "Object is already lazy");
+    assert!(entity.read("id").is_err());
+    assert!(entity.is_uninitialized_lazy_object());
+    assert_eq!(entity.get("id"), None);
+
+    let entity = new_entity("EntityReset");
+    entity.set("name", Value::from("changed"));
+    entity
+        .reset_as_lazy_ghost(|object| {
+            let entity = object.downcast_ref::<EntityObject>().unwrap();
+            let error = entity.reset_as_lazy_ghost(|_| Ok(())).unwrap_err();
+            assert_eq!(error.class, "Error");
+            assert_eq!(
+                error.message.to_string_lossy(),
+                "Can not reset an object while it is being initialized"
+            );
+            entity.set("id", Value::Int(1));
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(entity.read("id").unwrap(), Some(Value::Int(1)));
+    assert_eq!(entity.get("name"), Some(Value::from("default")));
+    assert!(!entity.is_uninitialized_lazy_object());
+}
+
+/// PHP 8.4.27: a `final` class keeps its initialized `readonly` properties.
+#[test]
+fn a_final_class_keeps_its_readonly_properties_when_it_becomes_lazy() {
+    for (class, info) in [
+        ("EntityResetOpen", ClassInfo::class("EntityResetOpen")),
+        (
+            "EntityResetFinal",
+            ClassInfo::class("EntityResetFinal").final_class(),
+        ),
+    ] {
+        register_class(
+            info.property(PropertyInfo::new("id").readonly())
+                .property(PropertyInfo::new("name")),
+        );
+        let entity = new_entity(class);
+        entity.set("id", Value::Int(2));
+
+        entity.reset_as_lazy_ghost(|_| Ok(())).unwrap();
+
+        let is_final = class == "EntityResetFinal";
+        assert!(entity.is_uninitialized_lazy_object());
+        assert_eq!(entity.get("id").is_some(), is_final);
+        if is_final {
+            assert_eq!(entity.read("id").unwrap(), Some(Value::Int(2)));
+            assert!(entity.is_uninitialized_lazy_object());
+        }
+    }
+}
+
 #[test]
 fn call_gets_the_methods_that_the_class_does_not_have() {
     register_class(ClassInfo::class("EntityMagicParent"));
