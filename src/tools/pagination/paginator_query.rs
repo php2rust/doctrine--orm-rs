@@ -13,12 +13,12 @@ use super::{
 };
 use crate::exception::from_dbal;
 use crate::mapping::quote_strategy::sql_result_casing;
+use crate::query::Query;
 use crate::query::context::{
-    DqlQuery, HINT_CUSTOM_OUTPUT_WALKER, HINT_CUSTOM_TREE_WALKERS, Hint, TreeWalkerClass,
+    HINT_CUSTOM_OUTPUT_WALKER, HINT_CUSTOM_TREE_WALKERS, Hint, TreeWalkerClass,
 };
 use crate::query::exec::SqlStatements;
 use crate::query::result_set_mapping::ResultSetMapping;
-use crate::query::{Parser, Query};
 use crate::query_builder::QueryBuilder;
 
 /// `Query|QueryBuilder $query`.
@@ -317,8 +317,10 @@ impl PaginatorQuery {
 
     /// `unbindUnusedQueryParams($query)`.
     pub fn unbind_unused_query_params(query: &Query) -> Result<(), Thrown> {
-        let parser_result = Parser::new(query as &dyn DqlQuery)?.parse()?;
-        let parameter_mappings = parser_result.borrow().get_parameter_mappings().clone();
+        // Upstream always parses the DQL here. The mappings of the cached
+        // result are the same.
+        let parser_result = query.parse()?;
+        let parameter_mappings = parser_result.get_parameter_mappings();
         let mut parameters = query.get_parameters();
 
         parameters
