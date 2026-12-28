@@ -277,11 +277,11 @@ impl<'a> ObjectHydrator<'a> {
     ) -> Result<Arc<PersistentCollection>, Thrown> {
         let oid = object_id(entity);
         let key = format!("{oid}{field_name}");
-        let relation = class
+        let target_entity = class
             .read()
             .association_mappings
             .get(field_name)
-            .cloned()
+            .map(|relation| relation.target_entity.clone())
             .ok_or_else(|| undefined_key(field_name))?;
         let value = class.read().get_field_value(entity, field_name)?;
 
@@ -317,13 +317,15 @@ impl<'a> ObjectHydrator<'a> {
             .filter_map(Value::as_object)
             .map(object_id)
             .collect();
-        let target_class = self.columns.get_class_metadata(&relation.target_entity)?;
+        let target_class = self.columns.get_class_metadata(&target_entity)?;
         let pc = PersistentCollection::new(
             Some(self.em()),
             Some(target_class),
             ArrayCollection::new(elements),
         );
-        pc.set_owner(entity, &relation);
+        if let Some(relation) = class.read().association_mappings.get(field_name) {
+            pc.set_owner(entity, relation);
+        }
         class
             .read()
             .set_field_value(entity, field_name, pc.value())?;
@@ -570,12 +572,12 @@ impl<'a> ObjectHydrator<'a> {
                 let parent_class = self
                     .columns
                     .get_class_metadata(rsm_get(&rsm.alias_map, parent_alias))?;
-                let relation = parent_class
+                let relation_is_to_one = parent_class
                     .read()
                     .association_mappings
                     .get(&relation_field)
-                    .cloned()
-                    .ok_or_else(|| undefined_key(&relation_field))?;
+                    .ok_or_else(|| undefined_key(&relation_field))?
+                    .is_to_one();
 
                 let oid = object_id(&parent_object);
                 let parent_id = id.get(parent_alias).cloned().unwrap_or_default();
@@ -583,7 +585,7 @@ impl<'a> ObjectHydrator<'a> {
 
                 // Check the type of the relation (many or single-valued)
                 #[allow(clippy::if_not_else, reason = "hydrateRowData()'s order")]
-                if !relation.is_to_one() {
+                if !relation_is_to_one {
                     // PATH A: Collection-valued association
                     if nonempty_components.contains(dql_alias) {
                         let coll_key = format!("{oid}{relation_field}");
@@ -712,6 +714,12 @@ impl<'a> ObjectHydrator<'a> {
                                 &relation_field,
                                 Value::Object(element.clone()),
                             );
+                            let relation = parent_class
+                                .read()
+                                .association_mappings
+                                .get(&relation_field)
+                                .cloned()
+                                .ok_or_else(|| undefined_key(&relation_field))?;
                             let target_class =
                                 self.columns.get_class_metadata(&relation.target_entity)?;
 

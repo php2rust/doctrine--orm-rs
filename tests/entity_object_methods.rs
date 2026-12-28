@@ -8,7 +8,9 @@ use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::json::encode;
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
-use php2rs_doctrine_orm::object::{Call, EntityObject, invoke, method, register_method};
+use php2rs_doctrine_orm::object::{
+    Call, EntityObject, PropertyHooks, invoke, method, register_method, register_property_hooks,
+};
 use php2rs_doctrine_persistence::php_reflection::{
     ClassInfo, MethodInfo, PropertyInfo, Visibility, register_class,
 };
@@ -229,5 +231,34 @@ fn call_gets_the_methods_that_the_class_does_not_have() {
     assert_eq!(
         invoke(&entity, "getName", Call::default()).unwrap(),
         Value::from("name")
+    );
+}
+
+#[test]
+fn hooks_registered_after_an_instance_are_in_the_next_one() {
+    register_class(ClassInfo::class("EntityLateHook").property(PropertyInfo::new("name")));
+    new_entity("EntityLateHook");
+    register_property_hooks(
+        "EntityLateHook",
+        "name",
+        PropertyHooks::default().get(|_| Ok(Value::from("hooked"))),
+    );
+
+    let entity = new_entity("EntityLateHook");
+
+    assert_eq!(entity.read("name").unwrap(), Some(Value::from("hooked")));
+}
+
+#[test]
+fn a_parent_declared_after_an_instance_adds_its_properties() {
+    register_class(ClassInfo::class("EntityLateChild").extends("EntityLateParent"));
+    let before = new_entity("EntityLateChild");
+    register_class(ClassInfo::class("EntityLateParent").property(PropertyInfo::new("name")));
+
+    let after = new_entity("EntityLateChild");
+
+    assert_eq!(
+        (before.get("name"), after.get("name")),
+        (None, Some(Value::Null))
     );
 }

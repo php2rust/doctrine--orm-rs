@@ -18,8 +18,9 @@
 //!
 //! Upstream: doctrine/orm src/Proxy/InternalProxy.php
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock, Weak};
+use std::sync::{Arc, LazyLock, RwLock, Weak};
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
@@ -46,6 +47,94 @@ struct ProxyState {
 /// A lazy ghost's initializer (`newLazyGhost($initializer)`): loads the
 /// object's state.
 pub type Initializer = Arc<dyn Fn() -> Result<(), Thrown> + Send + Sync>;
+
+/// What the objects of a class have in common.
+struct Template {
+    class: String,
+    /// The properties with their default values.
+    properties: Vec<(String, Option<Value>)>,
+    readonly: Vec<(String, String)>,
+    hooks: Vec<(String, PropertyHooks)>,
+    is_proxy: bool,
+}
+
+/// The templates of the classes that were instantiated, by the name that was
+/// asked for. A declared class does not change; its hooks can
+/// ([`register_property_hooks`]).
+static TEMPLATES: LazyLock<RwLock<HashMap<String, Arc<Template>>>> = LazyLock::new(RwLock::default);
+
+impl Template {
+    /// The template of a class: `None` when the class is not declared.
+    fn of(class: &str) -> Option<Arc<Self>> {
+        if let Some(template) = TEMPLATES.read().ignore_poison().get(class) {
+            return Some(Arc::clone(template));
+        }
+        // The lock is held while the hooks are read, so a template with old
+        // hooks cannot come in after `register_property_hooks()`.
+        let mut templates = TEMPLATES.write().ignore_poison();
+        let (template, is_complete) = Self::build(class)?;
+        let template = Arc::new(template);
+        if is_complete {
+            templates.insert(class.to_owned(), Arc::clone(&template));
+        }
+        Some(template)
+    }
+
+    /// The template, and whether all parents of the class are declared: a
+    /// parent that is declared later adds its properties.
+    fn build(class: &str) -> Option<(Self, bool)> {
+        let info = php_reflection::class_info(class)?;
+        let mut properties: Vec<(String, Option<Value>)> = Vec::new();
+        let mut readonly: Vec<(String, String)> = Vec::new();
+        let mut hooks: Vec<(String, PropertyHooks)> = Vec::new();
+        let mut current = Some(info.clone());
+        let mut depth = 0;
+        let mut is_complete = true;
+        while let Some(class_info) = current {
+            for property in class_info.properties() {
+                let name = property.name();
+                if properties.iter().any(|(known, _)| known == name)
+                    || hooks.iter().any(|(known, _)| known == name)
+                {
+                    continue;
+                }
+                let Ok(reflection) = ReflectionProperty::new(class_info.name(), name) else {
+                    continue;
+                };
+                if reflection.is_static() {
+                    continue;
+                }
+                if let Some(own) = property_hooks(class_info.name(), name) {
+                    let is_virtual = own.is_virtual;
+                    hooks.push((name.to_owned(), own));
+                    if is_virtual {
+                        continue;
+                    }
+                }
+                if reflection.is_readonly() {
+                    readonly.push((name.to_owned(), class_info.name().to_owned()));
+                }
+                let value = reflection
+                    .has_default_value()
+                    .then(|| reflection.get_default_value())
+                    .or_else(|| (!reflection.has_type()).then_some(Value::Null));
+                properties.push((name.to_owned(), value));
+            }
+            depth += 1;
+            let parent = class_info.parent().filter(|_| depth < 64);
+            current = parent.and_then(php_reflection::class_info);
+            is_complete &= parent.is_none() || current.is_some();
+        }
+        let template = Self {
+            class: info.name().to_owned(),
+            properties,
+            readonly,
+            hooks,
+            is_proxy: php_reflection::is_a(info.name(), INTERNAL_PROXY),
+        };
+        Some((template, is_complete))
+    }
+}
 
 /// An instance of a registered class.
 pub struct EntityObject {
@@ -90,57 +179,16 @@ impl EntityObject {
     /// is not declared.
     pub fn instantiate(class: &str) -> Option<Arc<Self>> {
         register_reflection_object::<Self>();
-        let info = php_reflection::class_info(class)?;
-        let mut properties: Vec<(String, Option<Value>)> = Vec::new();
-        let mut readonly: Vec<(String, String)> = Vec::new();
-        let mut hooks: Vec<(String, PropertyHooks)> = Vec::new();
-        let mut current = Some(info.clone());
-        let mut depth = 0;
-        while let Some(class_info) = current {
-            for property in class_info.properties() {
-                let name = property.name();
-                if properties.iter().any(|(known, _)| known == name)
-                    || hooks.iter().any(|(known, _)| known == name)
-                {
-                    continue;
-                }
-                let Ok(reflection) = ReflectionProperty::new(class_info.name(), name) else {
-                    continue;
-                };
-                if reflection.is_static() {
-                    continue;
-                }
-                if let Some(own) = property_hooks(class_info.name(), name) {
-                    let is_virtual = own.is_virtual;
-                    hooks.push((name.to_owned(), own));
-                    if is_virtual {
-                        continue;
-                    }
-                }
-                if reflection.is_readonly() {
-                    readonly.push((name.to_owned(), class_info.name().to_owned()));
-                }
-                let value = reflection
-                    .has_default_value()
-                    .then(|| reflection.get_default_value())
-                    .or_else(|| (!reflection.has_type()).then_some(Value::Null));
-                properties.push((name.to_owned(), value));
-            }
-            depth += 1;
-            current = class_info
-                .parent()
-                .filter(|_| depth < 64)
-                .and_then(php_reflection::class_info);
-        }
-        let proxy = php_reflection::is_a(info.name(), INTERNAL_PROXY)
-            .then(|| RwLock::new(ProxyState::default()));
+        let template = Template::of(class)?;
         Some(Arc::new_cyclic(|this| Self {
-            class: info.name().to_owned(),
+            class: template.class.clone(),
             this: this.clone(),
-            properties: RwLock::new(properties),
-            readonly,
-            hooks,
-            proxy,
+            properties: RwLock::new(template.properties.clone()),
+            readonly: template.readonly.clone(),
+            hooks: template.hooks.clone(),
+            proxy: template
+                .is_proxy
+                .then(|| RwLock::new(ProxyState::default())),
             lazy: RwLock::new(LazyProperties::default()),
             initializer: RwLock::new(None),
             initializing: AtomicBool::new(false),
@@ -688,6 +736,8 @@ pub fn register_property_hooks(class: &str, property: &str, hooks: PropertyHooks
     let mut all = HOOKS.write().ignore_poison();
     all.retain(|(c, p, _)| !(c.eq_ignore_ascii_case(class) && p == property));
     all.push((class.to_owned(), property.to_owned(), hooks));
+    drop(all);
+    TEMPLATES.write().ignore_poison().clear();
 }
 
 /// The hooks that `$class` itself declares on `$property`.

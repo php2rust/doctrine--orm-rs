@@ -206,7 +206,7 @@ impl Query {
     }
 
     /// Parses the DQL query, if necessary, and stores the parser result.
-    fn parse(&self) -> Result<Arc<ParserResult>, Thrown> {
+    pub(crate) fn parse(&self) -> Result<Arc<ParserResult>, Thrown> {
         self.get_entity_manager().shared_platform().check()?;
         let types: Vec<(String, WrapperParameterType)> = self
             .state

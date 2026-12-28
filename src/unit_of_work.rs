@@ -2969,6 +2969,7 @@ impl UnitOfWork {
             .read()
             .association_mappings
             .iter()
+            .filter(|(field, _)| !hints.is_fetched(field))
             .map(|(k, v)| (k.to_owned(), v.clone()))
             .collect();
         let class_name_of = class.read().name.clone();
