@@ -2567,12 +2567,18 @@ impl ClassMetadata {
         pv::serialize_object(&*self.read())
     }
 
-    /// `unserialize()` of a serialized `ClassMetadata`: the object
-    /// without reflection (call `wakeup_reflection()`), with the default
-    /// naming strategy and typed field mapper (PHP leaves them
-    /// uninitialized).
-    pub fn unserialize(data: &[u8]) -> Result<Self, Thrown> {
-        let mut classes: Vec<&str> = vec![
+    #[cfg(feature = "symfony-cache")]
+    pub(crate) const CLASS: &'static str = CLASS;
+
+    /// The object `serialize()` writes.
+    #[cfg(feature = "symfony-cache")]
+    pub(crate) fn to_value(&self) -> Value {
+        sleep_object(&*self.read())
+    }
+
+    /// The classes of a serialized `ClassMetadata`.
+    pub(crate) fn serialized_classes() -> impl Iterator<Item = &'static str> {
+        [
             CLASS,
             FieldMapping::CLASS,
             EmbeddedClassMapping::CLASS,
@@ -2583,12 +2589,21 @@ impl ClassMetadata {
             "Doctrine\\ORM\\Id\\IdentityGenerator",
             "Doctrine\\ORM\\Id\\BigIntegerIdentityGenerator",
             "Doctrine\\ORM\\Id\\SequenceGenerator",
-        ];
-        classes.extend(
+        ]
+        .into_iter()
+        .chain(
             crate::mapping::association_mapping::AssociationKind::ALL
                 .iter()
                 .map(|kind| kind.class_name()),
-        );
+        )
+    }
+
+    /// `unserialize()` of a serialized `ClassMetadata`: the object
+    /// without reflection (call `wakeup_reflection()`), with the default
+    /// naming strategy and typed field mapper (PHP leaves them
+    /// uninitialized).
+    pub fn unserialize(data: &[u8]) -> Result<Self, Thrown> {
+        let classes: Vec<&str> = Self::serialized_classes().collect();
         let not_metadata = || {
             Thrown::new(
                 "TypeError",
@@ -2601,7 +2616,18 @@ impl ClassMetadata {
         if !class.eq_ignore_ascii_case(CLASS) {
             return Err(not_metadata());
         }
-        let name = text_of(pv::get(&properties, "name")).unwrap_or_default();
+        Self::from_properties(&properties)
+    }
+
+    /// The metadata of an unserialized object, as
+    /// [`unserialize()`](Self::unserialize) gives it.
+    #[cfg(feature = "symfony-cache")]
+    pub(crate) fn from_object(object: &Object) -> Result<Self, Thrown> {
+        Self::from_properties(&object.properties())
+    }
+
+    fn from_properties(properties: &PhpArray) -> Result<Self, Thrown> {
+        let name = text_of(pv::get(properties, "name")).unwrap_or_default();
         let mut info = ClassMetadataInfo::new(name, None, None);
         for (key, value) in properties.iter() {
             info.wake_value(&pv::key_name(key), value)?;

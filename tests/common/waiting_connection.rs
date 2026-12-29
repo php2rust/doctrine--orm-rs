@@ -99,7 +99,7 @@ impl DriverConnection for WaitingConnection {
         wait(self.0.query(sql))
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
         self.0.quote(value)
     }
 

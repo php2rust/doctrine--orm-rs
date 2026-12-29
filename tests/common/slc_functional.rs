@@ -29,7 +29,7 @@ use std::sync::Arc;
 use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php2rs_compatibility_tools::value::{Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_orm::cache::logging::StatisticsCacheLogger;
-use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::pool::CacheItemPool;
 use php2rs_doctrine_orm::cache::{Cache, CacheConfiguration, DefaultCacheFactory};
 use php2rs_doctrine_orm::collection_object::ArrayCollectionObject;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
@@ -111,7 +111,7 @@ pub struct Fixture {
     pub cache: Arc<dyn Cache>,
     pub logger: Arc<StatisticsCacheLogger>,
     pub log: Arc<QueryLog>,
-    pub pool: Arc<ArrayAdapter>,
+    pub pool: Arc<dyn CacheItemPool>,
     /// `$this->secondLevelCacheFactory`.
     pub factory: Arc<DefaultCacheFactory>,
     pub people: Vec<Object>,
@@ -134,7 +134,7 @@ pub async fn set_up() -> Fixture {
 
 /// `setUp()` with more classes in the schema.
 pub async fn set_up_with(classes: &[&str]) -> Fixture {
-    let pool = Arc::new(ArrayAdapter::new());
+    let pool = crate::pool::new_pool();
     let cache_config = Arc::new(CacheConfiguration::new());
     let factory = Arc::new(DefaultCacheFactory::new(
         cache_config.get_regions_configuration(),

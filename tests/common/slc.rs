@@ -25,7 +25,7 @@ use std::sync::{Arc, Mutex};
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
 use php2rs_doctrine_collections::Criteria;
 use php2rs_doctrine_dbal::LockMode;
-use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::pool::CacheItemPool;
 use php2rs_doctrine_orm::cache::region::MultipleEntries;
 use php2rs_doctrine_orm::cache::{
     CacheConfiguration, CacheEntry, CacheKey, CollectionCacheEntry, ConcurrentRegion,
@@ -58,7 +58,7 @@ pub const RESTAURANT: &str = "Doctrine\\Tests\\Models\\Cache\\Restaurant";
 /// cache factory.
 pub struct Slc {
     pub em: Arc<dyn EntityManagerInterface>,
-    pub pool: Arc<ArrayAdapter>,
+    pub pool: Arc<dyn CacheItemPool>,
     pub factory: Arc<DefaultCacheFactory>,
     pub cache_config: Arc<CacheConfiguration>,
 }
@@ -81,9 +81,9 @@ impl ClassLocator for CacheModelsLocator {
 
 /// `enableSecondLevelCache()` and `getTestEntityManager()` (the attribute
 /// driver over `Models/Cache`): a `DefaultCacheFactory` over a new
-/// `ArrayAdapter`.
+/// pool.
 pub fn slc_entity_manager() -> Slc {
-    let pool = Arc::new(ArrayAdapter::new());
+    let pool = crate::pool::new_pool();
     let cache_config = Arc::new(CacheConfiguration::new());
     let factory = Arc::new(DefaultCacheFactory::new(
         cache_config.get_regions_configuration(),

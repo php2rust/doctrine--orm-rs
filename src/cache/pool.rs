@@ -9,7 +9,9 @@
 //! The ORM keeps its own objects in a pool as [`PoolValue::Object`]: a
 //! second-level cache entry ([`CacheEntry`](super::CacheEntry)) or a
 //! parsed DQL query ([`CachedParserResult`]), read back with
-//! [`PoolValue::downcast_ref`].
+//! [`PoolValue::downcast_ref`]. `SymfonyPool` (feature `symfony-cache`)
+//! is a pool of the symfony/cache port, which keeps them as PHP's
+//! `serialize()` writes them, for all processes.
 //!
 //! Upstream: none
 
@@ -38,7 +40,19 @@ impl PartialEq for CachedParserResult {
 
 // Adapt the persistence factory's PSR-6 interface to the configured DBAL pool.
 #[derive(Clone)]
-struct MetadataCacheValue(php2rs_doctrine_persistence::cache::CacheValue);
+pub(super) struct MetadataCacheValue(php2rs_doctrine_persistence::cache::CacheValue);
+
+#[cfg(feature = "symfony-cache")]
+impl MetadataCacheValue {
+    pub(super) fn new(metadata: crate::mapping::ClassMetadata) -> Self {
+        Self(Arc::new(Arc::new(metadata)))
+    }
+
+    /// The metadata, if the ORM's factory put them there.
+    pub(super) fn metadata(&self) -> Option<&Arc<crate::mapping::ClassMetadata>> {
+        self.0.downcast_ref()
+    }
+}
 
 impl std::fmt::Debug for MetadataCacheValue {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -56,9 +70,8 @@ fn copy_metadata(
     value: php2rs_doctrine_persistence::cache::CacheValue,
 ) -> php2rs_doctrine_persistence::cache::CacheValue {
     if let Some(metadata) = value.downcast_ref::<Arc<crate::mapping::ClassMetadata>>() {
-        Arc::new(Arc::new(crate::mapping::ClassMetadata::from_info(
-            metadata.read().clone(),
-        )))
+        let copy = crate::mapping::ClassMetadata::from_info(metadata.read().clone());
+        Arc::new(Arc::new(copy))
     } else {
         value
     }

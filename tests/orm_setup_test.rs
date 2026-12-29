@@ -103,7 +103,7 @@ fn assert_apcu_namespace(config: &Configuration) {
 #[test]
 fn testCacheNamespaceShouldBeGeneratedForApcuWhenUsingLegacyConstructor() {
     let config = expect_deprecation(CONFIGURATION_DEPRECATION, || {
-        ORMSetup::create_configuration(false, Some("/foo"), None)
+        ORMSetup::create_configuration(false, Some("/foo"), None).unwrap()
     });
 
     assert_apcu_namespace(&config);
@@ -112,7 +112,7 @@ fn testCacheNamespaceShouldBeGeneratedForApcuWhenUsingLegacyConstructor() {
 #[cfg(feature = "apcu")]
 #[test]
 fn testCacheNamespaceShouldBeGeneratedForApcu() {
-    let config = ORMSetup::create_config(false, Some("/foo"), None);
+    let config = ORMSetup::create_config(false, Some("/foo"), None).unwrap();
 
     assert_apcu_namespace(&config);
 }
@@ -164,7 +164,7 @@ fn testAttributeConfig() {
 #[test]
 fn testXMLConfiguration() {
     let config = expect_deprecation(CONFIGURATION_DEPRECATION, || {
-        ORMSetup::create_xml_metadata_configuration(Vec::new(), true, None, None, true)
+        ORMSetup::create_xml_metadata_configuration(Vec::new(), true, None, None, true).unwrap()
     });
 
     assert!(
@@ -185,7 +185,8 @@ fn testDisablingXmlValidationIsPossible() {
         None,
         Some(Arc::new(NullAdapter::default())),
         false,
-    );
+    )
+    .unwrap();
 }
 
 #[test]
@@ -219,9 +220,41 @@ fn testConfigureCache() {
 #[test]
 fn testConfigureCacheCustomInstance() {
     let cache: Arc<dyn CacheItemPool> = Arc::new(ArrayAdapter::new());
-    let config = ORMSetup::create_config(true, None, Some(Arc::clone(&cache)));
+    let config = ORMSetup::create_config(true, None, Some(Arc::clone(&cache))).unwrap();
 
     assert!(same(&cache, config.get_result_cache()));
     assert!(same(&cache, config.get_query_cache()));
     assert!(same(&cache, config.get_metadata_cache()));
+}
+
+/// Runs when `ORM_CACHE_SERVER` is set: a server of the feature that is
+/// on (`memcached`, else `redis`) must run on this computer.
+#[cfg(all(any(feature = "memcached", feature = "redis"), not(feature = "apcu")))]
+#[test]
+fn the_cache_server_of_this_computer_shares_the_items() {
+    if std::env::var_os("ORM_CACHE_SERVER").is_none() {
+        return;
+    }
+    let pool = || {
+        ORMSetup::create_config(false, Some("shared"), None)
+            .unwrap()
+            .get_query_cache()
+            .unwrap()
+    };
+    let item = pool().get_item("key").unwrap();
+    assert!(pool().save(item.set(PoolValue::Value("value".into()))));
+    let read = pool().get_item("key").unwrap();
+    assert_eq!(Some(&PoolValue::Value("value".into())), read.get());
+    assert!(pool().delete_item("key").unwrap());
+}
+
+/// phpredis throws when it cannot connect.
+#[cfg(all(feature = "redis", not(any(feature = "memcached", feature = "apcu"))))]
+#[test]
+fn a_redis_server_that_does_not_answer_is_an_error() {
+    if std::net::TcpStream::connect("127.0.0.1:6379").is_ok() {
+        return;
+    }
+    let thrown = ORMSetup::create_config(false, None, None).unwrap_err();
+    assert_eq!("RedisException", thrown.class);
 }

@@ -18,7 +18,7 @@ use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
 use php2rs_compatibility_tools::value as php_value;
-use php2rs_compatibility_tools::value::{Key, Thrown};
+use php2rs_compatibility_tools::value::{Key, Thrown, Value};
 
 use super::exception::invalid_argument;
 use super::pool::{CacheItemPool, PoolValue};
@@ -84,6 +84,17 @@ pub trait TimestampRegion: Region {
 const REGION_KEY_SEPARATOR: &str = "_";
 const REGION_PREFIX: &str = "DC2_REGION_";
 
+/// The entry a pool gives back: one of the ORM's classes, or the
+/// unserialized object of an application's own `CacheEntry` class.
+fn entry_of(value: &PoolValue) -> Option<CacheEntry> {
+    match value {
+        PoolValue::Value(Value::Object(object)) => {
+            Some(CacheEntry::other(object.class(), object.properties()))
+        }
+        value => value.downcast_ref::<CacheEntry>().cloned(),
+    }
+}
+
 /// `Doctrine\ORM\Cache\Region\DefaultRegion`: a region over a PSR-6
 /// cache item pool.
 #[derive(Debug)]
@@ -132,7 +143,7 @@ impl Region for DefaultRegion {
             .cache_item_pool
             .get_item(&self.get_cache_entry_key(key))?;
         Ok(match item.get() {
-            Some(value) if item.is_hit() => value.downcast_ref::<CacheEntry>().cloned(),
+            Some(value) if item.is_hit() => entry_of(value),
             _ => None,
         })
     }
@@ -152,10 +163,8 @@ impl Region for DefaultRegion {
             let Some(item) = items.iter().find(|item| item.get_key() == cache_key) else {
                 return Ok(None);
             };
-            match item.get().and_then(PoolValue::downcast_ref::<CacheEntry>) {
-                Some(entry) if item.is_hit() => {
-                    result.push((array_key.clone(), entry.clone()));
-                }
+            match item.get().and_then(entry_of) {
+                Some(entry) if item.is_hit() => result.push((array_key.clone(), entry)),
                 _ => return Ok(None),
             }
         }

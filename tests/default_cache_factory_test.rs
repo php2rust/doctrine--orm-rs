@@ -29,7 +29,7 @@ use php2rs_doctrine_orm::cache::persister::{
     NON_STRICT_READ_WRITE_CACHED_ENTITY_PERSISTER, READ_ONLY_CACHED_ENTITY_PERSISTER,
     READ_WRITE_CACHED_ENTITY_PERSISTER,
 };
-use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool};
 use php2rs_doctrine_orm::cache::{
     CacheFactory, DefaultCacheFactory, DefaultRegion, Region, RegionsConfiguration,
 };
@@ -100,7 +100,7 @@ impl Fixture {
     }
 
     /// `getSharedSecondLevelCache()`.
-    fn pool(&self) -> Arc<ArrayAdapter> {
+    fn pool(&self) -> Arc<dyn CacheItemPool> {
         Arc::clone(&self.slc.pool)
     }
 

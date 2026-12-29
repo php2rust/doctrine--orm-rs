@@ -127,8 +127,8 @@ impl DriverConnection for MockConnection {
         Box::pin(async move { Ok(result) })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(value)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(PhpString::from(value))
     }
 
     fn exec<'a>(&'a self, _sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

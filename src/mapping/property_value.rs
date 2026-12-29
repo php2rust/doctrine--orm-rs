@@ -14,6 +14,8 @@ use php2rs_compatibility_tools::value::object::GenericObject;
 use php2rs_compatibility_tools::value::serialize::{Classes, serialize, unserialize};
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 
+use crate::query::SortDirection;
+
 /// The name PHP gives a value in a `TypeError` (`zend_zval_value_name()`).
 pub(crate) fn value_name(value: &Value) -> String {
     match value {
@@ -197,7 +199,9 @@ pub(crate) fn unserialize_object(data: &[u8], classes: &[&str]) -> Option<(Strin
     for class in classes {
         allowed.allow(class);
     }
-    match unserialize(data, &allowed, &php_value::constants::Registry::default())? {
+    let mut constants = php_value::constants::Registry::default();
+    constants.define_enum(SortDirection::CLASS, SortDirection::enum_cases());
+    match unserialize(data, &allowed, &constants)? {
         Value::Object(object) => Some((object.class().to_owned(), object.properties())),
         _ => None,
     }

@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 use cache_region_mock::TimestampRegionMock;
 use concurrent_region_mock::ConcurrentRegionMock;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
-use php2rs_doctrine_orm::cache::pool::ArrayAdapter;
+use php2rs_doctrine_orm::cache::pool::CacheItemPool;
 use php2rs_doctrine_orm::cache::{
     CacheKey, CollectionCacheKey, DefaultCacheFactory, DefaultRegion, EntityCacheKey, Lock, Region,
     TimestampRegion,
@@ -34,7 +34,7 @@ use crate::{cache_region_mock, concurrent_region_mock, slc_functional};
 #[derive(Debug)]
 struct CacheFactorySecondLevelCacheConcurrentTest {
     inner: Arc<DefaultCacheFactory>,
-    cache: Arc<ArrayAdapter>,
+    cache: Arc<dyn CacheItemPool>,
     /// The regions returned by `getRegion()`, by name.
     regions: Mutex<HashMap<String, Arc<ConcurrentRegionMock>>>,
 }
