@@ -207,7 +207,7 @@ impl DriverConnection for LoggingConnection {
         self.inner.query(sql)
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
         self.inner.quote(value)
     }
 

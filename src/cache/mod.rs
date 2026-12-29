@@ -20,6 +20,10 @@ pub mod persister;
 pub mod pool;
 pub mod query_cache;
 pub mod region;
+#[cfg(feature = "symfony-cache")]
+mod serialization;
+#[cfg(feature = "symfony-cache")]
+mod symfony_pool;
 
 pub use cache_entry::{
     ASSOCIATION_CACHE_ENTRY, AssociationCacheEntry, CacheEntry, CollectionCacheEntry,
@@ -44,6 +48,10 @@ pub use query_cache::{DefaultQueryCache, QueryCache};
 pub use region::{
     ConcurrentRegion, DefaultRegion, FileLockRegion, Region, TimestampRegion, UpdateTimestampCache,
 };
+#[cfg(feature = "symfony-cache")]
+pub use symfony_pool::SymfonyPool;
+#[cfg(any(feature = "memcached", feature = "redis"))]
+pub(crate) use symfony_pool::thrown as symfony_pool_thrown;
 
 pub const DEFAULT_QUERY_REGION_NAME: &str = "query_cache_region";
 pub const DEFAULT_TIMESTAMP_REGION_NAME: &str = "timestamp_cache_region";

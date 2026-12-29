@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpString, Thrown, Value};
 
 use crate::deprecations;
 use crate::query::context::DqlQuery;
@@ -68,6 +68,15 @@ impl ParserResult {
         }
     }
 
+    #[cfg(feature = "symfony-cache")]
+    pub(crate) const CLASS: &'static str = PARSER_RESULT;
+
+    /// The classes of a serialized parser result.
+    #[cfg(feature = "symfony-cache")]
+    pub(crate) fn serialized_classes() -> impl Iterator<Item = &'static str> {
+        serialization::CLASSES.into_iter()
+    }
+
     /// `serialize($parserResult)`: PHP's bytes, for a query cache that
     /// outlives the process.
     ///
@@ -77,6 +86,11 @@ impl ParserResult {
     /// an application's own class, or an executor with a query cache
     /// profile.
     pub fn serialize(&self) -> Result<PhpString, Thrown> {
+        Ok(serialization::serialize(&self.to_value()?))
+    }
+
+    /// The object `serialize()` writes.
+    pub(crate) fn to_value(&self) -> Result<Value, Thrown> {
         let mut properties = PhpArray::new();
         let mut own = |name: &str, value: Value| {
             properties.insert(serialization::private(PARSER_RESULT, name), value);
@@ -100,10 +114,7 @@ impl ParserResult {
             "parameterMappings",
             Value::Array(self.parameter_mappings.clone()),
         );
-        Ok(serialization::serialize(&serialization::object(
-            PARSER_RESULT,
-            properties,
-        )))
+        Ok(serialization::object(PARSER_RESULT, properties))
     }
 
     /// `unserialize($data)`: `None` where PHP returns `false`, or for a
@@ -120,6 +131,11 @@ impl ParserResult {
         if object.class() != PARSER_RESULT {
             return Ok(None);
         }
+        Self::from_object(&object).map(Some)
+    }
+
+    /// The parser result of an unserialized object.
+    pub(crate) fn from_object(object: &Object) -> Result<Self, Thrown> {
         let properties = object.properties();
         let own = |name: &str| {
             properties
@@ -152,12 +168,12 @@ impl ParserResult {
             Value::Array(mappings) => mappings,
             _ => return Err(error("parameterMappings")),
         };
-        Ok(Some(Self {
+        Ok(Self {
             sql_executor,
             sql_finalizer: sql_finalizer.map(Arc::from),
             result_set_mapping,
             parameter_mappings,
-        }))
+        })
     }
 
     /// Gets the `ResultSetMapping` for the parsed query.

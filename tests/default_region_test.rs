@@ -1,7 +1,7 @@
 //! Upstream: doctrine/orm tests/Tests/ORM/Cache/DefaultRegionTest.php
 //!
 //! `RegionTestCase`'s tests come from `common/cache.rs`; the pool is
-//! the in-memory `ArrayAdapter`. The data provider runs as a loop.
+//! `common/pool.rs`'s. The data provider runs as a loop.
 
 #![allow(non_snake_case)]
 #![allow(
@@ -14,13 +14,13 @@ use std::sync::Arc;
 
 use cache::{array, entry_mock, key_mock};
 use php2rs_compatibility_tools::value::{Key, Value};
-use php2rs_doctrine_orm::cache::pool::{ArrayAdapter, CacheItemPool, PoolValue};
+use php2rs_doctrine_orm::cache::pool::{CacheItemPool, PoolValue};
 use php2rs_doctrine_orm::cache::{CacheEntry, CollectionCacheEntry, DefaultRegion, Region};
 
 use crate::cache;
 
 fn set_up() -> (Arc<dyn CacheItemPool>, DefaultRegion) {
-    let pool: Arc<dyn CacheItemPool> = Arc::new(ArrayAdapter::new());
+    let pool: Arc<dyn CacheItemPool> = crate::pool::new_pool();
     let region = DefaultRegion::new("default.region.test", Arc::clone(&pool), 0);
     (pool, region)
 }

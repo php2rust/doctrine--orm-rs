@@ -112,8 +112,8 @@ impl DriverConnection for RecordingConnection {
         Box::pin(async move { Ok(Box::new(result) as Box<dyn DriverResult>) })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(value)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(PhpString::from(value))
     }
 
     fn exec<'a>(&'a self, _sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

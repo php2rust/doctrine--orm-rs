@@ -222,8 +222,10 @@ Mapping, not reproduced and so not claimed:
 - `ORMSetup` without a cache gives an `ArrayAdapter` in dev mode and
   without the `apcu` cargo feature. With the feature it gives an
   `ApcuAdapter`: a table of the process for each namespace, which is made
-  from the cache namespace seed. There is no Memcached or Redis adapter
-  (upstream uses them only when `APCu` is not loaded). Persistence's `MappingDriver`
+  from the cache namespace seed. The `memcached` and `redis` features use
+  the server of this computer with the adapter of symfony/cache, in
+  upstream's order; a Redis server that does not answer is an error, as
+  in PHP. Persistence's `MappingDriver`
   has `Any` as a supertrait, so `assertInstanceOf()` of a driver is
   `downcast_ref()`.
 - `InsertBatch::batch_by_entity_type()` takes the entity manager's

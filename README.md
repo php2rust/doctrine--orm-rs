@@ -67,6 +67,22 @@ let name = author.get_name()?; // LogicException without the line above
 - A clone of a proxy that is not loaded loads it. Await
   `initialize_object()` before the clone.
 
+## Shared caches
+
+The caches of `ORMSetup` are in the memory of the process, unless one of
+these features is on:
+
+- `symfony-cache`: `cache::SymfonyPool` makes a pool of the symfony/cache
+  port (files, a database, Redis) a cache of the ORM: metadata, queries,
+  results and the second-level cache. The items have the bytes that PHP
+  writes, so more than one process can use them.
+- `memcached` and `redis`: outside dev mode, `ORMSetup` uses the server on
+  `127.0.0.1`, as in PHP with the extension of that name. With both, it is
+  Memcached.
+
+An application's own enum in a cached value must be known to the cache:
+call `symfony_cache::marshaller::register_enum()`.
+
 ## Checks
 
 There is no hosted CI. Run the checks locally:

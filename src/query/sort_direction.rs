@@ -3,6 +3,8 @@
 //!
 //! Upstream: none
 
+use php2rs_compatibility_tools::value::object::EnumCase;
+
 /// `enum SortDirection { case Ascending; case Descending; }`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SortDirection {
@@ -20,5 +22,13 @@ impl SortDirection {
             Self::Ascending => "Ascending",
             Self::Descending => "Descending",
         }
+    }
+
+    /// `SortDirection::cases()`, to declare the enum.
+    pub(crate) fn enum_cases() -> Vec<EnumCase> {
+        Self::CASES
+            .iter()
+            .map(|case| EnumCase::new(Self::CLASS, case.name(), None))
+            .collect()
     }
 }

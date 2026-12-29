@@ -91,6 +91,8 @@ mod php_test;
 mod platform;
 #[path = "common/poison.rs"]
 mod poison;
+#[path = "common/pool.rs"]
+mod pool;
 mod post_load_nested_hydration_test;
 #[path = "common/query_log.rs"]
 mod query_log;
@@ -636,6 +638,8 @@ mod second_level_cache_single_table_inheritance_test;
 mod second_level_cache_test;
 mod select_sql_generation_test;
 mod sequence_generator_test;
+#[cfg(feature = "symfony-cache")]
+mod shared_cache_test;
 mod shared_event_manager_test;
 mod simple_object_hydrator_test;
 mod single_scalar_hydrator_test;

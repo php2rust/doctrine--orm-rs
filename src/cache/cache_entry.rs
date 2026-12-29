@@ -10,7 +10,8 @@
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value as php_value;
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value::deep_clone::{DeepCloner, NotInstantiable};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Value};
 
 use super::CacheKey;
 
@@ -92,6 +93,13 @@ impl AssociationCacheEntry {
 }
 
 impl PhpObject for AssociationCacheEntry {
+    fn deep_clone(&self, cloner: &mut DeepCloner) -> Result<Object, NotInstantiable> {
+        Ok(Arc::new(Self {
+            class: self.class.clone(),
+            identifier: cloner.array(&self.identifier)?,
+        }))
+    }
+
     fn class(&self) -> &str {
         ASSOCIATION_CACHE_ENTRY
     }
