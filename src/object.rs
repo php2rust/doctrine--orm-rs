@@ -298,6 +298,18 @@ impl EntityObject {
         Self::instantiate(class).map(|object| object as Object)
     }
 
+    /// Calls `visit` for each initialized property, without hooks and lazy
+    /// loading. An object whose properties are locked is not visited.
+    pub(crate) fn visit_values(&self, visit: &mut dyn FnMut(&mut Value)) {
+        let Ok(mut properties) = self.properties.try_write() else {
+            return;
+        };
+        properties
+            .iter_mut()
+            .filter_map(|(_, value)| value.as_mut())
+            .for_each(visit);
+    }
+
     /// The value of an initialized property.
     pub fn get(&self, name: &str) -> Option<Value> {
         self.properties
