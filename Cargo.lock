@@ -1806,7 +1806,7 @@ dependencies = [
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#8e43b842d6bce9d41493e0b1b3d26e874a458332"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#f3d184149ab2100b015b3c332899e2e274de3484"
 dependencies = [
  "crc32fast",
  "fancy-regex 0.22.0",
