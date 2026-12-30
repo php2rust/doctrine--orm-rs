@@ -16,6 +16,7 @@
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::hash::Hash;
+use std::mem;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
@@ -44,7 +45,7 @@ use crate::persistent_collection::PersistentCollection;
 use crate::persisters::collection::{CollectionPersister, DefaultCollectionPersister};
 use crate::persisters::{BasicEntityPersister, CommitPersister, EntityPersisterInterface};
 use crate::poison::IgnorePoison;
-use crate::{events, exception};
+use crate::{cycles, events, exception};
 
 /// `$collectionPersisters`: each role's persister, and the persister as a
 /// `CachedCollectionPersister` when it is cached.
@@ -280,6 +281,26 @@ struct State {
 }
 
 impl State {
+    /// The entities that were managed or scheduled. All other references of
+    /// the state to them are gone.
+    fn into_entities(self) -> Vec<Object> {
+        let Self {
+            identity_map,
+            entity_insertions,
+            entity_deletions,
+            orphan_removals,
+            ..
+        } = self;
+        identity_map
+            .values()
+            .flat_map(Ordered::values)
+            .chain(entity_insertions.values())
+            .chain(entity_deletions.values())
+            .chain(orphan_removals.values())
+            .cloned()
+            .collect()
+    }
+
     /// `$this->entityChangeSets[$oid] = $changeSet`: event arguments that
     /// hold the change set see the new one.
     fn set_change_set(&mut self, oid: usize, change_set: PhpArray) {
@@ -410,6 +431,14 @@ pub struct UnitOfWork {
     /// The state of each class's `SequenceGenerator` (its allocated bag of
     /// values), which upstream keeps on the class metadata's generator.
     sequence_generators: Mutex<HashMap<String, Arc<crate::id::SequenceGenerator>>>,
+}
+
+/// PHP's cycle collector frees the entities some time after their entity
+/// manager.
+impl Drop for UnitOfWork {
+    fn drop(&mut self) {
+        self.release_entities();
+    }
 }
 
 impl std::fmt::Debug for UnitOfWork {
@@ -2712,15 +2741,18 @@ impl UnitOfWork {
         Ok(())
     }
 
+    /// Forgets all entities, and frees those that only refer to each other.
+    fn release_entities(&self) {
+        let state = mem::take(&mut *self.st());
+        cycles::collect(state.into_entities());
+    }
+
     /// Clears the `UnitOfWork`.
     pub fn clear(&self) -> Result<(), Thrown> {
         if let Some(overridden) = self.overrides().and_then(|o| o.clear(self)) {
             return overridden;
         }
-        {
-            let mut st = self.st();
-            *st = State::default();
-        }
+        self.release_entities();
         let em = self.em()?;
         self.dispatch(&em, events::ON_CLEAR, event::ON_CLEAR_EVENT_ARGS)
     }

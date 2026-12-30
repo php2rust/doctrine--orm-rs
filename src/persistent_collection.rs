@@ -380,6 +380,23 @@ impl PersistentCollection {
         self.st().collection.to_array()
     }
 
+    /// Calls `visit` with the wrapped collection and the snapshot, and gives
+    /// the owner. A collection that is locked is not visited.
+    pub(crate) fn visit_contents(
+        &self,
+        visit: impl FnOnce(&mut ArrayCollection, &mut PhpArray),
+    ) -> Option<Object> {
+        let mut state = self.state.try_lock().ok()?;
+        let State {
+            collection,
+            snapshot,
+            owner,
+            ..
+        } = &mut *state;
+        visit(collection, snapshot);
+        owner.as_ref().and_then(Weak::upgrade)
+    }
+
     /// The wrapped collection, for a change that does not go through the
     /// persistent collection (PHP's `$coll->unwrap()->...`).
     pub fn with_unwrapped<R>(&self, f: impl FnOnce(&mut ArrayCollection) -> R) -> R {

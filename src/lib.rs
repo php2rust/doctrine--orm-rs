@@ -17,6 +17,7 @@ pub mod abstract_query;
 pub mod cache;
 pub mod collection_object;
 pub mod configuration;
+mod cycles;
 pub mod decorator;
 pub mod default_proxy_class_name_resolver;
 pub mod deprecations;

@@ -181,6 +181,7 @@ mod custom_id_generator_instance_test;
 mod custom_id_object_type_test;
 mod custom_tree_walkers_join_test;
 mod custom_tree_walkers_test;
+mod cycle_collection_test;
 mod database_driver_test;
 mod dbal483_test;
 mod ddc1040_test;
