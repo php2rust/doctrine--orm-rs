@@ -18,6 +18,7 @@
 //!
 //! Upstream: doctrine/orm src/Proxy/InternalProxy.php
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, RwLock, Weak};
@@ -51,9 +52,17 @@ pub type Initializer = Arc<dyn Fn() -> Result<(), Thrown> + Send + Sync>;
 /// What the objects of a class have in common.
 struct Template {
     class: String,
-    /// The properties with their default values.
-    properties: Vec<(String, Option<Value>)>,
+    /// The names of the properties.
+    names: Vec<String>,
+    /// The default values of the properties, in the order of `names`; `None`
+    /// is an uninitialized typed property.
+    defaults: Vec<Option<Value>>,
+    /// The names that `$object->$name` reaches from outside the class;
+    /// `None` when a parent of the class is not declared yet.
+    public: Option<Vec<String>>,
+    /// The `readonly` properties, with the class that declares each.
     readonly: Vec<(String, String)>,
+    /// The properties with hooks (virtual ones are not in `names`).
     hooks: Vec<(String, PropertyHooks)>,
     is_proxy: bool,
 }
@@ -72,19 +81,24 @@ impl Template {
         // The lock is held while the hooks are read, so a template with old
         // hooks cannot come in after `register_property_hooks()`.
         let mut templates = TEMPLATES.write().ignore_poison();
-        let (template, is_complete) = Self::build(class)?;
-        let template = Arc::new(template);
-        if is_complete {
+        let template = Arc::new(Self::build(class)?);
+        if template.public.is_some() {
             templates.insert(class.to_owned(), Arc::clone(&template));
         }
         Some(template)
     }
 
-    /// The template, and whether all parents of the class are declared: a
-    /// parent that is declared later adds its properties.
-    fn build(class: &str) -> Option<(Self, bool)> {
+    /// The position of the property `name`.
+    fn position(&self, name: &str) -> Option<usize> {
+        self.names.iter().position(|known| known == name)
+    }
+
+    /// The template. A parent that is declared later adds its properties, so
+    /// only a template with `public` is complete.
+    fn build(class: &str) -> Option<Self> {
         let info = php_reflection::class_info(class)?;
-        let mut properties: Vec<(String, Option<Value>)> = Vec::new();
+        let mut names: Vec<String> = Vec::new();
+        let mut defaults: Vec<Option<Value>> = Vec::new();
         let mut readonly: Vec<(String, String)> = Vec::new();
         let mut hooks: Vec<(String, PropertyHooks)> = Vec::new();
         let mut current = Some(info.clone());
@@ -93,7 +107,7 @@ impl Template {
         while let Some(class_info) = current {
             for property in class_info.properties() {
                 let name = property.name();
-                if properties.iter().any(|(known, _)| known == name)
+                if names.iter().any(|known| known == name)
                     || hooks.iter().any(|(known, _)| known == name)
                 {
                     continue;
@@ -118,37 +132,43 @@ impl Template {
                     .has_default_value()
                     .then(|| reflection.get_default_value())
                     .or_else(|| (!reflection.has_type()).then_some(Value::Null));
-                properties.push((name.to_owned(), value));
+                names.push(name.to_owned());
+                defaults.push(value);
             }
             depth += 1;
             let parent = class_info.parent().filter(|_| depth < 64);
             current = parent.and_then(php_reflection::class_info);
             is_complete &= parent.is_none() || current.is_some();
         }
-        let template = Self {
+        let public = is_complete.then(|| {
+            let hooked = hooks.iter().map(|(name, _)| name);
+            let mut public: Vec<String> = names.iter().chain(hooked).cloned().collect();
+            public.retain(|name| {
+                ReflectionProperty::new(info.name(), name)
+                    .is_ok_and(|property| property.is_public())
+            });
+            public
+        });
+        Some(Self {
             class: info.name().to_owned(),
-            properties,
+            names,
+            defaults,
+            public,
             readonly,
             hooks,
             is_proxy: php_reflection::is_a(info.name(), INTERNAL_PROXY),
-        };
-        Some((template, is_complete))
+        })
     }
 }
 
 /// An instance of a registered class.
 pub struct EntityObject {
-    class: String,
+    template: Arc<Template>,
     /// The object itself, for `$this` in the bodies of its methods.
     this: Weak<Self>,
-    /// The declared properties; `None` is an uninitialized typed
-    /// property.
-    properties: RwLock<Vec<(String, Option<Value>)>>,
-    /// The `readonly` properties, with the class that declares each.
-    readonly: Vec<(String, String)>,
-    /// The properties with hooks (virtual ones have no slot in
-    /// `properties`).
-    hooks: Vec<(String, PropertyHooks)>,
+    /// The values of the declared properties, in the order of the
+    /// template's `names`; `None` is an uninitialized typed property.
+    values: RwLock<Vec<Option<Value>>>,
     proxy: Option<RwLock<ProxyState>>,
     /// PHP 8.4's lazy ghost state (`ReflectionClass::newLazyGhost()`):
     /// `true` while the object is an uninitialized lazy object.
@@ -163,8 +183,9 @@ pub struct EntityObject {
 impl std::fmt::Debug for EntityObject {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("EntityObject")
-            .field("class", &self.class)
-            .field("properties", &self.properties)
+            .field("class", &self.template.class)
+            .field("names", &self.template.names)
+            .field("values", &self.values)
             .field("proxy", &self.proxy)
             .field("lazy", &self.lazy)
             .finish_non_exhaustive()
@@ -181,17 +202,15 @@ impl EntityObject {
         register_reflection_object::<Self>();
         let template = Template::of(class)?;
         Some(Arc::new_cyclic(|this| Self {
-            class: template.class.clone(),
             this: this.clone(),
-            properties: RwLock::new(template.properties.clone()),
-            readonly: template.readonly.clone(),
-            hooks: template.hooks.clone(),
+            values: RwLock::new(template.defaults.clone()),
             proxy: template
                 .is_proxy
                 .then(|| RwLock::new(ProxyState::default())),
             lazy: RwLock::new(LazyProperties::default()),
             initializer: RwLock::new(None),
             initializing: AtomicBool::new(false),
+            template,
         }))
     }
 
@@ -246,25 +265,27 @@ impl EntityObject {
         }
 
         let is_final =
-            php_reflection::class_info(&self.class).is_some_and(|class| class.is_final());
+            php_reflection::class_info(&self.template.class).is_some_and(|class| class.is_final());
         let mut kept = Vec::new();
-        for (name, value) in self.properties.write().ignore_poison().iter_mut() {
+        let mut values = self.values.write().ignore_poison();
+        for (name, value) in self.template.names.iter().zip(values.iter_mut()) {
             if is_final && value.is_some() && self.is_readonly(name) {
                 kept.push(name.clone());
             } else {
                 *value = None;
             }
         }
+        drop(values);
 
         let this = self.this.clone();
         self.set_initializer(Arc::new(move || {
             let Some(object) = this.upgrade() else {
                 return Ok(());
             };
-            let uninitialized = object.properties.read().ignore_poison().clone();
+            let uninitialized = object.values.read().ignore_poison().clone();
             object.restore_defaults();
             initializer(&(Arc::clone(&object) as Object)).inspect_err(|_| {
-                *object.properties.write().ignore_poison() = uninitialized;
+                *object.values.write().ignore_poison() = uninitialized;
             })
         }));
         self.set_lazy(true);
@@ -276,17 +297,8 @@ impl EntityObject {
 
     /// Gives each uninitialized property its default value.
     fn restore_defaults(&self) {
-        let Some(new) = Self::instantiate(&self.class) else {
-            return;
-        };
-        let defaults = new.properties.read().ignore_poison();
-        for ((_, value), (_, default)) in self
-            .properties
-            .write()
-            .ignore_poison()
-            .iter_mut()
-            .zip(defaults.iter())
-        {
+        let mut values = self.values.write().ignore_poison();
+        for (value, default) in values.iter_mut().zip(&self.template.defaults) {
             if value.is_none() {
                 value.clone_from(default);
             }
@@ -301,23 +313,16 @@ impl EntityObject {
     /// Calls `visit` for each initialized property, without hooks and lazy
     /// loading. An object whose properties are locked is not visited.
     pub(crate) fn visit_values(&self, visit: &mut dyn FnMut(&mut Value)) {
-        let Ok(mut properties) = self.properties.try_write() else {
+        let Ok(mut values) = self.values.try_write() else {
             return;
         };
-        properties
-            .iter_mut()
-            .filter_map(|(_, value)| value.as_mut())
-            .for_each(visit);
+        values.iter_mut().flatten().for_each(visit);
     }
 
     /// The value of an initialized property.
     pub fn get(&self, name: &str) -> Option<Value> {
-        self.properties
-            .read()
-            .ignore_poison()
-            .iter()
-            .find(|(known, _)| known == name)
-            .and_then(|(_, value)| value.clone())
+        let position = self.template.position(name)?;
+        self.values.read().ignore_poison()[position].clone()
     }
 
     /// `$object->name`: the value of a property, after the lazy ghost's
@@ -373,7 +378,8 @@ impl EntityObject {
     }
 
     fn hooks(&self, name: &str) -> Option<&PropertyHooks> {
-        self.hooks
+        self.template
+            .hooks
             .iter()
             .find(|(known, _)| known == name)
             .map(|(_, hooks)| hooks)
@@ -382,7 +388,7 @@ impl EntityObject {
     fn hook_error(&self, name: &str, what: &str) -> Thrown {
         Thrown::new(
             "Error",
-            format!("Property {}::${name} is {what}", self.class),
+            format!("Property {}::${name} is {what}", self.template.class),
             0,
         )
     }
@@ -402,7 +408,12 @@ impl EntityObject {
     /// PHP's `Error` for a write (`modify`) or `unset` of a `readonly`
     /// property that is initialized already.
     fn check_readonly(&self, name: &str, action: &str) -> Result<(), Thrown> {
-        match self.readonly.iter().find(|(known, _)| known == name) {
+        match self
+            .template
+            .readonly
+            .iter()
+            .find(|(known, _)| known == name)
+        {
             Some((_, class)) if self.is_initialized(name) => Err(Thrown::new(
                 "Error",
                 format!("Cannot {action} readonly property {class}::${name}"),
@@ -414,7 +425,10 @@ impl EntityObject {
 
     /// Whether a declared property is `readonly`.
     pub fn is_readonly(&self, name: &str) -> bool {
-        self.readonly.iter().any(|(known, _)| known == name)
+        self.template
+            .readonly
+            .iter()
+            .any(|(known, _)| known == name)
     }
 
     /// Sets the initializer of a lazy ghost.
@@ -502,8 +516,7 @@ impl EntityObject {
     pub fn set_lazy(&self, lazy: bool) {
         let mut state = self.lazy.write().ignore_poison();
         if lazy {
-            let properties = self.properties.read().ignore_poison();
-            *state = LazyProperties::new(properties.iter().map(|(name, _)| name.clone()));
+            *state = LazyProperties::new(self.template.names.iter().cloned());
         } else {
             state.mark_initialized();
         }
@@ -519,7 +532,7 @@ impl EntityObject {
     /// protected one), a parent's first.
     fn mangled_properties(&self) -> PhpArray {
         let mut classes: Vec<Arc<ClassInfo>> = Vec::new();
-        let mut current = php_reflection::class_info(&self.class);
+        let mut current = php_reflection::class_info(&self.template.class);
         while let Some(info) = current.filter(|_| classes.len() < 64) {
             current = info.parent().and_then(php_reflection::class_info);
             classes.push(info);
@@ -551,28 +564,39 @@ impl EntityObject {
     }
 
     fn write(&self, name: &str, value: Option<Value>) -> Option<Result<(), Thrown>> {
-        let mut properties = self.properties.write().ignore_poison();
-        let slot = properties.iter_mut().find(|(known, _)| known == name)?;
-        slot.1 = value;
+        let position = self.template.position(name)?;
+        self.values.write().ignore_poison()[position] = value;
         Some(Ok(()))
     }
 }
 
 impl PhpObject for EntityObject {
     fn class(&self) -> &str {
-        &self.class
+        &self.template.class
     }
 
     /// All initialized properties, also the private ones, which PHP's
     /// Reflection reads.
     fn properties(&self) -> PhpArray {
-        let mut array = PhpArray::new();
-        for (name, value) in self.properties.read().ignore_poison().iter() {
+        let values = self.values.read().ignore_poison();
+        let mut array = PhpArray::with_capacity(values.len());
+        for (name, value) in self.template.names.iter().zip(values.iter()) {
             if let Some(value) = value {
                 array.insert(name.as_str(), value.clone());
             }
         }
         array
+    }
+
+    fn property(&self, name: &[u8]) -> Option<Value> {
+        self.get(str::from_utf8(name).ok()?)
+    }
+
+    fn has_property(&self, name: &[u8]) -> bool {
+        let position = str::from_utf8(name)
+            .ok()
+            .and_then(|name| self.template.position(name));
+        position.is_some_and(|position| self.values.read().ignore_poison()[position].is_some())
     }
 
     /// Loads a lazy ghost, as PHP does before a property is read or written.
@@ -584,7 +608,15 @@ impl PhpObject for EntityObject {
     /// a lazy ghost is initialized first.
     fn try_property(&self, name: &[u8]) -> Result<Option<Value>, Thrown> {
         let name = String::from_utf8_lossy(name);
-        match ReflectionProperty::new(&self.class, &name) {
+        if let Some(public) = &self.template.public {
+            let is_public = public.iter().any(|known| *known == name);
+            return if is_public {
+                self.read(&name)
+            } else {
+                Ok(None)
+            };
+        }
+        match ReflectionProperty::new(&self.template.class, &name) {
             Ok(property) if property.is_public() => self.read(&name),
             _ => Ok(None),
         }
@@ -599,14 +631,14 @@ impl PhpObject for EntityObject {
     }
 
     fn instance_of(&self, class: &str) -> bool {
-        php_reflection::is_a(&self.class, class)
+        php_reflection::is_a(&self.template.class, class)
             || (class.eq_ignore_ascii_case("Stringable") && self.is_stringable())
     }
 
     /// `(string) $entity`: the body of its `__toString()` (decision D2).
     /// A failing `__toString()` gives `None`.
     fn to_php_string(&self) -> Option<php_value::PhpString> {
-        let body = find_method(&self.class, "__toString")?;
+        let body = find_method(&self.template.class, "__toString")?;
         let this: Object = self.this.upgrade()?;
         match body(&this, Call::default()) {
             Ok(Value::String(string)) => Some(string),
@@ -615,7 +647,7 @@ impl PhpObject for EntityObject {
     }
 
     fn is_stringable(&self) -> bool {
-        find_method(&self.class, "__toString").is_some()
+        find_method(&self.template.class, "__toString").is_some()
     }
 
     /// `$entity->$name(...$arguments)`: the registered body of the method
@@ -623,10 +655,10 @@ impl PhpObject for EntityObject {
     /// `None` when it has neither.
     fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
         let this: Object = self.this.upgrade()?;
-        if let Some(body) = find_method(&self.class, name) {
+        if let Some(body) = find_method(&self.template.class, name) {
             return Some(body(&this, Call::with(arguments)));
         }
-        let magic = find_method(&self.class, "__call")?;
+        let magic = find_method(&self.template.class, "__call")?;
         let arguments = PhpArray::list(arguments.iter().cloned());
         Some(magic(
             &this,
@@ -638,19 +670,23 @@ impl PhpObject for EntityObject {
     /// methods that have a registered body (decision D2), the class's own
     /// before its parents'.
     fn methods(&self) -> Vec<String> {
-        public_methods(&self.class)
+        public_methods(&self.template.class)
+    }
+
+    fn methods_are_of_class(&self) -> bool {
+        true
     }
 
     /// `$entity->jsonSerialize()` when the class implements
     /// `\JsonSerializable`. An implementation without a registered body
     /// throws PHP's `Error` for an undefined method.
     fn json_serialize(&self) -> Option<Result<Value, Thrown>> {
-        if !php_reflection::is_a(&self.class, "JsonSerializable") {
+        if !php_reflection::is_a(&self.template.class, "JsonSerializable") {
             return None;
         }
         Some(
             self.call_method("jsonSerialize", &[])
-                .unwrap_or_else(|| Err(undefined_method(&self.class, "jsonSerialize"))),
+                .unwrap_or_else(|| Err(undefined_method(&self.template.class, "jsonSerialize"))),
         )
     }
 }
@@ -837,18 +873,18 @@ pub fn register_method(class: &str, method: &str, body: MethodBody) {
 /// (class and method names are case-insensitive).
 pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
     let methods = METHODS.read().ignore_poison();
-    let mut current = Some(class.to_owned());
+    let mut current = Some(Cow::Borrowed(class));
     let mut depth = 0;
     while let Some(name) = current {
         if let Some((_, _, body)) = methods
             .iter()
-            .find(|(c, m, _)| c.eq_ignore_ascii_case(&name) && m.eq_ignore_ascii_case(method))
+            .find(|(c, m, _)| m.eq_ignore_ascii_case(method) && c.eq_ignore_ascii_case(&name))
         {
             return Some(body.clone());
         }
         depth += 1;
         current = php_reflection::class_info(&name)
-            .and_then(|info| info.parent().map(str::to_owned))
+            .and_then(|info| info.parent().map(|parent| Cow::Owned(parent.to_owned())))
             .filter(|_| depth < 64);
     }
     None
@@ -1003,7 +1039,7 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
         ));
     };
     entity.initialize()?;
-    let properties = entity.properties.read().ignore_poison().clone();
+    let values = entity.values.read().ignore_poison().clone();
     let proxy = entity.proxy.as_ref().map(|state| {
         let state = state.read().ignore_poison();
         RwLock::new(ProxyState {
@@ -1012,11 +1048,9 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
         })
     });
     let clone: Arc<EntityObject> = Arc::new_cyclic(|this| EntityObject {
-        class: entity.class.clone(),
+        template: Arc::clone(&entity.template),
         this: this.clone(),
-        properties: RwLock::new(properties),
-        readonly: entity.readonly.clone(),
-        hooks: entity.hooks.clone(),
+        values: RwLock::new(values),
         proxy,
         lazy: RwLock::new(LazyProperties::default()),
         initializer: RwLock::new(None),
@@ -1031,14 +1065,14 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
 
 impl RawProperties for EntityObject {
     fn raw_property(&self, name: &str) -> Option<Result<Value, Thrown>> {
-        let properties = self.properties.read().ignore_poison();
-        let (_, value) = properties.iter().find(|(known, _)| known == name)?;
-        Some(value.clone().ok_or_else(|| {
+        let position = self.template.position(name)?;
+        let value = self.values.read().ignore_poison()[position].clone();
+        Some(value.ok_or_else(|| {
             Thrown::new(
                 "Error",
                 format!(
                     "Typed property {}::${name} must not be accessed before initialization",
-                    self.class
+                    self.template.class
                 ),
                 0,
             )

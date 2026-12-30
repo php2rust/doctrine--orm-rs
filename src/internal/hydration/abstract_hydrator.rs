@@ -635,12 +635,12 @@ impl<'a> Columns<'a> {
         dql_alias: &str,
     ) -> Result<PhpArray, Thrown> {
         let mapping = self.row_mapping(row)?;
-        let mut entity_data = PhpArray::new();
         let columns = mapping
             .entities
             .iter()
             .find(|(alias, _)| alias == dql_alias)
             .map_or(&[][..], |(_, columns)| columns);
+        let mut entity_data = PhpArray::with_capacity(columns.len());
         for (column, info) in columns {
             // If there are field name collisions in the child class, then
             // we need to only hydrate if we are looking at the correct
