@@ -125,3 +125,14 @@ fn testParameterTypeInferer() {
         );
     }
 }
+
+/// A date that a Symfony component made has the same PHP class.
+#[test]
+fn a_date_of_the_date_module_is_a_mutable_date() {
+    let now = php2rs_compatibility_tools::date::DateTimeImmutable::now();
+    let date = php2rs_compatibility_tools::date::object::DateTime::object(now);
+    assert_eq!(
+        WrapperParameterType::from(Types::DATETIME_MUTABLE),
+        ParameterTypeInferer::infer_type(&date)
+    );
+}

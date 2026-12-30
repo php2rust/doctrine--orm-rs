@@ -89,6 +89,21 @@ async fn testExportDateTime() {
     assert_eq!(prop(&var, "date"), s("2010-10-10T10:10:10+00:00"));
 }
 
+/// A date that a Symfony component made has the same PHP class.
+#[tokio::test]
+async fn a_date_of_the_date_module_is_exported_as_a_date() {
+    let instant = php2rs_compatibility_tools::date::DateTimeImmutable::from(&date(
+        "2010-10-10 10:10:10",
+        TimeZone::Utc,
+    ));
+    let obj = php2rs_compatibility_tools::date::object::DateTime::object(instant);
+
+    let var = export(&obj, 2).await.unwrap();
+    assert_eq!(prop(&var, "__CLASS__"), s("DateTime"));
+    assert_eq!(prop(&var, "date"), s("2010-10-10T10:10:10+00:00"));
+    assert_eq!(prop(&var, "timezone"), s("UTC"));
+}
+
 #[tokio::test]
 async fn testExportDateTimeImmutable() {
     let obj = date("2010-10-10 10:10:10", TimeZone::Utc).object();

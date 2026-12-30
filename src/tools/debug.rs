@@ -22,7 +22,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable};
+use php2rs_compatibility_tools::date::object::date_of;
 use php2rs_compatibility_tools::value::html::html_entity_decode;
 use php2rs_compatibility_tools::value::object::{ArrayIterator, ArrayObject, StdClass};
 use php2rs_compatibility_tools::value::var_dump::var_dump;
@@ -178,13 +178,10 @@ pub fn export(
         };
 
         let mut r#return = PhpArray::new();
-        let date = downcast::<DateTimeImmutable>(&object)
-            .map(|date| (*date).clone())
-            .or_else(|| downcast::<DateTime>(&object).map(|date| date.get()));
-        if let Some(date) = date {
+        if let Some(date) = date_of(&var) {
             r#return.insert("__CLASS__", Value::string(object.class()));
             r#return.insert("date", Value::string(date.format("c")));
-            r#return.insert("timezone", Value::string(date.timezone().name()));
+            r#return.insert("timezone", Value::string(date.get_timezone().get_name()));
 
             return Ok(StdClass::object(r#return));
         }
