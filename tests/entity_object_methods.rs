@@ -91,6 +91,32 @@ fn a_class_that_is_not_json_serializable_has_no_json_value() {
     assert!(new_entity("EntityJsonPlain").json_serialize().is_none());
 }
 
+/// PHP 8.4: `class Parent { private $own = 'a'; public $name = 'Ada';
+/// protected $kept = 'c'; } class Child extends Parent { private $password =
+/// 'e'; public $age = 36; }`.
+#[test]
+fn json_encode_writes_only_the_public_properties() {
+    let property =
+        |name: &str, value: &str| PropertyInfo::new(name).default_value(Value::from(value));
+    register_class(
+        ClassInfo::class("EntityJsonSecretParent")
+            .property(property("own", "a").private())
+            .property(property("name", "Ada"))
+            .property(property("kept", "c").protected()),
+    );
+    register_class(
+        ClassInfo::class("EntityJsonSecretChild")
+            .extends("EntityJsonSecretParent")
+            .property(property("password", "e").private())
+            .property(PropertyInfo::new("age").default_value(Value::Int(36))),
+    );
+
+    let entity = Value::Object(new_entity("EntityJsonSecretChild"));
+
+    let encoded = encode(&entity, 0, 512).unwrap();
+    assert_eq!(encoded.json.as_deref(), Some(r#"{"name":"Ada","age":36}"#));
+}
+
 #[test]
 fn only_public_properties_are_read_from_outside() {
     register_class(
