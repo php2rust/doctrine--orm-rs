@@ -93,3 +93,19 @@ async fn testWillShowQuery() {
     // assertStringMatchesFormat('SELECT %a', trim($display))
     assert!(display.trim().starts_with("SELECT "), "{display}");
 }
+
+/// Not in the upstream test: an error in the DQL leaves the command with the
+/// exception that has the whole DQL as the previous one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wrong_query_keeps_its_previous_exception() {
+    let mut test = set_up().await;
+    let input = console::command_input(&test.command, &[("dql", Value::from("SELECT x"))]);
+
+    let error = test
+        .tester
+        .execute(input, ExecuteOptions::default())
+        .unwrap_err();
+
+    let previous = error.previous().unwrap();
+    assert_eq!(previous.message(), "SELECT x");
+}

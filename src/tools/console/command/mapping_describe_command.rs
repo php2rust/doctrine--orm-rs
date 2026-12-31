@@ -12,9 +12,10 @@ use std::sync::Arc;
 use php2rs_compatibility_tools::regex::{Pcre, preg_quote};
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::json::{
-    JSON_PRETTY_PRINT, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, encode,
+    EncodeFailure, JSON_PRETTY_PRINT, JSON_THROW_ON_ERROR, JSON_UNESCAPED_SLASHES,
+    JSON_UNESCAPED_UNICODE, encode,
 };
-use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use php2rs_doctrine_persistence::mapping::mapping_exception::is_mapping_exception;
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::completion::completion_input::CompletionInput;
@@ -95,7 +96,8 @@ To use a specific entity manager (e.g., for multi-DB projects), use the <info>--
   <info>%command.full_name% My\Namespace\Entity\MyEntity --em=my_custom_entity_manager</info>
 ";
 
-const JSON_FLAGS: i64 = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT;
+const JSON_FLAGS: i64 =
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR;
 
 /// `MappingDescribeCommand`.
 pub struct MappingDescribeCommand(AbstractEntityManagerCommand);
@@ -404,11 +406,14 @@ fn field_mappings(metadata: &crate::mapping::ClassMetadataInfo) -> Vec<(String, 
 /// `json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
 /// | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)`.
 fn json_encode(value: &Value) -> Result<String> {
-    let encoded =
-        encode(value, JSON_FLAGS, 512).map_err(|e| exception("JsonException", format!("{e:?}")))?;
-    match (encoded.json, encoded.error) {
-        (Some(json), None) => Ok(json),
-        (_, error) => Err(exception("JsonException", format!("{error:?}"))),
+    match encode(value, JSON_FLAGS, 512) {
+        Ok(encoded) => Ok(encoded.json.unwrap_or_default()),
+        Err(EncodeFailure::Thrown(error)) => Err(thrown(error)),
+        Err(EncodeFailure::Json { error, previous }) => {
+            let mut error = Thrown::new("JsonException", error.message(), error.code());
+            error.previous = previous.map(Box::new);
+            Err(thrown(error))
+        }
     }
 }
 
