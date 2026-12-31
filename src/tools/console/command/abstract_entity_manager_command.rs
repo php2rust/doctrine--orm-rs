@@ -59,11 +59,8 @@ impl AbstractEntityManagerCommand {
 }
 
 /// An ORM exception leaving a command.
-pub fn thrown(e: Thrown) -> ConsoleError {
-    ConsoleError::Other {
-        class: e.class,
-        message: e.message.to_string_lossy().into_owned(),
-    }
+pub const fn thrown(e: Thrown) -> ConsoleError {
+    ConsoleError::Thrown(e)
 }
 
 /// `new $class($message)` leaving a command.
