@@ -655,6 +655,20 @@ impl PhpObject for EntityObject {
         array
     }
 
+    /// What `json_encode($entity)` writes, a parent's properties first. A
+    /// lazy ghost is initialized first, as PHP does; one whose initializer
+    /// fails gives what it has.
+    fn public_properties(&self) -> PhpArray {
+        let _ = self.initialize();
+        let mut public = PhpArray::new();
+        for (name, value) in self.mangled_properties().iter() {
+            if !matches!(name, Key::Str(name) if name.as_bytes().starts_with(b"\0")) {
+                public.insert(name.clone(), value.clone());
+            }
+        }
+        public
+    }
+
     fn property(&self, name: &[u8]) -> Option<Value> {
         self.get(str::from_utf8(name).ok()?)
     }
