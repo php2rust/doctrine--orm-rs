@@ -828,6 +828,10 @@ pub(crate) fn properties(class: &ReflectionClass) -> Vec<ReflectionProperty> {
 
 /// `ReflectionClass::getMethods(ReflectionMethod::IS_PUBLIC)`: the
 /// public methods with their declaring class.
+///
+/// This also gives the methods that have attributes but are not in their
+/// `ClassInfo`: the metadata refuses them as a callback, where a callback that
+/// never runs would say nothing.
 fn public_methods(class: &ReflectionClass) -> Vec<(String, String)> {
     let mut methods: Vec<(String, String)> = Vec::new();
     let mut current: Option<Arc<ClassInfo>> = php_reflection::class_info(class.get_name());
@@ -842,6 +846,14 @@ fn public_methods(class: &ReflectionClass) -> Vec<(String, String)> {
                 continue;
             }
             methods.push((info.name().to_owned(), method.name().to_owned()));
+        }
+        for method in attr::methods_with_attributes(info.name()) {
+            let is_same = |known: &str| known.eq_ignore_ascii_case(&method);
+            if !info.methods().iter().any(|known| is_same(known.name()))
+                && !methods.iter().any(|(_, known)| is_same(known))
+            {
+                methods.push((info.name().to_owned(), method));
+            }
         }
         depth += 1;
         current = info

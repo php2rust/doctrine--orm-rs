@@ -17,9 +17,13 @@ use mapping_driver_test_case::{assert_array, factory, model, ns};
 use php2rs_compatibility_tools::value::vectors::phpunit_equals;
 use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 use php2rs_doctrine_orm::mapping::JoinColumnMapping;
+use php2rs_doctrine_orm::mapping::attributes::{
+    ClassAttributes, Column, Entity, HasLifecycleCallbacks, Id, PrePersist, register_attributes,
+};
 use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
 use php2rs_doctrine_persistence::mapping::driver::{ClassNames, MappingDriver};
+use php2rs_doctrine_persistence::php_reflection::{ClassInfo, PropertyInfo, register_class};
 
 use crate::{models, naming};
 
@@ -458,4 +462,26 @@ fn testItThrowsWhenSettingReportFieldsWhereDeclaredToFalse() {
 #[tokio::test]
 async fn testMappedSuperclassWithRepository() {
     mapping_driver_test_case::testMappedSuperclassWithRepository().await;
+}
+
+/// The class does not list its method: an error, not a callback that never
+/// runs.
+#[test]
+fn callback_of_a_method_that_the_class_does_not_list() {
+    let name = "UnlistedCallbackEntity";
+    register_class(ClassInfo::class(name).property(PropertyInfo::new("id")));
+    register_attributes(
+        ClassAttributes::new(name)
+            .class(Entity::default())
+            .class(HasLifecycleCallbacks)
+            .property("id", vec![Id::default().into(), Column::default().into()])
+            .method("touch", vec![PrePersist.into()]),
+    );
+
+    let error = factory().get_metadata_for(name).unwrap_err();
+
+    assert_eq!(
+        "Entity 'UnlistedCallbackEntity' has no method 'touch' to be registered as lifecycle callback.",
+        error.message.to_string()
+    );
 }

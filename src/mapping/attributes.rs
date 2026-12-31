@@ -752,6 +752,12 @@ pub fn property_attributes(class: &str, property: &str) -> Vec<MappingAttribute>
         .unwrap_or_default()
 }
 
+/// The methods of a class that have attributes.
+pub(crate) fn methods_with_attributes(class: &str) -> Vec<String> {
+    attributes_of(class)
+        .map_or_default(|a| a.methods.iter().map(|(name, _)| name.clone()).collect())
+}
+
 /// `ReflectionMethod::getAttributes()`, for the class that declares the
 /// method.
 pub fn method_attributes(class: &str, method: &str) -> Vec<MappingAttribute> {
