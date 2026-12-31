@@ -6,10 +6,13 @@
 
 use std::sync::Arc;
 
+use php2rs_compatibility_tools::value::constants::Registry;
 use php2rs_compatibility_tools::value::json::encode;
+use php2rs_compatibility_tools::value::serialize::{Classes, refusal, serialize, unserialize};
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_orm::object::{
-    Call, EntityObject, PropertyHooks, invoke, method, register_method, register_property_hooks,
+    Call, EntityObject, PropertyHooks, allow_unserialize, invoke, method, register_method,
+    register_property_hooks,
 };
 use php2rs_doctrine_persistence::php_reflection::{
     ClassInfo, MethodInfo, PropertyInfo, Visibility, register_class,
@@ -440,4 +443,118 @@ fn an_offset_of_an_entity_is_removed() {
     entity.offset_unset(&offset).unwrap().unwrap();
 
     assert!(!entity.offset_exists(&offset).unwrap().unwrap());
+}
+
+/// `class $class { private $name = 'admin'; protected $password = 'hash'; }`.
+fn account(class: &str) -> Arc<EntityObject> {
+    register_class(
+        ClassInfo::class(class)
+            .property(PropertyInfo::new("name").default_value("admin".into()))
+            .property(
+                PropertyInfo::new("password")
+                    .visibility(Visibility::Protected)
+                    .default_value("hash".into()),
+            ),
+    );
+    new_entity(class)
+}
+
+fn read_back(class: &str, data: &str) -> Value {
+    let mut classes = Classes::new();
+    allow_unserialize(&mut classes, class);
+    unserialize(data.as_bytes(), &classes, &Registry::empty()).unwrap()
+}
+
+fn own_property(entity: &Value, name: &str) -> Option<Value> {
+    let entity = entity.as_object().unwrap();
+    entity.downcast_ref::<EntityObject>().unwrap().get(name)
+}
+
+#[test]
+fn serialize_writes_the_array_of_the_method() {
+    let entity = account("EntityOwnSerialize");
+    let data = || Ok(PhpArray::list(["admin".into(), Value::Null]).into());
+    register_method(
+        "EntityOwnSerialize",
+        "__serialize",
+        method(move |_, _| data()),
+    );
+
+    let written = serialize(&Value::Object(entity));
+
+    assert_eq!(
+        written.to_string_lossy(),
+        "O:18:\"EntityOwnSerialize\":2:{i:0;s:5:\"admin\";i:1;N;}"
+    );
+}
+
+#[test]
+fn serialize_refuses_a_method_that_gives_no_array() {
+    let entity = account("EntityWrongSerialize");
+    register_method("EntityWrongSerialize", "__serialize", returns("admin"));
+
+    assert_eq!(
+        refusal(&*entity).unwrap().message,
+        "EntityWrongSerialize::__serialize() must return an array"
+    );
+}
+
+#[test]
+fn serialize_writes_the_properties_that_sleep_names() {
+    let entity = account("EntitySleep");
+    let names = || Ok(PhpArray::list(["password".into()]).into());
+    register_method("EntitySleep", "__sleep", method(move |_, _| names()));
+
+    let written = serialize(&Value::Object(entity));
+
+    assert_eq!(
+        written.to_string_lossy(),
+        "O:11:\"EntitySleep\":1:{s:11:\"\0*\0password\";s:4:\"hash\";}"
+    );
+}
+
+#[test]
+fn unserialize_gives_the_array_to_the_method() {
+    account("EntityOwnUnserialize");
+    register_method(
+        "EntityOwnUnserialize",
+        "__unserialize",
+        method(|this, call| {
+            let entity = this.downcast_ref::<EntityObject>().unwrap();
+            let Value::Array(data) = call.argument(0) else {
+                return Ok(Value::Null);
+            };
+            entity.set("name", data.values().next().cloned().unwrap_or_default());
+            Ok(Value::Null)
+        }),
+    );
+
+    let entity = read_back(
+        "EntityOwnUnserialize",
+        "O:20:\"EntityOwnUnserialize\":1:{i:0;s:3:\"eve\";}",
+    );
+
+    assert_eq!(own_property(&entity, "name"), Some("eve".into()));
+}
+
+#[test]
+fn unserialize_runs_wakeup_after_the_properties() {
+    account("EntityWakeup");
+    register_method(
+        "EntityWakeup",
+        "__wakeup",
+        method(|this, _| {
+            let entity = this.downcast_ref::<EntityObject>().unwrap();
+            let name = entity.get("name").unwrap_or_default();
+            entity.set("password", name);
+            Ok(Value::Null)
+        }),
+    );
+
+    let entity = read_back(
+        "EntityWakeup",
+        "O:12:\"EntityWakeup\":1:{s:4:\"name\";s:3:\"eve\";}",
+    );
+
+    assert_eq!(own_property(&entity, "password"), Some("eve".into()));
 }

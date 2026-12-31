@@ -590,6 +590,27 @@ impl EntityObject {
         )
     }
 
+    /// Calls a method that PHP looks for by its name, such as `__sleep()`;
+    /// `None` for a class without a registered body. `__call()` is not asked.
+    fn magic_call(&self, method: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let body = find_method(&self.template.class, method)?;
+        let this: Object = self.this.upgrade()?;
+        Some(body(&this, Call::with(arguments)))
+    }
+
+    /// The array of `__serialize()`; `None` for a class without it.
+    fn own_serialize(&self) -> Option<Result<PhpArray, Thrown>> {
+        Some(match self.magic_call("__serialize", &[])? {
+            Ok(Value::Array(data)) => Ok(data),
+            Ok(_) => {
+                let class = &self.template.class;
+                let message = format!("{class}::__serialize() must return an array");
+                Err(Thrown::new("TypeError", message, 0))
+            }
+            Err(thrown) => Err(thrown),
+        })
+    }
+
     /// What `foreach` throws when `getIterator()` gives no iterator.
     fn no_iterator(&self) -> Thrown {
         let class = &self.template.class;
@@ -703,12 +724,30 @@ impl PhpObject for EntityObject {
         }
     }
 
-    /// `serialize($entity)` writes the mangled properties. A lazy ghost is
-    /// initialized first, as PHP does; one whose initializer fails writes
-    /// what it has.
+    /// `serialize($entity)` writes the array of the class's `__serialize()`,
+    /// or else the mangled properties: all of them, or those that
+    /// `__sleep()` names. A lazy ghost is initialized first, as PHP does;
+    /// one whose initializer fails writes what it has.
     fn magic_serialize(&self) -> Option<PhpArray> {
+        match self.own_serialize() {
+            Some(Ok(data)) => return Some(data),
+            Some(Err(_)) => return None,
+            None => {}
+        }
         let _ = self.initialize();
-        Some(self.mangled_properties())
+        let properties = self.mangled_properties();
+        match self.magic_call("__sleep", &[]) {
+            Some(Ok(Value::Array(names))) => Some(named_properties(&properties, &names)),
+            _ => Some(properties),
+        }
+    }
+
+    /// What `__serialize()` or `__sleep()` throws.
+    fn serialize_exception(&self) -> Option<Thrown> {
+        match self.own_serialize() {
+            Some(done) => done.err(),
+            None => self.magic_call("__sleep", &[])?.err(),
+        }
     }
 
     fn instance_of(&self, class: &str) -> bool {
@@ -823,11 +862,33 @@ impl PhpObject for EntityObject {
     }
 }
 
+/// The part of the mangled `properties` that `__sleep()` names. A private
+/// property of a parent class has its mangled name in the list.
+fn named_properties(properties: &PhpArray, names: &PhpArray) -> PhpArray {
+    let mut result = PhpArray::new();
+    for name in names.values().filter_map(Value::to_php_string) {
+        let is_named = |key: &&Key| match key {
+            Key::Int(_) => false,
+            Key::Str(key) => {
+                let own = key.as_bytes().rsplit(|byte| *byte == 0).next();
+                key.as_bytes() == name.as_bytes() || own == Some(name.as_bytes())
+            }
+        };
+        if let Some(key) = properties.keys().find(is_named) {
+            let value = properties.get(key).cloned().unwrap_or_default();
+            result.insert(key.clone(), value);
+        }
+    }
+    result
+}
+
 /// Lets `unserialize()` make objects of the registered class `class`.
 ///
-/// Their properties start with their defaults and take the unserialized
-/// values, under mangled names too; a name that the class does not declare
-/// is dropped. An object that contains itself cannot be read back.
+/// The properties of an object start with their defaults. A class with
+/// `__unserialize()` gets the unserialized array. In other classes the
+/// properties take the unserialized values, under mangled names too, and
+/// then `__wakeup()` runs; a name that the class does not declare is
+/// dropped. An object that contains itself cannot be read back.
 pub fn allow_unserialize(classes: &mut Classes, class: &str) {
     let name = class.to_owned();
     classes.allow_with_try(
@@ -835,6 +896,10 @@ pub fn allow_unserialize(classes: &mut Classes, class: &str) {
         Arc::new(move |properties: PhpArray| {
             let object = EntityObject::instantiate(&name)
                 .ok_or_else(|| php_reflection::class_does_not_exist(&name))?;
+            let data = Value::Array(properties.clone());
+            if let Some(done) = object.magic_call("__unserialize", &[data]) {
+                return done.map(|_| object as Object);
+            }
             for (key, value) in properties.iter() {
                 let key = match key {
                     Key::Int(i) => i.to_string(),
@@ -842,6 +907,9 @@ pub fn allow_unserialize(classes: &mut Classes, class: &str) {
                 };
                 let property = key.rsplit('\0').next().unwrap_or_default();
                 object.set(property, value.clone());
+            }
+            if let Some(done) = object.magic_call("__wakeup", &[]) {
+                done?;
             }
             Ok(object as Object)
         }),
