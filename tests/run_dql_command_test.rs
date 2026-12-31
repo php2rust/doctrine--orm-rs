@@ -12,7 +12,8 @@
 use std::sync::Arc;
 
 use orm::*;
-use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::tools::console::command::RunDqlCommand;
 use symfony_console::application::{Application, SharedCommand};
@@ -108,4 +109,25 @@ async fn a_wrong_query_keeps_its_previous_exception() {
 
     let previous = error.previous().unwrap();
     assert_eq!(previous.message(), "SELECT x");
+}
+
+/// Not in the upstream test: an error of the database keeps its code, which is
+/// the exit code of the command, and the exception of the driver.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_error_of_the_database_keeps_its_code() {
+    let mut test = set_up().await;
+    let (none, types) = (PhpArray::new(), ParameterTypes::new());
+    let connection = test.em.get_connection();
+    let drop = connection.execute_statement("DROP TABLE date_time_model", &none, &types);
+    drop.await.unwrap();
+    let dql = format!("SELECT d.id FROM {DATE_TIME_MODEL} d");
+    let input = console::command_input(&test.command, &[("dql", Value::from(dql))]);
+
+    let error = test
+        .tester
+        .execute(input, ExecuteOptions::default())
+        .unwrap_err();
+
+    // SQLITE_ERROR
+    assert_eq!((error.code(), error.previous().is_some()), (1, true));
 }
