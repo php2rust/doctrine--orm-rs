@@ -22,6 +22,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value}
 use php2rs_doctrine_dbal::{Exception, LockMode, WrapperParameterType};
 
 use crate::deprecations;
+use crate::exception::from_dbal;
 use crate::mapping::class_metadata::FETCH_EAGER;
 use crate::mapping::ordered_map::OrderedMap;
 use crate::mapping::{AssociationMapping, ClassMetadata};
@@ -58,13 +59,13 @@ pub const SQL_OUTPUT_WALKER_CLASS: &str = "Doctrine\\ORM\\Query\\SqlOutputWalker
 /// `Doctrine\ORM\Query\OutputWalker`.
 pub const OUTPUT_WALKER_INTERFACE: &str = "Doctrine\\ORM\\Query\\OutputWalker";
 
-/// A DBAL exception as a `Thrown` of the same class and message.
+/// A DBAL exception as a `Thrown`, with its code and its previous exceptions.
 #[allow(
     clippy::needless_pass_by_value,
     reason = "used as a `map_err` function"
 )]
 pub(crate) fn dbal_error(error: Exception) -> Thrown {
-    Thrown::new(error.class(), error.message().clone(), 0)
+    from_dbal(&error)
 }
 
 /// `(bool) $string`.
