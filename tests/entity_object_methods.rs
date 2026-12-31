@@ -262,3 +262,156 @@ fn a_parent_declared_after_an_instance_adds_its_properties() {
         (None, Some(Value::Null))
     );
 }
+
+/// Declares a class with an `\Iterator` over `a` and `b`.
+fn declare_iterator(class: &str) {
+    register_class(
+        ClassInfo::class(class)
+            .implements("Iterator")
+            .implements("Countable")
+            .property(PropertyInfo::new("position").default_value(Value::Int(0))),
+    );
+    let position = |this: &Object| this.property(b"position").unwrap();
+    let items = || PhpArray::list([Value::from("a"), Value::from("b")]);
+    let at = move |this: &Object| {
+        let key = php2rs_compatibility_tools::value::Key::from_value(&position(this)).unwrap();
+        items().get(&key).cloned()
+    };
+    let move_to = |this: &Object, to: i64| {
+        let entity = this.downcast_ref::<EntityObject>().unwrap();
+        entity.set("position", Value::Int(to));
+        Ok(Value::Null)
+    };
+    register_method(class, "count", method(|_, _| Ok(Value::Int(2))));
+    register_method(class, "rewind", method(move |this, _| move_to(this, 0)));
+    register_method(
+        class,
+        "valid",
+        method(move |this, _| Ok(Value::Bool(at(this).is_some()))),
+    );
+    register_method(
+        class,
+        "current",
+        method(move |this, _| Ok(at(this).unwrap_or(Value::Null))),
+    );
+    register_method(class, "key", method(move |this, _| Ok(position(this))));
+    register_method(
+        class,
+        "next",
+        method(move |this, _| match position(this) {
+            Value::Int(now) => move_to(this, now + 1),
+            other => Ok(other),
+        }),
+    );
+}
+
+#[test]
+fn foreach_steps_through_an_entity_that_is_an_iterator() {
+    declare_iterator("EntityIterates");
+
+    let pairs = new_entity("EntityIterates").traverse().unwrap().unwrap();
+
+    assert_eq!(
+        pairs,
+        [
+            (Value::Int(0), Value::from("a")),
+            (Value::Int(1), Value::from("b")),
+        ]
+    );
+}
+
+#[test]
+fn foreach_steps_through_the_iterator_of_an_aggregate() {
+    declare_iterator("EntityAggregated");
+    register_class(ClassInfo::class("EntityAggregate").implements("IteratorAggregate"));
+    register_method(
+        "EntityAggregate",
+        "getIterator",
+        method(|_, _| Ok(Value::Object(new_entity("EntityAggregated")))),
+    );
+
+    let pairs = new_entity("EntityAggregate").traverse().unwrap().unwrap();
+
+    assert_eq!(pairs.len(), 2);
+}
+
+#[test]
+fn count_calls_the_method_of_a_countable_entity() {
+    declare_iterator("EntityCounts");
+
+    assert_eq!(new_entity("EntityCounts").php_count().unwrap().unwrap(), 2);
+}
+
+#[test]
+fn an_entity_with_a_count_method_only_is_not_countable() {
+    register_class(ClassInfo::class("EntityNotCountable"));
+    register_method("EntityNotCountable", "count", returns("unused"));
+
+    assert!(new_entity("EntityNotCountable").php_count().is_none());
+}
+
+fn array_like(class: &str) -> Arc<EntityObject> {
+    register_class(
+        ClassInfo::class(class)
+            .implements("ArrayAccess")
+            .property(PropertyInfo::new("item").default_value(Value::Null)),
+    );
+    let store = |this: &Object, value| {
+        let entity = this.downcast_ref::<EntityObject>().unwrap();
+        entity.set("item", value);
+        Ok(Value::Null)
+    };
+    register_method(
+        class,
+        "offsetExists",
+        method(|this, call| {
+            let known = call.argument(0) == Value::from("item");
+            Ok(Value::Bool(
+                known && this.property(b"item") != Some(Value::Null),
+            ))
+        }),
+    );
+    register_method(
+        class,
+        "offsetGet",
+        method(|this, _| Ok(this.property(b"item").unwrap())),
+    );
+    register_method(
+        class,
+        "offsetSet",
+        method(move |this, call| store(this, call.argument(1))),
+    );
+    register_method(
+        class,
+        "offsetUnset",
+        method(move |this, _| store(this, Value::Null)),
+    );
+    new_entity(class)
+}
+
+#[test]
+fn an_offset_of_an_entity_is_written_and_read() {
+    let entity = array_like("EntityOffsetWritten");
+    let offset = Value::from("item");
+
+    entity
+        .offset_set(Some(&offset), Value::Int(3))
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(entity.offset_get(&offset).unwrap().unwrap(), Value::Int(3));
+}
+
+#[test]
+fn an_offset_of_an_entity_is_removed() {
+    let entity = array_like("EntityOffsetRemoved");
+    let offset = Value::from("item");
+    entity
+        .offset_set(Some(&offset), Value::Int(3))
+        .unwrap()
+        .unwrap();
+
+    entity.offset_unset(&offset).unwrap().unwrap();
+
+    assert!(!entity.offset_exists(&offset).unwrap().unwrap());
+}

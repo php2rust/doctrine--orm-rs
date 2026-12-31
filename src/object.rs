@@ -24,9 +24,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, RwLock, Weak};
 
 use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::iteration::{PairsIterator, PhpIterator};
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
 use php2rs_compatibility_tools::value::serialize::Classes;
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value, ops};
 use php2rs_doctrine_collections::reflection::RawProperties;
 use php2rs_doctrine_persistence::php_reflection::{
     self, ClassInfo, ReflectionObject, ReflectionProperty, register_reflection_object,
@@ -570,6 +571,72 @@ impl EntityObject {
     }
 }
 
+impl EntityObject {
+    /// `$this->$method(...$arguments)` when the class implements
+    /// `interface`; `None` when it does not. An implementation without a
+    /// registered body throws PHP's `Error` for an undefined method.
+    fn interface_call(
+        &self,
+        interface: &str,
+        method: &str,
+        arguments: &[Value],
+    ) -> Option<Result<Value, Thrown>> {
+        if !php_reflection::is_a(&self.template.class, interface) {
+            return None;
+        }
+        Some(
+            self.call_method(method, arguments)
+                .unwrap_or_else(|| Err(undefined_method(&self.template.class, method))),
+        )
+    }
+
+    /// What `foreach` throws when `getIterator()` gives no iterator.
+    fn no_iterator(&self) -> Thrown {
+        let class = &self.template.class;
+        Thrown::new(
+            "Exception",
+            format!(
+                "Objects returned by {class}::getIterator() must be traversable or implement interface Iterator"
+            ),
+            0,
+        )
+    }
+}
+
+/// An entity whose class implements `\Iterator`: `foreach` calls its own
+/// methods.
+struct EntityIterator(Arc<EntityObject>);
+
+impl EntityIterator {
+    fn call(&self, method: &str) -> Result<Value, Thrown> {
+        self.0
+            .call_method(method, &[])
+            .unwrap_or_else(|| Err(undefined_method(&self.0.template.class, method)))
+    }
+}
+
+impl PhpIterator for EntityIterator {
+    fn rewind(&mut self) -> Result<(), Thrown> {
+        self.call("rewind").map(drop)
+    }
+
+    fn valid(&mut self) -> Result<bool, Thrown> {
+        self.call("valid").map(|valid| valid.is_truthy())
+    }
+
+    fn current(&mut self) -> Result<Value, Thrown> {
+        self.call("current")
+    }
+
+    fn key(&mut self) -> Result<Value, Thrown> {
+        self.call("key")
+    }
+
+    fn next(&mut self) -> Result<(), Thrown> {
+        self.call("next").map(drop)
+    }
+}
+
 impl PhpObject for EntityObject {
     fn class(&self) -> &str {
         &self.template.class
@@ -675,6 +742,57 @@ impl PhpObject for EntityObject {
 
     fn methods_are_of_class(&self) -> bool {
         true
+    }
+
+    /// `$entity[$offset]` when the class implements `\ArrayAccess`.
+    fn offset_get(&self, offset: &Value) -> Option<Result<Value, Thrown>> {
+        self.interface_call("ArrayAccess", "offsetGet", std::slice::from_ref(offset))
+    }
+
+    fn offset_exists(&self, offset: &Value) -> Option<Result<bool, Thrown>> {
+        let exists =
+            self.interface_call("ArrayAccess", "offsetExists", std::slice::from_ref(offset))?;
+        Some(exists.map(|exists| exists.is_truthy()))
+    }
+
+    fn offset_set(&self, offset: Option<&Value>, value: Value) -> Option<Result<(), Thrown>> {
+        let offset = offset.cloned().unwrap_or(Value::Null);
+        let done = self.interface_call("ArrayAccess", "offsetSet", &[offset, value])?;
+        Some(done.map(drop))
+    }
+
+    fn offset_unset(&self, offset: &Value) -> Option<Result<(), Thrown>> {
+        let done =
+            self.interface_call("ArrayAccess", "offsetUnset", std::slice::from_ref(offset))?;
+        Some(done.map(drop))
+    }
+
+    /// `count($entity)` when the class implements `\Countable`.
+    fn php_count(&self) -> Option<Result<i64, Thrown>> {
+        let count = self.interface_call("Countable", "count", &[])?;
+        Some(count.map(|count| ops::to_int(&count)))
+    }
+
+    /// `foreach ($entity as ...)`: the entity itself when the class
+    /// implements `\Iterator`, or what its `getIterator()` gives when it
+    /// implements `\IteratorAggregate`.
+    fn iterator(&self) -> Option<Result<Box<dyn PhpIterator>, Thrown>> {
+        if php_reflection::is_a(&self.template.class, "Iterator") {
+            let entity = self.this.upgrade()?;
+            return Some(Ok(Box::new(EntityIterator(entity))));
+        }
+        let iterator = match self.interface_call("IteratorAggregate", "getIterator", &[])? {
+            Ok(Value::Object(iterator)) => iterator,
+            Ok(_) => return Some(Err(self.no_iterator())),
+            Err(thrown) => return Some(Err(thrown)),
+        };
+        if let Some(own) = iterator.iterator() {
+            return Some(own);
+        }
+        let pairs = iterator
+            .traverse()
+            .unwrap_or_else(|| Err(self.no_iterator()));
+        Some(pairs.map(|pairs| Box::new(PairsIterator::new(pairs)) as Box<dyn PhpIterator>))
     }
 
     /// `$entity->jsonSerialize()` when the class implements
