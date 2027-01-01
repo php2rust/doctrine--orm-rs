@@ -454,9 +454,10 @@ impl EntityObject {
         Ok(())
     }
 
-    /// `ReflectionProperty::isLazy($object)`.
+    /// `ReflectionProperty::isLazy($object)`: not while the initializer
+    /// runs.
     pub(crate) fn is_lazy_property(&self, name: &str) -> bool {
-        self.lazy.read().ignore_poison().is_lazy(name)
+        !self.initializing.load(Ordering::Acquire) && self.lazy.read().ignore_poison().is_lazy(name)
     }
 
     /// Initializes the lazy ghost (`initializeLazyObject()`): runs its

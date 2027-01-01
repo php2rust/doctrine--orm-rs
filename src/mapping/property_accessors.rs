@@ -46,8 +46,19 @@ fn set_raw(reflection: &ReflectionProperty, object: &Object, value: Value) -> Re
     reflection.set_value(object.as_ref(), value)
 }
 
-/// `((array) $object)[$key] ?? null`.
+/// The property has no value because its lazy object is not loaded.
+fn is_lazy(reflection: &ReflectionProperty, object: &Object) -> bool {
+    object
+        .downcast_ref::<EntityObject>()
+        .is_some_and(|entity| entity.is_lazy_property(reflection.get_name()))
+}
+
+/// `((array) $object)[$key] ?? null`: the array of a lazy object that is
+/// not loaded has only the properties that it got before.
 fn get_raw(reflection: &ReflectionProperty, object: &Object) -> Value {
+    if is_lazy(reflection, object) {
+        return Value::Null;
+    }
     php_reflection::read_property(object.as_ref(), reflection.get_name())
         .and_then(Result::ok)
         .unwrap_or_default()
@@ -168,9 +179,7 @@ impl TypedNoDefaultPropertyAccessor {
 
     /// `ReflectionProperty::isLazy($object)`.
     fn is_lazy(&self, object: &Object) -> bool {
-        object
-            .downcast_ref::<EntityObject>()
-            .is_some_and(|entity| entity.is_lazy_property(self.reflection_property.get_name()))
+        is_lazy(&self.reflection_property, object)
     }
 }
 

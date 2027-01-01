@@ -4,12 +4,13 @@
 //!
 //! Upstream: none
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use php2rs_compatibility_tools::value::constants::Registry;
 use php2rs_compatibility_tools::value::json::encode;
 use php2rs_compatibility_tools::value::serialize::{Classes, refusal, serialize, unserialize};
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
+use php2rs_doctrine_orm::mapping::property_accessors::create_property_accessor;
 use php2rs_doctrine_orm::object::{
     Call, EntityObject, PropertyHooks, allow_unserialize, invoke, method, register_method,
     register_property_hooks,
@@ -156,6 +157,48 @@ fn a_lazy_ghost_loads_as_a_php_object() {
     let entity = entity.downcast_ref::<EntityObject>().unwrap();
     assert!(!entity.is_uninitialized_lazy_object());
     assert_eq!(entity.get("name"), Some(Value::from("loaded")));
+}
+
+/// PHP 8.5.14's results of `RawValuePropertyAccessor` with a lazy ghost of
+/// `class { public $id; public $name = 'default'; }`: a value of the class
+/// is not there before the object is loaded, but the initializer sees it.
+#[test]
+fn a_lazy_ghost_has_no_default_values_before_it_is_loaded() {
+    const CLASS: &str = "EntityLazyDefault";
+    register_class(
+        ClassInfo::class(CLASS)
+            .property(PropertyInfo::new("id"))
+            .property(PropertyInfo::new("name").default_value(Value::from("default"))),
+    );
+    let id = create_property_accessor(CLASS, "id").unwrap();
+    let name = create_property_accessor(CLASS, "name").unwrap();
+    let values = {
+        let (id, name) = (Arc::clone(&id), Arc::clone(&name));
+        move |object: &Object| [&id, &name].map(|one| one.get_value(object).unwrap())
+    };
+    let seen = Arc::new(Mutex::new(None));
+    let entity = EntityObject::new_lazy_ghost(CLASS, {
+        let (seen, values) = (Arc::clone(&seen), values.clone());
+        move |object| {
+            *seen.lock().unwrap() = Some(values(object));
+            name.set_value(object, Value::from("loaded"))
+        }
+    })
+    .unwrap();
+    id.set_value(&entity, Value::Int(7)).unwrap();
+    let before = values(&entity);
+
+    entity.initialize_lazy().unwrap();
+
+    let seen = seen.lock().unwrap().take();
+    assert_eq!(
+        (before, seen, values(&entity)),
+        (
+            [Value::Int(7), Value::Null],
+            Some([Value::Int(7), Value::from("default")]),
+            [Value::Int(7), Value::from("loaded")],
+        )
+    );
 }
 
 /// PHP 8.4.27's results of `ReflectionClass::resetAsLazyGhost()`.
