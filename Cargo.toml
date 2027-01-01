@@ -37,6 +37,7 @@ tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread"], optional = t
 # `memcached` and `redis` features.
 psr-cache = { workspace = true, optional = true }
 symfony-cache = { workspace = true, optional = true }
+symfony-var-exporter = { workspace = true, optional = true }
 md-5 = "0.11"
 sha1 = "0.11"
 
@@ -50,7 +51,7 @@ sqlite3 = ["php2rs-doctrine-dbal/sqlite3"]
 # the process outside dev mode.
 apcu = []
 # `SymfonyPool`: a pool of the symfony/cache port for the ORM's caches.
-symfony-cache = ["dep:psr-cache", "dep:symfony-cache"]
+symfony-cache = ["dep:psr-cache", "dep:symfony-cache", "dep:symfony-var-exporter"]
 # `MemcachedAdapter::isSupported()` and `extension_loaded('redis')`:
 # ORMSetup uses the server on this computer outside dev mode.
 memcached = ["symfony-cache", "symfony-cache/memcached"]
@@ -93,6 +94,9 @@ php2rs-doctrine-dbal = { version = "0.1.0", git = "https://github.com/php2rust/d
 # symfony/cache and psr/cache, for `SymfonyPool` and `ORMSetup`.
 symfony-cache = { package = "php2rs-rustfony-cache", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 psr-cache = { package = "php2rs-php-fig-cache", version = "0.1.0", git = "https://github.com/php2rust/php-fig--cache-rs", branch = "main" }
+# symfony/var-exporter: the classes of the cached objects for the pools of
+# PHP files.
+symfony-var-exporter = { package = "php2rs-rustfony-var-exporter", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/console, for the ORM console commands (Tools/Console).
 symfony-console = { package = "php2rs-rustfony-console", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 

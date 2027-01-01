@@ -37,7 +37,9 @@ case "${1:-}" in
         record orm_parser_result.php tests/data/parser_result.json ;;
     orm-cache-entries)
         record orm_cache_entries.php tests/data/cache_entries.json ;;
+    orm-cache-php-files) # composer install --working-dir=oracle first
+        record orm_cache_php_files.php tests/data/cache_php_files.json ;;
     orm-query-models)
         record orm_query_models.php tests/data/query_models.json ;;
-    *) echo "usage: scripts/record.sh orm-query-lexer|orm-query-expr|orm-models|orm-parser-result|orm-cache-entries|orm-query-models" >&2; exit 2 ;;
+    *) echo "usage: scripts/record.sh orm-query-lexer|orm-query-expr|orm-models|orm-parser-result|orm-cache-entries|orm-cache-php-files|orm-query-models" >&2; exit 2 ;;
 esac
