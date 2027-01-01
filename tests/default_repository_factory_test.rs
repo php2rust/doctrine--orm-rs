@@ -17,7 +17,9 @@
 
 use std::sync::Arc;
 
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
+use php2rs_doctrine_orm::entity_repository::EntityRepository;
 use php2rs_doctrine_orm::mapping::{ClassMetadata, ClassMetadataInfo};
 use php2rs_doctrine_orm::repository::{DefaultRepositoryFactory, RepositoryFactory};
 use php2rs_doctrine_persistence::mapping::AbstractClassMetadataFactory;
@@ -56,8 +58,7 @@ fn create_entity_manager(metadata: ClassMetadataInfo) -> Arc<dyn EntityManagerIn
 
 #[tokio::test]
 async fn registered_repository_methods_follow_inheritance_and_override_magic_calls() {
-    use php2rs_compatibility_tools::value::Value;
-    use php2rs_doctrine_orm::entity_repository::{EntityRepository, register_repository_method};
+    use php2rs_doctrine_orm::entity_repository::register_repository_method;
     use php2rs_doctrine_persistence::php_reflection::{ClassInfo, register_class};
 
     const PARENT: &str = "Tests\\RepositoryDispatchParent";
@@ -95,6 +96,65 @@ async fn registered_repository_methods_follow_inheritance_and_override_magic_cal
     assert_eq!(
         repository.call("missing", vec![]).await.unwrap_err().class,
         "BadMethodCallException"
+    );
+}
+
+/// An object of an application's class that extends `EntityRepository`.
+#[derive(Debug)]
+struct ApplicationRepository;
+
+impl PhpObject for ApplicationRepository {
+    fn class(&self) -> &'static str {
+        "App\\Repository\\PaymentRepository"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["findByName".to_owned()]
+    }
+
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        Some(Ok(Value::from(format!("{name}({})", arguments.len()))))
+    }
+}
+
+fn application_repository() -> EntityRepository {
+    let em = create_entity_manager(build_class_metadata(SELF));
+    let metadata = Arc::new(ClassMetadata::from_info(build_class_metadata(SELF)));
+    EntityRepository::with_object(&em, metadata, Value::new_object(ApplicationRepository))
+}
+
+#[test]
+fn a_repository_of_an_object_has_its_class() {
+    let repository = application_repository();
+
+    assert!(repository.instance_of("App\\Repository\\PaymentRepository"));
+}
+
+#[tokio::test]
+async fn a_repository_of_an_object_calls_its_methods() {
+    let result = application_repository()
+        .call("findbyname", vec![Value::Int(1)])
+        .await;
+
+    assert_eq!(result.unwrap(), Value::from("findbyname(1)"));
+}
+
+#[tokio::test]
+async fn a_repository_of_an_object_does_not_ask_it_for_a_magic_method() {
+    let result = application_repository()
+        .call("findByMissing", vec![Value::Int(1)])
+        .await;
+
+    assert!(
+        result
+            .unwrap_err()
+            .message
+            .to_string_lossy()
+            .contains("missing")
     );
 }
 
