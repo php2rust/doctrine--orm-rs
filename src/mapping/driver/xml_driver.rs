@@ -25,7 +25,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_compatibility_tools::{dom, value as php_value};
 use php2rs_doctrine_persistence::mapping::ClassMetadata as PersistenceClassMetadata;
 use php2rs_doctrine_persistence::mapping::driver::{
-    FileDriver, FileDriverImpl, FileDriverLocator, FileLocator, SymfonyFileLocator,
+    FileDriver, FileDriverImpl, FileDriverLocator, FileLocator, SymfonyFileLocator, files,
 };
 use php2rs_doctrine_persistence::php_reflection::{self, ReflectionClass};
 
@@ -830,7 +830,7 @@ impl XmlDriver {
     /// `doLoadMappingFile()`.
     fn do_load_mapping_file(&self, file: &str) -> Result<Vec<(String, XmlElement)>, Thrown> {
         self.validate_mapping(file)?;
-        let source = std::fs::read(file).map_err(|e| {
+        let source = files::read(file).map_err(|e| {
             Thrown::new(
                 "ErrorException",
                 format!("file_get_contents({file}): Failed to open stream: {e}"),
@@ -895,7 +895,7 @@ impl XmlDriver {
 
         // `$document->load($file)`; what does not load leaves an empty
         // document, which the schema rejects.
-        let source = std::fs::read(file).unwrap_or_default();
+        let source = files::read(file).unwrap_or_default();
         let loaded = dom::load_xml(&source, LoadOptions::default()).ok();
         let Some(document) = loaded.and_then(|loaded| loaded.document) else {
             return Err(mapping_exception::from_lib_xml_errors(&[]));
