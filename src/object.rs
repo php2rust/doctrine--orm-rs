@@ -1060,13 +1060,45 @@ pub fn void_method(
     Arc::new(move |this, call| body(this, call).map(|()| Value::Null))
 }
 
-static METHODS: RwLock<Vec<(String, String, MethodBody)>> = RwLock::new(Vec::new());
+/// The bodies of the methods, by class. A lookup is done for each call of a
+/// method, and an application has thousands of methods.
+#[derive(Default)]
+struct Methods {
+    /// The methods of a class, by its name in lower case. Each list has the
+    /// order of the registration.
+    by_class: HashMap<String, Vec<(String, MethodBody)>>,
+}
+
+impl Methods {
+    /// The methods that `class` itself declares.
+    fn of(&self, class: &str) -> &[(String, MethodBody)] {
+        // A name of a usual length takes no memory.
+        let mut buffer = [0; 128];
+        let methods = match buffer.get_mut(..class.len()) {
+            Some(lower) => {
+                lower.copy_from_slice(class.as_bytes());
+                lower.make_ascii_lowercase();
+                str::from_utf8(lower)
+                    .ok()
+                    .and_then(|lower| self.by_class.get(lower))
+            }
+            None => self.by_class.get(&class.to_ascii_lowercase()),
+        };
+        methods.map_or(&[], Vec::as_slice)
+    }
+}
+
+static METHODS: LazyLock<RwLock<Methods>> = LazyLock::new(RwLock::default);
 
 /// Declares the body of `$class::$method()`.
 pub fn register_method(class: &str, method: &str, body: MethodBody) {
     let mut methods = METHODS.write().ignore_poison();
-    methods.retain(|(c, m, _)| !(c == class && m.eq_ignore_ascii_case(method)));
-    methods.push((class.to_owned(), method.to_owned(), body));
+    let methods = methods
+        .by_class
+        .entry(class.to_ascii_lowercase())
+        .or_default();
+    methods.retain(|(m, _)| !m.eq_ignore_ascii_case(method));
+    methods.push((method.to_owned(), body));
 }
 
 /// The body of `$class::$method()`, looked up through the parent classes
@@ -1076,9 +1108,10 @@ pub fn find_method(class: &str, method: &str) -> Option<MethodBody> {
     let mut current = Some(Cow::Borrowed(class));
     let mut depth = 0;
     while let Some(name) = current {
-        if let Some((_, _, body)) = methods
+        if let Some((_, body)) = methods
+            .of(&name)
             .iter()
-            .find(|(c, m, _)| m.eq_ignore_ascii_case(method) && c.eq_ignore_ascii_case(&name))
+            .find(|(m, _)| m.eq_ignore_ascii_case(method))
         {
             return Some(body.clone());
         }
@@ -1103,10 +1136,7 @@ fn public_methods(class: &str) -> Vec<String> {
     let mut depth = 0;
     while let Some(name) = current {
         let info = php_reflection::class_info(&name);
-        for (_, method, _) in methods
-            .iter()
-            .filter(|(c, ..)| c.eq_ignore_ascii_case(&name))
-        {
+        for (method, _) in methods.of(&name) {
             if seen.iter().any(|s| s.eq_ignore_ascii_case(method)) {
                 continue;
             }

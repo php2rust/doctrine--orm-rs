@@ -545,6 +545,7 @@ mod many_to_one_association_mapping_test;
 mod mapped_superclass_test;
 mod mapping_describe_command_test;
 mod metadata_filter_test;
+mod method_table_test;
 mod naming_strategy_test;
 mod native_query_test;
 mod new_operator_test;
