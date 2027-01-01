@@ -55,6 +55,7 @@ pub struct EntityRepository {
     em: Weak<dyn EntityManagerInterface>,
     class: Arc<ClassMetadata>,
     repository_class: String,
+    object: Option<Value>,
 }
 
 impl fmt::Debug for EntityRepository {
@@ -88,7 +89,31 @@ impl EntityRepository {
             em: Arc::downgrade(em),
             class,
             repository_class,
+            object: None,
         }
+    }
+
+    /// The repository that `object` is: an object of an application's own
+    /// class that extends `EntityRepository`, such as a repository service.
+    /// Its methods answer a [`call`](Self::call).
+    ///
+    /// The finders of this type ([`Self::find_by`] and the others) are those
+    /// of `EntityRepository`: a caller that needs one which the class
+    /// replaces calls it by name on [`Self::get_object`].
+    pub fn with_object(
+        em: &Arc<dyn EntityManagerInterface>,
+        class: Arc<ClassMetadata>,
+        object: Value,
+    ) -> Self {
+        let mut repository = Self::with_class(em, class, object.debug_type());
+        repository.object = Some(object);
+        repository
+    }
+
+    /// The application's own object of this repository
+    /// ([`Self::with_object`]).
+    pub const fn get_object(&self) -> Option<&Value> {
+        self.object.as_ref()
     }
 
     /// The class of the repository (`get_class($repository)`).
@@ -225,6 +250,9 @@ impl EntityRepository {
         if let Some(implementation) = implementation {
             return implementation(self, arguments).await;
         }
+        if let Some(result) = self.call_object(method, &arguments) {
+            return result;
+        }
         if let Some(by) = method.strip_prefix("findBy") {
             return self.resolve_magic_call("findBy", by, arguments).await;
         }
@@ -241,6 +269,17 @@ impl EntityRepository {
             ),
             0,
         ))
+    }
+
+    /// A method that the class of the application's object has; `None` for
+    /// one that only `__call()` answers.
+    fn call_object(&self, method: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let object = self.object.as_ref()?.as_object()?;
+        let mut methods = object.methods().into_iter();
+        methods
+            .any(|name| name.eq_ignore_ascii_case(method))
+            .then(|| object.call_method(method, arguments))
+            .flatten()
     }
 
     fn get_entity_name(&self) -> &str {
