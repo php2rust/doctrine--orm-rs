@@ -13,6 +13,8 @@
 )]
 
 use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::date::{DateTimeImmutable, DateTimeZone};
@@ -32,7 +34,10 @@ use psr_cache::{CacheItemInterface, CacheItemPoolInterface};
 use symfony_cache::{ArrayAdapter, DefaultMarshaller, MarshallerInterface};
 
 use crate::orm;
-use crate::pool::file_pool;
+use crate::pool::{file_pool, php_file_pool};
+
+/// A pool over a directory and a namespace.
+type Pool = fn(&str, &str) -> Arc<dyn CacheItemPool>;
 
 const NS: &str = "Doctrine\\Tests\\Models\\";
 
@@ -113,6 +118,31 @@ fn values() -> Vec<(&'static str, PoolValue)> {
             ]),
         ),
     ]
+}
+
+/// The files of a `PhpFilesAdapter` are those of PHP
+/// (`tests/data/cache_php_files.json`, from
+/// `oracle/recorders/orm_cache_php_files.php`).
+#[test]
+fn the_php_files_are_those_of_php() {
+    let data: serde_json::Value =
+        serde_json::from_str(include_str!("data/cache_php_files.json")).unwrap();
+    for (name, value) in values() {
+        let directory = format!("{}-php-{name}", directory());
+        let pool = php_file_pool(&directory, "");
+        assert!(pool.save(pool.get_item(name).unwrap().set(value)), "{name}");
+
+        assert_eq!(data[name], only_file(Path::new(&directory)), "{name}");
+    }
+}
+
+/// The text of the only file under `directory`.
+fn only_file(directory: &Path) -> String {
+    let mut path = directory.to_path_buf();
+    while path.is_dir() {
+        path = fs::read_dir(&path).unwrap().next().unwrap().unwrap().path();
+    }
+    fs::read_to_string(path).unwrap()
 }
 
 fn recorded(name: &str) -> Vec<u8> {
@@ -216,8 +246,7 @@ impl MappingDriver for NoDriver {
 
 /// Associations with an order, inheritance, a sequence, embedded classes
 /// and a second-level cache.
-#[test]
-fn a_second_process_reads_the_metadata() {
+fn a_second_process_reads_the_metadata(kind: &str, pool: Pool) {
     let classes = [
         "Cache\\City",
         "Cache\\Attraction",
@@ -232,7 +261,7 @@ fn a_second_process_reads_the_metadata() {
     ]
     .map(|class| format!("{NS}{class}"));
     let first = orm::entity_manager_with(orm::connection(), |config| {
-        config.set_metadata_cache(file_pool(&directory(), "metadata"));
+        config.set_metadata_cache(pool(&format!("{}-{kind}", directory()), "metadata"));
     });
     let mut serialized = HashMap::new();
     for class in &classes {
@@ -243,7 +272,7 @@ fn a_second_process_reads_the_metadata() {
     assert!(serialized.len() > 8, "{:?}", serialized.keys());
 
     let second = orm::entity_manager_with(orm::connection(), |config| {
-        config.set_metadata_cache(file_pool(&directory(), "metadata"));
+        config.set_metadata_cache(pool(&format!("{}-{kind}", directory()), "metadata"));
         config.set_metadata_driver_impl(Arc::new(NoDriver));
     });
     for (class, expected) in serialized {
@@ -254,12 +283,11 @@ fn a_second_process_reads_the_metadata() {
 
 /// The metadata, the parsed query and the result of the first entity
 /// manager serve the second one, whose database has no tables.
-#[tokio::test]
-async fn a_second_process_reads_the_query_and_its_result() {
+async fn a_second_process_reads_the_query_and_its_result(kind: &str, pool: Pool) {
     let tag = format!("{NS}CMS\\CmsTag");
     let dql = format!("SELECT t FROM {tag} t WHERE t.name = 'Ann'");
     let configure = |config: &mut php2rs_doctrine_orm::configuration::Configuration| {
-        let pool = file_pool(&directory(), "query");
+        let pool = pool(&format!("{}-{kind}", directory()), "query");
         config.set_metadata_cache(Arc::clone(&pool));
         config.set_query_cache(Arc::clone(&pool));
         config.set_result_cache(pool);
@@ -299,4 +327,24 @@ async fn a_second_process_reads_the_query_and_its_result() {
         panic!("not one tag: {tags:?}");
     };
     assert_eq!(Value::from("Ann"), orm::get(tag, "name"));
+}
+
+#[test]
+fn a_second_process_reads_the_metadata_of_files() {
+    a_second_process_reads_the_metadata("files", file_pool);
+}
+
+#[test]
+fn a_second_process_reads_the_metadata_of_php_files() {
+    a_second_process_reads_the_metadata("php-files", php_file_pool);
+}
+
+#[tokio::test]
+async fn a_second_process_reads_the_query_of_files() {
+    a_second_process_reads_the_query_and_its_result("files", file_pool).await;
+}
+
+#[tokio::test]
+async fn a_second_process_reads_the_query_of_php_files() {
+    a_second_process_reads_the_query_and_its_result("php-files", php_file_pool).await;
 }

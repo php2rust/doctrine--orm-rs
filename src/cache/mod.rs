@@ -12,6 +12,8 @@ pub mod collection_persister;
 pub mod configuration;
 mod default_cache;
 pub mod exception;
+#[cfg(feature = "symfony-cache")]
+mod exported_classes;
 pub mod factory;
 pub mod hydrator;
 mod lock;

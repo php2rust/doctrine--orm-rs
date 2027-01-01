@@ -35,6 +35,7 @@ pub fn new_pool() -> Arc<dyn CacheItemPool> {
 #[cfg(feature = "symfony-cache")]
 pub fn file_pool(directory: &str, namespace: &str) -> Arc<dyn CacheItemPool> {
     use php2rs_compatibility_tools::value::object::GenericObject;
+    use php2rs_doctrine_orm::cache::SymfonyPool;
 
     // The tests' own entry class, which PHP's autoloader finds.
     const MOCK: &str = "Doctrine\\Tests\\Mocks\\CacheEntryMock";
@@ -49,7 +50,20 @@ pub fn file_pool(directory: &str, namespace: &str) -> Arc<dyn CacheItemPool> {
         None,
     )
     .unwrap();
-    Arc::new(php2rs_doctrine_orm::cache::SymfonyPool::new(Arc::new(
-        adapter,
-    )))
+    Arc::new(SymfonyPool::new(Arc::new(adapter)))
+}
+
+/// A pool of PHP files, as `cache.system` of a Symfony application.
+#[cfg(feature = "symfony-cache")]
+pub fn php_file_pool(directory: &str, namespace: &str) -> Arc<dyn CacheItemPool> {
+    use php2rs_doctrine_orm::cache::SymfonyPool;
+
+    let adapter = symfony_cache::PhpFilesAdapter::create(
+        namespace.as_bytes(),
+        0,
+        Some(directory.as_bytes()),
+        false,
+    )
+    .unwrap();
+    Arc::new(SymfonyPool::new(Arc::new(adapter)))
 }

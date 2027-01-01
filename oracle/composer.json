@@ -1,0 +1,13 @@
+{
+    "description": "The packages of orm_cache_php_files.php",
+    "require": {
+        "doctrine/dbal": "^4.4",
+        "doctrine/orm": "^3.6",
+        "symfony/cache": "^8.0",
+        "symfony/var-exporter": "^8.0"
+    },
+    "config": {
+        "vendor-dir": "../upstream/oracle-vendor",
+        "lock": false
+    }
+}

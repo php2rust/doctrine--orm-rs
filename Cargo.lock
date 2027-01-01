@@ -1806,7 +1806,7 @@ dependencies = [
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#c5488436f5280da1480929e294b0b9fddb9920f6"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#43b01b51a14a528cfedc98b2121029de613cb246"
 dependencies = [
  "crc32fast",
  "fancy-regex 0.22.0",
@@ -1830,7 +1830,7 @@ dependencies = [
 [[package]]
 name = "php2rs-doctrine-collections"
 version = "0.1.0+3.1.1"
-source = "git+https://github.com/php2rust/doctrine--collections-rs?branch=main#92b5eeda31b99b2a830f9dc8d545a20a092aa640"
+source = "git+https://github.com/php2rust/doctrine--collections-rs?branch=main#252f8beb2e4cbdf4630b37892834caa563f400bb"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-doctrine-deprecations",
@@ -1909,6 +1909,7 @@ dependencies = [
  "php2rs-php-fig-cache",
  "php2rs-rustfony-cache",
  "php2rs-rustfony-console",
+ "php2rs-rustfony-var-exporter",
  "serde_json",
  "sha1 0.11.0",
  "tokio",

@@ -8,7 +8,8 @@
 //!
 //! The adapter's marshaller builds the objects again:
 //! [`SymfonyPool::new`] declares their classes and the enum
-//! `SortDirection` to it. An application declares the enums and classes
+//! `SortDirection` to it, and to the exporter of the pools that write PHP
+//! files. An application declares the enums and classes
 //! of its own column values with
 //! `symfony_cache::marshaller::register_enum()` and `register_class()`;
 //! without that such an entry is a miss, as in PHP for a class that it
@@ -26,7 +27,7 @@ use symfony_cache::AdapterInterface;
 use symfony_cache::marshaller::{PhpException, register_class, register_enum};
 
 use super::pool::{CacheItem, CacheItemPool};
-use super::serialization;
+use super::{exported_classes, serialization};
 use crate::query::SortDirection;
 
 fn register_classes() {
@@ -47,6 +48,7 @@ fn register_classes() {
             }),
         );
         register_enum(SortDirection::CLASS, SortDirection::enum_cases());
+        exported_classes::register();
     });
 }
 

@@ -23,7 +23,7 @@
 use std::sync::Arc;
 
 use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, ecommerce_product};
-use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::object::{Closure, StdClass};
 use php2rs_compatibility_tools::value::serialize::Classes;
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject as _, Value};
 use php2rs_doctrine_collections::ArrayCollection;
@@ -478,4 +478,31 @@ async fn call_methods_of_the_collection_by_name() {
             .class,
         "TypeError"
     );
+}
+
+/// The methods that take a closure, called by their name as an entity
+/// calls them; the closure may read the collection.
+#[tokio::test]
+async fn a_closure_of_the_application_can_read_the_collection() {
+    let test = set_up().await;
+    test.collection.set_initialized(true);
+    for name in ["a", "b"] {
+        test.collection
+            .add(Value::Object(ecommerce_product(name)))
+            .unwrap();
+    }
+    let collection: Value = Value::Object(Arc::clone(&test.collection) as Object);
+    let call = |value: &Value, name: &str, arguments: &[Value]| {
+        let object = value.as_object().unwrap();
+        object.call_method(name, arguments).unwrap().unwrap()
+    };
+    let shared = collection.clone();
+    let is_first = Closure::throwing_object(move |arguments| {
+        let first = call(&shared, "first", &[]);
+        Ok(Value::from(first == arguments[0]))
+    });
+
+    let filtered = call(&collection, "filter", &[is_first]);
+
+    assert_eq!(Value::from(1), call(&filtered, "count", &[]));
 }
