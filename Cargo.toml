@@ -65,7 +65,7 @@ pdo_pgsql = ["php2rs-doctrine-dbal/pdo_pgsql"]
 pgsql = ["php2rs-doctrine-dbal/pgsql"]
 
 [dev-dependencies]
-php2rs-compatibility-tools = { workspace = true, features = ["regex", "value", "vectors"] }
+php2rs-compatibility-tools = { workspace = true, features = ["embedded-files", "regex", "value", "vectors"] }
 psr-cache = { workspace = true }
 symfony-cache = { workspace = true }
 serde_json = "1.0.154"

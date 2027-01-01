@@ -21,6 +21,7 @@ use mapping_driver_test_case::{
     configuration, create_class_metadata, create_class_metadata_factory,
     create_class_metadata_with, model, ns, text,
 };
+use php2rs_compatibility_tools::embedded_files::embed;
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::Value;
 use php2rs_compatibility_tools::value::vectors::phpunit_equals;
@@ -709,4 +710,22 @@ fn testXmlCustomForeignKeyNames() {
 #[tokio::test]
 async fn testMappedSuperclassWithRepository() {
     mapping_driver_test_case::testMappedSuperclassWithRepository().await;
+}
+
+/// No upstream test: a converted application has the mapping files of its
+/// bundles in the program.
+#[test]
+fn mapping_file_inside_the_program_is_loaded() {
+    models::register();
+    let name = "Doctrine.Tests.Models.DDC869.DDC869Payment.dcm.xml";
+    let contents = std::fs::read(format!("{}/{name}", mapping_dir("xml"))).unwrap();
+    embed(&format!("acme/mapping/{name}"), &contents);
+    let driver = XmlDriver::create("vendor://acme/mapping", DEFAULT_FILE_EXTENSION, true);
+
+    let class_name = model("DDC869\\DDC869Payment");
+
+    assert_eq!(
+        load_metadata(load_driver().as_ref(), &class_name).field_names,
+        load_metadata(&driver, &class_name).field_names
+    );
 }
