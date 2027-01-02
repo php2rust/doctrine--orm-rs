@@ -32,7 +32,8 @@ pub use crate::query::context::{
 };
 use crate::query::exec::{SqlExecutor, SqlStatements};
 use crate::query::{
-    Parameter, ParameterTypeInferer, Parser, ParserResult, SharedParserResult, query_exception,
+    Parameter, ParameterTypeInferer, Parser, ParserResult, SharedParserResult, hydration_mode_name,
+    query_exception,
 };
 
 /// `md5($data)`.
@@ -335,7 +336,7 @@ impl Query {
             "{}{hints:?}&platform={}{filters}{first_and_max_result}&hydrationMode={}&types={types}DOCTRINE_QUERY_CACHE_SALT",
             self.get_dql().unwrap_or_default(),
             em.get_platform().class(),
-            self.state.get_hydration_mode(),
+            hydration_mode_name(self.state.get_hydration_mode()),
         );
         md5_hex(key.as_bytes())
     }

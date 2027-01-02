@@ -930,6 +930,57 @@ fn order_criteria_by_association(criteria: &mut Criteria, association: &Associat
     criteria.order_by(orderings);
 }
 
+/// The methods that only this collection has.
+const OWN_METHODS: [&str; 11] = [
+    "isInitialized",
+    "setInitialized",
+    "initialize",
+    "getOwner",
+    "isDirty",
+    "setDirty",
+    "takeSnapshot",
+    "getSnapshot",
+    "getDeleteDiff",
+    "getInsertDiff",
+    "unwrap",
+];
+
+impl PersistentCollection {
+    /// `$collection->$name(...$arguments)` for [`OWN_METHODS`].
+    fn call_own_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        let method = OWN_METHODS
+            .into_iter()
+            .find(|method| method.eq_ignore_ascii_case(name))?;
+        let flag = || arguments.first().is_some_and(Value::is_truthy);
+        Some(Ok(match method {
+            "isInitialized" => self.is_initialized().into(),
+            "setInitialized" => {
+                self.set_initialized(flag());
+                Value::Null
+            }
+            "initialize" => {
+                let initialized = self.this().and_then(|this| run_now(this.initialize()));
+                return Some(initialized.map(|()| Value::Null));
+            }
+            "getOwner" => self.get_owner().map_or(Value::Null, Value::Object),
+            "isDirty" => self.is_dirty().into(),
+            "setDirty" => {
+                self.set_dirty(flag());
+                Value::Null
+            }
+            "takeSnapshot" => {
+                self.take_snapshot();
+                Value::Null
+            }
+            "getSnapshot" => self.get_snapshot().into(),
+            "getDeleteDiff" => PhpArray::list(self.get_delete_diff()).into(),
+            "getInsertDiff" => PhpArray::list(self.get_insert_diff()).into(),
+            "unwrap" => Value::Object(ArrayCollectionObject::new(self.unwrap())),
+            _ => return None,
+        }))
+    }
+}
+
 impl PhpObject for PersistentCollection {
     fn class(&self) -> &str {
         CLASS
@@ -1013,11 +1064,15 @@ impl PhpObject for PersistentCollection {
     }
 
     fn methods(&self) -> Vec<String> {
-        METHODS.map(str::to_owned).into()
+        let methods = METHODS.iter().chain(&OWN_METHODS);
+        methods.map(|&method| method.to_owned()).collect()
     }
 
     /// `$collection->$name(...$arguments)`, which loads it when it must.
     fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        if let Some(result) = self.call_own_method(name, arguments) {
+            return Some(result);
+        }
         let call = MethodCall::new(CLASS, name, arguments)?;
         Some(call.and_then(|call| {
             let mut collection = CollectionRef::Persistent(self.this()?);

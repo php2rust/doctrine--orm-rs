@@ -461,6 +461,18 @@ async fn call_methods_of_the_collection_by_name() {
     assert!(collection.methods().iter().any(|name| name == "isEmpty"));
     let call = |name: &str, arguments: &[Value]| collection.call_method(name, arguments).unwrap();
 
+    assert!(
+        collection
+            .methods()
+            .iter()
+            .any(|name| name == "isInitialized")
+    );
+    assert_eq!(call("isInitialized", &[]).unwrap(), Value::Bool(false));
+    call("initialize", &[]).unwrap();
+    assert_eq!(call("isInitialized", &[]).unwrap(), Value::Bool(true));
+    assert_eq!(call("isDirty", &[]).unwrap(), Value::Bool(false));
+    let snapshot = call("getSnapshot", &[]).unwrap();
+    assert!(matches!(snapshot, Value::Array(snapshot) if snapshot.len() == 1));
     assert_eq!(call("count", &[]).unwrap(), Value::Int(1));
     assert_eq!(call("isEmpty", &[]).unwrap(), Value::Bool(false));
     let first = call("first", &[]).unwrap();
