@@ -52,6 +52,8 @@ pub use region::{
 };
 #[cfg(feature = "symfony-cache")]
 pub use symfony_pool::SymfonyPool;
+#[cfg(feature = "symfony-cache")]
+pub(crate) use symfony_pool::register_object_class;
 #[cfg(any(feature = "memcached", feature = "redis"))]
 pub(crate) use symfony_pool::thrown as symfony_pool_thrown;
 

@@ -30,16 +30,28 @@ use super::pool::{CacheItem, CacheItemPool};
 use super::{exported_classes, serialization};
 use crate::query::SortDirection;
 
+fn register_generic_class(class: &str) {
+    let name = class.to_owned();
+    register_class(
+        class,
+        Arc::new(move |properties: PhpArray| -> Object {
+            Arc::new(GenericObject::new(name.as_str(), properties))
+        }),
+    );
+}
+
+/// Declares a class of an object that the ORM's cached objects hold, such as
+/// an application's id generator.
+pub(crate) fn register_object_class(class: &str) {
+    register_generic_class(class);
+    exported_classes::register_class(class);
+}
+
 fn register_classes() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         for class in serialization::classes() {
-            register_class(
-                class,
-                Arc::new(move |properties: PhpArray| -> Object {
-                    Arc::new(GenericObject::new(class, properties))
-                }),
-            );
+            register_generic_class(class);
         }
         register_class(
             serialization::ASSOCIATION_ENTRY,
@@ -153,5 +165,125 @@ impl CacheItemPool for SymfonyPool {
             item.expires_after(Some(Ttl::Seconds(seconds)));
         }
         self.adapter.save(&item)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use php2rs_compatibility_tools::value::value::new_object;
+    use php2rs_compatibility_tools::value::{Key, Value, php_array};
+    use symfony_cache::{FilesystemAdapter, PhpFilesAdapter};
+
+    use super::*;
+    use crate::cache::pool::{MetadataCacheValue, PoolValue};
+    use crate::entity_manager_interface::EntityManagerInterface;
+    use crate::id::{AbstractIdGenerator, IdGenerator, register_serialized_generator};
+    use crate::mapping::ClassMetadata;
+
+    const PREFIX_GENERATOR: &str = "App\\PrefixGenerator";
+    const PREFIX: &str = "App\\Prefix";
+
+    /// An application's generator with a private property, an object:
+    ///
+    /// ```php
+    /// final class PrefixGenerator extends AbstractIdGenerator
+    /// {
+    ///     public function __construct(private Prefix $prefix) {}
+    /// }
+    /// ```
+    struct PrefixGenerator {
+        /// `None` for a generator that cannot be serialized.
+        prefix: Option<String>,
+    }
+
+    impl PrefixGenerator {
+        fn restore(properties: &PhpArray) -> Option<Arc<dyn AbstractIdGenerator>> {
+            let prefix = properties.get(&Key::from(format!("\0{PREFIX_GENERATOR}\0prefix")))?;
+            let text = prefix.as_object()?.property(b"text")?.to_php_string()?;
+            let prefix = Some(text.to_string_lossy().into_owned());
+            Some(Arc::new(Self { prefix }))
+        }
+    }
+
+    impl AbstractIdGenerator for PrefixGenerator {
+        fn generate_id(
+            &self,
+            _: &dyn EntityManagerInterface,
+            _: Option<&Object>,
+        ) -> Result<Value, Thrown> {
+            Ok(self.prefix.as_deref().unwrap_or_default().into())
+        }
+
+        fn serialized_properties(&self) -> Option<PhpArray> {
+            let prefix = self.prefix.as_deref()?;
+            let prefix = new_object(GenericObject::new(PREFIX, php_array!["text" => prefix]));
+            let mut properties = PhpArray::new();
+            properties.insert(
+                format!("\0{PREFIX_GENERATOR}\0prefix"),
+                Value::Object(prefix),
+            );
+            Some(properties)
+        }
+    }
+
+    type Adapter = Arc<dyn AdapterInterface>;
+
+    fn files(directory: &str) -> Adapter {
+        let adapter = FilesystemAdapter::create(b"", 0, Some(directory.as_bytes()), None);
+        Arc::new(adapter.unwrap())
+    }
+
+    fn php_files(directory: &str) -> Adapter {
+        let adapter = PhpFilesAdapter::create(b"", 0, Some(directory.as_bytes()), false);
+        Arc::new(adapter.unwrap())
+    }
+
+    /// Saves the metadata of an entity whose generator a container made, and
+    /// gives the prefix of the generator that a second pool over the same
+    /// files has; `None` when the first pool did not save the metadata.
+    fn cached_prefix(name: &str, pool: fn(&str) -> Adapter, prefix: Option<&str>) -> Option<Value> {
+        register_serialized_generator(PREFIX_GENERATOR, &[PREFIX], PrefixGenerator::restore);
+        let directory = std::env::temp_dir().join(format!("orm-{name}-{}", std::process::id()));
+        let pool = || SymfonyPool::new(pool(&directory.to_string_lossy()));
+        let generator = PrefixGenerator {
+            prefix: prefix.map(str::to_owned),
+        };
+        let metadata = ClassMetadata::new("App\\Coupon", None, None);
+        metadata
+            .write()
+            .set_id_generator(IdGenerator::custom(PREFIX_GENERATOR, Arc::new(generator)));
+
+        let first = pool();
+        let item = first.get_item("coupon").unwrap();
+        let value = PoolValue::object(MetadataCacheValue::new(metadata));
+        let is_saved = first.save(item.set(value));
+        let item = pool().get_item("coupon").unwrap();
+        let _ = std::fs::remove_dir_all(&directory);
+
+        let value = is_saved.then(|| item.get().cloned())??;
+        let metadata = value.downcast_ref::<MetadataCacheValue>()?.metadata()?;
+        let generator = metadata.read().id_generator.clone()?.custom_instance()?;
+        let properties = generator.serialized_properties()?;
+        let (_, prefix) = properties.iter().next()?;
+        prefix.as_object()?.property(b"text")
+    }
+
+    #[test]
+    fn files_keep_the_generator_of_an_application() {
+        let found = cached_prefix("generator-files", files, Some("files"));
+
+        assert_eq!(found, Some("files".into()));
+    }
+
+    #[test]
+    fn php_files_keep_the_generator_of_an_application() {
+        let found = cached_prefix("generator-php-files", php_files, Some("php"));
+
+        assert_eq!(found, Some("php".into()));
+    }
+
+    #[test]
+    fn metadata_with_a_generator_that_refuses_it_is_not_saved() {
+        assert_eq!(cached_prefix("generator-refused", php_files, None), None);
     }
 }
