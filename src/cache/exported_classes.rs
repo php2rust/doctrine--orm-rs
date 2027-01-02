@@ -26,17 +26,26 @@ const CACHE_KEY: &str = "Doctrine\\ORM\\Cache\\CacheKey";
 const SQL_EXECUTOR: &str = "Doctrine\\ORM\\Query\\Exec\\AbstractSqlExecutor";
 const SEQUENCE_GENERATOR: &str = "Doctrine\\ORM\\Id\\SequenceGenerator";
 
+/// Declares a class whose objects come back with their class and properties.
+pub(super) fn register_class(class: &str) {
+    let (described, built) = (class.to_owned(), class.to_owned());
+    deep_clone::register_class(
+        class,
+        Arc::new(move |object: &Object| {
+            let is_refused = object.serialize_exception().is_some();
+            (!is_refused).then(|| state(&described, &object.properties()))
+        }),
+        Arc::new(move |restored: Restored| {
+            let properties = properties(restored)?;
+            Ok(Arc::new(GenericObject::new(built.as_str(), properties)))
+        }),
+    );
+}
+
 /// Declares the classes and the enum of the cached objects.
 pub(super) fn register() {
     for class in serialization::classes() {
-        deep_clone::register_class(
-            class,
-            Arc::new(move |object: &Object| Some(state(class, &object.properties()))),
-            Arc::new(move |restored: Restored| {
-                let properties = properties(restored)?;
-                Ok(Arc::new(GenericObject::new(class, properties)))
-            }),
-        );
+        register_class(class);
     }
     let class = serialization::ASSOCIATION_ENTRY;
     deep_clone::register_class(

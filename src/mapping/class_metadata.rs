@@ -2229,6 +2229,7 @@ fn strings_value(strings: &[String]) -> Value {
 struct IdGeneratorState {
     generator: IdGenerator,
     properties: PhpArray,
+    is_serializable: bool,
 }
 
 impl PhpObject for IdGeneratorState {
@@ -2244,6 +2245,13 @@ impl PhpObject for IdGeneratorState {
         let class = class.trim_start_matches('\\');
         class.eq_ignore_ascii_case(ABSTRACT_ID_GENERATOR)
             || class.eq_ignore_ascii_case(self.class())
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        (!self.is_serializable).then(|| {
+            let message = format!("Serialization of '{}' is not allowed", self.class());
+            Thrown::new("Exception", message, 0)
+        })
     }
 
     fn methods(&self) -> Vec<String> {
@@ -2271,9 +2279,20 @@ impl IdGenerator {
             properties.insert("allocationSize", Value::Int(*allocation_size));
             properties.insert("sequenceName", Value::from(sequence_name.as_str()));
         }
+        let mut is_serializable = true;
+        if let Self::Custom {
+            instance: Some(generator),
+            ..
+        } = self
+        {
+            let custom = generator.instance().serialized_properties();
+            is_serializable = custom.is_some();
+            properties = custom.unwrap_or_default();
+        }
         Value::Object(Arc::new(IdGeneratorState {
             generator: self.clone(),
             properties,
+            is_serializable,
         }))
     }
 
@@ -2293,7 +2312,7 @@ impl IdGenerator {
                 allocation_size: int_of(pv::get(&properties, "allocationSize")).unwrap_or(0),
             }
         } else {
-            Self::new_custom(class)
+            Self::restored(class, &object.properties())
         }
     }
 }
@@ -2652,7 +2671,9 @@ impl ClassMetadata {
     /// naming strategy and typed field mapper (PHP leaves them
     /// uninitialized).
     pub fn unserialize(data: &[u8]) -> Result<Self, Thrown> {
-        let classes: Vec<&str> = Self::serialized_classes().collect();
+        let generators = crate::id::serialized_generator_classes();
+        let mut classes: Vec<&str> = Self::serialized_classes().collect();
+        classes.extend(generators.iter().map(String::as_str));
         let not_metadata = || {
             Thrown::new(
                 "TypeError",

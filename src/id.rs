@@ -16,9 +16,9 @@
 //! Upstream: doctrine/orm src/Id/AssignedGenerator.php src/Id/SequenceGenerator.php
 //! Upstream: doctrine/orm src/Id/AbstractIdGenerator.php src/Id/BigIntegerIdentityGenerator.php src/Id/IdentityGenerator.php
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
-use std::sync::{Arc, OnceLock, RwLock};
+use std::sync::{Arc, LazyLock, OnceLock, RwLock};
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::constants::Registry;
@@ -52,6 +52,18 @@ pub trait AbstractIdGenerator: Send + Sync {
     /// after the entity's row is inserted. `false`, as upstream.
     fn is_post_insert_generator(&self) -> bool {
         false
+    }
+
+    /// The properties that `serialize()` writes of the generator, with PHP's
+    /// names (`"\0Class\0name"` for a private one): a metadata cache keeps
+    /// the generator with the metadata of its entity. `None` for a generator
+    /// that cannot be serialized.
+    ///
+    /// The cache makes the generator again with `new $class()`
+    /// ([`register_custom_generator_class`]), or from these properties
+    /// ([`register_serialized_generator`]).
+    fn serialized_properties(&self) -> Option<PhpArray> {
+        Some(PhpArray::new())
     }
 }
 
@@ -196,6 +208,59 @@ pub fn register_custom_generator_class(
         .write()
         .ignore_poison()
         .insert(key(class_name), Arc::new(constructor));
+    SERIALIZED_GENERATORS
+        .write()
+        .ignore_poison()
+        .add_class(class_name);
+}
+
+/// Builds a generator from its serialized properties.
+type Restore = Arc<dyn Fn(&PhpArray) -> Option<Arc<dyn AbstractIdGenerator>> + Send + Sync>;
+
+/// The generators that a metadata cache makes from their properties.
+#[derive(Default)]
+struct SerializedGenerators {
+    restore: HashMap<String, Restore>,
+    /// The names of their classes and of the classes of their properties.
+    classes: BTreeSet<String>,
+}
+
+impl SerializedGenerators {
+    fn add_class(&mut self, class: &str) {
+        let class = class.trim_start_matches('\\');
+        self.classes.insert(class.to_owned());
+        #[cfg(feature = "symfony-cache")]
+        crate::cache::register_object_class(class);
+    }
+}
+
+static SERIALIZED_GENERATORS: LazyLock<RwLock<SerializedGenerators>> =
+    LazyLock::new(Default::default);
+
+/// Registers how a metadata cache makes a generator of `class_name` again.
+///
+/// `restore` takes the
+/// [`serialized_properties()`](AbstractIdGenerator::serialized_properties).
+/// `property_classes` are the classes of the objects in these properties:
+/// they come back with their class and properties only.
+pub fn register_serialized_generator(
+    class_name: &str,
+    property_classes: &[&str],
+    restore: impl Fn(&PhpArray) -> Option<Arc<dyn AbstractIdGenerator>> + Send + Sync + 'static,
+) {
+    let mut generators = SERIALIZED_GENERATORS.write().ignore_poison();
+    generators
+        .restore
+        .insert(key(class_name), Arc::new(restore));
+    for class in property_classes.iter().chain([&class_name]) {
+        generators.add_class(class);
+    }
+}
+
+/// The classes of the registered generators and of their properties.
+pub(crate) fn serialized_generator_classes() -> Vec<String> {
+    let generators = SERIALIZED_GENERATORS.read().ignore_poison();
+    generators.classes.iter().cloned().collect()
 }
 
 /// `new $class()` of a registered custom generator class, or `None` when
@@ -256,6 +321,20 @@ impl IdGenerator {
         let class = class.into();
         let instance = new_custom_generator(&class).map(CustomIdGenerator);
         Self::Custom { class, instance }
+    }
+
+    /// The custom generator that a cache had with these properties.
+    pub(crate) fn restored(class: &str, properties: &PhpArray) -> Self {
+        let restore = SERIALIZED_GENERATORS
+            .read()
+            .ignore_poison()
+            .restore
+            .get(&key(class))
+            .cloned();
+        restore.and_then(|restore| restore(properties)).map_or_else(
+            || Self::new_custom(class),
+            |generator| Self::custom(class, generator),
+        )
     }
 
     /// The custom generator's object: its own, or a new one of its class.
