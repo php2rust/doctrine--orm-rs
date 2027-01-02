@@ -12,7 +12,7 @@
 use std::sync::{Arc, Weak};
 
 use orm::{CMS_MODELS, CMS_USER, add_phonenumber, cms_phonenumber, cms_user_with, get, same_value};
-use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Value, request_objects};
 use php2rs_doctrine_orm::collection_object as coll;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 
@@ -152,4 +152,18 @@ async fn an_entity_is_freed_after_its_last_use() {
     drop(em);
     drop(user);
     assert!(are_freed(&objects).await);
+}
+
+/// Objects that no entity manager knows, such as the services of an
+/// application that are written as PHP classes.
+#[test]
+fn objects_without_an_entity_manager_are_freed_at_the_end_of_the_request() {
+    request_objects::start();
+    let user = cms_user_with("Roman", "romanb", "developer");
+    add_phonenumber(&user, &cms_phonenumber("12345"));
+    let object = Arc::downgrade(&user);
+    drop(user);
+    let during = object.strong_count();
+    request_objects::free();
+    assert_eq!((during, object.strong_count()), (1, 0));
 }
