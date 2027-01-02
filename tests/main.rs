@@ -154,6 +154,7 @@ mod class_metadata_builder_test;
 mod class_metadata_factory_name_test;
 mod class_metadata_factory_test;
 mod class_metadata_load_event_test;
+mod class_metadata_property_test;
 mod class_metadata_test;
 mod class_table_inheritance_second_test;
 mod class_table_inheritance_test;

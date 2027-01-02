@@ -2350,6 +2350,18 @@ impl ClassMetadataInfo {
         self.sleep_value(name)
     }
 
+    /// `$metadata->$name = $value`, such as a listener of
+    /// `loadClassMetadata` does it. It knows the same properties as
+    /// [`property_value()`](Self::property_value); the mappings are the
+    /// objects that it gives, changed or not.
+    ///
+    /// # Errors
+    ///
+    /// The `TypeError` of PHP for a value with another type.
+    pub fn set_property_value(&mut self, name: &str, value: &Value) -> Result<(), Thrown> {
+        self.wake_value(name, value)
+    }
+
     /// A serialized property's value; `None` for an uninitialized one
     /// (`serialize()` leaves it out).
     fn sleep_value(&self, name: &str) -> Option<Value> {
@@ -2406,7 +2418,7 @@ impl ClassMetadataInfo {
         })
     }
 
-    /// Restores a property `unserialize()` read.
+    /// Sets a property, such as one that `unserialize()` read.
     #[allow(clippy::too_many_lines, reason = "one arm per serialized property")]
     fn wake_value(&mut self, name: &str, value: &Value) -> Result<(), Thrown> {
         let c = CLASS;
