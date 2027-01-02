@@ -27,7 +27,9 @@ use std::sync::{Arc, LazyLock, RwLock, Weak};
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::iteration::{PairsIterator, PhpIterator};
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
-use php2rs_compatibility_tools::value::serialize::{Classes, TryConstructor, declare_class};
+use php2rs_compatibility_tools::value::serialize::{
+    Classes, Fill, Instantiate, declare_class_in_two_steps,
+};
 use php2rs_compatibility_tools::value::{
     Key, Object, PhpArray, PhpObject, Thrown, Value, ops, request_objects,
 };
@@ -911,42 +913,57 @@ fn named_properties(properties: &PhpArray, names: &PhpArray) -> PhpArray {
 /// `__unserialize()` gets the unserialized array. In other classes the
 /// properties take the unserialized values, under mangled names too, and
 /// then `__wakeup()` runs; a name that the class does not declare is
-/// dropped. An object that contains itself cannot be read back.
+/// dropped. An object can contain itself, as a parent whose children know
+/// it.
 pub fn allow_unserialize(classes: &mut Classes, class: &str) {
-    classes.allow_with_try(class, unserializer(class));
+    classes.allow_in_two_steps(class, instantiator(class), filler());
 }
 
 /// Makes `class` known to each `unserialize()` that allows all classes.
 ///
 /// In PHP the autoloader finds each class, for example the user in the
-/// session of the security component. The objects are those of [`allow_unserialize`].
+/// session of the security component. The objects are those of
+/// [`allow_unserialize`]. The collections of an entity become known too.
 pub fn declare_unserialize(class: &str) {
-    declare_class(class, unserializer(class));
+    crate::persistent_collection::declare_unserialize();
+    declare_class_in_two_steps(class, instantiator(class), filler());
 }
 
-/// `unserialize()` of one object of `$class`, from its properties.
-fn unserializer(class: &str) -> TryConstructor {
+/// An object of `$class` without its constructor.
+fn instantiator(class: &str) -> Instantiate {
     let name = class.to_owned();
-    Arc::new(move |properties: PhpArray| {
-        let object = EntityObject::instantiate(&name)
-            .ok_or_else(|| php_reflection::class_does_not_exist(&name))?;
-        let data = Value::Array(properties.clone());
-        if let Some(done) = object.magic_call("__unserialize", &[data]) {
-            return done.map(|_| object as Object);
-        }
-        for (key, value) in properties.iter() {
-            let key = match key {
-                Key::Int(i) => i.to_string(),
-                Key::Str(s) => s.to_string_lossy().into_owned(),
-            };
-            let property = key.rsplit('\0').next().unwrap_or_default();
-            object.set(property, value.clone());
-        }
-        if let Some(done) = object.magic_call("__wakeup", &[]) {
-            done?;
-        }
+    Arc::new(move || {
+        let object = EntityObject::instantiate(&name);
+        let object = object.ok_or_else(|| php_reflection::class_does_not_exist(&name))?;
         Ok(object as Object)
     })
+}
+
+fn filler() -> Fill {
+    Arc::new(|object, properties| fill(object, &properties))
+}
+
+/// Gives an unserialized object its properties.
+fn fill(object: &Object, properties: &PhpArray) -> Result<(), Thrown> {
+    let Some(object) = object.downcast_ref::<EntityObject>() else {
+        return Ok(());
+    };
+    let data = Value::Array(properties.clone());
+    if let Some(done) = object.magic_call("__unserialize", &[data]) {
+        return done.map(drop);
+    }
+    for (key, value) in properties.iter() {
+        let key = match key {
+            Key::Int(i) => i.to_string(),
+            Key::Str(s) => s.to_string_lossy().into_owned(),
+        };
+        let property = key.rsplit('\0').next().unwrap_or_default();
+        object.set(property, value.clone());
+    }
+    if let Some(done) = object.magic_call("__wakeup", &[]) {
+        done?;
+    }
+    Ok(())
 }
 
 /// The body of a `get` hook: it gets `$this`.

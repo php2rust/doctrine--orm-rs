@@ -23,12 +23,14 @@
 use std::sync::Arc;
 
 use orm::{ECOMMERCE_CART, ECOMMERCE_MODELS, ECOMMERCE_PRODUCT, ecommerce_cart, ecommerce_product};
+use php2rs_compatibility_tools::value::constants::Registry;
 use php2rs_compatibility_tools::value::object::{Closure, StdClass};
-use php2rs_compatibility_tools::value::serialize::Classes;
+use php2rs_compatibility_tools::value::serialize::{Classes, Unserializer, serialize};
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject as _, Value};
 use php2rs_doctrine_collections::ArrayCollection;
+use php2rs_doctrine_orm::collection_object::downcast;
 use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
-use php2rs_doctrine_orm::persistent_collection::PersistentCollection;
+use php2rs_doctrine_orm::persistent_collection::{PersistentCollection, declare_unserialize};
 
 use crate::orm;
 use crate::unit_of_work_mock::UnitOfWorkMock;
@@ -335,6 +337,36 @@ async fn testItCanBeSerializedAndUnserializedBack() {
         .await
         .unwrap();
     assert_eq!(3, collection.count().await.unwrap());
+}
+
+/// `serialize()` of an object that holds the collection: only what
+/// `__sleep()` names, as PHP 8.5 writes it. `unserialize()` gives a
+/// collection without an entity manager. Not an upstream test.
+#[tokio::test]
+async fn a_collection_in_serialized_data() {
+    let t = set_up().await;
+    t.collection.add("two".into()).unwrap();
+    t.collection.set_initialized(true);
+    let data = serialize(&Value::Object(t.collection.clone()));
+    let text = data.to_string().replace('\0', "~");
+    assert_eq!(
+        text,
+        r#"O:33:"Doctrine\ORM\PersistentCollection":2:{s:13:"~*~collection";O:43:"Doctrine\Common\Collections\ArrayCollection":1:{s:53:"~Doctrine\Common\Collections\ArrayCollection~elements";a:1:{i:0;s:3:"two";}}s:14:"~*~initialized";b:1;}"#
+    );
+
+    declare_unserialize();
+    let (classes, constants) = (Classes::new(), Registry::default());
+    let value = Unserializer::new(&classes, &constants)
+        .allow_all()
+        .unserialize(data.as_bytes())
+        .unwrap()
+        .unwrap();
+    let Value::Object(object) = value else {
+        panic!("not an object");
+    };
+    let collection = downcast::<PersistentCollection>(&object).unwrap();
+    assert!(collection.is_initialized());
+    assert_eq!(collection.get(&Key::Int(0)).await.unwrap(), "two".into());
 }
 
 /// `(array) $collection`, as `var_dump()` and symfony/var-dumper read it:

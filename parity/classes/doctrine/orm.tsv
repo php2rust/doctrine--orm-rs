@@ -1,5 +1,5 @@
 # doctrine/orm at 243f25157055d553da52d7c4bbe73c4623dadc61: upstream file	classes	code lines	status	rust files
-src/AbstractQuery.php	AbstractQuery	548	ported	src/abstract_query.rs
+src/AbstractQuery.php	AbstractQuery	548	ported	src/abstract_query.rs src/query/hydration_mode.rs
 src/Cache.php	Cache	27	ported	src/cache/default_cache.rs
 src/Cache/AssociationCacheEntry.php	AssociationCacheEntry	14	ported	src/cache/cache_entry.rs
 src/Cache/CacheConfiguration.php	CacheConfiguration	44	ported	src/cache/configuration.rs
