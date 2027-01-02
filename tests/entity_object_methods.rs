@@ -8,12 +8,14 @@ use std::sync::{Arc, Mutex};
 
 use php2rs_compatibility_tools::value::constants::Registry;
 use php2rs_compatibility_tools::value::json::encode;
-use php2rs_compatibility_tools::value::serialize::{Classes, refusal, serialize, unserialize};
+use php2rs_compatibility_tools::value::serialize::{
+    Classes, Unserializer, refusal, serialize, unserialize,
+};
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_orm::mapping::property_accessors::create_property_accessor;
 use php2rs_doctrine_orm::object::{
-    Call, EntityObject, PropertyHooks, allow_unserialize, invoke, method, register_method,
-    register_property_hooks,
+    Call, EntityObject, PropertyHooks, allow_unserialize, declare_unserialize, invoke, method,
+    register_method, register_property_hooks,
 };
 use php2rs_doctrine_persistence::php_reflection::{
     ClassInfo, MethodInfo, PropertyInfo, Visibility, register_class,
@@ -511,6 +513,23 @@ fn read_back(class: &str, data: &str) -> Value {
 fn own_property(entity: &Value, name: &str) -> Option<Value> {
     let entity = entity.as_object().unwrap();
     entity.downcast_ref::<EntityObject>().unwrap().get(name)
+}
+
+/// `unserialize($data)`: each class of the program is allowed.
+#[test]
+fn unserialize_finds_a_declared_class_by_itself() {
+    let class = "EntityDeclaredUnserialize";
+    drop(account(class));
+    declare_unserialize(class);
+    let (classes, constants) = (Classes::new(), Registry::empty());
+
+    let entity = Unserializer::new(&classes, &constants)
+        .allow_all()
+        .unserialize(br#"O:25:"EntityDeclaredUnserialize":1:{s:4:"name";s:5:"admin";}"#)
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(own_property(&entity, "name"), Some("admin".into()));
 }
 
 #[test]
