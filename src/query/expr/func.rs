@@ -50,4 +50,7 @@ impl Func {
     }
 }
 
-expression_object!(Func);
+expression_object!(Func, [
+    "getName" => |e, _| Ok(Value::from(e.get_name())),
+    "getArguments" => |e, _| Ok(Value::Array(e.get_arguments().clone())),
+]);

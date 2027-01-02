@@ -65,4 +65,8 @@ impl From {
     }
 }
 
-expression_object!(From);
+expression_object!(From, [
+    "getFrom" => |e, _| Ok(Value::from(e.get_from())),
+    "getAlias" => |e, _| Ok(Value::from(e.get_alias())),
+    "getIndexBy" => |e, _| Ok(php::nullable(e.get_index_by())),
+]);

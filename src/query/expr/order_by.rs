@@ -6,6 +6,7 @@ use std::sync::Mutex;
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
+use super::methods::{count, order_by_add};
 use super::php::expression_object;
 use crate::deprecations;
 use crate::poison::IgnorePoison;
@@ -160,4 +161,8 @@ impl OrderBy {
     }
 }
 
-expression_object!(OrderBy);
+expression_object!(OrderBy, [
+    "add" => order_by_add,
+    "count" => |e, _| Ok(count(e.count())),
+    "getParts" => |e, _| Ok(Value::Array(PhpArray::list(e.get_parts().into_iter().map(Value::from)))),
+]);

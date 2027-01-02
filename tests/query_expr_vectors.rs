@@ -79,6 +79,51 @@ fn direction(case: &str) -> Value {
     ))
 }
 
+/// "Too few arguments" without PHP's " in FILE on line N".
+fn without_line(message: &str) -> String {
+    match (
+        message.split_once(" passed in "),
+        message.split_once(" and "),
+    ) {
+        (Some((before, _)), Some((_, after))) => format!("{before} passed and {after}"),
+        _ => message.to_owned(),
+    }
+}
+
+/// A value with its type, as the recorder's `show()` writes it.
+fn show(value: &Value) -> Result<String, Thrown> {
+    Ok(match value {
+        Value::Array(array) => {
+            let shown: Vec<String> = array.values().map(show).collect::<Result<_, _>>()?;
+            format!("array({})", shown.join(", "))
+        }
+        value => format!("{} {}", value.debug_type(), expr::to_string(value)?),
+    })
+}
+
+/// The methods of the objects by their PHP names.
+fn by_name(kind: &str, spec: &Json) -> Result<Value, Thrown> {
+    let target = build(&spec[1])?;
+    let object = target.as_object().unwrap();
+    if kind == "methods" {
+        let names = object.methods().into_iter().map(Value::from);
+        return show(&Value::Array(php_value::PhpArray::list(names))).map(Value::from);
+    }
+    let arguments: Vec<Value> = spec[3]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(build)
+        .collect::<Result<_, _>>()?;
+    let returned = object
+        .call_method(spec[2].as_str().unwrap(), &arguments)
+        .expect("the object has the method")?;
+    if kind == "after" {
+        return Ok(target);
+    }
+    show(&returned).map(Value::from)
+}
+
 #[allow(clippy::too_many_lines, reason = "one arm per Expr method")]
 fn build(spec: &Json) -> Result<Value, Thrown> {
     let kind = spec[0].as_str().unwrap();
@@ -87,6 +132,9 @@ fn build(spec: &Json) -> Result<Value, Thrown> {
     }
     if kind == "dir" {
         return Ok(direction(spec[1].as_str().unwrap()));
+    }
+    if matches!(kind, "method" | "after" | "methods") {
+        return by_name(kind, spec);
     }
     let (head, args) = (&spec[1], spec[2].as_array().unwrap());
     if kind == "add" || kind == "orderAdd" {
@@ -207,7 +255,7 @@ fn build(spec: &Json) -> Result<Value, Thrown> {
 #[test]
 fn recorded_expressions() {
     let cases: Vec<Json> = serde_json::from_str(DATA).unwrap();
-    assert_eq!(1463, cases.len());
+    assert_eq!(1612, cases.len());
     deprecations::enable_tracking_deprecations();
     let mut failures = Vec::new();
     for case in &cases {
@@ -226,7 +274,7 @@ fn recorded_expressions() {
                 class,
                 message: message
                     .split_once(", called in ")
-                    .map_or_else(|| message.clone(), |(m, _)| m.to_owned()),
+                    .map_or_else(|| without_line(&message), |(m, _)| m.to_owned()),
             },
             value @ Outcome::Value(_) => value,
         };

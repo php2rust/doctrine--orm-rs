@@ -152,8 +152,14 @@ pub(crate) fn invalid_argument(message: String) -> Thrown {
 
 /// Declares an expression class (not a subclass of `Base`) as a
 /// `php_value` object: `\Stringable` through its `try_to_string()`.
+/// The table gives its other methods with their PHP names.
 macro_rules! expression_object {
-    ($name:ident) => {
+    ($name:ident, [$($method:literal => $body:expr),* $(,)?]) => {
+        impl $name {
+            const METHODS: &[$crate::query::expr::methods::Method<Self>] =
+                &[$(($method, $body)),*];
+        }
+
         impl $crate::query::expr::DqlExpression for $name {
             fn try_to_string(
                 &self,
@@ -191,6 +197,33 @@ macro_rules! expression_object {
 
             fn instance_of(&self, class: &str) -> bool {
                 class.eq_ignore_ascii_case("Stringable")
+            }
+
+            fn methods(&self) -> Vec<String> {
+                let own = Self::METHODS.iter().map(|(name, _)| *name);
+                ["__construct"]
+                    .into_iter()
+                    .chain(own)
+                    .chain(["__toString"])
+                    .map(str::to_owned)
+                    .collect()
+            }
+
+            fn methods_are_of_class(&self) -> bool {
+                true
+            }
+
+            fn call_method(
+                &self,
+                name: &str,
+                arguments: &[php2rs_compatibility_tools::value::Value],
+            ) -> Option<
+                Result<
+                    php2rs_compatibility_tools::value::Value,
+                    php2rs_compatibility_tools::value::Thrown,
+                >,
+            > {
+                $crate::query::expr::methods::call(self, Self::METHODS, name, arguments)
             }
         }
 

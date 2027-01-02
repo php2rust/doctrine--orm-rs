@@ -77,4 +77,8 @@ impl Math {
     }
 }
 
-expression_object!(Math);
+expression_object!(Math, [
+    "getLeftExpr" => |e, _| Ok(e.get_left_expr().clone()),
+    "getOperator" => |e, _| Ok(Value::from(e.get_operator())),
+    "getRightExpr" => |e, _| Ok(e.get_right_expr().clone()),
+]);
