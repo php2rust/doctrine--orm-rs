@@ -5,6 +5,7 @@
 //!
 //! Upstream: none (the declarations in doctrine/orm src/, see exception.rs)
 
+use php2rs_doctrine_dbal::Exception;
 use php2rs_doctrine_orm::exception::{
     self, CONFIGURATION_EXCEPTION, ENTITY_MANAGER_CLOSED, INVALID_FIND_BY_CALL,
     INVALID_HYDRATION_MODE, MANAGER_EXCEPTION, MATCHING_ASSOCIATION_FIELD_REQUIRES_OBJECT,
@@ -116,4 +117,40 @@ fn factory_texts() {
     );
     let e = exception::not_supported_for_persistence3("ctx");
     assert!(String::from_utf8_lossy(e.message.as_bytes()).contains("doctrine/persistence:3.x"));
+}
+
+/// `getSQLState()` after a DBAL exception became a `Thrown`: a
+/// `DriverException` (and its subclasses) reads it from the exception of
+/// the driver.
+#[test]
+fn sql_state_of_a_driver_exception() {
+    let driver = |state: Option<&str>| {
+        Exception::driver(
+            Exception::ABSTRACT_DRIVER_EXCEPTION,
+            "The query failed.",
+            state.map(str::to_owned),
+            7,
+        )
+    };
+    let wrapped = |class: &'static str, state: Option<&str>| {
+        exception::from_dbal(&Exception::driver_exception(class, driver(state), None))
+    };
+
+    for class in [
+        Exception::DRIVER_EXCEPTION,
+        Exception::TABLE_NOT_FOUND_EXCEPTION,
+    ] {
+        let e = wrapped(class, Some("22P02"));
+        assert_eq!(exception::sql_state(&e).as_deref(), Some("22P02"));
+        assert!(e.properties.is_empty());
+    }
+    let e = wrapped(Exception::DRIVER_EXCEPTION, None);
+    assert_eq!(exception::sql_state(&e), None);
+
+    let e = exception::from_dbal(&driver(Some("42P01")));
+    assert_eq!(exception::sql_state(&e).as_deref(), Some("42P01"));
+    assert_eq!(
+        exception::sql_state(&exception::pessimistic_lock_failed()),
+        None
+    );
 }

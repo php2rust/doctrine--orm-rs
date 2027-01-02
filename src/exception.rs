@@ -23,6 +23,7 @@
 //! Upstream: doctrine/orm src/Exception/SchemaToolException.php
 
 use php2rs_compatibility_tools::value::{Object, Thrown, Value};
+use php2rs_doctrine_persistence::php_reflection::thrown_is_a;
 
 use crate::internal::object_id;
 use crate::mapping::AssociationMapping;
@@ -548,7 +549,37 @@ pub fn from_dbal(e: &php2rs_doctrine_dbal::Exception) -> Thrown {
     declare_dbal_class(e.class());
     let mut thrown = Thrown::new(e.class(), e.message().clone(), e.code());
     thrown.previous = e.previous().map(|previous| Box::new(from_dbal(previous)));
+    // a `DriverException` reads the state from the exception it wraps
+    if !e.is_instance_of(DRIVER_EXCEPTION)
+        && let Some(state) = e.sql_state()
+    {
+        thrown
+            .properties
+            .insert(SQL_STATE_PROPERTY, Value::from(state));
+    }
     thrown
+}
+
+const DRIVER_EXCEPTION: &str = php2rs_doctrine_dbal::Exception::DRIVER_EXCEPTION;
+
+/// `Driver\AbstractException::$sqlState`.
+const SQL_STATE_PROPERTY: &str = "sqlState";
+
+/// `getSQLState()` of a DBAL `DriverException` (or of the driver's own
+/// exception) that [`from_dbal()`] gave.
+///
+/// It is the `SQLSTATE` the driver was in at the time of the error: `None`
+/// for every other exception, and when the driver gave no state.
+pub fn sql_state(thrown: &Thrown) -> Option<String> {
+    let source = if thrown_is_a(thrown, DRIVER_EXCEPTION) {
+        thrown.previous.as_deref()?
+    } else {
+        thrown
+    };
+    match source.properties.get(&SQL_STATE_PROPERTY.into())? {
+        Value::String(state) => Some(state.to_string_lossy().into_owned()),
+        _ => None,
+    }
 }
 
 /// Declares a DBAL exception class (once) as implementing all of its
