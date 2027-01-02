@@ -386,6 +386,7 @@ src/query/filter.rs	doctrine/orm	src/Query/Filter/SQLFilter.php	243f25157055d553
 src/query/filter.rs	doctrine/orm	src/Query/Filter/Parameter.php	243f25157055d553da52d7c4bbe73c4623dadc61
 src/query/filter.rs	doctrine/orm	src/Query/Filter/FilterException.php	243f25157055d553da52d7c4bbe73c4623dadc61
 src/query/filter_collection.rs	doctrine/orm	src/Query/FilterCollection.php	243f25157055d553da52d7c4bbe73c4623dadc61
+src/query/hydration_mode.rs	doctrine/orm	src/AbstractQuery.php	243f25157055d553da52d7c4bbe73c4623dadc61
 src/query/lexer.rs	doctrine/orm	src/Query/Lexer.php	243f25157055d553da52d7c4bbe73c4623dadc61
 src/query/parameter.rs	doctrine/orm	src/Query/Parameter.php	243f25157055d553da52d7c4bbe73c4623dadc61
 src/query/parameter_type_inferer.rs	doctrine/orm	src/Query/ParameterTypeInferer.php	243f25157055d553da52d7c4bbe73c4623dadc61
