@@ -3,7 +3,9 @@
 //! Upstream: none
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value, php_array};
+use php2rs_doctrine_orm::id::IdGenerator;
 use php2rs_doctrine_orm::mapping::ClassMetadataInfo;
+use php2rs_doctrine_orm::object::{self, Call};
 
 #[derive(Debug)]
 struct Changed {
@@ -100,4 +102,26 @@ fn a_value_of_another_type_is_refused() {
         .set_property_value("fieldMappings", &"slug".into())
         .unwrap_err();
     assert_eq!(error.class, "TypeError");
+}
+
+/// Code such as a listener asks `$metadata->idGenerator` whether the
+/// database makes the identifier.
+fn is_post_insert_generator(generator: IdGenerator) -> Value {
+    let mut class = metadata();
+    class.set_id_generator(generator);
+    let generator = class.property_value("idGenerator").unwrap();
+    let generator = generator.as_object().unwrap();
+    object::invoke(generator, "isPostInsertGenerator", Call::with(&[])).unwrap()
+}
+
+#[test]
+fn the_identity_generator_says_that_the_database_makes_the_identifier() {
+    let is_post_insert = is_post_insert_generator(IdGenerator::Identity);
+    assert_eq!(is_post_insert, Value::Bool(true));
+}
+
+#[test]
+fn the_assigned_generator_says_that_the_database_makes_no_identifier() {
+    let is_post_insert = is_post_insert_generator(IdGenerator::Assigned);
+    assert_eq!(is_post_insert, Value::Bool(false));
 }
