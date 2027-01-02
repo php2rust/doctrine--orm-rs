@@ -20,6 +20,7 @@
 
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::mem;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, RwLock, Weak};
 
@@ -27,7 +28,9 @@ use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::iteration::{PairsIterator, PhpIterator};
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
 use php2rs_compatibility_tools::value::serialize::{Classes, TryConstructor, declare_class};
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value, ops};
+use php2rs_compatibility_tools::value::{
+    Key, Object, PhpArray, PhpObject, Thrown, Value, ops, request_objects,
+};
 use php2rs_doctrine_collections::reflection::RawProperties;
 use php2rs_doctrine_persistence::php_reflection::{
     self, ClassInfo, ReflectionObject, ReflectionProperty, register_reflection_object,
@@ -202,7 +205,7 @@ impl EntityObject {
     pub fn instantiate(class: &str) -> Option<Arc<Self>> {
         register_reflection_object::<Self>();
         let template = Template::of(class)?;
-        Some(Arc::new_cyclic(|this| Self {
+        let object = Arc::new_cyclic(|this| Self {
             this: this.clone(),
             values: RwLock::new(template.defaults.clone()),
             proxy: template
@@ -212,7 +215,17 @@ impl EntityObject {
             initializer: RwLock::new(None),
             initializing: AtomicBool::new(false),
             template,
-        }))
+        });
+        object.list();
+        Some(object)
+    }
+
+    /// Lets the end of the request free the object.
+    fn list(&self) {
+        request_objects::add(|| {
+            let object: Weak<dyn PhpObject> = self.this.clone();
+            object
+        });
     }
 
     /// `(new ReflectionClass($class))->newLazyGhost($initializer)`: an
@@ -662,6 +675,14 @@ impl PhpIterator for EntityIterator {
 impl PhpObject for EntityObject {
     fn class(&self) -> &str {
         &self.template.class
+    }
+
+    fn release(&self) -> Vec<Value> {
+        let initializer = self.initializer.write().ignore_poison().take();
+        drop(initializer);
+        let mut contents = Vec::new();
+        self.visit_values(&mut |value| contents.push(mem::take(value)));
+        contents
     }
 
     /// All initialized properties, also the private ones, which PHP's
@@ -1297,6 +1318,7 @@ pub fn clone_object(object: &Object) -> Result<Object, Thrown> {
         initializer: RwLock::new(None),
         initializing: AtomicBool::new(false),
     });
+    clone.list();
     let clone: Object = clone;
     if let Some(body) = find_method(clone.class(), "__clone") {
         body(&clone, Call::default())?;
