@@ -566,9 +566,10 @@ const DRIVER_EXCEPTION: &str = php2rs_doctrine_dbal::Exception::DRIVER_EXCEPTION
 const SQL_STATE_PROPERTY: &str = "sqlState";
 
 /// `getSQLState()` of a DBAL `DriverException` (or of the driver's own
-/// exception) that [`from_dbal()`] gave: the `SQLSTATE` the driver was in
-/// at the time of the error. `None` for every other exception, and when the
-/// driver gave no state.
+/// exception) that [`from_dbal()`] gave.
+///
+/// It is the `SQLSTATE` the driver was in at the time of the error: `None`
+/// for every other exception, and when the driver gave no state.
 pub fn sql_state(thrown: &Thrown) -> Option<String> {
     let source = if thrown_is_a(thrown, DRIVER_EXCEPTION) {
         thrown.previous.as_deref()?
