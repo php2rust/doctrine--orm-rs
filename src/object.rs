@@ -85,7 +85,8 @@ impl Template {
         // The lock is held while the hooks are read, so a template with old
         // hooks cannot come in after `register_property_hooks()`.
         let mut templates = TEMPLATES.write().ignore_poison();
-        let template = Arc::new(Self::build(class)?);
+        let template = request_objects::permanent(|| Self::build(class));
+        let template = Arc::new(template?);
         if template.public.is_some() {
             templates.insert(class.to_owned(), Arc::clone(&template));
         }
