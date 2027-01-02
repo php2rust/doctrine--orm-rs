@@ -25,7 +25,7 @@ use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown
 use php2rs_doctrine_collections::{ArrayCollection, Criteria, SortDirection};
 
 use crate::collection_object::{
-    ArrayCollectionObject, CollectionRef, METHODS, MethodCall, key_argument, pairs,
+    ArrayCollectionObject, CollectionRef, METHODS, MethodCall, downcast, key_argument, pairs,
 };
 use crate::entity_manager_interface::EntityManagerInterface;
 use crate::internal::object_id;
@@ -781,9 +781,9 @@ impl PersistentCollection {
         Ok(copy)
     }
 
-    /// `serialize($collection)`, with `__sleep()`: the `collection` (an
-    /// `ArrayCollection` of the elements) and `initialized` properties.
-    pub fn serialize(&self) -> php_value::PhpString {
+    /// The properties that `__sleep()` names: the `collection` (an
+    /// `ArrayCollection` of the elements) and `initialized`.
+    fn sleep(&self) -> PhpArray {
         let (elements, initialized) = {
             let st = self.st();
             (st.collection.to_array(), st.initialized)
@@ -799,8 +799,14 @@ impl PersistentCollection {
             ))),
         );
         properties.insert(INITIALIZED_PROPERTY, Value::Bool(initialized));
+        properties
+    }
+
+    /// `serialize($collection)`, with `__sleep()`.
+    pub fn serialize(&self) -> php_value::PhpString {
         php_value::serialize::serialize(&Value::Object(Arc::new(GenericObject::new(
-            CLASS, properties,
+            CLASS,
+            self.sleep(),
         ))))
     }
 
@@ -824,18 +830,24 @@ impl PersistentCollection {
         if !object.class().eq_ignore_ascii_case(CLASS) {
             return None;
         }
-        let properties = object.properties();
-        let elements = match properties.get(&Key::from(COLLECTION_PROPERTY)) {
-            Some(Value::Object(collection)) => {
-                match collection
-                    .properties()
-                    .get(&Key::from(ARRAY_COLLECTION_ELEMENTS))
-                {
-                    Some(Value::Array(elements)) => elements.clone(),
-                    _ => PhpArray::new(),
-                }
-            }
-            _ => return None,
+        Self::woken_up(&object.properties())
+    }
+
+    /// The collection with the serialized `properties`, after `__wakeup()`.
+    /// `None` when they have no inner collection.
+    fn woken_up(properties: &PhpArray) -> Option<Arc<Self>> {
+        let Some(Value::Object(inner)) = properties.get(&Key::from(COLLECTION_PROPERTY)) else {
+            return None;
+        };
+        let elements = match downcast::<ArrayCollectionObject>(inner) {
+            Some(inner) => inner.lock().to_array(),
+            None => match inner
+                .properties()
+                .get(&Key::from(ARRAY_COLLECTION_ELEMENTS))
+            {
+                Some(Value::Array(elements)) => elements.clone(),
+                _ => PhpArray::new(),
+            },
         };
         let initialized = properties
             .get(&Key::from(INITIALIZED_PROPERTY))
@@ -981,6 +993,24 @@ impl PersistentCollection {
     }
 }
 
+/// Lets each `unserialize()` that allows all classes make the collections of
+/// an entity ([`PersistentCollection`] and `ArrayCollection`).
+///
+/// In PHP the autoloader finds them, for example for the user that the
+/// Security component keeps in the session.
+pub fn declare_unserialize() {
+    php_value::serialize::declare_class(
+        CLASS,
+        Arc::new(|properties: PhpArray| {
+            let collection = PersistentCollection::woken_up(&properties).unwrap_or_else(|| {
+                PersistentCollection::new(None, None, ArrayCollection::default())
+            });
+            Ok(collection as Object)
+        }),
+    );
+    php2rs_doctrine_collections::object::declare_unserialize();
+}
+
 impl PhpObject for PersistentCollection {
     fn class(&self) -> &str {
         CLASS
@@ -1046,6 +1076,11 @@ impl PhpObject for PersistentCollection {
             }),
         );
         properties
+    }
+
+    /// `serialize()` writes only what `__sleep()` names.
+    fn magic_serialize(&self) -> Option<PhpArray> {
+        Some(self.sleep())
     }
 
     fn instance_of(&self, class: &str) -> bool {
