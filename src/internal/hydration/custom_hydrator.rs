@@ -321,13 +321,9 @@ impl AbstractHydrator for BuiltInHydrator {
             .map_err(|e| crate::exception::from_dbal(&e))?;
         let em = context.em.clone();
         let rsm = context.result_set_mapping().clone();
+        let (mut hints, extra) = crate::abstract_query::hydration_hints(&context.hints);
         crate::run_now::run_now(super::hydrate(
-            &em,
-            self.mode,
-            rows,
-            &rsm,
-            &mut crate::unit_of_work::Hints::default(),
-            super::HydrationHints::default(),
+            &em, self.mode, rows, &rsm, &mut hints, extra,
         ))
     }
 }

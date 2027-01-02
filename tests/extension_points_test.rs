@@ -25,7 +25,9 @@ use php2rs_doctrine_orm::internal::hydration::{
 use php2rs_doctrine_orm::mapping::ClassMetadataInfo;
 use php2rs_doctrine_orm::mapping::driver::{XmlDriver, XmlElement};
 use php2rs_doctrine_orm::query::context::HYDRATE_OBJECT;
-use php2rs_doctrine_orm::query::{FilterConstraint, SqlFilter, register_filter_class};
+use php2rs_doctrine_orm::query::{
+    FilterConstraint, SqlFilter, hydration_mode, register_filter_class,
+};
 use php2rs_doctrine_orm::tools::schema_tool::SchemaTool;
 
 use crate::orm;
@@ -144,7 +146,8 @@ impl AbstractHydrator for ExtendedObjectHydrator {
 
 #[tokio::test]
 async fn a_hydrator_extends_a_built_in_one() {
-    const MODE: i64 = 77;
+    // The application gives the mode a name.
+    let mode = hydration_mode("extended");
     let calls = Arc::new(Mutex::new(Vec::new()));
     let hydrator_calls = calls.clone();
     register_hydrator_class(
@@ -153,7 +156,7 @@ async fn a_hydrator_extends_a_built_in_one() {
     );
     let em = orm::set_up(&CMS_MODELS).await;
     em.get_configuration()
-        .add_custom_hydration_mode(&MODE.to_string(), "App\\ExtendedObjectHydrator");
+        .add_custom_hydration_mode("extended", "App\\ExtendedObjectHydrator");
     for name in ["one", "two"] {
         em.persist(&cms_user_with(name, name, "developer")).unwrap();
     }
@@ -161,11 +164,11 @@ async fn a_hydrator_extends_a_built_in_one() {
     let take = || std::mem::take(&mut *calls.lock().ignore_poison());
 
     let query = em.create_query(SELECT);
-    let users = query.get_result(MODE).await.unwrap();
+    let users = query.get_result(mode).await.unwrap();
     assert_eq!(orm::list(&users).len(), 2);
     assert_eq!(take(), ["prepare", "cleanup"]);
 
-    let mut users = query.to_iterable(None, MODE).await.unwrap();
+    let mut users = query.to_iterable(None, mode).await.unwrap();
     assert!(take().is_empty(), "nothing runs before the first value");
     let user = users.next().await.unwrap().unwrap();
     assert_eq!(get(&orm::obj(&user), "username"), s("one"));
@@ -173,6 +176,10 @@ async fn a_hydrator_extends_a_built_in_one() {
     // The `break` of a `foreach`.
     drop(users);
     assert_eq!(take(), ["cleanup"]);
+
+    let error = query.get_result(hydration_mode("unknown")).await;
+    let error = error.unwrap_err();
+    assert_eq!(error.message, "\"unknown\" is an invalid hydration mode.");
 }
 
 /// A value object that has no description for reflection.

@@ -39,7 +39,7 @@ pub use crate::query::context::{
     HYDRATE_ARRAY, HYDRATE_OBJECT, HYDRATE_SCALAR, HYDRATE_SCALAR_COLUMN, HYDRATE_SIMPLEOBJECT,
     HYDRATE_SINGLE_SCALAR,
 };
-use crate::query::{Parameter, ParameterName, ResultSetMapping};
+use crate::query::{Parameter, ParameterName, ResultSetMapping, hydration_mode_name};
 use crate::run_now::run_now;
 use crate::unit_of_work::{HINT_DEFEREAGERLOAD, Hints};
 use crate::utility::{key_text, to_text};
@@ -166,6 +166,48 @@ impl std::fmt::Debug for QueryState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("QueryState").finish_non_exhaustive()
     }
+}
+
+/// The hints that the built-in hydrators read.
+pub(crate) fn hydration_hints(hints: &PhpArray) -> (Hints, HydrationHints) {
+    let get = |name: &str| hints.get(&name.into());
+    let isset = |value: Option<&Value>| value.is_some_and(|value| !value.is_null());
+    let is_true = |value: Option<&Value>| matches!(value, Some(Value::Bool(true)));
+    let mut fetch_mode = Vec::new();
+    if let Some(Value::Array(modes)) = get("fetchMode") {
+        for (class, assocs) in modes.iter() {
+            if let Value::Array(assocs) = assocs {
+                for (assoc, mode) in assocs.iter() {
+                    let mode = match mode {
+                        Value::Int(i) => Some(*i),
+                        Value::Null => None,
+                        other => to_text(other).parse().ok(),
+                    };
+                    fetch_mode.push((key_text(class), key_text(assoc), mode));
+                }
+            }
+        }
+    }
+    let refresh_entity = match get(HINT_REFRESH_ENTITY) {
+        Some(Value::Object(entity)) => Some(entity.clone()),
+        _ => None,
+    };
+    let defer = get(HINT_DEFEREAGERLOAD);
+    let hints = Hints {
+        refresh: isset(get(HINT_REFRESH)),
+        refresh_entity,
+        read_only: is_true(get(HINT_READ_ONLY)),
+        defer_eager_load: isset(defer),
+        fetch_mode,
+        force_dbal_type_conversion: isset(get(FORCE_DBAL_TYPE_CONVERSION)),
+        internal_iteration: get(HINT_INTERNAL_ITERATION).is_some_and(Value::is_truthy),
+        ..Hints::default()
+    };
+    let extra = HydrationHints {
+        defer_eager_load: isset(defer).then(|| is_true(defer)),
+        collection: None,
+    };
+    (hints, extra)
 }
 
 /// `$hint !== null` for `isset($hints[$name])`.
@@ -711,7 +753,16 @@ impl QueryState {
             return Ok(None);
         };
         let mut hints = self.hints_array();
-        hints.insert("hydrationMode", Value::Int(self.get_hydration_mode()));
+        // The key can be that of a cache on the disk, so it has the name.
+        let mode = self.get_hydration_mode();
+        let name = hydration_mode_name(mode);
+        let is_number = name.parse() == Ok(mode);
+        let mode = if is_number {
+            Value::Int(mode)
+        } else {
+            name.as_str().into()
+        };
+        hints.insert("hydrationMode", mode);
 
         hints.ksort();
 
@@ -886,43 +937,7 @@ impl QueryState {
 
     /// The query hints as the unit of work and the hydrators read them.
     pub(crate) fn hydration_hints(&self) -> (Hints, HydrationHints) {
-        let st = self.st();
-        let get = |name: &str| st.hints.iter().find(|(n, _)| n == name).map(|(_, h)| h);
-        let mut fetch_mode = Vec::new();
-        if let Some(Hint::Value(Value::Array(modes))) = get("fetchMode") {
-            for (class, assocs) in modes.iter() {
-                if let Value::Array(assocs) = assocs {
-                    for (assoc, mode) in assocs.iter() {
-                        let mode = match mode {
-                            Value::Int(i) => Some(*i),
-                            Value::Null => None,
-                            other => to_text(other).parse().ok(),
-                        };
-                        fetch_mode.push((key_text(class), key_text(assoc), mode));
-                    }
-                }
-            }
-        }
-        let refresh_entity = match get(HINT_REFRESH_ENTITY) {
-            Some(Hint::Value(Value::Object(entity))) => Some(entity.clone()),
-            _ => None,
-        };
-        let defer = get(HINT_DEFEREAGERLOAD);
-        let hints = Hints {
-            refresh: isset(get(HINT_REFRESH)),
-            refresh_entity,
-            read_only: get(HINT_READ_ONLY).is_some_and(Hint::is_true),
-            defer_eager_load: isset(defer),
-            fetch_mode,
-            force_dbal_type_conversion: isset(get(FORCE_DBAL_TYPE_CONVERSION)),
-            internal_iteration: get(HINT_INTERNAL_ITERATION).is_some_and(Hint::is_truthy),
-            ..Hints::default()
-        };
-        let extra = HydrationHints {
-            defer_eager_load: isset(defer).then(|| defer.is_some_and(Hint::is_true)),
-            collection: None,
-        };
-        (hints, extra)
+        hydration_hints(&self.hints_array())
     }
 
     /// `$this->em->newHydrator($this->hydrationMode)->hydrateAll($stmt,
@@ -932,7 +947,7 @@ impl QueryState {
             .get_result_set_mapping()
             .ok_or_else(|| Thrown::new("LogicException", "Uninitialized result set mapping.", 0))?;
         let mode = self.get_hydration_mode();
-        let hydrator = self.em.new_hydrator(&mode.to_string())?;
+        let hydrator = self.em.new_hydrator(&hydration_mode_name(mode))?;
         let (mut hints, extra) = self.hydration_hints();
         if hydrator.built_in_mode() == Some(mode) {
             return hydration::hydrate(&self.em, mode, rows, &rsm, &mut hints, extra).await;
@@ -959,7 +974,7 @@ impl QueryState {
             .ok_or_else(|| Thrown::new("LogicException", "Uninitialized result set mapping.", 0))?;
         let (hints, extra) = self.hydration_hints();
         let mode = self.get_hydration_mode();
-        let hydrator = self.em.new_hydrator(&mode.to_string())?;
+        let hydrator = self.em.new_hydrator(&hydration_mode_name(mode))?;
         let em = self.em.clone();
         if hydrator.built_in_mode() == Some(mode) {
             return Ok(Iterable::new(em, mode, rows, rsm, hints, extra));
