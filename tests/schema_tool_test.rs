@@ -1231,6 +1231,44 @@ fn testPartialIndexOptionsStillPreventDeduplication() {
     assert_eq!(None, get_index_predicate(index("uniq_name")));
 }
 
+/// A listener that keeps the arguments, as PHP code can keep an object.
+#[derive(Default)]
+struct KeepingListener(std::sync::Mutex<Vec<GenerateSchemaTableEventArgs>>);
+
+impl EventListener for KeepingListener {
+    fn call(&self, _event_name: &str, event_args: &dyn EventArgs) -> Result<(), ListenerError> {
+        let any: &dyn Any = event_args;
+        let event_args = any
+            .downcast_ref::<GenerateSchemaTableEventArgs>()
+            .expect("GenerateSchemaTableEventArgs")
+            .clone();
+        event_args.with_class_table(|table| {
+            table.set_comment("kept");
+        });
+        self.0.lock().unwrap().push(event_args);
+        Ok(())
+    }
+}
+
+#[test]
+fn a_change_in_kept_arguments_is_in_the_schema() {
+    let em = get_test_entity_manager();
+    let listener = Arc::new(KeepingListener::default());
+    add_listener(
+        &em,
+        &[tool_events::POST_GENERATE_SCHEMA_TABLE],
+        Arc::clone(&listener) as Arc<dyn EventListener>,
+    );
+    let schema = schema_of(&em, &[CMS_ADDRESS]);
+    assert_eq!(1, listener.0.lock().unwrap().len());
+    let comments: Vec<_> = schema
+        .get_tables()
+        .iter()
+        .map(|t| t.get_comment())
+        .collect();
+    assert_eq!([Some("kept".to_owned())], *comments);
+}
+
 /// The anonymous listener of `testOverwritingTableInListener`.
 struct TableOverwritingListener;
 

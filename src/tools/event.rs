@@ -4,7 +4,9 @@
 //! A listener reaches the schema and the class table through closures
 //! (`with_schema()`, `with_class_table()`), as the arguments hold them
 //! behind a lock. The class table is the table of the class's name in the
-//! current schema until `setClassTable()` replaces it.
+//! current schema until `setClassTable()` replaces it. A clone of the
+//! arguments has the same schema and class table, as two variables of PHP
+//! have the same object.
 //!
 //! Upstream: doctrine/orm src/Tools/Event/GenerateSchemaTableEventArgs.php src/Tools/Event/GenerateSchemaEventArgs.php
 
@@ -21,12 +23,21 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().ignore_poison()
 }
 
+/// The value, or a clone of it when a listener keeps the arguments.
+fn into_inner<T: Clone>(shared: Arc<Mutex<T>>) -> T {
+    match Arc::try_unwrap(shared) {
+        Ok(mutex) => mutex.into_inner().ignore_poison(),
+        Err(shared) => lock(&shared).clone(),
+    }
+}
+
 /// Event Args used for the `Events::postGenerateSchemaTable` event.
+#[derive(Clone)]
 pub struct GenerateSchemaTableEventArgs {
     class_metadata: Arc<ClassMetadata>,
-    schema: Mutex<Schema>,
+    schema: Arc<Mutex<Schema>>,
     class_table_name: String,
-    class_table: Mutex<Option<Table>>,
+    class_table: Arc<Mutex<Option<Table>>>,
 }
 
 impl std::fmt::Debug for GenerateSchemaTableEventArgs {
@@ -47,9 +58,9 @@ impl GenerateSchemaTableEventArgs {
     ) -> Self {
         Self {
             class_metadata,
-            schema: Mutex::new(schema),
+            schema: Arc::new(Mutex::new(schema)),
             class_table_name: class_table_name.into(),
-            class_table: Mutex::new(None),
+            class_table: Arc::default(),
         }
     }
 
@@ -92,19 +103,17 @@ impl GenerateSchemaTableEventArgs {
 
     /// The schema, and the class table when `setClassTable()` replaced it.
     pub fn into_parts(self) -> (Schema, Option<Table>) {
-        (
-            self.schema.into_inner().ignore_poison(),
-            self.class_table.into_inner().ignore_poison(),
-        )
+        (into_inner(self.schema), into_inner(self.class_table))
     }
 }
 
 impl EventArgs for GenerateSchemaTableEventArgs {}
 
 /// Event Args used for the `Events::postGenerateSchema` event.
+#[derive(Clone)]
 pub struct GenerateSchemaEventArgs {
     em: Arc<dyn EntityManagerInterface>,
-    schema: Mutex<Schema>,
+    schema: Arc<Mutex<Schema>>,
 }
 
 impl std::fmt::Debug for GenerateSchemaEventArgs {
@@ -118,7 +127,7 @@ impl GenerateSchemaEventArgs {
     pub fn new(em: Arc<dyn EntityManagerInterface>, schema: Schema) -> Self {
         Self {
             em,
-            schema: Mutex::new(schema),
+            schema: Arc::new(Mutex::new(schema)),
         }
     }
 
@@ -139,7 +148,7 @@ impl GenerateSchemaEventArgs {
 
     /// The schema.
     pub fn into_schema(self) -> Schema {
-        self.schema.into_inner().ignore_poison()
+        into_inner(self.schema)
     }
 }
 
