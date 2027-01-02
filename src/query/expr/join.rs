@@ -121,4 +121,11 @@ fn truthy(s: Option<&String>) -> Option<&str> {
     s.map(String::as_str).filter(|s| php::string_is_truthy(s))
 }
 
-expression_object!(Join);
+expression_object!(Join, [
+    "getJoinType" => |e, _| Ok(Value::from(e.get_join_type())),
+    "getJoin" => |e, _| Ok(Value::from(e.get_join())),
+    "getAlias" => |e, _| Ok(php::nullable(e.get_alias())),
+    "getConditionType" => |e, _| Ok(php::nullable(e.get_condition_type())),
+    "getCondition" => |e, _| Ok(e.get_condition().clone()),
+    "getIndexBy" => |e, _| Ok(php::nullable(e.get_index_by())),
+]);

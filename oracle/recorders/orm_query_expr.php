@@ -11,6 +11,9 @@
 //   ["call", method, [spec, ...]]      $expr->method(...)
 //   ["new", class, [spec, ...]]        new Expr\Class(...)
 //   ["add", spec, [spec, ...]]         $object->add(...) for each, then $object
+//   ["method", spec, name, [spec, ...]] what $object->name(...) returns, as show() writes it
+//   ["after", spec, name, [spec, ...]] $object after $object->name(...)
+//   ["methods", spec]                  get_class_methods(), as show() writes it
 //   ["orderAdd", spec, [spec, ...]]    OrderBy::add($sort, ...$order)
 //
 // with the result of (string) on what the spec gives (or the exception)
@@ -92,12 +95,30 @@ namespace Doctrine\Tests\ORM\Query\Vectors {
 
                 return $target;
             })(),
+            'method' => show(build($spec[1])->{$spec[2]}(...array_map(build(...), $spec[3]))),
+            'after' => (static function () use ($spec) {
+                $target = build($spec[1]);
+                $target->{$spec[2]}(...array_map(build(...), $spec[3]));
+
+                return $target;
+            })(),
+            'methods' => show(get_class_methods(build($spec[1]))),
             'orderAdd' => (static function () use ($spec) {
                 $target = build($spec[1]);
                 $target->add(...array_map(build(...), $spec[2]));
 
                 return $target;
             })(),
+        };
+    }
+
+    /** A value with its type, as text. */
+    function show(mixed $value): string
+    {
+        return match (true) {
+            \is_array($value) => 'array('.implode(', ', array_map(show(...), $value)).')',
+            \is_object($value) => $value::class.' '.$value,
+            default => get_debug_type($value).' '.$value,
         };
     }
 
@@ -234,6 +255,40 @@ namespace Doctrine\Tests\ORM\Query\Vectors {
     $cases[] = make('OrderBy', v(null));
     $cases[] = call('asc', v('u'));
     $cases[] = call('desc', v(''));
+
+    // The methods by their names.
+    $bases = ['Andx', 'Orx', 'Composite', 'Select', 'GroupBy', 'Literal'];
+    $objects = [
+        'Join' => [v('left'), v('f.bar'), v('b'), v('WITH'), call('eq', v('a'), v('b')), v('b.id')],
+        'From' => [v('Foo'), v('f'), v('f.id')],
+        'Comparison' => [v('a'), v('='), v(2)],
+        'Math' => [v('a'), v('+'), v(2)],
+        'Func' => [v('F'), v(['x', 2])],
+        'OrderBy' => [v('a'), ['dir', 'Descending']],
+    ] + array_fill_keys($bases, [v(['a = 1', 'b = 2'])]);
+    foreach ($objects as $class => $arguments) {
+        $object = make($class, ...$arguments);
+        $cases[] = ['methods', $object];
+        foreach (get_class_methods("Doctrine\\ORM\\Query\\Expr\\$class") as $method) {
+            if (!\in_array($method, ['__construct', 'add', 'addMultiple'], true)) {
+                $cases[] = ['method', $object, $method, []];
+            }
+        }
+    }
+    $cases[] = ['method', make('Join', v('inner'), v('j')), 'GETALIAS', []];
+    $cases[] = ['method', make('Join', v('inner'), v('j')), 'getCondition', []];
+    $cases[] = ['method', make('From', v('Foo'), v('f')), 'getIndexBy', []];
+    foreach ($bases as $class) {
+        foreach ([['add', [v('c = 3')]], ['add', [v(4)]], ['add', []], ['addMultiple', [v(['c = 3', 'd = 4'])]], ['addMultiple', []], ['addMultiple', [v(4)]]] as [$method, $arguments]) {
+            $cases[] = ['method', make($class, v(['a = 1'])), $method, $arguments];
+            $cases[] = ['after', make($class, v(['a = 1'])), $method, $arguments];
+        }
+        $cases[] = ['after', ['after', make($class), 'add', [v('a = 1')]], 'add', [v('b = 2')]];
+    }
+    foreach ([[], [v('b')], [v('b'), ['dir', 'Descending']], [v('b'), v('desc')], [v('b'), v(null)], [v(null)], [v('b'), v([1])]] as $arguments) {
+        $cases[] = ['method', make('OrderBy', v('a')), 'add', $arguments];
+        $cases[] = ['after', make('OrderBy', v('a')), 'add', $arguments];
+    }
 
     $out = [];
     foreach ($cases as $spec) {

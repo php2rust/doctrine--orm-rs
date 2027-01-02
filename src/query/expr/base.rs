@@ -3,7 +3,7 @@
 //!
 //! Upstream: doctrine/orm src/Query/Expr/Base.php
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
@@ -30,14 +30,16 @@ pub(crate) struct BaseKind {
 #[derive(Debug)]
 pub struct Base {
     kind: BaseKind,
-    parts: Mutex<Vec<Value>>,
+    /// Shared by the objects that stand for one PHP object
+    /// ([`Base::same`]).
+    parts: Arc<Mutex<Vec<Value>>>,
 }
 
 impl Clone for Base {
     fn clone(&self) -> Self {
         Self {
             kind: self.kind,
-            parts: Mutex::new(self.parts()),
+            parts: Arc::new(Mutex::new(self.parts())),
         }
     }
 }
@@ -60,7 +62,7 @@ impl Base {
     pub(crate) fn new(kind: BaseKind, args: Value) -> Result<Self, Thrown> {
         let base = Self {
             kind,
-            parts: Mutex::new(Vec::new()),
+            parts: Arc::new(Mutex::new(Vec::new())),
         };
         let args = match &args {
             Value::Array(array) => match array.get(&Key::from(0)) {
@@ -71,6 +73,15 @@ impl Base {
         };
         base.add_multiple(&args)?;
         Ok(base)
+    }
+
+    /// `$this` of a fluent method: what is added to the one is in the
+    /// other.
+    pub(crate) fn same(&self) -> Self {
+        Self {
+            kind: self.kind,
+            parts: Arc::clone(&self.parts),
+        }
     }
 
     /// `addMultiple($args)`: each element of `(array) $args`.
@@ -119,6 +130,11 @@ impl Base {
     /// `count()`.
     pub(crate) fn count(&self) -> usize {
         self.parts.lock().ignore_poison().len()
+    }
+
+    /// Whether the class extends `Composite`.
+    pub(crate) fn is_composite(&self) -> bool {
+        self.kind.composite
     }
 
     /// The parts (`getParts()` of the subclasses that have it).
@@ -307,6 +323,43 @@ macro_rules! base_class {
                 [$($parent,)* "Doctrine\\ORM\\Query\\Expr\\Base", "Stringable"]
                     .iter()
                     .any(|parent| parent.eq_ignore_ascii_case(class))
+            }
+
+            fn methods(&self) -> Vec<String> {
+                let parts: &[&str] = if $get_parts { &["getParts"] } else { &[] };
+                let inherited: &[&str] = if self.base.is_composite() {
+                    &["__toString", "__construct", "addMultiple", "add", "count"]
+                } else {
+                    &["__construct", "addMultiple", "add", "count", "__toString"]
+                };
+                parts
+                    .iter()
+                    .chain(inherited)
+                    .map(|name| (*name).to_owned())
+                    .collect()
+            }
+
+            fn methods_are_of_class(&self) -> bool {
+                true
+            }
+
+            fn call_method(
+                &self,
+                name: &str,
+                arguments: &[php2rs_compatibility_tools::value::Value],
+            ) -> Option<
+                Result<
+                    php2rs_compatibility_tools::value::Value,
+                    php2rs_compatibility_tools::value::Thrown,
+                >,
+            > {
+                $crate::query::expr::methods::call_base(
+                    &self.base,
+                    $get_parts,
+                    || Self { base: self.base.same() }.into(),
+                    name,
+                    arguments,
+                )
             }
         }
 

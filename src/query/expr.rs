@@ -21,6 +21,7 @@ mod group_by;
 mod join;
 mod literal;
 mod math;
+mod methods;
 mod order_by;
 mod orx;
 mod php;
