@@ -2259,9 +2259,10 @@ impl PhpObject for IdGeneratorState {
 }
 
 impl IdGenerator {
-    /// The generator object as PHP serializes it (`SequenceGenerator`'s
-    /// `__serialize()`).
-    fn to_object(&self) -> Value {
+    /// The generator as a PHP object, which PHP serializes
+    /// (`SequenceGenerator`'s `__serialize()`) and gives back to
+    /// `$metadata->setIdGenerator()`.
+    pub fn to_object(&self) -> Value {
         let mut properties = PhpArray::new();
         if let Self::Sequence {
             sequence_name,
@@ -2278,6 +2279,14 @@ impl IdGenerator {
     }
 
     fn from_object(object: &Object) -> Self {
+        // The generator of other metadata, or a service, stays the same
+        // object.
+        if let Some(state) = object.downcast_ref::<IdGeneratorState>() {
+            return state.generator.clone();
+        }
+        if let Some(generator) = Self::from_service(&Value::Object(object.clone())) {
+            return generator;
+        }
         let class = object.class();
         let is = |name: &str| class.eq_ignore_ascii_case(name);
         if is(Self::Assigned.class_name()) {

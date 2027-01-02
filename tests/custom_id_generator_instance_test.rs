@@ -195,3 +195,42 @@ fn a_generator_service_is_an_abstract_id_generator_object() {
     assert_eq!(from_service, IdGenerator::from_service(&service).unwrap());
     assert!(IdGenerator::from_service(&Value::Null).is_none());
 }
+
+/// A restore of an entity with its old identifier changes the generator for
+/// one flush: `$old = $metadata->idGenerator`, then
+/// `$metadata->setIdGenerator($old)`.
+#[test]
+fn metadata_keeps_the_instance_of_its_former_generator() {
+    let former = IdGenerator::custom(
+        "App\\Doctrine\\ServiceGenerator",
+        Arc::new(ServiceGenerator {
+            sequence: Arc::new(Sequence::default()),
+        }),
+    );
+    let mut class = cm::ClassMetadataInfo::new("Tree", None, None);
+    class.set_id_generator(former.clone());
+    let object = class.property_value("idGenerator").unwrap();
+
+    class
+        .set_property_value("idGenerator", &IdGenerator::Assigned.to_object())
+        .unwrap();
+    assert_eq!(class.id_generator, Some(IdGenerator::Assigned));
+    class.set_property_value("idGenerator", &object).unwrap();
+
+    assert_eq!(class.id_generator, Some(former));
+}
+
+#[test]
+fn metadata_takes_a_generator_service() {
+    let service = id::IdGeneratorObject::value(
+        "App\\Doctrine\\ServiceGenerator",
+        Arc::new(ServiceGenerator {
+            sequence: Arc::new(Sequence::default()),
+        }),
+    );
+    let mut class = cm::ClassMetadataInfo::new("Tree", None, None);
+
+    class.set_property_value("idGenerator", &service).unwrap();
+
+    assert_eq!(class.id_generator, IdGenerator::from_service(&service));
+}
