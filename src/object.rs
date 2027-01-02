@@ -26,7 +26,7 @@ use std::sync::{Arc, LazyLock, RwLock, Weak};
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::iteration::{PairsIterator, PhpIterator};
 use php2rs_compatibility_tools::value::lazy_properties::LazyProperties;
-use php2rs_compatibility_tools::value::serialize::Classes;
+use php2rs_compatibility_tools::value::serialize::{Classes, TryConstructor, declare_class};
 use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value, ops};
 use php2rs_doctrine_collections::reflection::RawProperties;
 use php2rs_doctrine_persistence::php_reflection::{
@@ -891,30 +891,40 @@ fn named_properties(properties: &PhpArray, names: &PhpArray) -> PhpArray {
 /// then `__wakeup()` runs; a name that the class does not declare is
 /// dropped. An object that contains itself cannot be read back.
 pub fn allow_unserialize(classes: &mut Classes, class: &str) {
+    classes.allow_with_try(class, unserializer(class));
+}
+
+/// Makes `class` known to each `unserialize()` that allows all classes.
+///
+/// In PHP the autoloader finds each class, for example the user in the
+/// session of the security component. The objects are those of [`allow_unserialize`].
+pub fn declare_unserialize(class: &str) {
+    declare_class(class, unserializer(class));
+}
+
+/// `unserialize()` of one object of `$class`, from its properties.
+fn unserializer(class: &str) -> TryConstructor {
     let name = class.to_owned();
-    classes.allow_with_try(
-        class,
-        Arc::new(move |properties: PhpArray| {
-            let object = EntityObject::instantiate(&name)
-                .ok_or_else(|| php_reflection::class_does_not_exist(&name))?;
-            let data = Value::Array(properties.clone());
-            if let Some(done) = object.magic_call("__unserialize", &[data]) {
-                return done.map(|_| object as Object);
-            }
-            for (key, value) in properties.iter() {
-                let key = match key {
-                    Key::Int(i) => i.to_string(),
-                    Key::Str(s) => s.to_string_lossy().into_owned(),
-                };
-                let property = key.rsplit('\0').next().unwrap_or_default();
-                object.set(property, value.clone());
-            }
-            if let Some(done) = object.magic_call("__wakeup", &[]) {
-                done?;
-            }
-            Ok(object as Object)
-        }),
-    );
+    Arc::new(move |properties: PhpArray| {
+        let object = EntityObject::instantiate(&name)
+            .ok_or_else(|| php_reflection::class_does_not_exist(&name))?;
+        let data = Value::Array(properties.clone());
+        if let Some(done) = object.magic_call("__unserialize", &[data]) {
+            return done.map(|_| object as Object);
+        }
+        for (key, value) in properties.iter() {
+            let key = match key {
+                Key::Int(i) => i.to_string(),
+                Key::Str(s) => s.to_string_lossy().into_owned(),
+            };
+            let property = key.rsplit('\0').next().unwrap_or_default();
+            object.set(property, value.clone());
+        }
+        if let Some(done) = object.magic_call("__wakeup", &[]) {
+            done?;
+        }
+        Ok(object as Object)
+    })
 }
 
 /// The body of a `get` hook: it gets `$this`.
