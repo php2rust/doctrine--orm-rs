@@ -510,14 +510,16 @@ impl UnitOfWork {
         *self.overrides.write().ignore_poison() = overrides;
     }
 
-    /// The unit of work as a new one: its state and overrides dropped
-    /// (`resetAsLazyGhost()` of its entity manager).
+    /// The unit of work as a new one: its state, overrides and persisters
+    /// dropped (`resetAsLazyGhost()` of its entity manager). After a failed
+    /// insert, a persister still has the entities that it did not insert.
     pub(crate) fn reset(&self) {
-        {
-            let mut st = self.st();
-            *st = State::default();
-        }
+        *self.st() = State::default();
         self.set_overrides(None);
+        self.persisters.lock().ignore_poison().clear();
+        self.commit_persisters.lock().ignore_poison().clear();
+        self.cached_persisters.lock().ignore_poison().clear();
+        *self.collection_persisters.lock().ignore_poison() = CollectionPersisters::default();
     }
 
     fn overrides(&self) -> Option<Arc<dyn UnitOfWorkOverrides>> {

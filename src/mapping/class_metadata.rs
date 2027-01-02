@@ -18,14 +18,14 @@ use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::object::{EnumCase, GenericObject};
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpObject, Thrown, Value};
 use php2rs_doctrine_persistence::mapping::{
     ClassMetadata as PersistenceClassMetadata, ReflectionService,
 };
 use php2rs_doctrine_persistence::php_reflection::{self, ClassKind, ReflectionClass};
 
 use crate::deprecations;
-use crate::id::IdGenerator;
+use crate::id::{ABSTRACT_ID_GENERATOR, IdGenerator};
 use crate::mapping::association_mapping::{
     AssociationClass, AssociationKind, AssociationMapping, MANY_TO_MANY, MANY_TO_ONE, ONE_TO_MANY,
     ONE_TO_ONE,
@@ -2224,6 +2224,40 @@ fn strings_value(strings: &[String]) -> Value {
     pv::from_strings(strings)
 }
 
+/// The object in `$metadata->idGenerator`, as PHP code sees it.
+#[derive(Debug)]
+struct IdGeneratorState {
+    generator: IdGenerator,
+    properties: PhpArray,
+}
+
+impl PhpObject for IdGeneratorState {
+    fn class(&self) -> &str {
+        self.generator.class_name()
+    }
+
+    fn properties(&self) -> PhpArray {
+        self.properties.clone()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        let class = class.trim_start_matches('\\');
+        class.eq_ignore_ascii_case(ABSTRACT_ID_GENERATOR)
+            || class.eq_ignore_ascii_case(self.class())
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["generateId".to_owned(), "isPostInsertGenerator".to_owned()]
+    }
+
+    /// `isPostInsertGenerator()`; `generateId()` takes the entity
+    /// manager, which is no PHP value here: call the generator.
+    fn call_method(&self, name: &str, _: &[Value]) -> Option<Result<Value, Thrown>> {
+        name.eq_ignore_ascii_case("isPostInsertGenerator")
+            .then(|| Ok(self.generator.is_post_insert_generator().into()))
+    }
+}
+
 impl IdGenerator {
     /// The generator object as PHP serializes it (`SequenceGenerator`'s
     /// `__serialize()`).
@@ -2237,7 +2271,10 @@ impl IdGenerator {
             properties.insert("allocationSize", Value::Int(*allocation_size));
             properties.insert("sequenceName", Value::from(sequence_name.as_str()));
         }
-        object(self.class_name(), properties)
+        Value::Object(Arc::new(IdGeneratorState {
+            generator: self.clone(),
+            properties,
+        }))
     }
 
     fn from_object(object: &Object) -> Self {

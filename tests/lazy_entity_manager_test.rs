@@ -18,7 +18,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php2rs_compatibility_tools::value::Thrown;
+use php2rs_compatibility_tools::value::{Thrown, php_array};
 use php2rs_doctrine_orm::configuration::Configuration;
 use php2rs_doctrine_orm::decorator::entity_manager_decorator::{Decorated, EntityManagerDecorator};
 use php2rs_doctrine_orm::entity_manager::{EntityManager, EntityManagerInitializer};
@@ -26,7 +26,7 @@ use php2rs_doctrine_orm::entity_manager_interface::EntityManagerInterface;
 use php2rs_doctrine_orm::mapping::driver::AttributeDriver;
 use php2rs_doctrine_orm::object::construct;
 
-use crate::orm::{self, CMS_USER};
+use crate::orm::{self, CMS_MODELS, CMS_USER, cms_user_with};
 
 fn configuration() -> Configuration {
     let config = Configuration::new();
@@ -117,4 +117,27 @@ fn a_decorator_is_not_the_lazy_object() {
     assert!(em.is_uninitialized_lazy_object());
     let _ = decorator.is_open();
     assert!(!em.is_uninitialized_lazy_object());
+}
+
+/// A worker that resets a closed entity manager gets a new one from PHP:
+/// the next flush must not insert what the failed one left.
+#[tokio::test]
+async fn a_reset_manager_does_not_insert_the_entity_of_a_failed_flush() {
+    let em = orm::entity_manager(orm::connection(), None);
+    orm::create_schema(&em, &CMS_MODELS).await;
+    for name in ["first", "second"] {
+        em.persist(&cms_user_with(name, "the same", "developer"))
+            .unwrap();
+    }
+    assert!(em.flush().await.is_err());
+
+    let manager = em.as_ref().as_entity_manager().unwrap();
+    manager.reset_as_lazy_ghost(Arc::new(|_| Ok(())));
+    em.persist(&cms_user_with("third", "another", "developer"))
+        .unwrap();
+    em.flush().await.unwrap();
+
+    let query = em.create_query("SELECT u.name FROM Doctrine\\Tests\\Models\\CMS\\CmsUser u");
+    let names = query.get_single_column_result().await.unwrap();
+    assert_eq!(names, php_array!["third"].into());
 }
